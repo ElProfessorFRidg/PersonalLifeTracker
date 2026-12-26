@@ -118,6 +118,7 @@ private struct TodosBody: View {
 
     private func add(_ item: Todo?) {
         guard let item = item else { return }
+        ModuleStore.turnOn(Todos.moduleID)
         withAnimation(.spring(duration: 0.45, bounce: 0.25)) { data.items.append(item) }
         line = ""
         if item.day != nil || item.cue != nil { ModulePermissions.ask(for: Todos.moduleID) }

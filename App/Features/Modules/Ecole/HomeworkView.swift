@@ -211,6 +211,7 @@ private struct HomeworkBody: View {
 
     private func add(_ next: Draft) {
         if next.isEmpty { return }
+        ModulePermissions.use("homework")
         withAnimation(.spring(duration: 0.45, bounce: 0.25)) {
             data.items.append(Homework(subject: next.subject ?? "", text: next.text, due: calendar.startOfDay(for: next.due), minutes: minutes ?? Homeworks.guessedMinutes(line)))
             picksDay = false

@@ -119,6 +119,7 @@ private struct SubscriptionsBody: View {
 
     private func add(_ wish: SubscriptionWish?) {
         guard let wish = wish else { return }
+        ModuleStore.turnOn(Subscriptions.moduleID)
         let before: SubscriptionsData = data
         withAnimation(.spring(duration: 0.5, bounce: 0.3)) { data = Subscriptions.applied(wish, to: data, now: Date()) }
         line = ""

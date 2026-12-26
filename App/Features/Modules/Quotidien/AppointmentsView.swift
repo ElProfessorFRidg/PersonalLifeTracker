@@ -110,6 +110,7 @@ private struct AppointmentsBody: View {
 
     private func add(_ moment: PersonalMoment?) {
         guard let moment = moment else { return }
+        ModuleStore.turnOn(Appointments.moduleID)
         PlanningActions.add([moment.shift], message: "\(moment.name) au planning", context: context, undo: undoCenter)
         line = ""
         added += 1

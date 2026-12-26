@@ -275,7 +275,8 @@ final class DonneesModulesTests: XCTestCase {
 
     func testUnknownQuestionsAreAdmitted() {
         let facts: AppFacts = askFacts()
-        XCTAssertEqual(ask("Il fait beau ?", facts), AskRules.unknown)
+        // La météo n'est pas dans l'app : c'est dit, avec des mots à elle.
+        XCTAssertEqual(ask("Il fait beau ?", facts).text, "J'ai pas la météo.")
         XCTAssertEqual(ask("Combien j'ai mangé ?", facts), AskRules.unknown)
         XCTAssertEqual(ask("", facts), AskRules.unknown)
         for text in AskRules.suggestions { XCTAssertTrue(ask(text, facts).understood, text) }

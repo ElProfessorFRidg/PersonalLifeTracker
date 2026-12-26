@@ -268,6 +268,7 @@ private struct DrivingBody: View {
     // MARK: Enregistrer
 
     private func save(_ lesson: DrivingLesson) {
+        ModulePermissions.use(Driving.moduleID)
         let isNew: Bool = !data.lessons.contains(where: { $0.id == lesson.id })
         withAnimation(.snappy) {
             if let index = data.lessons.firstIndex(where: { $0.id == lesson.id }) { data.lessons[index] = lesson } else { data.lessons.append(lesson) }

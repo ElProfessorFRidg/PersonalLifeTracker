@@ -119,3 +119,7 @@ La bannière d'annulation et l'historique restent après la fermeture d'un écra
 ## 2026-12-26 : une fonction du fil principal appelée depuis un calcul
 
 `NotedActions` est `@MainActor` : `NotedActions.untilPayday` appelée par `PaieModules.nudges`, qui ne l'est pas, build Mac perdu. Règle : une fonction qui ne fait que lire et calculer s'écrit `nonisolated static` dans une classe d'actions.
+
+## 2026-12-26 : un rappel qui ne sonnait jamais
+
+Dans `TodosView`, `HomeworkView`, `DrivingView`, `BigDayView`, `AppointmentsView`, `CTJobHuntView` et `SubscriptionsView`, ajouter une chose sans toucher « Activer » l'enregistrait, mais sa fonction restait éteinte : aucun rappel n'était programmé. Trouvé en corrigeant `ToolSpotsTests` (une fonction de `ModulePermissions.reminderIDs` doit être dans `ToolSpots.switched`). Règle : un écran qui ajoute une chose à rappeler appelle `ModuleStore.turnOn` ou `ModulePermissions.use` d'abord.

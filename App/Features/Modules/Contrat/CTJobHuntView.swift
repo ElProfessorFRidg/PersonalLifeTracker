@@ -183,6 +183,7 @@ struct CTJobHuntView: View {
 
     private func add() {
         if trimmed.isEmpty { return }
+        ModulePermissions.use("job_hunt")
         let one: JobHuntData.Application = JobHuntData.Application(name: trimmed, sent: Date())
         withAnimation(.snappy) { data.applications.append(one) }
         name = ""

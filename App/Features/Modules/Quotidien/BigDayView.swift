@@ -145,6 +145,7 @@ private struct BigDayBody: View {
     }
 
     private func save(_ day: BigDay) {
+        ModulePermissions.use("big_day")
         var next: BigDay = day
         next.date = ctx.calendar.startOfDay(for: day.date)
         next.seenDays = nil
