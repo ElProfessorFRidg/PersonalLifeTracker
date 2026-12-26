@@ -327,6 +327,12 @@ struct MessageScanner {
         // « vendredi 21/11 » qui ne tombe pas un vendredi : une date fausse, pas 21 h à 11 h.
         let isDate: Bool = crosses && length > 12 * 60 && !from.isWritten && !to.isWritten
             && link.map { folded.substring(with: $0.range).contains("/") } == true
+        // « RDV lundi 18 à 7h45 » : le 18, pas 18 h jusqu'au matin.
+        if crosses, length > 12 * 60, !from.isWritten, to.isWritten, isAfterWeekday, start != nil, from.minutes > 0, from.minutes <= 24 * 60 {
+            tokens.append(.date(day: from.minutes / 60, month: nil, year: nil))
+            at = end
+            return true
+        }
         at = last
         isAfterEntre = false
         tokens.append(length == 0 || length > 16 * 60 || isDate ? .broken
@@ -446,6 +452,9 @@ struct MessageScanner {
         return ["lu": 0, "ma": 1, "me": 2, "je": 3, "ve": 4, "sa": 5, "di": 6][word]
     }
 
+    /// « Site Gare », « rue des Lilas » : un endroit, pas quelqu'un.
+    private static let siteWords: Set<String> = ["site", "gare", "rue", "avenue", "boulevard", "place", "quai", "secteur", "zone", "hall", "entrepot", "depot", "magasin", "agence", "batiment", "client", "des"]
+
     /// Un mot inconnu avec une majuscule au milieu d'une phrase, ou en tête devant deux-points, un jour ou une heure.
     private func name(_ m: NSTextCheckingResult, _ word: String) -> String? {
         let start: Int = m.range.location
@@ -453,7 +462,7 @@ struct MessageScanner {
         let before: String = folded.substring(to: start).trimmingCharacters(in: .whitespaces)
         let previous: String = before.split(whereSeparator: { !$0.isLetter && $0 != "'" }).last.map { String($0) } ?? ""
         let isJoined: Bool = before.last.map { $0.isLetter || $0 == "'" } ?? false
-        if isJoined && (Self.withWords.contains(previous) || Self.greetings.contains(previous)) { return nil }
+        if isJoined && (Self.withWords.contains(previous) || Self.greetings.contains(previous) || Self.siteWords.contains(previous)) { return nil }
         let after: String = folded.substring(from: start + m.range.length)
         if before.isEmpty {
             // « Tom G. : » et « Tom Garnier : » : le nom entier, puis deux-points ou la fin de la ligne.
@@ -467,6 +476,8 @@ struct MessageScanner {
         }
         // Une ligne tout en majuscules ne dit rien ; un début de phrase non plus.
         if isUppercase || [".", "!", "?", ":"].contains(before.last) && !(tokens.contains { $0.isDay }) { return nil }
+        // « … de 13h à 20h. Tenue de sécurité obligatoire » : une phrase commence, personne n'est nommé.
+        if [".", "!", "?"].contains(before.last), after.range(of: "^\\s+(?!(?:lun|mar|mer|jeu|ven|sam|dim)(?:di|credi|edi|anche|dredi)?\\b)[a-z]", options: .regularExpression) != nil { return nil }
         return String(line[start..<(start + m.range.length)])
     }
 }

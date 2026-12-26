@@ -81,7 +81,7 @@ enum PlanningMessageParser {
     private static let listPattern: NSRegularExpression? = {
         let list: String = "\\d{1,2}(?:er)?(?:\\s*(?:,|\\bet\\b|&)\\s*(?:le\\s+)?\\d{1,2}(?:er)?)+"
         let after: String = "(?!\\s?(?:h|:\\d|\\d|/|-|–|à\\s?\\d))"
-        return try? NSRegularExpression(pattern: "(?i)(?<![\\dh:/.,–-])(?:(\(list))\\s+(\(monthWords))|(?<=\\bles )(\(list))\(after))")
+        return try? NSRegularExpression(pattern: "(?i)(?<![\\dh:/.,–-])(?:(\(list))\\s+(\(monthWords))|(?:(?<=\\bles )|(?<=\\ble ))(\(list))\(after))")
     }()
 
     /// « Les 16, 23 et 30 janvier » : le mois vaut pour chaque date. Sans mois, il faut « les ».
@@ -129,14 +129,16 @@ enum PlanningMessageParser {
             ("❌|✖️?|🚫|⛔️?", " repos "),
             ("(?i)\\b(?:tu\\s+)?(?:peux\\s+)?te\\s+repose[sr]?\\b", "repos"),
             // « 19/01 9h00 17h00 20/01 9h00 17h00 » : une date, une ligne.
-            ("(?i)(?<=\\dh|\\dh\\d\\d|:\\d\\d|repos|off)[ \\t]+(?=\\d{1,2}/(?:0?[1-9]|1[0-2])(?:/\\d{2,4})?[ \\t]*:?[ \\t]*(?:\\d{1,2}\\s?(?:h|:)|repos\\b|off\\b))", "\n"),
+            ("(?i)(?<=\\dh|\\dh\\d\\d|:\\d\\d|repos|off)(?:[ \\t]*[;,|])?[ \\t]+(?=\\d{1,2}/(?:0?[1-9]|1[0-2])(?:/\\d{2,4})?[ \\t]*:?[ \\t]*(?:\\d{1,2}\\s?(?:h|:)|repos\\b|off\\b))", "\n"),
+            // « Logistock, 12 rue des Lilas » : une adresse ne dit pas d'heure.
+            ("(?i),?\\s*\\b\\d{1,4}\\s*(?:bis|ter)?,?\\s+(?:rue|avenue|av\\.|boulevard|bd|place|chemin|all[ée]e|impasse|route|quai)\\s[^\\n,.;]*", " "),
             // « SEMAINE 3 (18/01 - 24/01) » est un titre.
             ("(?im)^(?:[^\\p{L}\\d\\n]*)sem(?:aine)?\\.?\\s*(?:n°\\s*)?\\d{1,2}\\s*[(:]?\\s*(?:du\\s+)?(\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)\\s*(?:-|–|—|au|→)\\s*(\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)\\s*\\)?\\s*$", "semaine du $1 au $2"),
             // « Mon dimanche » : « mon » n'est pas le lundi anglais.
             // « Nuit de samedi à dimanche » : une seule, celle qui commence samedi.
             ("(?i)\\bnuits?\\s+d[eu]\\s+(\(weekday))\\s+(?:à|a|au)\\s+\(weekday)\\b", "nuit $1"),
             // « Toute la semaine prochaine 9h 17h » : du lundi au vendredi, pas les jours qui restent.
-            ("(?i)\\b(?:toute\\s+)?la\\s+semaine\\s+(?:prochaine|pro|suivante)(?=\\s*:?\\s*(?:de\\s+)?\\d{1,2}\\s?(?:h|:))", "semaine prochaine du lundi au vendredi"),
+            ("(?i)\\b(?:toute\\s+)?la\\s+semaine\\s+(?:prochaine|pro|suivante)(?=\\s*[:(]?\\s*(?:de\\s+)?\\d{1,2}\\s?(?:h|:))", "semaine prochaine du lundi au vendredi"),
             ("(?i)\\btoute\\s+la\\s+semaine(?=\\s*:?\\s*(?:de\\s+)?\\d{1,2}\\s?(?:h|:))", "du lundi au vendredi"),
             ("(?i)\\b(?:mais\\s+pas|hormis|[àa]\\s+part|sans)\\s+(?:l[ea]s?\\s+)?(?=\(weekday)\\b)", "sauf "),
             ("(?i)\\bmon\\s+(?!(?:tue|wed|thu|fri|sat|sun|to)\\b)(?=[a-zéèàç]{2,})", ""),
