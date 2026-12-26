@@ -95,7 +95,7 @@ final class LeaveIdeasTests: XCTestCase {
         }
         XCTAssertEqual(ask("c'est quand mes vacances", leave: leave).text, "T'as aucun congé à venir noté.")
         XCTAssertEqual(ask("c'est quand mes vacances", leave: leave).basis, "Il te reste 8 jours à poser.")
-        XCTAssertEqual(ask("il me reste combien de congés", leave: nil).basis, "Pour ton solde, ouvre l'outil Congés.")
+        XCTAssertEqual(ask("il me reste combien de congés", leave: nil).text, "Ton solde est dans Congés.")
     }
 
     func testTheAssistantGivesTheBestDate() {

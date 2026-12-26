@@ -187,3 +187,8 @@ La phrase prenait la dernière session du jour, sans regarder l'activité dite. 
 ## 2026-12-26 : un tableau tourné donnait l'horaire d'un collègue
 
 Jours en rangées et gens en colonnes : le lecteur mélangeait les colonnes sans rien dire. À retenir : pour un tableau, tester la même équipe tournée, avec deux colonnes par jour, sans le nom des jours, et vérifier la personne d'à côté aussi.
+
+## 26 décembre, réponse changée, test d'un autre fichier oublié
+
+- La réponse « Ton solde est dans Congés » a cassé `LeaveIdeasTests`, qui n'a pas « Ask » dans son nom. Le build Mac était parti avec un test rouge.
+- Règle : avant chaque envoi, lancer tous les tests du banc, pas seulement ceux du sujet.

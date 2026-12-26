@@ -188,13 +188,15 @@ enum PlanningMessageParser {
         let month: String = "((?:janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)[a-zéû]*)"
         let weekday: String = "(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)"
         let day: String = "\\b(?:lun|mar|mer|jeu|ven|sam|dim|demain|apr[eè]s)"
-        let first: String = "\\b(?:d[ée]but|arriv[ée]e|rdv|rendez-vous|commences?|d[ée]butes?|embauches?|ouverture|viens|viendras|venir|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
+        let first: String = "\\b(?:d[ée]but|arriv[ée]e|rdv|rendez-vous|commences?|d[ée]butes?|embauches?|attendue?s?|ouverture|viens|viendras|venir|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
         let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?|repars|repart|repartez|fermeture)\\b"
         // Minutes rondes seulement : « 16.11 - 22.11 » reste deux dates.
         let minutes: String = "(00|15|20|25|30|35|40|45|50|55)"
         let hour: String = "\\d{1,2}\\s?(?:h|:)?\\s?(?:\\d{2})?"
         return [
             ("❌|✖️?|🚫|⛔️?", " repos "),
+            // « 1/2h plus tôt » : une demi-heure, pas de 1 h à 2 h.
+            ("(?i)(?<![\\d/])1/2\\s?h(?:eures?)?\\b", "30 min"),
             ("(?i)\\s+mais\\s+(?=\(weekday)\\b)", ", "),
             // « Aubin : lundi 9h-13h. Léa : mardi 9h-13h » : une ligne par personne.
             ("((?i:\(weekday))\\b[^\\n]*?)[ \\t]*[.;,|/]?[ \\t]+(?=\\p{Lu}\\p{Ll}+(?:[ \\t]\\p{Lu}\\p{Ll}*\\.?)?[ \\t]*:[ \\t]*(?i:\(weekday))\\b)", "$1\n"),
@@ -212,6 +214,9 @@ enum PlanningMessageParser {
             ("(?im)^[^\\n\\d]{0,20}?\\b(?:repos|off)\\s+(\(weekday)(?:\\s*(?:,|et)\\s*\(weekday))*)\\s*,?\\s*(?:et\\s+)?sinon\\s+([^\\n]+)$", "$2 sauf $1"),
             ("(?i)(?<!\\d)(\(hour)\\s?(?:-|–|/|à|a)\\s?\(hour))\\s+toute\\s+la\\s+semaine(\\s+(?:prochaine|pro|suivante))?\\b", "semaine$2 du lundi au vendredi $1"),
             ("(?i)\\b(?:tu\\s+)?(?:peux\\s+)?te\\s+repose[sr]?\\b", "repos"),
+            // « On garde vendredi mais on enlève samedi ».
+            ("(?i)\\b(?:on|je|tu)\\s+gardes?\\s+(?:l[ea]\\s+|t(?:on|a)\\s+)?\(weekday)\\b(?!\\s+(?:de\\s+)?\\d)\\s*(?:,|mais|et)?", " "),
+            ("(?i)\\b(?:on|je)\\s+(?:t['’e]\\s*)?(?:enl[èe]ve|retire|supprime|vire)\\s+(?:l[ea]\\s+|t(?:on|a)\\s+)?(?:(?:service|shift|cr[ée]neau|journ[ée]e)\\s+d[eu]\\s+)?(\(weekday))\\b(?!\\s+(?:de\\s+)?\\d)", "$1 annulé"),
             // « 19/01 9h00 17h00 20/01 9h00 17h00 » : une date, une ligne.
             ("(?i)(?<=\\dh|\\dh\\d\\d|:\\d\\d|repos|off)(?:[ \\t]*[;,|])?[ \\t]+(?=\\d{1,2}/(?:0?[1-9]|1[0-2])(?:/\\d{2,4})?[ \\t]*:?[ \\t]*(?:\\d{1,2}\\s?(?:h|:)|repos\\b|off\\b))", "\n"),
             // « Logistock, 12 rue des Lilas » : une adresse ne dit pas d'heure.
@@ -301,6 +306,14 @@ enum PlanningMessageParser {
     static func read(_ raw: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
                      names: [String] = [], known: [DateInterval] = []) -> Result {
         let raw: String = PlanningChatLog.recent(raw, calendar: calendar)
+        if let move = PlanningDayMove.find(raw, known: known, now: now, calendar: calendar) {
+            var output: Result = move.rest.contains(where: { $0.isLetter }) ? read(move.rest, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known) : Result()
+            for one in move.to where !output.entries.contains(where: { $0.day == one.day }) {
+                output.entries.append(Entry(id: output.entries.count, day: one.day, ranges: [one.range], isGuessed: move.isGuessed))
+            }
+            output.cancelled += move.from.filter { !output.cancelled.contains($0) }
+            return output
+        }
         let closing: ClosingHours.Filled = ClosingHours.filled(raw, known: known, calendar: calendar)
         var habit: ClosingHours.Filled = MomentHours.filled(closing.text, known: known, calendar: calendar)
         habit.starts.formUnion(closing.starts)
@@ -314,7 +327,7 @@ enum PlanningMessageParser {
             output.isHabit = true
             return output
         }
-        let text: String = withoutOldHours(spelled(PlanningLines.joined(PastedTable.flattened(raw))))
+        let text: String = withoutOldHours(spelled(PlanningLines.joined(PastedTable.flattened(raw))), known: known, calendar: calendar)
         if let chat = PlanningChatLog.messages(text, calendar: calendar) {
             return conversation(chat, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known)
         }
@@ -393,7 +406,7 @@ enum PlanningMessageParser {
     }
 
     /// « Samedi 14h-18h au lieu de 13h-17h » : l'ancienne plage n'est pas un deuxième créneau.
-    private static func withoutOldHours(_ text: String) -> String {
+    private static func withoutOldHours(_ text: String, known: [DateInterval], calendar: Calendar) -> String {
         let time: String = "\\d{1,2}[ \\t]*(?:h|:)?[ \\t]*(?:[0-5]\\d)?"
         let whole: String = "(?:de[ \\t]+)?\(time)[ \\t]*(?:-|–|/|à|a)[ \\t]*\(time)"
         let verbs: String = "(?:devien\\w*|deviendr\\w*|pass(?:e|ent|era)|remplac\\w*|chang\\w*|d[ée]cal\\w*|d[ée]plac\\w*)"
@@ -407,13 +420,25 @@ enum PlanningMessageParser {
             "(?<=\\b(?:passe|passent|change|décale|decale|décalé|decale|déplacé|deplace)\\s)de[ \\t]+\(whole)(?=[ \\t]*[àa][ \\t]+\(whole))",
             // « C'est plus 14h-18h mais 10h-14h ».
             "\\b(?:plus|pas)[ \\t]+\(whole)(?=[ \\t,]*mais[^\\d\\n]{0,15}\(whole))",
-            // « Décale demain de 14h à 16h » : l'ancien début, puis le nouveau.
-            "(?<=\\b(?:décale|decale|décaler|decaler|décalé|repousse|repoussé|avance|avancé|avancer|repousser)\\b[^\\d\\n]{0,20})\\bde[ \\t]+\(time)(?=[ \\t]*[àa][ \\t]+\(time)(?![ \\t]*[-–àa/][ \\t]*\\d))"
+            // « Décale demain de 14h à 16h » : l'ancien début, puis le nouveau. Aucun créneau à cette heure-là : c'est la nouvelle plage.
+            !startsAtOldHour(text, known: known, calendar: calendar) ? "(?!)" : "(?<=\\b(?:décale|decale|décaler|decaler|décalé|repousse|repoussé|avance|avancé|avancer|repousser)\\b[^\\d\\n]{0,20})\\bde[ \\t]+\(time)(?=[ \\t]*[àa][ \\t]+\(time)(?![ \\t]*[-–àa/][ \\t]*\\d))"
         ] {
             text = text.replacingOccurrences(of: old, with: " ", options: [.regularExpression, .caseInsensitive])
         }
         return text.replacingOccurrences(of: "(?:au lieu d[eu]s?|[àa] la place d[eu]s?|plut[oô]t que|et pas|et non)[ \\t]+(?:de[ \\t]+)?\(time)[ \\t]*(?:-|–|/|à|a|[ \\t])[ \\t]*\(time)(?![ \\t]*[-–àa/][ \\t]*\\d)",
                                          with: " ", options: [.regularExpression, .caseInsensitive])
+    }
+
+    /// « Décale samedi de 14h à 18h » : vrai si un de tes créneaux commence bien à 14 h.
+    private static func startsAtOldHour(_ text: String, known: [DateInterval], calendar: Calendar) -> Bool {
+        if known.isEmpty { return true }
+        guard let found = DonneesText.matches("(?i)(?:décal|decal|repouss|avanc)[^\\d\\n]{0,28}\\bde[ \\t]+(\\d{1,2})[ \\t]*(?:h|:)?[ \\t]*([0-5]\\d)?", in: text).first, found.count > 1,
+              let hour = Int(found[1]) else { return true }
+        let minute: Int = found.count > 2 ? Int(found[2]) ?? 0 : 0
+        return known.contains { (slot: DateInterval) -> Bool in
+            let c: DateComponents = calendar.dateComponents([.hour, .minute], from: slot.start)
+            return c.hour == hour && c.minute == minute
+        }
     }
 
     private static func split(_ text: String) -> [String] {

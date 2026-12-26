@@ -18,7 +18,12 @@ enum PlanningAdjust {
             // « Samedi 11h au lieu de 10h » : l'ancienne heure dit laquelle change. « 1h de plus » : la fin.
             let old: Int? = replaced(line)
             isStart = old == from
-            isEnd = old == to || folded.range(of: "\\bde (?:plus|moins)\\b", options: .regularExpression) != nil
+            isEnd = old == to || folded.range(of: "\\bde (?:plus|moins)\\b|\\b(?:r?ajout\\w*|enlev\\w*|retir\\w*)\\s+(?:\\d|une )", options: .regularExpression) != nil
+        }
+        // « On décale samedi d'une heure », « on avance demain de 30 min » : le créneau entier, d'autant.
+        if !isStart && !isEnd, let move = shifted(folded) {
+            guard from + move >= 0, from + move < 1440 else { return nil }
+            return (day, ShiftTimeRange(startMinutes: from + move, endMinutes: to + move, crossesMidnight: to + move > 1440))
         }
         // « Décale demain à 16h » : tout le créneau bouge, sa durée reste.
         if !isStart && !isEnd, folded.range(of: "\\b(?:decal|repouss|avanc)", options: .regularExpression) != nil, moved(folded) == nil {
@@ -55,7 +60,24 @@ enum PlanningAdjust {
     }
 
     /// Vrai pour « 30 min plus tard » : aucune heure écrite, mais un créneau noté bouge.
-    static func isMove(_ line: String) -> Bool { return moved(DonneesText.fold(line)) != nil }
+    static func isMove(_ line: String) -> Bool {
+        let folded: String = DonneesText.fold(line).replacingOccurrences(of: "’", with: "'")
+        return moved(folded) != nil || shifted(folded) != nil
+    }
+
+    /// « Décale d'une heure » : plus tard. « Avance d'une heure » : plus tôt.
+    private static func shifted(_ folded: String) -> Int? {
+        guard let regex = try? NSRegularExpression(pattern: "\\b(decal\\w*|repouss\\w*|recul\\w*|avanc\\w*)\\b[^\\n\\d]*?\\b(?:de |d')(?:(\\d{1,2})\\s*h(?:eures?)?\\s*(\\d{2})?|(\\d{1,3})\\s*min(?:utes?)?|(une demi[- ]heure)|(une heure))(?!\\s*(?:a|-|plus)\\b)"),
+              let m = regex.firstMatch(in: folded, range: NSRange(folded.startIndex..., in: folded)) else { return nil }
+        func text(_ i: Int) -> String? { return Range(m.range(at: i), in: folded).map { String(folded[$0]) } }
+        var amount: Int = 0
+        if let hours = text(2).flatMap({ Int($0) }) { amount = hours * 60 + (text(3).flatMap { Int($0) } ?? 0) }
+        if let minutes = text(4).flatMap({ Int($0) }) { amount = minutes }
+        if text(5) != nil { amount = 30 }
+        if text(6) != nil { amount = 60 }
+        if amount == 0 || amount > 240 { return nil }
+        return (text(1) ?? "").hasPrefix("avanc") ? -amount : amount
+    }
 
     /// L'heure remplacée : « au lieu de 10h ».
     private static func replaced(_ line: String) -> Int? {
@@ -66,6 +88,11 @@ enum PlanningAdjust {
 
     /// « 30 min plus tard », « 1h plus tôt », « 1h de plus ».
     private static func moved(_ folded: String) -> Int? {
+        // « Rajoute 1h samedi », « viens 15 min avant demain » : le même sens, dit autrement.
+        let length: String = "(\\d{1,2}\\s*(?:h(?:eures?)?|min(?:utes?)?)(?:\\s*\\d{2})?|une demi[- ]heure|une heure)"
+        let folded: String = folded.replacingOccurrences(of: "\\br?ajout\\w*\\s+\(length)(?!\\s*(?:a|-|de)\\b)", with: "$1 de plus", options: .regularExpression)
+            .replacingOccurrences(of: "\\b(?:enlev|retir)\\w*\\s+\(length)(?!\\s*(?:a|-|de)\\b)", with: "$1 de moins", options: .regularExpression)
+            .replacingOccurrences(of: "\\b(?:vien\\w*|venir|venez|arriv\\w*|commenc\\w*)\\s+\(length)\\s+avant\\b(?!\\s+\\d)", with: "viens $1 plus tot", options: .regularExpression)
         guard let regex = try? NSRegularExpression(pattern: "(?:(\\d{1,2})\\s*h(?:eures?)?\\s*(\\d{2})?|(\\d{1,2})\\s*min(?:utes?)?|(une demi[- ]heure)|(une heure))\\s+(?:plus\\s+|de\\s+)(tot|tard|plus|moins)\\b"),
               let m = regex.firstMatch(in: folded, range: NSRange(folded.startIndex..., in: folded)) else { return nil }
         func text(_ i: Int) -> String? { return Range(m.range(at: i), in: folded).map { String(folded[$0]) } }
