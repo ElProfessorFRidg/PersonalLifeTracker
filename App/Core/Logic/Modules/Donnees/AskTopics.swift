@@ -241,7 +241,7 @@ struct AskTopics {
         }
         if says("jour de repos", "jours de repos"), has("change", "echang", "deplace"), has("veux", "voudrais", "peux", "comment") { return reply("Demande-le, le message est prêt.", nil, "work_messages", message: .dayOff) }
         if says("de trou", "un trou"), !has("combien") { return reply("Tes trous sont dans Créneaux de révision.", nil, "study_slots") }
-        if has("demand"), has("conge", "vacance") { return reply("Le message est prêt, avec tes dates.", nil, "work_messages", message: .leave) }
+        if has("demand") || says("je peux poser", "comment poser", "comment je pose"), has("conge", "vacance") { return reply("Le message est prêt, avec tes dates.", nil, "work_messages", message: .leave) }
         // Le taf est trouvé : c'est le contrat qui s'ajoute.
         if says("j ai trouve", "je commence mon nouveau", "j ai signe", "je suis pris", "je suis prise", "j ai ete pris", "j ai ete prise"), has("taf", "job", "boulot", "travail", "contrat", "cdi", "cdd"), !words.contains("pas") {
             return reply("Bravo. Une photo du contrat le remplit.", nil, nil, page: .employment)

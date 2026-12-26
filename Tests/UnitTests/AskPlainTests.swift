@@ -84,4 +84,13 @@ final class AskPlainTests: XCTestCase {
         XCTAssertEqual(ask("encore combien de temps ?"), ask("je finis dans combien de temps ?"))
         XCTAssertTrue(ask("encore combien de temps ?").understood)
     }
+
+    func testLostPayslipWaterAndLeaveInitials() {
+        XCTAssertEqual(ask("j'ai perdu ma fiche de paie").text, "Demande un double à ton employeur, il doit en garder un 5 ans.")
+        XCTAssertEqual(ask("j'ai pas eu ma fiche de paie").message, .payslip)
+        XCTAssertEqual(ask("on peut m'empêcher de boire de l'eau").source?.title, "Code du travail, R4225-2")
+        XCTAssertEqual(ask("combien de cp il me reste").text, ask("combien de congés il me reste").text)
+        XCTAssertEqual(ask("j'ai un samedi libre bientôt ?").text, "Aucun samedi libre dans ton planning.")
+        XCTAssertFalse(ask("combien il me reste avant 21 ans").understood)
+    }
 }

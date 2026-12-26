@@ -37,7 +37,7 @@ struct AskRights {
     }
 
     func answer() -> AskAnswer? {
-        for one in [distress, payslip, accused, bagSearch, youngWorker, noNotice, examAndWork, endBonus, shortChecks, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, restDays, mutualEnd, remote, retirement, withholding, contributions, aboutTheApp] {
+        for one in [distress, lostPayslip, water, payslip, accused, bagSearch, youngWorker, noNotice, examAndWork, endBonus, shortChecks, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, restDays, mutualEnd, remote, retirement, withholding, contributions, aboutTheApp] {
             if let found = one() { return found }
         }
         return nil
@@ -229,6 +229,19 @@ struct AskRights {
         if let years = age, years < 16 { return reply("Oui, si elles durent 14 jours ou plus, et la moitié au maximum.", "Avec l'accord de tes parents et de l'inspection du travail. À vérifier", "age_rules", source: "F1649") }
         if let years = age, years >= 18 { return reply("Oui, autant que ton contrat et la loi le permettent.", nil, "age_rules") }
         return reply("Oui, dès 16 ans, avec l'accord de tes parents.", "À 14 et 15 ans : la moitié des vacances au plus. À vérifier", "age_rules", source: "F1649")
+    }
+
+    /// « J'ai perdu ma fiche de paie ».
+    private func lostPayslip() -> AskAnswer? {
+        guard has("fiche", "bulletin"), has("paie", "paye", "salaire"), has("perdu", "perdre", "retrouve", "duplicata", "copie") else { return nil }
+        return reply("Demande un double à ton employeur, il doit en garder un 5 ans.", "Rien ne l'oblige à te le donner. À vérifier", source: "F559")
+    }
+
+    /// « Je peux boire pendant le service ? » : l'eau est due, toute l'année.
+    private func water() -> AskAnswer? {
+        guard words.contains("eau") || has("bouteille", "soif"), asksRight || has("boire", "boss", "taf", "travail", "service", "patron", "chef"), !has("douche", "facture", "fuite", "achet") else { return nil }
+        return AskAnswer(text: "L'eau, ton taf doit même t'en donner, potable et fraîche.", basis: "À vérifier", understood: true,
+                         source: ContratSource(title: "Code du travail, R4225-2", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051679293"))
     }
 
     private func payslip() -> AskAnswer? {

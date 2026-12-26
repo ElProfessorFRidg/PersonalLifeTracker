@@ -97,7 +97,7 @@ struct AskContext {
     // MARK: Réponses
 
     func special() -> AskAnswer? {
-        if words.contains("reste") || folded.contains("encore a faire") || folded.contains("avant que je fini") || folded.contains("avant la fin") { return left() }
+        if words.contains("reste") && !words.contains("ans") || folded.contains("encore a faire") || folded.contains("avant que je fini") || folded.contains("avant la fin") { return left() }
         if folded.contains("quel jour") || folded.contains("jour le plus charge") || folded.contains("journee la plus chargee"), folded.contains("plus") { return busiest() }
         if words.contains("avant"), words.contains("heures"), let day = nextNamedDay { return before(day) }
         if DonneesText.hasStem(words, ["moyenne"]) { return average() }

@@ -54,7 +54,7 @@ struct AskDays {
         guard has("libre", "repos", "off"), let index = DonneesText.weekdays.firstIndex(where: { words.contains($0) || words.contains($0 + "s") }) else { return nil }
         let name: String = DonneesText.weekdays[index]
         let counts: Bool = words.contains("combien")
-        guard counts || says("prochain \(name)") || words.contains("quand") else { return nil }
+        guard counts || says("prochain \(name)", "un \(name) libre", "un \(name) de libre", "un \(name) off", "un \(name) de repos") || words.contains("quand") else { return nil }
         guard let known = facts.shifts.filter({ $0.activity != .personal && $0.start > now }).map({ calendar.startOfDay(for: $0.start) }).max() else { return reply("Rien de prévu, donc tout est libre pour l'instant.", AskDays.basis, "rest_alert") }
         let end: Date = counts ? FactPeriods.month(now, calendar: calendar).end : plus(1, known)
         var free: [Date] = []

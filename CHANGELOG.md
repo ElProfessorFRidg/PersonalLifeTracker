@@ -33,6 +33,7 @@
 - Frais et pourboires : « taxi 18,50 hier », « pourboire 20 samedi » vont au bon jour, et au bon service.
 - Demande-moi : « mon prochain shift », « c koi », « combien dheures », « combien de shifts pour payer mon loyer », « je me suis fait engueuler ».
 - Correction : dans un tableau reçu, les colonnes « Pause » et « Durée » ajoutaient un faux créneau de nuit, et le numéro de semaine passait pour une heure.
+- Demande-moi : fiche de paie perdue, eau pendant le service, « combien de CP il me reste », « j'ai un samedi libre bientôt ? ».
 - Planning en très grand texte : une journée prend moitié moins de place.
 - Planning dans un message : « lundi matin, mardi aprem, samedi journée » sans heures prend celles que tu fais d'habitude, à vérifier avant d'enregistrer.
 - Fichier de calendrier : « Repos », « Indisponible » ou « Congé » avec des heures n'est plus lu comme du taf.

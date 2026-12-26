@@ -56,7 +56,8 @@ enum AskRules {
                        leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, driving: DrivingData = DrivingData(), todos: TodosData = TodosData(), marks: GradesData = GradesData(), debts: DebtsData = DebtsData(), cards: WalletCardsData = WalletCardsData(), codes: TillCodesData = TillCodesData(), resolutions: ResolutionsData = ResolutionsData(), letters: WeekLetters = WeekLetters(), school: SchoolBreak? = nil, subscriptions: SubscriptionsData = SubscriptionsData(), budget: UntilPayday.Plan? = nil, purse: Purse = Purse(), birth: Date? = nil,
                        pay: ((AppFacts, DateInterval, Bool) -> ArgentEstimate?)? = nil, money: @escaping (Double) -> String) -> AskAnswer {
         let question: String = QuickTyping.fixed(typed)
-        let asked: [String] = DonneesText.words(question)
+        // « Il me reste combien de CP ? »
+        let asked: [String] = DonneesText.words(question).map { $0 == "cp" ? "conges" : $0 }
         if asked.isEmpty { return unknown }
         let words: [String] = AskReading.turned(AskShort.full(asked, now: now, calendar: calendar).map { DonneesText.words($0) } ?? asked)
         let folded: String = words.joined(separator: " ")
