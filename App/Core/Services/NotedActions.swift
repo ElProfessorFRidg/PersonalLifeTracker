@@ -209,6 +209,11 @@ enum NotedActions {
             TillCodes.added([code], to: before).save()
             ModuleStore.turnOn(TillCodes.moduleID)
             return { before.save() }
+        case .resolution(let one):
+            let before: ResolutionsData = ResolutionsData.load()
+            Resolutions.added(one, to: before).save()
+            ModuleStore.turnOn(Resolutions.moduleID)
+            return { before.save() }
         case .skipClasses(let classes):
             return skip(classes, context: context, calendar: calendar)
         case .dropLesson(let lesson):

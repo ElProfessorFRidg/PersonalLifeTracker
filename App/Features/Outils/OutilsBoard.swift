@@ -162,6 +162,8 @@ final class OutilsCache {
             return OutilsValues.expenses(ArgentExpensesData.load().expenses, now: now, calendar: calendar, money: money)
         case "experience_log":
             return OutilsValues.experience(facts: facts, now: now, calendar: calendar)
+        case Resolutions.moduleID:
+            return OutilsValues.resolutions(ResolutionsData.load(), facts: facts, now: now, calendar: calendar)
         case "trophees":
             return OutilsValues.trophees(keptTrophees(SlowKey(facts, now: now, every: 900, calendar: calendar)) {
                 Trophees.all(facts: facts, now: now, calendar: calendar)

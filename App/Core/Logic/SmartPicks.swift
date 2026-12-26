@@ -80,7 +80,7 @@ enum SmartSpot: CaseIterable {
                     "short_night", "rest_alert", "load_forecast", "low_period_alert", "planning_diff", "class_work_tradeoff", "shift_swaps",
                     "delay_log", "departure_checklist", "weekend_preview", "holiday_outlook", "notice_check", "last_minute_offer", "work_messages"]
         case .stats:
-            return ["trophees", "heatmap", "regularity", "self_compare", "weekly_balance", "day_replay", "true_hourly_rate", "pattern_detection", "month_forecast",
+            return ["trophees", "resolutions", "heatmap", "regularity", "self_compare", "weekly_balance", "day_replay", "true_hourly_rate", "pattern_detection", "month_forecast",
                     "data_trust", "send_hours_reminder"]
         case .pay:
             return ["payslip_check", "pay_date", "pay_period", "month_forecast", "premium_planner", "send_hours_reminder", "pay_reconciliation", "leaving_job",

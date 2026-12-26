@@ -979,6 +979,25 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(scenes)
     }
 
+    func test109Resolutions() {
+        let calendar: Calendar = TestCalendar.paris
+        let start: Date = makeDate(calendar, 2026, 1, 1, 0, 0)
+        var sport: Resolution = Resolution(kind: .own, target: 2, name: "Sport", start: start)
+        sport.marks = (0..<70).map { start.addingTimeInterval(Double($0) * 4 * 86_400) }
+        ResolutionsData(items: [Resolution(kind: .sundays, target: 2, start: start), sport]).save()
+        defer { ResolutionsData().save() }
+        let screen: [ShotResult] = shoot("109-resolutions", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(ResolutionsView()) }
+        XCTAssertEqual(screen.count, 2)
+        assertRendered(screen)
+        let lights: [ResolutionBulb.Light] = [.lit, .lit, .half, .lit, .dark, .lit, .lit, .half, .running, .ahead, .ahead, .off]
+        let bulbs: [ResolutionBulb] = lights.enumerated().map { ResolutionBulb(id: $0.offset + 1, light: $0.element, held: 3, closed: 4) }
+        let garland: [ShotResult] = shoot("109b-guirlande", height: 400, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            AnyView(ScrollView { PLTCard { GarlandView(bulbs: bulbs, picked: .constant(4)) }.padding() })
+        }
+        XCTAssertEqual(garland.count, 2)
+        assertRendered(garland)
+    }
+
     func test107CodesDeCaisse() {
         var data: TillCodesData = TillCodes.added(TillCodes.read("banane 4011, kiwi 4030, citron 4053, pomme golden 4020, baguette 12, avocat 4225").codes, to: TillCodesData())
         for _ in 0..<3 { data = TillCodes.answered(data.codes[0].id, isRight: true, in: data) }

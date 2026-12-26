@@ -8,6 +8,7 @@ enum BilansModules: ModuleGroup {
         "heatmap",
         "self_compare",
         "trophees",
+        "resolutions",
         "weekend_preview",
         "weekly_balance",
         "return_recap",
@@ -26,6 +27,7 @@ enum BilansModules: ModuleGroup {
         case "heatmap": return AnyView(BLHeatmapView())
         case "self_compare": return AnyView(BLSelfCompareView())
         case "trophees": return AnyView(BLTropheesView())
+        case "resolutions": return AnyView(ResolutionsView())
         case "weekend_preview": return AnyView(BLWeekendView())
         case "weekly_balance": return AnyView(BLBalanceView())
         case "return_recap": return AnyView(BLReturnView())
@@ -59,6 +61,7 @@ enum BilansModules: ModuleGroup {
                                           symbol: "flag", title: "Férié : \(h.name)", message: DonneesText.capitalized(Formatting.dayTitle(h.date, calendar: calendar))))
             }
         }
+        if active.contains(Resolutions.moduleID), let found = Resolutions.nudge(ResolutionsData.load(), facts: facts, now: now, calendar: calendar) { result.append(found) }
         if active.contains("trophees"), let stored = UserDefaults.standard.string(forKey: Trophees.key), !stored.isEmpty {
             let new: [Trophee] = Trophees.fresh(Trophees.all(facts: facts, now: now, calendar: calendar), stored: stored)
             if let first = new.first {

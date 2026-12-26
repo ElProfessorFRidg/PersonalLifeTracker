@@ -4,6 +4,7 @@ import Foundation
 enum ModuleKeywords {
     static let byID: [String: String] = [
         "self_compare": "moyenne record stats progres",
+        "resolutions": "resolution resolutions objectif annee dimanche weekend sport habitude tenir nouvel an janvier limite",
         "trophees": "pins badge medaille succes recompense palier record jeu",
         "contract_journal": "avenant",
         "planning_ocr": "scan capture image horaires scanner camera",

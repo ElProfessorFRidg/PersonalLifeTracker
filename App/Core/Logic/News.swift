@@ -38,6 +38,7 @@ enum News {
         NewsEdition(title: "26 décembre", items: [
             NewsItem(id: "tillcodes", title: "Codes de caisse : retrouvés d'un mot, appris au pavé", symbol: "circle.grid.3x3.fill", moduleID: "till_codes"),
             NewsItem(id: "livingobjects", title: "Tirelire, cadenas, réveil : touche-les pour voir", symbol: "hand.tap.fill", moduleID: "savings"),
+            NewsItem(id: "resolutions", title: "Tes résolutions, comptées toutes seules", symbol: "lightbulb.fill", moduleID: "resolutions"),
             NewsItem(id: "fourweeks", title: "Cours et taf, quatre semaines d'un coup d'œil", symbol: "calendar", moduleID: "class_work_tradeoff"),
             NewsItem(id: "usualquestions", title: "Tes questions habituelles, reposées d'un toucher", symbol: "clock.arrow.circlepath", moduleID: "ask_assistant"),
             NewsItem(id: "moneygoal", title: "« Gagner 300 € de plus » : les heures qu'il faut", symbol: "target", moduleID: "ask_assistant"),

@@ -24,7 +24,7 @@ enum AskSource {
                                grades: BacRules.filled(BacGrades.load(), from: ExamModeStore().period()), exam: ExamModeStore().period(),
                                leave: LeaveIdeasReader.ask(facts: facts, now: now, calendar: calendar),
                                bigDays: bigDays,
-                               homework: ModuleStore.isActive("homework", in: UserDefaults.standard) ? Homeworks.open(HomeworkData.load()) : nil, driving: driving, todos: TodosData.load(), marks: GradesData.load(), debts: DebtsData.load(), cards: WalletCardsData.load(), codes: TillCodesData.load(), school: DonneesText.hasStem(DonneesText.words(text), ["vacance"]) ? SchoolCalendarRules.nextBreak(from: now, in: SchoolCalendarStore().allBreaks(), zone: SchoolCalendarStore().zone, calendar: calendar) : nil, subscriptions: SubscriptionsData.load(), budget: NotedActions.untilPayday(facts: facts, now: now, calendar: calendar), purse: Purse(travel: ArgentTravelData.load(), goals: ArgentSavingsData.load().goals, expenses: ArgentExpensesData.load().expenses), birth: CTPrefs.birthDate(),
+                               homework: ModuleStore.isActive("homework", in: UserDefaults.standard) ? Homeworks.open(HomeworkData.load()) : nil, driving: driving, todos: TodosData.load(), marks: GradesData.load(), debts: DebtsData.load(), cards: WalletCardsData.load(), codes: TillCodesData.load(), resolutions: ResolutionsData.load(), school: DonneesText.hasStem(DonneesText.words(text), ["vacance"]) ? SchoolCalendarRules.nextBreak(from: now, in: SchoolCalendarStore().allBreaks(), zone: SchoolCalendarStore().zone, calendar: calendar) : nil, subscriptions: SubscriptionsData.load(), budget: NotedActions.untilPayday(facts: facts, now: now, calendar: calendar), purse: Purse(travel: ArgentTravelData.load(), goals: ArgentSavingsData.load().goals, expenses: ArgentExpensesData.load().expenses), birth: CTPrefs.birthDate(),
                                pay: { (interval: DateInterval, withPlanning: Bool) -> ArgentEstimate? in
                                    if !job.hasRate { return nil }
                                    return ArgentMonthlyPay.estimate(job: withPlanning ? job.adding(job.plannedSessions(after: now)) : job,
@@ -92,7 +92,7 @@ struct AskView: View {
     @Environment(\.palette) private var palette
     @State private var question: String = ""
     @State private var exchanges: [Exchange] = []
-    @State private var history: AskHistory = AskView.store.load(defaultValue: AskHistory())
+    @State private var history: AskHistory = AskHistory()
 
     private static let store: JSONFileStore<AskHistory> = JSONFileStore<AskHistory>(fileName: "module_ask_history.json")
 
@@ -103,7 +103,10 @@ struct AskView: View {
     var body: some View {
         FactsReader { facts in
             content(facts)
-                .onAppear { if let asked = asked, exchanges.isEmpty { ask(asked, facts: facts) } }
+                .onAppear {
+                    history = AskView.store.load(defaultValue: AskHistory())
+                    if let asked = asked, exchanges.isEmpty { ask(asked, facts: facts) }
+                }
         }
     }
 

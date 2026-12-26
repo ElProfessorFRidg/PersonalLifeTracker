@@ -21,6 +21,7 @@ extension SubscriptionsData: SavedData {}
 extension UntilPaydayData: SavedData {}
 extension WalletCardsData: SavedData {}
 extension TillCodesData: SavedData {}
+extension ResolutionsData: SavedData {}
 extension MeetData: SavedData {}
 
 /// « Annuler » se touche aussi une fois l'écran quitté, ou plus tard dans l'historique :

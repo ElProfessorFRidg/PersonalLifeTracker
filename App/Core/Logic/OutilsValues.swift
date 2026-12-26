@@ -304,6 +304,14 @@ enum OutilsValues {
         return minutes < 60 ? nil : OutilsValue(text: "\(minutes / 60)\u{00A0}h", caption: "de taf en tout", activity: .work)
     }
 
+    /// Résolutions encore debout.
+    static func resolutions(_ data: ResolutionsData, facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
+        if data.items.isEmpty { return nil }
+        let past: Resolutions.Past = Resolutions.Past(facts: facts, now: now, calendar: calendar)
+        let held: Int = Resolutions.standing(data, past: past, now: now, calendar: calendar)
+        return OutilsValue(text: "\(held) sur \(data.items.count)", caption: held > 1 ? "tenues" : "tenue", done: Double(held), target: Double(data.items.count))
+    }
+
     /// Trophées gagnés sur tous ceux qui existent.
     static func trophees(_ all: [Trophee]) -> OutilsValue? {
         let won: Int = all.filter { $0.level > 0 }.count

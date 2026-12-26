@@ -25,7 +25,7 @@ enum FeatureSuggestionRules {
         if let last = lastAnswer, let ready = calendar.date(byAdding: .day, value: quietDays, to: last), now < ready { return nil }
         let checks: [(String, (AppFacts, Date, Calendar) -> FeatureSuggestion?)] = [
             ("parcoursup", isBac ? parcoursup : { (_: AppFacts, _: Date, _: Calendar) in nil }), ("job_hunt", jobHunt),
-            ("wake_alarm", wake), ("travel_departure", departure), ("short_night", shortNight), ("vacation_mode", vacation), ("big_day", bigDay), ("multi_employer", employers),
+            ("wake_alarm", wake), ("travel_departure", departure), ("short_night", shortNight), ("vacation_mode", vacation), ("resolutions", resolution), ("big_day", bigDay), ("multi_employer", employers),
             ("internship_log", internship), ("breaks", breaks), ("multi_site", sites), ("rest_alert", streak), ("shopping_list", groceries), ("wallet_cards", cards), ("till_codes", till),
             ("until_payday", { (_: AppFacts, now: Date, calendar: Calendar) in untilPayday(payday, now: now, calendar: calendar) }),
             ("flashcards", { (_: AppFacts, now: Date, calendar: Calendar) in flashcards(exam, now: now, calendar: calendar) }), ("homework", homework), ("morning_brief", brief)
@@ -60,6 +60,16 @@ enum FeatureSuggestionRules {
     private static func jobHunt(_ facts: AppFacts, now: Date, calendar: Calendar) -> FeatureSuggestion? {
         guard let end = JobHunt.lastEnd(facts.contracts, now: now, calendar: calendar) else { return nil }
         return FeatureSuggestion(moduleID: "job_hunt", title: "Suivre tes candidatures ?", reason: end.reason)
+    }
+
+    /// Autour du Nouvel An, et seulement si les heures ont quelque chose à dire.
+    private static func resolution(_ facts: AppFacts, now: Date, calendar: Calendar) -> FeatureSuggestion? {
+        let parts: DateComponents = calendar.dateComponents([.year, .month, .day], from: now)
+        guard let year = parts.year, let month = parts.month, let day = parts.day, (month == 12 && day >= 26) || (month == 1 && day <= 10) else { return nil }
+        let past: Resolutions.Past = Resolutions.Past(facts: facts, now: now, calendar: calendar)
+        guard let offer = Resolutions.offers(facts: facts, past: past, now: now, calendar: calendar).first(where: { $0.basis != nil && $0.kind != .weeklyHours }) else { return nil }
+        let title: String = Resolutions.title(Resolution(kind: offer.kind, target: offer.target, start: now))
+        return FeatureSuggestion(moduleID: Resolutions.moduleID, title: "Une résolution pour \(month == 12 ? year + 1 : year) ?", reason: "\(title), \(Resolutions.rhythm(offer.kind))")
     }
 
     /// Un congé posé dans les deux mois : on compte les jours. La dernière semaine est à `vacation`.

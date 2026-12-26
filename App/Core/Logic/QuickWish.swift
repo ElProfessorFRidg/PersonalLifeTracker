@@ -71,6 +71,7 @@ enum QuickWish: Equatable {
         if clean.count < 2 || clean.count > 200 { return nil }
         if let wish = named(clean, isRunning: isRunning) { return wish }
         if let code = TillCodes.typed(query) { return .noted(.code(code)) }
+        if let one = Resolutions.read(query, now: now, calendar: calendar) { return .noted(.resolution(one)) }
         // Un cours d'abord : « annule maths jeudi » ne touche pas au taf de jeudi.
         if let change = NotedChange.skipped(query, in: noted, now: now, calendar: calendar) { return .noted(change) }
         if let change = PlanChange.read(query, facts: facts, now: now, calendar: calendar) { return .plan(change) }

@@ -17,7 +17,7 @@ final class ModuleRegistryTests: XCTestCase {
     func testRegistryHoldsCorePlusAllRowsOfModulesTable() {
         // spec/MODULES.md section 1 : 108 lignes, plus le noyau, plus les ajouts (réveil automatique, trophées, prix en heures).
         XCTAssertEqual(ModuleRegistry.all.count, 109 + ModuleRegistry.extras.count)
-        XCTAssertEqual(ModuleRegistry.extras.map { $0.id }, ["wake_alarm", "trophees", "price_tag", "bac_grade", "parcoursup", "job_hunt", "job_duel", "big_day", "homework", "meet_up", "tips", "leaving_job", "flashcards", "shopping_list", "work_messages", "job_perks", "driving_licence", "appointments", "todos", "grades", "debts", "wallet_cards", "subscriptions", "until_payday", "till_codes"])
+        XCTAssertEqual(ModuleRegistry.extras.map { $0.id }, ["wake_alarm", "trophees", "price_tag", "bac_grade", "parcoursup", "job_hunt", "job_duel", "big_day", "homework", "meet_up", "tips", "leaving_job", "flashcards", "shopping_list", "work_messages", "job_perks", "driving_licence", "appointments", "todos", "grades", "debts", "wallet_cards", "subscriptions", "until_payday", "till_codes", "resolutions"])
         XCTAssertEqual(ModuleRegistry.all.first?.id, "core")
     }
 
