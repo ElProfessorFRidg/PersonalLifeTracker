@@ -31,6 +31,13 @@ enum AskChain {
             return swap(moment, in: previous, by: new == rest ? own : new)
         }
         if rest.range(of: "^\(price)$", options: .regularExpression) != nil, first(price, in: previous) != nil { return swap(price, in: previous, by: own) }
+        // « Et en net ? », « et par an ? » : même chose, compté autrement.
+        for side in ["en (?:net|brut)", "par (?:an|mois|semaine|jour|heure)"] where rest.range(of: "^\(side)$", options: .regularExpression) != nil {
+            guard DonneesText.hasStem(DonneesText.words(previous), ["gagn", "paye", "touch", "salaire", "paie", "boss", "heure"]) else { return typed }
+            // « Par an » remplace le moment : « ce mois-ci par an » ne veut rien dire.
+            if side.hasPrefix("par"), first(side, in: previous) == nil, first(moment, in: previous) != nil { return swap(moment, in: previous, by: own) }
+            return swap(side, in: previous, by: own)
+        }
         return typed
     }
 

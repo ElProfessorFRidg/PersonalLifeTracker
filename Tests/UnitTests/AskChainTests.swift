@@ -24,6 +24,14 @@ final class AskChainTests: XCTestCase {
         XCTAssertEqual(after("Combien j'ai bossé hier ?", "et pour 800 € ?"), "et pour 800 € ?")
     }
 
+    func testCountedAnotherWay() {
+        XCTAssertEqual(after("Combien je gagne samedi ?", "et en net ?"), "Combien je gagne samedi en net ?")
+        XCTAssertEqual(after("Combien je gagne ce mois-ci en brut ?", "et en net ?"), "Combien je gagne ce mois-ci en net ?")
+        XCTAssertEqual(after("Combien je gagne ce mois-ci ?", "et par an ?"), "Combien je gagne par an ?")
+        XCTAssertEqual(after("Combien je gagne par an ?", "et par semaine ?"), "Combien je gagne par semaine ?")
+        XCTAssertEqual(after("J'ai droit au chômage ?", "et par mois ?"), "et par mois ?")
+    }
+
     /// Une vraie question reste la sienne, et sans rien avant on ne devine pas.
     func testWholeQuestionsAreLeftAlone() {
         XCTAssertEqual(after(nil, "et dimanche ?"), "et dimanche ?")
