@@ -20,9 +20,15 @@ enum EchICSReader {
 
     static func read(_ text: String, calendar: Calendar, now: Date = Date()) -> Result {
         let found: ICSReader.Result = ICSReader.read(text, calendar: calendar, now: now)
-        let valid: [ICSItem] = found.items.filter { PlanningRules.validate(start: $0.start, end: $0.end) == .valid }
+        let valid: [ICSItem] = found.items.filter { PlanningRules.validate(start: $0.start, end: $0.end) == .valid && !isOff($0.title) }
         return Result(events: valid.map { EchImported(start: $0.start, end: $0.end, title: $0.title) },
                       skipped: found.skipped + found.items.count - valid.count)
+    }
+
+    /// « Indisponible », « Repos », « Congé payé » : posés au calendrier avec des heures, mais pas du taf.
+    static func isOff(_ title: String) -> Bool {
+        guard let first = DonneesText.words(title).first else { return false }
+        return ["indisponible", "indisponibilite", "indispo", "repos", "conge", "conges", "absence", "absent", "absente", "off", "rtt", "cp", "vacances", "maladie"].contains(first)
     }
 }
 

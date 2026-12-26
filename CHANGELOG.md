@@ -33,6 +33,7 @@
 - Frais et pourboires : « taxi 18,50 hier », « pourboire 20 samedi » vont au bon jour, et au bon service.
 - Demande-moi : « mon prochain shift », « c koi », « combien dheures », « combien de shifts pour payer mon loyer », « je me suis fait engueuler ».
 - Correction : dans un tableau reçu, les colonnes « Pause » et « Durée » ajoutaient un faux créneau de nuit, et le numéro de semaine passait pour une heure.
+- Fichier de calendrier : « Repos », « Indisponible » ou « Congé » avec des heures n'est plus lu comme du taf.
 - « Les mardis et jeudis 18h-22h jusqu'au 30 juin » remplit chaque semaine, plus une seule. « Pose le 15 mars », « lait œufs pain à acheter » se notent d'une phrase.
 - Planning reçu : la discussion exportée de WhatsApp (.zip ou .txt) s'ouvre avec l'app, seule la fin est lue. Une longue discussion collée ne ralentit plus l'écran, et ses messages récents ne sont plus oubliés.
 - Demande-moi : « combien je perds si je loupe demain », « il manque 30 € sur ma paie », « ma fiche dit 82 h », « compare décembre et novembre », « j'ai deux patrons ».

@@ -160,6 +160,14 @@ final class EchangesModulesTests: XCTestCase {
         XCTAssertEqual(hours("Date;Début;Fin\n18/11/2026;9;17"), ["18 9-17 "])
     }
 
+    func testRestInACalendarIsNotWork() {
+        let text: String = "BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:20261117T090000\nDTEND:20261117T170000\nSUMMARY:Indisponible\nEND:VEVENT\nBEGIN:VEVENT\nDTSTART:20261118T090000\nDTEND:20261118T170000\nSUMMARY:Caisse\nEND:VEVENT\nEND:VCALENDAR"
+        let result = EchICSReader.read(text, calendar: cal, now: at(16, 9))
+        XCTAssertEqual(result.events.map { $0.title }, ["Caisse"])
+        XCTAssertEqual(result.skipped, 1)
+        XCTAssertFalse(EchICSReader.isOff("Remplacement repos Léa"))
+    }
+
     /// Export d'un tableur : nom en premier, jour écrit, heures dans une ou deux cases, secondes d'Excel.
     func testReadsASpreadsheetOfTheWholeTeam() {
         let text: String = """
