@@ -30,7 +30,7 @@ enum DataWipe {
     static func keysToRemove(_ keys: [String]) -> [String] {
         let prefixes: [String] = ModuleRegistry.all
             .filter { $0.id != "biometric_lock" && $0.id != "privacy_shield" }
-            .map { "plt.\($0.id)." } + ["plt.profile.", "plt.places.", FirstName.planningKey, ToolHabits.key, WeekGoal.key]
+            .map { "plt.\($0.id)." } + ["plt.profile.", "plt.places.", FirstName.planningKey, ToolHabits.key, IgnoredPicks.key, WeekGoal.key]
         return keys.filter { (key: String) -> Bool in prefixes.contains(where: { key.hasPrefix($0) }) }.sorted()
     }
 }

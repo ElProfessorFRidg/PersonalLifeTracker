@@ -87,7 +87,7 @@ enum SmartSpot: CaseIterable {
                     "tax_threshold", "savings", "price_tag", "until_payday", "subscriptions", "extra_time", "expenses", "tips", "debts", "true_hourly_rate", "travel_cost"]
         case .contract:
             return ["contract_check", "extra_time", "notice_check", "leaving_job", "interview_prep", "job_hunt", "job_duel", "experience_log", "proof_pack", "rest_alert", "employment",
-                    "internship_log", "contract_journal", "availability_planner", "work_messages", "contract_hours", "job_perks", "till_codes"]
+                    "internship_log", "contract_journal", "availability_planner", "work_messages", "contract_hours", "job_perks", "till_codes", "multi_employer"]
         case .leave: return ["vacation_prep", "vacation_mode", "return_recap", "holiday_outlook", "school_calendar"]
         case .study: return ["homework", "grades", "flashcards", "study_slots", "exam_mode", "bac_grade", "parcoursup", "exam_budget", "class_work_tradeoff", "school_timetable", "school_calendar"]
         }
@@ -105,6 +105,8 @@ struct SmartContext {
     var needsCourses: Bool = false
     /// Le montant tel que l'app l'affiche, ou masqué.
     var hidden: Set<String> = []
+    /// Vues plusieurs jours sans être touchées (`IgnoredPicks`).
+    var ignored: Set<String> = []
     /// Le coucher de ce soir, lu le soir seulement.
     var night: NightPlan? = nil
     /// Les bonnes dates de congé, calculées par l'écran Congés.
@@ -134,13 +136,13 @@ enum SmartPicks {
         // En congé ou en arrêt, l'Accueil laisse les chiffres du taf dans les Bilans.
         let isOff: Bool = facts.running == nil && facts.isDayOff(calendar.startOfDay(for: now), calendar: calendar)
         if spot == .stats || (spot == .home && !isOff) {
-            all += moment.discoveries(seen: Set(context.habits.map { $0.id }), hidden: context.hidden, hasWidget: context.hasWidget)
+            all += moment.discoveries(seen: Set(context.habits.map { $0.id }), hidden: context.hidden.union(spot == .home ? context.ignored : []), hasWidget: context.hasWidget)
         }
         let allowed: Set<String>? = spot.moduleIDs
         var said: Set<String> = []
         let kept: [SmartPick] = all.filter { (p: SmartPick) -> Bool in
             if context.hidden.contains(p.id) { return false }
-            if spot == .home && moment.canWait(p.moduleID) { return false }
+            if spot == .home && (moment.canWait(p.moduleID) || (p.isInformative && context.ignored.contains(p.id))) { return false }
             if let ids = allowed, !ids.contains(p.moduleID) { return false }
             // Une fonction coupée qui sonne ou change un calcul se propose ailleurs, avec son interrupteur.
             return context.active.contains(p.moduleID) || !ToolSpots.switched.contains(p.moduleID)
@@ -178,7 +180,7 @@ struct SmartMoment {
 
     func picks(exam: Date?) -> [SmartPick] {
         let found: [SmartPick?] = [late, unknownEnd, overrun, goingHome, scanNextWeek, askPlanning, dispos, tooManyHours, payslip, sendHours, monthEnd, contractEnd, leaving, jobHunt, holiday, revising, revision(exam),
-                                   busyDay, replay, balance, freeSaturday, twoPlaces]
+                                   busyDay, replay, balance, freeSaturday, twoJobs, twoPlaces]
         return found.compactMap { $0 }
     }
 
@@ -493,6 +495,13 @@ struct SmartMoment {
         let count: Int = Starters.classes(facts: facts, known: [], now: now, calendar: calendar).count
         if count < 2 { return nil }
         return SmartPick("school_timetable", key: "cours", title: "Pose tes cours", reason: "\(count) déjà suivis", score: 58, tone: .study)
+    }
+
+    /// Deux employeurs en même temps : les heures et le brut de chacun.
+    private var twoJobs: SmartPick? {
+        let names: [String] = facts.liveJobs(on: now, calendar: calendar).compactMap { $0.employerID == nil ? nil : $0.employerName }.filter { !$0.isEmpty }
+        if names.count < 2 { return nil }
+        return SmartPick("multi_employer", key: names.sorted().joined(separator: "+"), title: "Tes \(names.count) jobs", reason: names.prefix(2).joined(separator: " et "), score: 34, tone: .work)
     }
 
     /// Deux lieux de taf dans le mois.

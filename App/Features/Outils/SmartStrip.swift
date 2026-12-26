@@ -39,7 +39,8 @@ enum SmartPicksReader {
         let isEvening: Bool = calendar.component(.hour, from: now) >= SmartMoment.bedFromHour
         let night: NightPlan? = isEvening && spot == .home && active.contains("short_night") ? WakeAlarmService.night(facts: facts, now: now, calendar: calendar) : nil
         let context: SmartContext = SmartContext(active: active, exam: period?.next(after: now), habits: ToolHabits.decode(defaults.string(forKey: ToolHabits.key) ?? ""),
-                                                 needsCourses: SchoolTimetableStore.shared.timetable.courses.isEmpty, hidden: Set(hidden), night: night,
+                                                 needsCourses: SchoolTimetableStore.shared.timetable.courses.isEmpty, hidden: Set(hidden),
+                                                 ignored: spot == .home ? IgnoredPicks.tired(defaults.string(forKey: IgnoredPicks.key) ?? "", now: now, calendar: calendar) : [], night: night,
                                                  leaveIdeas: spot == .home && active.contains("leave") ? LeaveIdeasReader.upcoming(facts: facts, now: now, calendar: calendar) : [],
                                                  hasWidget: spot != .home || WidgetPresence.isLikely(defaults: defaults))
         let nudges: [ModuleNudge] = nudges(facts: facts, active: active.subtracting(said), now: now, calendar: calendar)
@@ -199,7 +200,10 @@ struct SmartStrip: View {
             .pltAnimation(.snappy(duration: 0.35), value: shown.map { $0.id })
             .task(id: shown.map { $0.id }) {
                 // Les mêmes propositions dans l'appui long sur l'icône.
-                if spot == .home { AppEntry.shared.suggested = shown.map { ToolDoor(moduleID: $0.moduleID, title: $0.title) } }
+                if spot != .home { return }
+                AppEntry.shared.suggested = shown.map { ToolDoor(moduleID: $0.moduleID, title: $0.title) }
+                // Les deux premières se voient sans faire défiler.
+                IgnoredPicks.record(shown.prefix(2).filter { $0.isInformative }.map { $0.id })
             }
             .onAppear {
                 if opened.isEmpty { return }

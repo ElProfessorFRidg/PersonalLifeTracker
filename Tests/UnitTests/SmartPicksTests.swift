@@ -212,6 +212,37 @@ final class SmartPicksTests: XCTestCase {
         XCTAssertNotNil(pick("payslip_check", picks(data, at: at(12, 10, month: 12), spot: .pay)))
     }
 
+    /// Quatre jours sans être touchée : la carte laisse sa place, et ne compte qu'une fois par jour.
+    func testAnIgnoredCardGivesItsPlace() {
+        let cal: Calendar = TestCalendar.paris
+        var raw: String = ""
+        for day in 1...4 {
+            for hour in [8, 20] { raw = IgnoredPicks.adding(["travel_cost-a"], at: makeDate(cal, 2027, 1, day, hour, 0), calendar: cal, to: raw) }
+        }
+        XCTAssertEqual(IgnoredPicks.decode(raw).map { $0.count }, [4])
+        XCTAssertTrue(IgnoredPicks.tired(raw, now: makeDate(cal, 2027, 1, 4, 21, 0), calendar: cal).isEmpty, "Jamais pendant qu'on la regarde")
+        XCTAssertEqual(IgnoredPicks.tired(raw, now: makeDate(cal, 2027, 1, 5, 8, 0), calendar: cal), ["travel_cost-a"])
+        XCTAssertTrue(IgnoredPicks.tired(raw, now: makeDate(cal, 2027, 5, 1, 8, 0), calendar: cal).isEmpty, "Elle peut revenir plus tard")
+    }
+
+    func testAnIgnoredCardStaysOnItsOwnScreen() {
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2027, 1, 13, 12, 0)
+        var facts: AppFacts = AppFacts()
+        let first: UUID = UUID()
+        let second: UUID = UUID()
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 11, 1, 0, 0), weeklyHours: 8, employerID: UUID(), employerName: "Monop", placeIDs: [first]),
+                           ContractFact(start: makeDate(cal, 2026, 12, 1, 0, 0), weeklyHours: 8, employerID: UUID(), employerName: "Boulangerie", placeIDs: [second])]
+        facts.sessions = [SessionFact(start: makeDate(cal, 2027, 1, 11, 17, 0), end: makeDate(cal, 2027, 1, 11, 20, 0), placeID: first)]
+        func ids(_ spot: SmartSpot, ignored: Set<String>) -> [String] {
+            return SmartPicks.list(spot: spot, facts: facts, nudges: [], context: SmartContext(active: ["multi_employer"], ignored: ignored), now: now, calendar: cal).map { $0.id }
+        }
+        let jobs: String = "multi_employer-Boulangerie+Monop"
+        XCTAssertTrue(ids(.home, ignored: []).contains(jobs))
+        XCTAssertFalse(ids(.home, ignored: [jobs]).contains(jobs))
+        XCTAssertTrue(ids(.contract, ignored: [jobs]).contains(jobs))
+    }
+
     func testWorkOnAHoliday() {
         let list: [SmartPick] = picks(facts(shifts: [planned(25, 8, 13, month: 12)]), at: at(18, 10, month: 12))
         XCTAssertEqual(pick("premium_planner", list)?.reason, "Vendredi 25, 5\u{00A0}h")
