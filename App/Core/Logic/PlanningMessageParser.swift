@@ -31,6 +31,8 @@ enum PlanningMessageParser {
         var isOpenEnded: Bool = false
         /// « 14h-fermeture » : l'heure vient de tes autres créneaux.
         var isHabit: Bool = false
+        /// « Semaine A, semaine B » : rien ne dit laquelle est la semaine en cours.
+        var isLetterGuessed: Bool = false
     }
 
     /// `guessesWeek` : la semaine affichée n'a pas été choisie, « lundi » écrit un mercredi veut dire lundi prochain.
@@ -280,6 +282,8 @@ enum PlanningMessageParser {
         if let wish = PlanningRepeat.find(text, week: week, guessesWeek: guessesWeek, known: known, now: now, calendar: calendar) {
             return repeated(wish, names: names, known: known, now: now, calendar: calendar)
         }
+        if let pairs = PlanningPairs.find(text, now: now, calendar: calendar),
+           let output = taken(pairs, names: names, known: known, now: now, calendar: calendar) { return output }
         if let every = PlanningEvery.find(text, now: now, calendar: calendar) {
             var output: Result = read(every.rest, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known)
             let all: [(day: Date, ranges: [ShiftTimeRange])] = output.entries.flatMap { (entry: Entry) -> [(day: Date, ranges: [ShiftTimeRange])] in
@@ -307,6 +311,45 @@ enum PlanningMessageParser {
             let shown: [String: String] = Dictionary(zip(lines, received), uniquingKeysWith: { (a: String, _: String) in a })
             output.skippedLines = output.skippedLines.map { shown[$0] ?? $0 }
         }
+        return output
+    }
+
+    /// Deux semaines qui se relaient, chacune à ses dates. nil : des dates sont écrites, le message se lit normalement.
+    private static func taken(_ pairs: PlanningPairs, names: [String], known: [DateInterval], now: Date, calendar: Calendar) -> Result? {
+        var output: Result = Result()
+        func entries(flips: Bool) -> [Entry]? {
+            output.skippedLines = []
+            var all: [Entry] = []
+            for part in pairs.parts {
+                for (index, monday) in pairs.weeks(part.kind, flips: flips, now: now, calendar: calendar).enumerated() {
+                    let one: Result = read(part.text, week: monday, calendar: calendar, now: monday, names: names)
+                    let end: Date = PlanningRules.shiftWeek(monday, by: 1, calendar: calendar)
+                    if one.entries.contains(where: { $0.day < monday || $0.day >= end }) || !one.people.isEmpty { return nil }
+                    if index == 0 { output.skippedLines += one.skippedLines }
+                    all += one.entries
+                }
+            }
+            return all
+        }
+        func matches(_ list: [Entry]) -> Int {
+            return list.filter { (entry: Entry) -> Bool in
+                known.contains { calendar.isDate($0.start, inSameDayAs: entry.day) && calendar.component(.hour, from: $0.start) * 60 + calendar.component(.minute, from: $0.start) == entry.ranges.first?.startMinutes }
+            }.count
+        }
+        guard var found = entries(flips: false) else { return nil }
+        // Tes créneaux déjà notés disent quelle semaine est la A.
+        var isKnown: Bool = !pairs.isLettered
+        if pairs.isLettered, let other = entries(flips: true), matches(other) != matches(found) {
+            isKnown = true
+            if matches(other) > matches(found) { found = other }
+        }
+        let today: Date = calendar.startOfDay(for: now)
+        let kept: [Entry] = found.filter { $0.day >= today && (pairs.until == nil || $0.day <= pairs.until ?? $0.day) }.sorted { $0.day < $1.day }
+        if kept.isEmpty { return nil }
+        output.entries = kept.enumerated().map { Entry(id: $0.offset, day: $0.element.day, ranges: $0.element.ranges, isGuessed: pairs.until == nil || !isKnown) }
+        output.isRepeated = true
+        output.isOpenEnded = pairs.until == nil && isKnown
+        output.isLetterGuessed = !isKnown
         return output
     }
 

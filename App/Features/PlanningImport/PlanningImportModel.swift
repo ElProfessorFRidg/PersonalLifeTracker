@@ -236,7 +236,7 @@ final class PlanningImportModel {
         rereadMessage = { [weak self] (name: String) in
             self?.readMessage(text, week: week, guessesWeek: guessesWeek, names: names, person: name, known: known, isTyped: isTyped)
         }
-        let doubt: String = result.isOpenEnded ? "Pas de date de fin écrite : \(PlanningEvery.defaultWeeks) semaines proposées." : result.isHabit ? "Heure de tes autres créneaux." : "« Prochain » peut dire deux semaines. Vérifie la date."
+        let doubt: String = result.isLetterGuessed ? "La semaine en cours est peut-être la B. Vérifie la date." : result.isOpenEnded ? "Pas de date de fin écrite : \(PlanningEvery.defaultWeeks) semaines proposées." : result.isHabit ? "Heure de tes autres créneaux." : "« Prochain » peut dire deux semaines. Vérifie la date."
         drafts = result.entries.flatMap { entry in
             let either: String? = entry.other.map { "Ou de \(PlanningImportModel.clock($0.startMinutes)) à \(PlanningImportModel.clock($0.endMinutes)) : garde le bon." }
             return entry.ranges.map { range in

@@ -142,4 +142,46 @@ final class AgencyMessageTests: XCTestCase {
             XCTAssertEqual(found.people, [], text)
         }
     }
+
+    /// Le 13 janvier 2027 est en semaine 2, paire.
+    func testEvenAndOddWeeksTakeTurns() {
+        XCTAssertEqual(read("Semaine paire : lundi mardi 9h-17h\nSemaine impaire : jeudi vendredi 14h-20h"),
+                       ["21 14.0-20.0", "22 14.0-20.0", "25 9.0-17.0", "26 9.0-17.0", "4 14.0-20.0", "5 14.0-20.0"])
+        XCTAssertEqual(read("samedi 9h-17h (semaine paire)\ndimanche 10h-14h (semaine impaire)"), ["16 9.0-17.0", "24 10.0-14.0", "30 9.0-17.0", "7 10.0-14.0"])
+        XCTAssertEqual(read("Semaine paire : samedi 9h-17h\nSemaine impaire : dimanche 10h-14h\njusqu'au 31 janvier"), ["16 9.0-17.0", "24 10.0-14.0", "30 9.0-17.0"])
+        // « Semaine à venir » n'est pas une semaine A.
+        XCTAssertEqual(read("Semaine à venir : lundi 9h-17h"), ["18 9.0-17.0"])
+        XCTAssertEqual(read("1 semaine sur 2 le samedi 9h-17h"), ["16 9.0-17.0", "30 9.0-17.0", "13 9.0-17.0", "27 9.0-17.0"])
+    }
+
+    /// Tes créneaux déjà notés disent si la semaine en cours est la A ou la B.
+    func testLettersFollowThePlanning() {
+        let now: Date = makeDate(cal, 2027, 1, 13, 11, 0)
+        let text: String = "Semaine A : samedi 9h-17h\nSemaine B : dimanche 14h-20h"
+        func days(_ known: [DateInterval]) -> PlanningMessageParser.Result {
+            return PlanningMessageParser.read(text, week: now, calendar: cal, now: now, guessesWeek: true, names: ["Léa"], known: known)
+        }
+        XCTAssertEqual(days([]).entries.first.map { cal.component(.day, from: $0.day) }, 16)
+        XCTAssertTrue(days([]).isLetterGuessed)
+        let known: DateInterval = DateInterval(start: makeDate(cal, 2027, 1, 17, 14, 0), end: makeDate(cal, 2027, 1, 17, 20, 0))
+        XCTAssertEqual(days([known]).entries.map { cal.component(.day, from: $0.day) }, [17, 23, 31, 6])
+        XCTAssertFalse(days([known]).isLetterGuessed)
+    }
+
+    func testEveryWeekExceptADate() {
+        XCTAssertEqual(read("tous les samedis 9h-17h sauf le 23 et le 30 jusqu'au 15 février"), ["16 9.0-17.0", "6 9.0-17.0", "13 9.0-17.0"])
+        XCTAssertEqual(read("chaque mardi 18h-22h sauf le 26/01"), ["19 18.0-22.0", "2 18.0-22.0", "9 18.0-22.0", "16 18.0-22.0"])
+    }
+
+    /// « Lundi : 9h » : la fin est celle que tu fais d'habitude, et reste à vérifier.
+    func testALoneStartTakesTheUsualEnd() {
+        let now: Date = makeDate(cal, 2027, 1, 13, 11, 0)
+        let known: [DateInterval] = [4, 6].map { DateInterval(start: makeDate(cal, 2027, 1, $0, 9, 0), end: makeDate(cal, 2027, 1, $0, 13, 0)) }
+        func entries(_ text: String) -> [PlanningMessageParser.Entry] {
+            return PlanningMessageParser.read(text, week: now, calendar: cal, now: now, guessesWeek: true, names: ["Léa"], known: known).entries
+        }
+        XCTAssertEqual(entries("Jeudi : 9h\nVendredi : repos").map { $0.ranges.first?.endMinutes }, [13 * 60])
+        XCTAssertEqual(entries("Jeudi : 9h").first?.isGuessed, true)
+        XCTAssertTrue(entries("Jeudi : 14h").isEmpty, "Jamais fait : pas de fin inventée")
+    }
 }

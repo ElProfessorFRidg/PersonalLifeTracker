@@ -10,6 +10,8 @@ struct PlanningEvery: Equatable {
     let until: Date?
     /// 2 : une semaine sur deux.
     var step: Int = 1
+    /// « Sauf le 23 » : ces dates-là ne sont pas prises.
+    var skipped: Set<Date> = []
     /// Le message sans la répétition ni la date de fin.
     let rest: String
 
@@ -22,7 +24,7 @@ struct PlanningEvery: Equatable {
 
     static func find(_ text: String, now: Date, calendar: Calendar) -> PlanningEvery? {
         // « Les mardis et jeudis 18h-22h » : au pluriel, c'est chaque semaine.
-        let line: String = DonneesText.fold(text).replacingOccurrences(of: "(?<!tous )(?<!sauf )(?<!pas )(?<!sur )\\bles\\s+(?=(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s\\b)", with: "tous les ", options: .regularExpression)
+        let line: String = everySecond(DonneesText.fold(text)).replacingOccurrences(of: "(?<!tous )(?<!sauf )(?<!pas )(?<!sur )\\bles\\s+(?=(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s\\b)", with: "tous les ", options: .regularExpression)
         // « Un samedi sur deux » : tous les samedis, en sautant une semaine.
         let alternate: String = "\\b(?:un|1)\\s+(\(day))\\s+sur\\s+(?:deux|2)\\b"
         let isAlternate: Bool = line.range(of: alternate, options: .regularExpression) != nil
@@ -35,7 +37,22 @@ struct PlanningEvery: Equatable {
             if let index = ScheduleTextParser.weekday(ofWord: single) { days.insert(index) }
         }
         if days.isEmpty { return nil }
-        var rest: String = folded.replacingOccurrences(of: "\\b(?:tous les|chaque)\\s+(?=\(day)\\b)", with: "", options: .regularExpression)
+        let plain: String = folded.replacingOccurrences(of: "\\b(?:tous les|chaque)\\s+(?=\(day)\\b)", with: "", options: .regularExpression)
+        let except: (days: Set<Date>, rest: String) = PlanningEvery.exceptions(plain, now: now, calendar: calendar)
+        let limit: (from: Date?, until: Date?, rest: String) = PlanningEvery.limits(except.rest, now: now, calendar: calendar)
+        return PlanningEvery(days: days, from: limit.from, until: limit.until, step: isAlternate ? 2 : 1, skipped: except.days, rest: limit.rest)
+    }
+
+    /// « Jusqu'au 30 juin » : la dernière date écrite, et le texte sans elle.
+    static func end(in text: String, now: Date, calendar: Calendar) -> (until: Date?, rest: String) {
+        guard let range = text.range(of: "jusqu['’ ]", options: [.regularExpression, .caseInsensitive]) else { return (nil, text) }
+        let line: Range<String.Index> = text.lineRange(for: range)
+        let found: (from: Date?, until: Date?, rest: String) = limits(DonneesText.fold(String(text[line])), now: now, calendar: calendar)
+        return found.until == nil ? (nil, text) : (found.until, text.replacingCharacters(in: line, with: found.rest + "\n"))
+    }
+
+    private static func limits(_ text: String, now: Date, calendar: Calendar) -> (from: Date?, until: Date?, rest: String) {
+        var rest: String = text
         var until: Date? = nil
         var from: Date? = nil
         let forms: [String] = ["jusqu'?\\s?au (\\d{1,2})(?:er)?\\s?/\\s?(\\d{1,2})\\b", "jusqu'?\\s?au (\\d{1,2})(?:er)? \(months)\\b",
@@ -59,7 +76,33 @@ struct PlanningEvery: Equatable {
             rest = plain.replacingCharacters(in: range, with: " ")
             break
         }
-        return PlanningEvery(days: days, from: from, until: until, step: isAlternate ? 2 : 1, rest: rest)
+        return (from, until, rest)
+    }
+
+    /// « Sauf le 23 et le 30 », « sauf samedi 23 janvier ». Jamais une heure : « sauf 9h-12h ».
+    private static func exceptions(_ text: String, now: Date, calendar: Calendar) -> (days: Set<Date>, rest: String) {
+        let one: String = "(?:le\\s+)?(?:\(day)\\s+)?(\\d{1,2})(?:er)?(?!\\s?[h:]|\\d)(?:\\s?/\\s?(\\d{1,2})|\\s+\(months))?"
+        let list: String = "\\bsauf\\s+\(one)(?:\\s*(?:,|et)\\s*\(one))*"
+        guard let range = text.range(of: list, options: .regularExpression) else { return ([], text) }
+        var days: Set<Date> = []
+        for m in DonneesText.matches(one, in: String(text[range])) {
+            let number: Int = Int(m[1]) ?? 0
+            let today: Date = calendar.startOfDay(for: now)
+            if let month = Int(m[2]) ?? DonneesText.months.firstIndex(where: { DonneesText.fold($0) == m[3] }).map({ $0 + 1 }) {
+                if let date = next(day: number, month: month, now: now, calendar: calendar) { days.insert(date) }
+            } else if let date = (0..<62).lazy.compactMap({ calendar.date(byAdding: .day, value: $0, to: today) }).first(where: { calendar.component(.day, from: $0) == number }) {
+                days.insert(date)
+            }
+        }
+        return (days, text.replacingCharacters(in: range, with: " "))
+    }
+
+    /// « 1 semaine sur 2 le samedi », « le samedi une semaine sur deux » : « un samedi sur deux ».
+    private static func everySecond(_ text: String) -> String {
+        let half: String = "\\b(?:une?|1)\\s+(?:semaine|sem\\.?)\\s+(?:sur|/)\\s*(?:deux|2)\\b"
+        guard text.range(of: half, options: .regularExpression) != nil else { return text }
+        let plain: String = text.replacingOccurrences(of: half, with: " ", options: .regularExpression)
+        return plain.replacingOccurrences(of: "(?:\\b(?:les?|chaque|tous les)\\s+)?\\b((?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))s?\\b", with: "un $1 sur deux", options: .regularExpression)
     }
 
     /// La prochaine fois que ce jour arrive. Jour 0 : dernier jour du mois.
@@ -84,7 +127,7 @@ struct PlanningEvery: Equatable {
         var date: Date = calendar.startOfDay(for: first)
         while result.count < (until == nil ? Self.defaultWeeks : Self.maxWeeks) {
             if let until = until, date > until { break }
-            if date >= max(today, from ?? today) { result.append(date) }
+            if date >= max(today, from ?? today) && !skipped.contains(date) { result.append(date) }
             guard let following = calendar.date(byAdding: .day, value: 7 * step, to: date) else { break }
             date = following
         }

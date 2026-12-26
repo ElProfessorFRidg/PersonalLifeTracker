@@ -76,6 +76,29 @@ enum MomentHours {
                 result.ends.insert(hours.end)
             }
         }
+        // « Lundi : 10h », seul sur sa ligne : l'heure d'arrivée, avec la fin que tu fais d'habitude.
+        for match in startRegex?.matches(in: result.text, range: NSRange(result.text.startIndex..., in: result.text)).reversed() ?? [] {
+            guard let whole = Range(match.range, in: result.text), let said = Range(match.range(at: 1), in: result.text),
+                  let hour = Range(match.range(at: 2), in: result.text).flatMap({ Int(result.text[$0]) }), hour < 24 else { continue }
+            let minute: Int = Range(match.range(at: 3), in: result.text).flatMap { Int(result.text[$0]) } ?? 0
+            let weekday: Int? = DonneesText.words(String(result.text[said])).compactMap { ScheduleTextParser.weekday(ofWord: $0) }.first
+            guard let end = usualEnd(startingAt: hour * 60 + minute, known: known, weekday: weekday, calendar: calendar) else { continue }
+            result.text.insert(contentsOf: String(format: "-%dh%02d", end / 60 % 24, end % 60), at: whole.upperBound)
+            result.ends.insert(end)
+        }
         return result
+    }
+
+    private static let startRegex: NSRegularExpression? = try? NSRegularExpression(pattern: "(?im)^[ \\t•*-]*(\(day))\\s*:?\\s*(?:[àa]\\s+)?(\\d{1,2})\\s?(?:h|:(?=\\d))\\s?([0-5]\\d)?(?=[ \\t]*$)")
+
+    /// La fin faite deux fois au moins après cette arrivée, ce jour-là d'abord.
+    static func usualEnd(startingAt start: Int, known: [DateInterval], weekday: Int?, calendar: Calendar) -> Int? {
+        func best(_ list: [DateInterval]) -> Int? {
+            let lengths: [Int] = list.filter { calendar.component(.hour, from: $0.start) * 60 + calendar.component(.minute, from: $0.start) == start }.map { Int($0.duration / 60) }
+            let counts: [Int: Int] = lengths.reduce(into: [:]) { $0[$1, default: 0] += 1 }
+            return counts.filter { $0.value >= 2 }.max { ($0.value, $1.key) < ($1.value, $0.key) }.map { start + $0.key }
+        }
+        let same: [DateInterval] = weekday.map { (day: Int) in known.filter { ScheduleTextParser.weekdayIndex($0.start, calendar) == day } } ?? []
+        return best(same) ?? best(known)
     }
 }
