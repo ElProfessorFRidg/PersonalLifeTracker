@@ -20,7 +20,11 @@ struct ContractReading: Equatable {
     var hasTitle: Bool = false
 
     /// Assez de signes pour dire que c'est bien un contrat, et pas une affiche ou une fiche de paie.
-    var isContract: Bool { return present.count >= (hasTitle ? 2 : 4) && (start != nil || weeklyHours != nil || hourlyRate != nil) }
+    var isContract: Bool {
+        // Un extra ou un stage tient en cinq lignes : le titre, la date, et le taux ou les heures suffisent.
+        if hasTitle && start != nil && (weeklyHours != nil || hourlyRate != nil) { return true }
+        return present.count >= (hasTitle ? 2 : 4) && (start != nil || weeklyHours != nil || hourlyRate != nil)
+    }
 
     var hasValues: Bool { return hourlyRate != nil || weeklyHours != nil || start != nil || end != nil }
 }
@@ -56,7 +60,7 @@ enum ContractReader {
         return result
     }
 
-    private static let title: String = "contrat (?:de travail|de mission|d.apprentissage|de professionnalisation|d.interim|etudiant|saisonnier|a duree|cdd|cdi|d.engagement)|convention de stage"
+    private static let title: String = "contrat (?:de travail|de mission|d.apprentissage|de professionnalisation|d.interim|d.extra|etudiant|saisonnier|a duree|cdd|cdi|d.engagement)|convention de stage"
 
     /// « Convention collective nationale de la boulangerie-pâtisserie » : la suite, jusqu'à la fin de la phrase.
     private static func convention(_ raw: String) -> String? {
@@ -83,10 +87,15 @@ enum ContractReader {
         return first.0
     }
 
-    /// « La société SUPERETTE DU CANAL, SAS au capital de… »
+    /// Un nom propre : « SUPERETTE DU CANAL », « Le Bistrot du Port ».
+    private static let name: String = "((?:[A-ZÀ-Ý0-9][\\w&'’.\\-]*)(?: (?:(?:de|du|des|la|le|les|et|d'|&)\\b ?)*[A-ZÀ-Ý0-9][\\w&'’.\\-]*){0,5})"
+
+    /// « La société SUPERETTE DU CANAL, SAS au capital de… », « La SARL Burger… », « Le Domaine des Pins SAS engage… », « Entre CoursPlus et… »
     private static func employer(_ raw: String) -> String? {
-        let pattern: String = "(?:[Ll]a [Ss]oci[ée]t[ée]|[Ll].[Ee]ntreprise|[Ll].[Aa]ssociation|[Ee]mployeur ?:|[Ee]ntreprise de travail temporaire ?:|[Ee]ntreprise ?:|[ÉE]tablissement ?:|E[Nn][Tt][Rr][Ee] ?:?\\s+(?=(?:SAS|SARL|SASU|EURL|SNC|SA) )|[Rr]aison sociale ?:|LA SOCI[EÉ]T[EÉ]|L.ENTREPRISE)\\s*(?:[Dd][ée]nomm[ée]e\\s*)?:?\\s*[«\"]?\\s*((?:[A-ZÀ-Ý0-9][\\w&'’.\\-]*)(?: (?:(?:de|du|des|la|le|les|et|d'|&)\\b ?)*[A-ZÀ-Ý0-9][\\w&'’.\\-]*){0,5})"
-        guard let name = groups(pattern, raw)?[1].trimmingCharacters(in: CharacterSet(charactersIn: " .,-")) else { return nil }
+        let forms: String = "(?:SAS|SARL|SASU|EURL|SNC|SA)"
+        let opening: String = "(?:[Ll]a [Ss]oci[ée]t[ée]|\\bSoci[ée]t[ée]|[Ll].[Ee]ntreprise|[Ll].[Aa]ssociation|[Ee]mployeur ?:|[Ee]ntreprise de travail temporaire ?:|[Ee]ntreprise ?:|[ÉE]tablissement ?:|[Oo]rganisme d.accueil ?:|E[Nn][Tt][Rr][Ee] ?:?\\s+(?=" + forms + " )|\\b[Ll][Aa] (?=" + forms + " )|[Rr]aison sociale ?:|LA SOCI[EÉ]T[EÉ]|\\bSOCI[EÉ]T[EÉ]|L.ENTREPRISE)\\s*(?:[Dd][ée]nomm[ée]e\\s*)?:?\\s*[«\"]?\\s*"
+        let patterns: [String] = [opening + name, name + ",? " + forms + ",? (?:vous )?(?:engage|embauche|recrute)\\b", "\\b[Ee]ntre\\s+([A-ZÀ-Ý][\\w&'’.\\-]*(?: [A-ZÀ-Ý][\\w&'’.\\-]*){0,3}) et "]
+        guard let name = patterns.lazy.compactMap({ groups($0, raw)?[1] }).first?.trimmingCharacters(in: CharacterSet(charactersIn: " .,-")) else { return nil }
         // « La Société SAS » : la forme juridique n'est pas un nom.
         let legal: Set<String> = ["SAS", "SARL", "SA", "SASU", "EURL", "SNC"]
         let kept: [Substring] = name.split(separator: " ").filter { !legal.contains(String($0).uppercased()) }
@@ -102,13 +111,15 @@ enum ContractReader {
 
     private static let months: [String] = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"]
     private static var day: String {
-        return "(?:(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) )?(\\d{1,2})(?:er)?(?: (" + months.joined(separator: "|") + ") |[/.-](\\d{1,2})[/.-])(\\d{4}|\\d{2})\\b"
+        return "(?:(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) )?(\\d{1,2})(?:er)?(?: (" + months.joined(separator: "|") + ") | ?[/.-] ?(\\d{1,2}) ?[/.-] ?)(\\d{4}|\\d{2})\\b"
     }
 
     private static func dates(_ text: String, calendar: Calendar) -> (start: Date?, end: Date?) {
         if let m = groups("\\bdu " + day + ",?(?: inclus)? (?:au|jusqu.au) " + day, text) {
             return (date(Array(m[1...4]), calendar), date(Array(m[5...8]), calendar))
         }
+        // Un extra d'un soir : la date écrite est le début et la fin.
+        if position(text, "\\bextra\\b|d.usage\\b") != nil, let one = groups("\\bdate ?: ?" + day, text).flatMap({ date(Array($0[1...4]), calendar) }) { return (one, one) }
         let before: String = "(?:a compter du|a partir du|prend(?:ra)? effet (?:le|au|a compter du)|debut(?:era|e)?(?: du contrat)? ?(?:le|:)|date d.embauche ?:?|date de debut(?: [a-z' ]{1,50})? ?:?|debut du contrat ?:?|entree en fonctions? ?(?:le|:)?|embauchee?(?: a compter)? (?:du|le)|engagee?(?: a compter)? (?:du|le)) ?"
         let after: String = "(?:jusqu.au|prend(?:ra)? fin le|se termin(?:e|era) le|date de fin(?: [a-z' ]{1,60})? ?:?|fin du contrat ?:?|terme (?:le|du contrat ?:?|fixe au)|echeance ?(?:le|:)|au plus tard le) ?"
         return (groups(before + day, text).flatMap { date(Array($0[1...4]), calendar) }, groups(after + day, text).flatMap { date(Array($0[1...4]), calendar) })
@@ -128,10 +139,12 @@ enum ContractReader {
     // MARK: Heures et taux
 
     private static func weekly(_ text: String) -> Double? {
-        let amount: String = "(?<![\\d,.])(\\d{1,2}(?:[,.]\\d{1,2})?|\\d{1,2} ?h ?\\d{2})"
+        let amount: String = "(?<![\\d,.])(\\d{1,2} ?h ?\\d{2}|\\d{1,2} ?heures?(?: et)? \\d{1,2} ?min(?:utes?)?|\\d{1,2}(?:[,.]\\d{1,2})?)"
         let patterns: [String] = [
+            // Un avenant : « portée de 10 heures à 14 heures ».
+            "(?:hebdomadaire|semaine)[^.]{0,80}?(?:portee?|passee?|augmentee?|ramenee?|reduite?) (?:de [^.]{1,20}? )?a " + amount + " ?(?:h\\b|heures?)",
             amount + " ?(?:h|heures?)?(?: de travail)?(?: effectif)? ?(?:par semaine|hebdomadaires?|/ ?semaine)",
-            "(?:duree|horaire)s?(?: de travail)?(?: est)?(?: fixee?)?(?: a)?[^.\\d]{0,20}hebdomadaire[^.\\d]{0,60}" + amount + " ?(?:h\\b|heures?)?"
+            "(?:duree|horaire)s?(?: de travail)?(?: est)?(?: fixee?)?(?: a)?[^.\\d]{0,20}hebdo(?:madaire)?\\b[^.\\d]{0,60}" + amount + " ?(?:h\\b|heures?)?"
         ]
         for pattern in patterns {
             guard let m = groups(pattern, text) else { continue }
@@ -155,8 +168,9 @@ enum ContractReader {
         return rounded >= 1 && rounded <= 48 ? rounded : nil
     }
 
-    /// « 17,5 », « 17h30 »
-    private static func hours(_ text: String) -> Double? {
+    /// « 17,5 », « 17h30 », « 9 heures 30 minutes »
+    private static func hours(_ raw: String) -> Double? {
+        let text: String = raw.replacingOccurrences(of: "heures?(?: et)?", with: "h", options: .regularExpression).replacingOccurrences(of: "min(?:utes?)?", with: "", options: .regularExpression)
         let parts: [String] = text.split(separator: "h").map { $0.trimmingCharacters(in: .whitespaces) }
         if parts.count == 2, let h = Double(parts[0]), let m = Double(parts[1]) { return h + m / 60 }
         return decimal(text)
@@ -167,7 +181,9 @@ enum ContractReader {
         let patterns: [String] = [
             "taux(?: horaire)?(?: brut)?[^.\\d]{0,40}" + money,
             "(?:remuneration|salaire)[^.\\d]{0,40}horaire[^.\\d]{0,40}" + money,
-            money + " ?(?:bruts?)? ?(?:de l.heure|par heure|/ ?h(?:eure)?\\b|l.heure|horaires?)(?: bruts?)?"
+            money + " ?(?:bruts?)? ?(?:de l.heure|par heure|/ ?h(?:eure)?\\b|l.heure|horaires?)(?: bruts?)?",
+            // « 18 € brut de l'heure », sans centimes.
+            "(?<![\\d,.])(\\d{1,2}) ?(?:€|euros?|eur) ?(?:bruts?)? ?(?:de l.heure|par heure|/ ?h(?:eure)?\\b|l.heure)"
         ]
         for pattern in patterns {
             if let v = number(text, pattern), v >= 5, v <= 100 { return v }

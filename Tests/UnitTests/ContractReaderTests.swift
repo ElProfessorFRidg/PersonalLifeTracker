@@ -140,6 +140,26 @@ final class ContractReaderTests: XCTestCase {
         XCTAssertEqual(read("CONTRAT DE TRAVAIL CDI\nA compter du 15.09.2026\nEssai : 1 mois").trialDays, 30)
     }
 
+    /// Neuf façons d'écrire un contrat, chacune avec un piège.
+    func testWordingsThatUsedToBeMissed() {
+        func read(_ text: String) -> ContractReading { return ContractReader.read(text: text, calendar: calendar) }
+        let burger = read("CONTRAT DE TRAVAIL A DUREE INDETERMINEE\nENTRE : La SARL BURGER DES HALLES, immatriculée au RCS\nembauché à compter du lundi 7 septembre 2026")
+        XCTAssertEqual(burger.employer, "Burger des Halles")
+        XCTAssertEqual(read("CONTRAT SAISONNIER\nLe Domaine des Pins SAS engage Monsieur Exemple").employer, "Le Domaine des Pins")
+        XCTAssertEqual(read("Contrat de travail CDI étudiant\nEntre CoursPlus et Sam Exemple").employer, "CoursPlus")
+        let paused = read("Contrat à durée indéterminée. Durée hebdomadaire de travail effectif de 9 heures 30 minutes, à laquelle s'ajoutent 28 minutes de pause. Rémunération mensuelle brute de 494,85 €.")
+        XCTAssertEqual(paused.weeklyHours, 9.5)
+        XCTAssertEqual(paused.hourlyRate, 12.02)
+        XCTAssertEqual(read("AVENANT AU CONTRAT DE TRAVAIL. La durée hebdomadaire de travail est portée de 10 heures à 14 heures.").weeklyHours, 14)
+        XCTAssertEqual(read("Contrat CDI. Rémunération : 18 € brut de l'heure").hourlyRate, 18)
+        XCTAssertEqual(read("CONTRAT DE MISSION\nDurée hebdo : 35,00 h").weeklyHours, 35)
+        XCTAssertEqual(read("CONTRAT D'APPRENTISSAGE\nDate de début d'exécution du contrat : 01 / 09 / 2026").start, day(2026, 9, 1))
+        let extra = read("CONTRAT D'EXTRA (CDD D'USAGE)\nDate : samedi 14 novembre 2026\nTaux horaire : 13,50 € brut")
+        XCTAssertTrue(extra.isContract)
+        XCTAssertEqual(extra.start, day(2026, 11, 14))
+        XCTAssertEqual(extra.end, day(2026, 11, 14))
+    }
+
     func testConventionWrittenInWords() {
         XCTAssertEqual(read("Convention collective nationale de la restauration rapide.").convention, "restauration rapide")
         XCTAssertEqual(read("Convention collective du commerce de détail et de gros à prédominance alimentaire").convention,
