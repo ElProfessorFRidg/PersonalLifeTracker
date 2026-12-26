@@ -89,7 +89,7 @@ private struct SickDays: View {
                         .frame(height: 12)
                         .scaleEffect(x: 1, y: day < unpaid ? 1 : max(0.2, growth))
                 }
-                if count > shown { Text("+\(count - shown)").font(.caption.weight(.semibold)).foregroundStyle(palette.textSecondary) }
+                if count > shown { Text("+\(count - shown)").font(.caption.weight(.semibold)).foregroundStyle(palette.textSecondary).fixedSize() }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
