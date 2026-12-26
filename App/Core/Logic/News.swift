@@ -41,6 +41,7 @@ enum News {
             NewsItem(id: "calmafterwork", title: "Les rappels attendent la fin de ton service", symbol: "bell.and.waves.left.and.right.fill", moduleID: "smart_notifications"),
             NewsItem(id: "openingmonth", title: "Le 1er, ta paie s'ouvre sur le mois fini", symbol: "calendar.badge.checkmark", moduleID: "pay"),
             NewsItem(id: "inclass", title: "En cours, l'Accueil dit quand ça finit", symbol: "graduationcap.fill", moduleID: "school_timetable"),
+            NewsItem(id: "jobimport", title: "Deux jobs : l'import demande lequel", symbol: "building.2.crop.circle", moduleID: "planning_ocr"),
             NewsItem(id: "ignoredpicks", title: "« Pour toi » change quand tu ignores une carte", demo: .picks),
             NewsItem(id: "twojobs", title: "Deux jobs : chacun ses heures et sa paie", symbol: "building.2.fill", moduleID: "multi_employer"),
             NewsItem(id: "newjobday", title: "Premier jour, nuit, fin de contrat : le bon mot", symbol: "hand.wave.fill", moduleID: "employment"),

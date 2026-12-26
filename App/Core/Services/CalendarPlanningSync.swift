@@ -76,8 +76,10 @@ enum CalendarPlanningSync {
             return
         }
         for shift in shifts where change.removed.contains(shift.uid) { context.delete(shift) }
+        let contracts: [Contract] = change.added.isEmpty ? [] : ((try? context.fetch(FetchDescriptor<Contract>())) ?? [])
         for s in change.added {
             context.insert(PlannedShift(start: s.start, end: s.end, activity: s.activity, placeUID: s.placeUID,
+                                        employerUID: PlanningActions.employerUID(place: s.placeUID, start: s.start, end: s.end, contracts: contracts),
                                         source: CalendarPlanningRules.shiftSource, note: s.note))
         }
         if context.saveOrReport() { state = change.state }

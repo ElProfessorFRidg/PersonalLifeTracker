@@ -23,14 +23,17 @@ enum HorShiftWriter {
         let existing: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
         var keys: Set<String> = Set(existing.map { key($0.start, $0.end) })
         var ids: Set<UUID> = []
+        var fresh: [PlannedShift] = []
         for item in items where PlanningRules.validate(start: item.start, end: item.end) == .valid {
             if keys.contains(key(item.start, item.end)) { continue }
             keys.insert(key(item.start, item.end))
             let shift: PlannedShift = PlannedShift(start: item.start, end: item.end, activity: item.activity, source: source,
                                                    note: item.note.isEmpty ? note : item.note)
             ids.insert(shift.uid)
-            context.insert(shift)
+            fresh.append(shift)
         }
+        PlanningJobs.assign(fresh, context: context)
+        for shift in fresh { context.insert(shift) }
         do { try context.save() } catch { context.rollback(); return nil }
         let count: Int = ids.count
         PastPlanning.sync(in: context)

@@ -93,6 +93,9 @@ struct PlanningImportView: View {
                 readsMessage = false
                 readMessage(isTyped: true)
             }
+            if let facts = try? FactsBuilder.load(context: context, base: AppSettings().calculationBase) {
+                model.jobs = PlanningJobs.of(facts, now: Date(), calendar: PlanningSupport.calendar)
+            }
         }
         .onChange(of: startText) { (_: String, _: String) in recheckEdit() }
         .onChange(of: endText) { (_: String, _: String) in recheckEdit() }
@@ -375,6 +378,7 @@ struct PlanningImportView: View {
             editingID = nil
             model.choosePerson(name)
         }
+        if model.jobs.count > 1 && !model.needsLineSelection && !model.needsPerson { jobPicker }
         if let image = model.image {
             Image(uiImage: image)
                 .resizable()
@@ -386,6 +390,28 @@ struct PlanningImportView: View {
         if !model.needsLineSelection { readingCard } else if model.image != nil { rotatePhotoButton }
         if !model.skippedMessageLines.isEmpty { skippedCard }
         reviewDrafts
+    }
+
+    /// Deux jobs : à qui sont ces horaires. Deviné quand le nom est écrit ou que les heures le disent.
+    @ViewBuilder
+    private var jobPicker: some View {
+        if let own = model.job {
+            PLTCard {
+                PLTPickerRow("Job", selection: Binding<UUID>(get: { own.id }, set: { model.chooseJob($0) })) {
+                    ForEach(model.jobs) { (one: PlanningJob) in Text(one.name).tag(one.id) }
+                }
+            }
+        } else {
+            PLTSectionHeader(title: "C'est pour quel job ?")
+            PLTListGroup {
+                ForEach(model.jobs) { (one: PlanningJob) in
+                    Button { model.chooseJob(one.id) } label: {
+                        PLTRow(symbol: "building.2", title: one.name, showsChevron: true, showsSeparator: one.id != model.jobs.last?.id)
+                    }
+                    .buttonStyle(.pltRow)
+                }
+            }
+        }
     }
 
     private var reviewHead: some View {

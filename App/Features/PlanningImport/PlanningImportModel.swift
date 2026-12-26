@@ -85,6 +85,12 @@ final class PlanningImportModel {
     private(set) var lineConfirmed: Bool = false
     private(set) var weekOffset: Int = 0
 
+    /// Tes jobs quand t'en as plusieurs, sinon vide.
+    var jobs: [PlanningJob] = []
+    private var pickedJob: UUID? = nil
+    /// Le texte lu, pour y trouver le nom d'un job.
+    @ObservationIgnored private var sourceText: String = ""
+
     private var lines: [OCRTextLine] = []
     /// Codes dont tu viens de donner les heures, retenus à l'enregistrement.
     @ObservationIgnored private var taughtCodes: [String: [ShiftTimeRange]] = [:]
@@ -103,6 +109,19 @@ final class PlanningImportModel {
             .filter { !$0.isEmpty }
     }
 
+    // MARK: - Job
+
+    /// Celui que tu as choisi, sinon celui que le planning laisse deviner. Nil : on demande.
+    var job: PlanningJob? {
+        if jobs.count < 2 { return nil }
+        if let picked = pickedJob { return jobs.first { $0.id == picked } }
+        return PlanningJobs.guess(sourceText, slots: readIntervals, jobs: jobs, calendar: PlanningSupport.calendar)
+    }
+
+    var needsJob: Bool { return jobs.count > 1 && job == nil }
+
+    func chooseJob(_ id: UUID?) { pickedJob = id }
+
     // MARK: - Lecture
 
     func start(image: UIImage, names: [String], notice: String? = nil, triesOtherOrientations: Bool = true) {
@@ -112,6 +131,8 @@ final class PlanningImportModel {
         skippedMessageLines = []
         messagePeople = []
         pickedPerson = nil
+        pickedJob = nil
+        sourceText = ""
         self.image = image
         isSheet = false
         self.names = names
@@ -200,6 +221,7 @@ final class PlanningImportModel {
     /// `isTyped` : quelques créneaux écrits à la main, ils ne disent rien du reste de la semaine.
     func readMessage(_ text: String, week: Date, guessesWeek: Bool, names: [String], person: String? = nil, known: [DateInterval] = [], isTyped: Bool = false) {
         reset()
+        sourceText = text
         let calendar = PlanningSupport.calendar
         let mine: [String] = names + [person].compactMap { $0 }
         let result = PlanningMessageParser.read(text, week: week, calendar: calendar, guessesWeek: guessesWeek, names: mine, known: known)
@@ -242,6 +264,7 @@ final class PlanningImportModel {
         let mine: [String] = names + [person].compactMap { $0 }
         self.names = mine
         lines = SpreadsheetPlanning.lines(sheet)
+        sourceText = lines.map { $0.text }.joined(separator: " ")
         isSheet = true
         guard case .list(let list) = SpreadsheetPlanning.read(sheet, names: mine, now: Date(), calendar: calendar, codes: knownCodes) else {
             rebuild()
@@ -281,6 +304,8 @@ final class PlanningImportModel {
         messagePeople = []
         cancelledDays = []
         pickedPerson = nil
+        pickedJob = nil
+        sourceText = ""
         notice = nil
         errorMessage = nil
         parse = nil
@@ -304,6 +329,7 @@ final class PlanningImportModel {
 
     private func finishReading(_ found: [OCRTextLine]) {
         lines = found
+        sourceText = found.map { $0.text }.joined(separator: " ")
         rebuild()
     }
 
@@ -438,7 +464,7 @@ final class PlanningImportModel {
 
     var canKeep: Bool {
         if drafts.isEmpty && cancelledDays.isEmpty { return false }
-        if needsLineSelection || !lineConfirmed { return false }
+        if needsLineSelection || !lineConfirmed || needsJob { return false }
         return pendingCount == 0
     }
 
@@ -512,9 +538,16 @@ final class PlanningImportModel {
         }
     }
 
+    /// Deux jobs : un planning ne touche jamais aux créneaux de l'autre.
+    private func compared(_ existing: [PlannedShift]) -> [PlannedShift] {
+        if jobs.count < 2 { return existing }
+        guard let own = job else { return [] }
+        return existing.filter { own.owns(employerID: $0.employerUID, placeID: $0.placeUID) }
+    }
+
     /// Ce que ce planning change à celui déjà enregistré.
     func replacements(_ existing: [PlannedShift]) -> [PlanningReplacement] {
-        let all: [PlanningReplacement] = PlanningReimportRules.changes(existing: existing.workSlots, new: readIntervals, cancelled: cancelledDays, now: Date(), calendar: PlanningSupport.calendar)
+        let all: [PlanningReplacement] = PlanningReimportRules.changes(existing: compared(existing).workSlots, new: readIntervals, cancelled: cancelledDays, now: Date(), calendar: PlanningSupport.calendar)
         return addsOnly ? all.filter { $0.new != nil } : all
     }
 
@@ -540,9 +573,13 @@ final class PlanningImportModel {
                 }
                 let shift = PlannedShift(start: interval.start, end: interval.end, activity: .work,
                                          source: messageWeek == nil ? "photo" : "text")
+                if let own = job {
+                    shift.employerUID = own.id
+                    shift.placeUID = own.places.first
+                }
                 if let change = changes.first(where: { $0.new == interval }), let old = existing.first(where: { $0.uid == change.id }) {
-                    shift.placeUID = old.placeUID
-                    shift.employerUID = old.employerUID
+                    shift.placeUID = old.placeUID ?? shift.placeUID
+                    shift.employerUID = old.employerUID ?? shift.employerUID
                     shift.note = old.note
                 }
                 context.insert(shift)

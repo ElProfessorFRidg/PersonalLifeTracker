@@ -316,7 +316,7 @@ enum IntentActions {
         }
     }
 
-    /// Même lieu et même employeur que ton dernier créneau de taf.
+    /// Même lieu et même employeur que ton dernier créneau de taf. Deux jobs : celui de ces heures-là d'habitude.
     static func addShifts(_ slots: [DateInterval]) -> String {
         do {
             let context: ModelContext = try IntentStore.sharedContainer().mainContext
@@ -324,6 +324,7 @@ enum IntentActions {
             let last: PlannedShift? = known.first { $0.placeUID != nil }
             let missing: [DateInterval] = slots.filter { (slot: DateInterval) -> Bool in !known.contains { $0.start == slot.start && $0.end == slot.end } }
             let created: [PlannedShift] = missing.map { PlannedShift(start: $0.start, end: $0.end, activity: .work, placeUID: last?.placeUID, employerUID: last?.employerUID) }
+            PlanningJobs.assign(created, context: context)
             PlanningActions.add(created, message: "", context: context, undo: nil)
             return IntentDialogs.shiftsAdded(created.count)
         } catch {

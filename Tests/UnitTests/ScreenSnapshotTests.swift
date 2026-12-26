@@ -2205,10 +2205,11 @@ final class ScreenSnapshotTests: XCTestCase {
 
     /// Deux jobs en même temps : la paie de chacun et le total, la semaine face aux deux contrats.
     func test117DeuxJobs() {
-        for (name, isPay) in [("117-deux-jobs-paie", true), ("117b-deux-jobs-stats", false)] {
+        for name in ["117-deux-jobs-paie", "117b-deux-jobs-stats", "117c-deux-jobs-import"] {
             let results: [ShotResult] = shoot(name, height: 1300, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
                 if let context = h.tafPlace.modelContext { ScreenSnapshotTests.addSecondJob(context) }
-                return isPay ? AnyView(PaieView()) : AnyView(StatsView())
+                if name.hasSuffix("import") { return AnyView(PlanningImportView(message: "Mercredi 10h-14h\nJeudi 9h-13h")) }
+                return name.hasSuffix("paie") ? AnyView(PaieView()) : AnyView(StatsView())
             }
             XCTAssertEqual(results.count, 2)
             assertRendered(results)

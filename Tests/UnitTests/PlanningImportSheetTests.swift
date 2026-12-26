@@ -63,4 +63,29 @@ final class PlanningImportSheetTests: XCTestCase {
         model.readMessage(text, week: monday, guessesWeek: true, names: [])
         XCTAssertEqual(model.replacements([already]).map { $0.old.id }, [already.uid])
     }
+
+    /// Deux jobs : le planning de l'un laisse les créneaux de l'autre, et rien ne s'enregistre tant qu'on ne sait pas à qui il est.
+    func testAnImportNeverTouchesTheOtherJob() throws {
+        let monday: Date = PlanningRules.weekStart(for: Date().addingTimeInterval(14 * 86_400), calendar: Calendar.current)
+        let text: String = [0, 1, 2].map { (offset: Int) -> String in
+            let day: Date = Calendar.current.date(byAdding: .day, value: offset, to: monday) ?? monday
+            let c: DateComponents = Calendar.current.dateComponents([.day, .month, .year], from: day)
+            return "\(c.day ?? 1)/\(c.month ?? 1)/\(c.year ?? 2027) 14h-18h"
+        }.joined(separator: "\n")
+        let shop: PlanningJob = PlanningJob(id: UUID(), name: "Monop", words: ["monop"], places: [UUID()], known: [])
+        let bakery: PlanningJob = PlanningJob(id: UUID(), name: "Boulangerie", words: ["boulangerie"], places: [UUID()], known: [])
+        let friday: Date = (Calendar.current.date(byAdding: .day, value: 4, to: monday) ?? monday).addingTimeInterval(7 * 3600)
+        let other = PlannedShift(start: friday, end: friday.addingTimeInterval(5 * 3600), activity: .work, placeUID: bakery.places.first, employerUID: bakery.id, source: "photo")
+        let model = PlanningImportModel()
+        model.readMessage(text, week: monday, guessesWeek: true, names: [])
+        XCTAssertEqual(model.replacements([other]).count, 1, "Un seul job : un planning refait remplace la semaine")
+        model.jobs = [shop, bakery]
+        XCTAssertTrue(model.needsJob)
+        XCTAssertFalse(model.canKeep)
+        model.chooseJob(shop.id)
+        XCTAssertTrue(model.replacements([other]).isEmpty)
+        XCTAssertTrue(model.canKeep)
+        model.chooseJob(bakery.id)
+        XCTAssertEqual(model.replacements([other]).map { $0.old.id }, [other.uid])
+    }
 }

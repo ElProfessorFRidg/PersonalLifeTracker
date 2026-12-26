@@ -20,6 +20,7 @@
 - De nouvelles phrases pour ceux qui bossent de nuit, et plus de « grasse mat » mal placée.
 - Deux jobs : la semaine se compare à la somme des deux contrats (Accueil, Planning, Stats, rétro, Outils), et Mon contrat ne compte que ses heures.
 - « Pour toi » : une carte vue quatre jours sans être touchée laisse sa place à une autre sur l'Accueil ; son écran la garde.
+- Deux jobs : importer le planning de l'un ne touche plus aux créneaux de l'autre. L'app reconnaît le job au nom écrit ou aux heures habituelles, sinon elle demande.
 - Deux jobs : l'écran Paie montre le net de chacun et le total ; l'Accueil, les Outils, le ticket et le détail d'une session prennent le bon taux.
 - Deux jobs : Demande-moi répond pour celui que tu nommes, et le brut du mois prend le bon taux pour chacun, dans la rétro aussi.
 - Nouveau taf : l'Accueil a un mot pour la veille, le premier jour et le soir. Contrat fini : pareil, et il oublie tes anciennes habitudes.
