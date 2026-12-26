@@ -17,6 +17,8 @@
 - « Mon loyer 420 par mois » compte dans Jusqu'à la paie. « Resto 13 avec Léa, elle me doit la moitié » note 6,50 €.
 - « J'ai fait une erreur de caisse » : personne peut te la retirer de ta paie, avec l'article de loi.
 - « 18h minuit vendredi » est un créneau, « foot un mardi sur deux 18h 20h » saute bien une semaine.
+- Cours ou taf montre tes quatre prochaines semaines : un trait de cours, un trait de taf, un rond rouge là où ça coince.
+- Délai de prévenance : les dates de réception devinées se confirment d'un seul toucher.
 - Demande-moi garde les questions que tu poses souvent, à reposer d'un toucher. Sa bulle cligne des yeux, et penche la tête quand elle n'a pas compris.
 - Onze écrans ont leur objet, qui bouge avec l'état et répond au doigt : cadenas, pancarte de porte, réveil qui dort, soleil en vacances, tirelire, nuage, portefeuille, équipe, échange, éphéméride, chemise.
 - Compteurs de contraintes ne s'ouvre plus sur « 0 dimanche » quand t'as fait des soirées ou des fériés.

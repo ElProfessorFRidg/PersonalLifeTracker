@@ -6,6 +6,7 @@ struct HorNoticeView: View {
     @AppStorage("plt.notice_check.accepted") private var accepted: String = ""
     /// Ancienne date unique, encore lue pour les semaines sans date à elles.
     @AppStorage("plt.notice_check.received") private var legacyReceived: Double = 0
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @State private var received: [String: Double] = [:]
     @State private var editing: Date? = nil
     @State private var draft: Date = Date()
@@ -35,6 +36,11 @@ struct HorNoticeView: View {
                 PLTBanner(kind: .info, title: "Temps plein : ce délai vise le temps partiel, regarde ta convention.")
             }
             if weeks.isEmpty { HorImportButton() }
+            let guesses: [String: Double] = guessed(weeks, shifts: shifts)
+            if !guesses.isEmpty && editing == nil {
+                Button(guesses.count == 1 ? "C'est la bonne date" : "Ce sont les bonnes dates") { confirm(guesses) }
+                    .buttonStyle(.pltPrimary)
+            }
             ForEach(weeks, id: \.self) { monday in
                 weekCard(monday, shifts: shifts)
             }
@@ -61,6 +67,33 @@ struct HorNoticeView: View {
         }
     }
 
+    /// Entré dans l'app ce jour-là : reçu au plus tard à cette date.
+    private func guess(_ shifts: [ShiftFact]) -> Date? {
+        return shifts.map { $0.createdAt }.filter { $0.timeIntervalSince1970 > 0 && $0 < Date() }.min()
+    }
+
+    /// Les semaines sans date, avec celle qui se devine. Une date effacée exprès ne revient pas.
+    private func guessed(_ weeks: [Date], shifts: [ShiftFact]) -> [String: Double] {
+        var result: [String: Double] = [:]
+        for monday in weeks where receivedDate(monday) == nil {
+            let key: String = HorNoticeRules.weekKey(monday, calendar: calendar)
+            let mine: [ShiftFact] = shifts.filter { PlanningRules.weekStart(for: $0.start, calendar: calendar) == monday }
+            if received[key] == nil, let date = guess(mine) { result[key] = date.timeIntervalSince1970 }
+        }
+        return result
+    }
+
+    private func confirm(_ guesses: [String: Double]) {
+        withAnimation(.snappy) { received.merge(guesses) { (_: Double, new: Double) in new } }
+        HorStores.received.save(received)
+        undoCenter?.register(message: guesses.count == 1 ? "Date gardée" : "Dates gardées") {
+            var fresh: [String: Double] = HorStores.received.load(defaultValue: [:])
+            for key in guesses.keys { fresh[key] = nil }
+            received = fresh
+            HorStores.received.save(fresh)
+        }
+    }
+
     private func receivedDate(_ monday: Date) -> Date? {
         let raw: Double = received[HorNoticeRules.weekKey(monday, calendar: calendar)] ?? legacyReceived
         return raw > 0 ? Date(timeIntervalSince1970: raw) : nil
@@ -74,7 +107,7 @@ struct HorNoticeView: View {
         VStack(alignment: .leading, spacing: 12) {
             PLTSectionHeader(title: HorText.week(monday))
             PLTListGroup {
-                receptionRow(monday, guess: mine.map { $0.createdAt }.filter { $0.timeIntervalSince1970 > 0 && $0 < Date() }.min())
+                receptionRow(monday, guess: guess(mine))
                 if let date = receivedDate(monday), editing != monday {
                     ForEach(mine) { shift in
                         row(shift, received: date)

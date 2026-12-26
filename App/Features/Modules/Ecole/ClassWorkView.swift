@@ -27,7 +27,9 @@ struct ClassWorkView: View {
         let snapshot: EcoleSnapshot = EcoleSnapshotLoader.load()
         let classes: [ClassSlot] = EcoleClasses.slots(facts: facts, snapshot: snapshot, active: ecoleActiveIDs(modules),
                                                       from: now, days: ClassWorkRules.horizonDays, calendar: calendar)
-        let conflicts: [ClassWorkConflict] = ClassWorkRules.conflicts(shifts: facts.withoutLeaveShifts(calendar: calendar).shifts, classes: classes, now: now)
+        let shifts: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts
+        let conflicts: [ClassWorkConflict] = ClassWorkRules.conflicts(shifts: shifts, classes: classes, now: now)
+        let grid: [[ClassWorkDay]] = ClassWorkGrid.days(shifts: shifts, classes: classes, clashes: conflicts.filter { !decided.contains($0.id) }, now: now, calendar: calendar)
         let open: Int = conflicts.filter { !decided.contains($0.id) }.count
         return PLTHeroScreen(title: "Cours ou taf") {
             if conflicts.isEmpty {
@@ -49,6 +51,9 @@ struct ClassWorkView: View {
                     Text("Vérifier mes cours")
                 }
                 .buttonStyle(.pltPrimary)
+            }
+            if grid.contains(where: { (week: [ClassWorkDay]) -> Bool in week.contains { !$0.isPast && ($0.hasClass || $0.hasWork) } }) {
+                ClassWorkGridView(grid: grid)
             }
             ForEach(conflicts) { (c: ClassWorkConflict) in
                 conflictCard(c, facts: facts, snapshot: snapshot, now: now)
