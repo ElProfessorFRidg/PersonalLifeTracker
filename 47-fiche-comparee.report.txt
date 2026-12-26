@@ -1,0 +1,2 @@
+47-fiche-comparee-light.png : 780x1240 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+47-fiche-comparee-dark.png : 780x1240 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

@@ -1,0 +1,2 @@
+97-a-faire-light.png : 780x3800 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+97-a-faire-dark.png : 780x3800 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

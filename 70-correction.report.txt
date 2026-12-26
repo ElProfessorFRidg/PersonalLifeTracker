@@ -1,0 +1,2 @@
+70-correction-light.png : 780x840 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+70-correction-dark.png : 780x840 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

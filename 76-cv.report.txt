@@ -1,0 +1,2 @@
+76-cv-light.png : 780x3440 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+76-cv-dark.png : 780x3440 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

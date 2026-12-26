@@ -1,0 +1,2 @@
+60-tri-light.png : 780x1688 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+60-tri-dark.png : 780x1688 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

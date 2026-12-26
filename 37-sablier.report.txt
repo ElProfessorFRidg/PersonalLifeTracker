@@ -1,0 +1,2 @@
+37-sablier-light.png : 780x1400 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+37-sablier-dark.png : 780x1400 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

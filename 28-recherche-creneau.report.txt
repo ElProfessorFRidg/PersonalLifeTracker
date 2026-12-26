@@ -1,0 +1,2 @@
+28-recherche-creneau-light.png : 780x1688 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+28-recherche-creneau-dark.png : 780x1688 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

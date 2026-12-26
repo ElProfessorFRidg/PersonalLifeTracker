@@ -1,0 +1,2 @@
+115-notifications-light.png : 780x4000 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+115-notifications-dark.png : 780x4000 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

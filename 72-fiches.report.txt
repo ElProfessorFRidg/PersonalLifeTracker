@@ -1,0 +1,2 @@
+72-fiches-light.png : 780x3000 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+72-fiches-dark.png : 780x3000 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

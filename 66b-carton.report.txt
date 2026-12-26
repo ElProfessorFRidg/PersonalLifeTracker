@@ -1,0 +1,2 @@
+66b-carton-light.png : 780x1800 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+66b-carton-dark.png : 780x1800 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

@@ -1,0 +1,2 @@
+45-session-creneau-light.png : 780x840 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+45-session-creneau-dark.png : 780x840 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

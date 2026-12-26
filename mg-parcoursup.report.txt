@@ -1,0 +1,1 @@
+mg-parcoursup-light.png : 780x4800 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

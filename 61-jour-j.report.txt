@@ -1,0 +1,2 @@
+61-jour-j-light.png : 780x1120 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+61-jour-j-dark.png : 780x1120 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

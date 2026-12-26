@@ -1,0 +1,1 @@
+26-widget-pour-toi-light.png : 780x2240 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

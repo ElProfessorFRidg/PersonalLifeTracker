@@ -1,0 +1,1 @@
+82-widget-ville-light.png : 780x1720 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

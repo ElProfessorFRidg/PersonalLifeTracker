@@ -1,0 +1,2 @@
+78-depannages-light.png : 780x1040 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+78-depannages-dark.png : 780x1040 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

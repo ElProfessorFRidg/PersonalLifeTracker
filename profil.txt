@@ -1,0 +1,1176 @@
+== première fois, onglet accueil, 1930 relevés
+-- app
+82 %  __debug_main_executable_dylib_entry_point
+82 %  static PersonalLifeTrackerApp.$main() -> ()
+10 %  Memo.callAsFunction(A, () -> B) -> B
+10 %  closure #1 () -> B in Memo.callAsFunction(A, () -> B) -> B
+7 %  closure #1 (TimelineView<A, B>.Context) -> B in (extension in SwiftUI):TimelineView< where B: View>.init(_: A, content: (TimelineView<EveryMinuteTimelineSchedule, Never>.
+6 %  closure #1 (TimelineView<EveryMinuteTimelineSchedule, Never>.Context) -> <<opaque return type of AccueilView.(page in _E980DAF926DE8D7CBFB0D88DA5E13815)(data: AccueilData
+6 %  SmartStrip.(picks in _05BCEFE24305CECBB373921930A7DC67)(_: AppFacts, now: Date) -> Array<SmartPick>
+6 %  FactsReader.body.getter : some
+6 %  closure #1 (AppFacts) -> Optional<TimelineView<PeriodicTimelineSchedule, <<opaque return type of SmartStrip.(strip in _05BCEFE24305CECBB373921930A7DC67)(facts: AppFacts, 
+6 %  protocol witness for View.body.getter : A.Body in conformance FactsReader<A> : View in PersonalLifeTracker
+5 %  closure #1 () -> Array<SmartPick> in SmartStrip.(picks in _05BCEFE24305CECBB373921930A7DC67)(_: AppFacts, now: Date) -> Array<SmartPick>
+5 %  static SmartPicksReader.picks(spot: SmartSpot, facts: AppFacts, active: Set<String>, said: Set<String>, now: Date, calendar: Calendar, defaults: __C.NSUserDefaults) -> Ar
+5 %  (1) suspend resume partial function for closure #1 () async -> () in (QuotidienSyncTask in _EE695BC2C1621B78C750BD2776157C9B).body.getter : some
+5 %  static SeenShifts.settle(facts: AppFacts, in: SwiftData.ModelContext) -> ()
+4 %  static PastPlanning.sync(in: SwiftData.ModelContext, dropsOrphans: Bool, now: Date, calendar: Calendar, defaults: __C.NSUserDefaults) -> Set<UUID>
+4 %  AccueilData.init(facts: AppFacts, snapshot: EcoleSnapshot, active: Set<String>, openedRetros: Set<String>, hiddenRetros: Set<String>, now: Date, calendar: Calendar) -> Ac
+4 %  closure #1 () -> AccueilData in closure #1 (TimelineView<EveryMinuteTimelineSchedule, Never>.Context) -> <<opaque return type of AccueilView.(page in _E980DAF926DE8D7CBFB
+4 %  static ModuleScreens.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+4 %  static SmartPicksReader.(nudges in _05BCEFE24305CECBB373921930A7DC67)(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+3 %  (extension in Swift):Collection.map<A, B where B1: Error>((A.Element) throws(B1) -> A1) throws(B1) -> Array<A1>
+3 %  Kept.callAsFunction(A, () -> B) -> B
+2 %  static PastPlanningRules.change(shifts: Array<ShiftFact>, sessions: Array<PastPlanningRules.Known>, records: Dictionary<UUID, PastPlanningRules.Record>, leaves: Array<Lea
+2 %  isFree #1 (_: ShiftFact, except: Optional<UUID>) -> Bool in static PastPlanningRules.change(shifts: Array<ShiftFact>, sessions: Array<PastPlanningRules.Known>, records: D
+2 %  (extension in PersonalLifeTracker):PLTHeroScreen< where C == EmptyView>.init(title: String, isRoot: Bool, tone: PLTTone, hero: () -> A, content: () -> B) -> PLTHeroScreen
+2 %  AccueilView.(page in _E980DAF926DE8D7CBFB0D88DA5E13815)(data: AccueilData, setup: SetupSnapshot) -> some
+2 %  PLTHeroScreen.init(title: String, isRoot: Bool, tone: PLTTone, hero: () -> A, content: () -> B, bar: () -> C) -> PLTHeroScreen<A, B, C>
+1 %  closure #3 () -> TupleView<(Optional<PLTBanner>, RecoveryCardsSection, Optional<SetupChecklistCard>, Group<TupleView<(Optional<<<opaque return type of (extension in Swift
+1 %  closure #7 () -> Optional<RetroOffer> in AccueilData.init(facts: AppFacts, snapshot: EcoleSnapshot, active: Set<String>, openedRetros: Set<String>, hiddenRetros: Set<Stri
+1 %  protocol witness for static ModuleGroup.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge> in conformance PaieModules : Mod
+1 %  static PaieModules.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+1 %  static RetroRules.offer(facts: AppFacts, opened: Set<String>, hidden: Set<String>, now: Date, calendar: Calendar) -> Optional<RetroOffer>
+1 %  static RetroRules.(make in _4A910C0E7EBB491E4CE63C42008C5802)(_: RetroKind, interval: DateInterval, contract: Optional<ContractFact>, facts: AppFacts, gross: Optional<Str
+1 %  static RetroRules.make(_: RetroKind, interval: DateInterval, facts: AppFacts, gross: Optional<String>, now: Date, calendar: Calendar) -> Optional<Retro>
+1 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).body.getter : some
+1 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).cacheKey.getter : Int
+1 %  protocol witness for View.body.getter : A.Body in conformance (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936)<A> : View in PersonalLifeTracker
+1 %  protocol witness for static ViewModifier._makeViewList(modifier: _GraphValue<A>, inputs: _ViewListInputs, body: (_Graph, _ViewListInputs) -> _ViewListOutputs) -> _ViewLis
+1 %  __swift_instantiateConcreteTypeFromMangledNameV2
+1 %  closure #1 () -> TupleView<(Optional<<<opaque return type of (extension in SwiftUI):View.id<A where A1: Hashable>(A1) -> some>>.0>, <<opaque return type of AccueilView.(q
+1 %  static RetroPages.all(_: RetroFigures, change: Optional<String>, waiting: Int, contract: Optional<RetroPage>, next: Optional<RetroPage>, gross: Optional<String>, ending: 
+1 %  AccueilView.(questions in _E980DAF926DE8D7CBFB0D88DA5E13815)(data: AccueilData, setup: SetupSnapshot, isFirstDay: Bool) -> some
+1 %  partial apply forwarder for closure #1 ((key: UUID, value: DateInterval)) -> Bool in isFree #1 (_: ShiftFact, except: Optional<UUID>) -> Bool in static PastPlanningRules.
+1 %  closure #1 ((key: UUID, value: DateInterval)) -> Bool in isFree #1 (_: ShiftFact, except: Optional<UUID>) -> Bool in static PastPlanningRules.change(shifts: Array<ShiftFa
+1 %  PlaceDiscovery.reading(places: Array<Place>, contractPlaceUIDs: Set<UUID>, now: Date) -> PlaceReading
+1 %  PlaceDiscovery.suggestionPlan(excluding: Array<Place>, now: Date) -> PlaceSuggestionPlan
+-- au bout
+39 %  libsystem_kernel.dylib
+23 %  libswiftCore.dylib
+5 %  PersonalLifeTracker.debug.dylib
+3 %  Foundation
+3 %  libsystem_malloc.dylib
+3 %  SwiftUICore
+2 %  libsystem_platform.dylib
+2 %  libobjc.A.dylib
+-- système
+48 %  AttributeGraph _ZN2AG5Graph11UpdateStack6updateEv
+41 %  SwiftUICore partial apply forwarder for implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in c
+41 %  UIKitCore block_destroy_helper.13
+41 %  QuartzCore _ZN2CA5Layer15perform_update_EPS0_P7CALayerjNS_17LayerUpdateReasonEPNS_11TransactionE
+41 %  QuartzCore _ZN2CA5Layer17update_if_needed_EPNS_11TransactionENS_17LayerUpdateReasonE
+41 %  UIKitCore -[UIView(CALayerDelegate) layoutSublayersOfLayer:]
+41 %  UIKitCore -[UIView(Hierarchy) layoutBelowIfNeeded]
+41 %  UIKitCore block_destroy_helper.37
+41 %  SwiftUICore (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+41 %  SwiftUICore closure #1 () -> () in (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+41 %  SwiftUI @objc _UIHostingView.layoutSubviews() -> ()
+41 %  SwiftUI _UIHostingView.layoutSubviews() -> ()
+40 %  libdispatch.dylib _dispatch_client_callout
+40 %  QuartzCore _ZN2CA11Transaction6commitEv
+40 %  QuartzCore _ZN2CA7Context18commit_transactionEPNS_11TransactionEdPd
+40 %  libdispatch.dylib _dispatch_lane_barrier_sync_invoke_and_complete
+40 %  QuartzCore _ZN2CA5Layer28layout_and_display_if_neededEPNS_11TransactionE
+39 %  AttributeGraph _ZN2AG5Graph16update_attributeENS_4data3ptrINS_4NodeEEEj
+38 %  AttributeGraph _ZN2AG5Graph20input_value_ref_slowENS_4data3ptrINS_4NodeEEENS_11AttributeIDEjjPK15AGSwiftMetadataRhl
+38 %  AttributeGraph _ZN2AG8Subgraph6updateEj
+38 %  AttributeGraph AGGraphGetValue
+38 %  RenderBox -[RBLayer displayWithBounds:callback:]
+38 %  RenderBox -[RBLayer display]
+38 %  RenderBox __38-[RBLayer displayWithBounds:callback:]_block_invoke.27
+37 %  RenderBox _ZN2RB11DisplayList11RenderState11RootTexture6renderEPvj
+37 %  RenderBox _ZN2RB11DisplayList11RenderStateD2Ev
+37 %  RenderBox _ZN2RB11DisplayList11render_manyERKNS_12RenderParamsEU13block_pointerFPU21objcproto10MTLTexture11objc_objectvENSt3__14spanIKNS0_10RenderableELm18446744073709551615EEE
+37 %  RenderBox _ZN2RB11DisplayList6renderERKNS0_8ContentsERKNS_12RenderParamsEU13block_pointerFPU21objcproto10MTLTexture11objc_objectvENS_6BoundsEfNS_10RenderPass12InitialStateEDv4_fPv
+37 %  RenderBox _ZN2RB10RenderPassD2Ev
+37 %  RenderBox _ZN2RB11RenderFrame10flush_passERNS_10RenderPassEb
+37 %  RenderBox _ZN2RB11RenderFrame6encodeERNS0_11EncoderDataERNS_11RenderQueueE
+37 %  RenderBox _ZN2RB11RenderQueue6encodeERNS0_12EncoderStateE
+37 %  RenderBox _ZN2RB6Device21render_pipeline_stateENS_20FormattedRenderStateERKNS_13shared_vectorIPKNS_8FunctionEE8snapshotEjj
+37 %  RenderBox _ZZN2RB11RenderFrame10flush_passERNS_10RenderPassEbEN3$_18__invokeEPv
+36 %  SwiftUICore implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 (UnsafePointer<A1>
+35 %  Metal _ZN20MTLCompilerScheduler12buildRequestEjNSt3__110shared_ptrI18MTLCompilerRequestEEbP11objc_objectU13block_pointerFv16MTLCompilerErrorPU27objcproto16OS_dispatch_data8NSOb
+35 %  Metal _ZN20MTLCompilerScheduler12buildRequestEjP18MTLCompilerRequestbP11objc_objectU13block_pointerFv16MTLCompilerErrorPU27objcproto16OS_dispatch_data8NSObjectPKcE
+35 %  SwiftUICore AnimatableFrameAttribute.updateValue() -> ()
+35 %  SwiftUICore generic specialization <ViewFrame, AnimatableFrameAttribute> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRaw
+35 %  SwiftUICore (LayoutEngineBox in _91FCB5522C30220AE13689E45789FEF2).sizeThatFits(_ProposedSize) -> __C.CGSize
+
+== première fois, onglet planning, 450 relevés
+-- app
+56 %  static PersonalLifeTrackerApp.$main() -> ()
+56 %  __debug_main_executable_dylib_entry_point
+24 %  FactsReader.body.getter : some
+24 %  protocol witness for View.body.getter : A.Body in conformance FactsReader<A> : View in PersonalLifeTracker
+24 %  Memo.callAsFunction(A, () -> B) -> B
+24 %  closure #1 () -> B in Memo.callAsFunction(A, () -> B) -> B
+14 %  SmartStrip.(picks in _05BCEFE24305CECBB373921930A7DC67)(_: AppFacts, now: Date) -> Array<SmartPick>
+14 %  closure #1 (AppFacts) -> Optional<TimelineView<PeriodicTimelineSchedule, <<opaque return type of SmartStrip.(strip in _05BCEFE24305CECBB373921930A7DC67)(facts: AppFacts, 
+13 %  closure #1 () -> Array<SmartPick> in SmartStrip.(picks in _05BCEFE24305CECBB373921930A7DC67)(_: AppFacts, now: Date) -> Array<SmartPick>
+13 %  static SmartPicksReader.picks(spot: SmartSpot, facts: AppFacts, active: Set<String>, said: Set<String>, now: Date, calendar: Calendar, defaults: __C.NSUserDefaults) -> Ar
+12 %  static ModuleScreens.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+12 %  static SmartPicksReader.(nudges in _05BCEFE24305CECBB373921930A7DC67)(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+10 %  closure #1 () -> PlanningHorizonData in closure #1 (AppFacts) -> (PlanningScreen in _6390FB4535E84A2FBF60748729AE6CDD) in PlanningView.body.getter : some
+10 %  closure #1 (AppFacts) -> (PlanningScreen in _6390FB4535E84A2FBF60748729AE6CDD) in PlanningView.body.getter : some
+10 %  (extension in Swift):Collection.map<A, B where B1: Error>((A.Element) throws(B1) -> A1) throws(B1) -> Array<A1>
+10 %  PlanningHorizonData.init(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> PlanningHorizonData
+8 %  PlanningHorizonData.(Source in _EA8D7938871DD4DCC2662A55706B0710).build(from: Date, count: Int) -> Array<PlanningWeekSummary>
+6 %  static PlanningHorizon.weeks(from: Date, count: Int, facts: AppFacts, classes: Array<ClassSlot>, visits: (UUID) -> Array<PlaceVisitObservation>, skipped: Set<String>, ign
+6 %  closure #5 (Int) -> PlanningWeekSummary in static PlanningHorizon.weeks(from: Date, count: Int, facts: AppFacts, classes: Array<ClassSlot>, visits: (UUID) -> Array<PlaceV
+6 %  partial apply forwarder for closure #5 (Int) -> PlanningWeekSummary in static PlanningHorizon.weeks(from: Date, count: Int, facts: AppFacts, classes: Array<ClassSlot>, vi
+5 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).body.getter : some
+5 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).cacheKey.getter : Int
+5 %  protocol witness for View.body.getter : A.Body in conformance (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936)<A> : View in PersonalLifeTracker
+4 %  protocol witness for static ViewModifier._makeViewList(modifier: _GraphValue<A>, inputs: _ViewListInputs, body: (_Graph, _ViewListInputs) -> _ViewListOutputs) -> _ViewLis
+4 %  protocol witness for static ModuleGroup.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge> in conformance PaieModules : Mod
+4 %  static PaieModules.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+3 %  __swift_instantiateConcreteTypeFromMangledNameV2
+3 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).sessions.getter : Array<WorkSession>
+3 %  protocol witness for static ModuleGroup.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge> in conformance HorairesModules :
+3 %  static HorairesModules.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+2 %  static HorLoadRules.load(shifts: Array<ShiftFact>, monday: Date, calendar: Calendar) -> HorWeekLoad
+2 %  static HorairesModules.loadNudge(facts: AppFacts, now: Date, calendar: Calendar) -> Optional<ModuleNudge>
+2 %  protocol witness for static ModuleGroup.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge> in conformance ContratModules : 
+2 %  static ContractHoursInputs.target(facts: AppFacts, week: DateInterval, now: Date, calendar: Calendar) -> Optional<HoursWeekTarget>
+2 %  static ContratModules.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+2 %  static HorLoadRules.average(shifts: Array<ShiftFact>, before: Date, calendar: Calendar) -> Optional<Int>
+2 %  (PlanningScreen in _6390FB4535E84A2FBF60748729AE6CDD).body.getter : some
+2 %  closure #2 (Date) -> Int in static HorLoadRules.load(shifts: Array<ShiftFact>, monday: Date, calendar: Calendar) -> HorWeekLoad
+2 %  partial apply forwarder for closure #2 (Date) -> Int in static HorLoadRules.load(shifts: Array<ShiftFact>, monday: Date, calendar: Calendar) -> HorWeekLoad
+2 %  protocol witness for View.body.getter : A.Body in conformance (PlanningScreen in _6390FB4535E84A2FBF60748729AE6CDD) : View in PersonalLifeTracker
+2 %  static PlanningRules.plannedMinutes(day: Date, slots: Array<PlanSlot>, calendar: Calendar) -> Int
+2 %  static PlanningWeekLines.days(week: DateInterval, busy: Array<PlanningBusy>, sessions: Array<SessionFact>, visits: (UUID) -> Array<PlaceVisitObservation>, skipped: Set<St
+2 %  PlanningRowView.body.getter : some
+2 %  protocol witness for View.body.getter : A.Body in conformance PlanningRowView : View in PersonalLifeTracker
+2 %  protocol witness for static View._makeViewList(view: _GraphValue<A>, inputs: _ViewListInputs) -> _ViewListOutputs in conformance (PlanningScreen in _6390FB4535E84A2FBF607
+-- au bout
+33 %  libswiftCore.dylib
+10 %  SwiftUICore
+10 %  PersonalLifeTracker.debug.dylib
+5 %  libsystem_malloc.dylib
+5 %  Foundation
+5 %  libsystem_kernel.dylib
+3 %  CoreUI
+3 %  libsystem_platform.dylib
+-- système
+69 %  XCTestCore -[XCTTestRunSession executeTestsWithIdentifiers:skippingTestsWithIdentifiers:completion:]
+68 %  XCTestCore __72-[XCTExecutionWorker enqueueTestIdentifiersToRun:testIdentifiersToSkip:]_block_invoke_2
+67 %  SwiftUICore (DynamicViewList in _3FB6ABB0477B815AB3C89DD5EDC9F0F0).updateValue() -> ()
+66 %  SwiftUICore ViewGraph.updateOutputs(at: Time) -> ()
+66 %  XCTestCore __XCTAsyncEnumerateWithWaiter_block_invoke
+65 %  SwiftUICore function signature specialization <Arg[1] = [Closure Propagated : $s7SwiftUI9GraphHostC14runTransactionyyFyyXEfU_, Argument Types : []> of GraphHost.runTransaction(_: Opt
+65 %  SwiftUICore withUnsafePointer<A, B, C where B: Error, A: ~Copyable, C: ~Copyable>(to: inout A, _: (UnsafePointer<A>) throws(B) -> C) throws(B) -> C
+64 %  XCTestCore __XCTAsyncEnumerate_block_invoke.100
+63 %  XCTestCore XCTAsyncEnumerateWithWaiter
+62 %  XCTestCore __72-[XCTExecutionWorker enqueueTestIdentifiersToRun:testIdentifiersToSkip:]_block_invoke
+61 %  XCTestCore -[XCTExecutionWorker runWithError:]
+60 %  SwiftUICore implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 (UnsafePointer<A1>
+60 %  AttributeGraph AGGraphGetWeakValue
+60 %  XCTestCore -[XCTestObservationCenter _observeTestExecutionForTestBundle:inBlock:]
+60 %  XCTestCore __25-[XCTestDriver _runTests]_block_invoke.289
+60 %  XCTestCore -[XCTestDriver _runTests]
+59 %  XCTestCore _XCTestMain
+59 %  SwiftUICore merged generic specialization <_SafeAreaIgnoringLayout> of (UnaryPositionAwareChildGeometry in _1C3B77B617AD058A6802F719E38F5D79).value.getter : ViewGeometry
+59 %  SwiftUICore merged generic specialization <ViewGeometry, (UnaryPositionAwareChildGeometry in _1C3B77B617AD058A6802F719E38F5D79)<_SafeAreaIgnoringLayout>> of implicit closure #1 (Unsa
+58 %  libXCTestBundleInject.dylib __RunTests_block_invoke_2
+58 %  CoreFoundation __CFMachPortPerform
+58 %  CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE1_PERFORM_FUNCTION__
+58 %  CoreFoundation __CFRunLoopDoSource1
+58 %  SwiftUICore AnimatableFrameAttribute.updateValue() -> ()
+58 %  SwiftUICore generic specialization <ViewFrame, AnimatableFrameAttribute> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRaw
+57 %  CoreFoundation __CFRunLoopRun
+57 %  CoreFoundation _CFRunLoopRunSpecificWithOptions
+57 %  GraphicsServices GSEventRunModal
+57 %  SwiftUICore (LayoutEngineBox in _91FCB5522C30220AE13689E45789FEF2).sizeThatFits(_ProposedSize) -> __C.CGSize
+57 %  UIKitCore -[UIApplication _run]
+57 %  UIKitCore UIApplicationMain
+56 %  SwiftUI closure #1 (UnsafeMutablePointer<Optional<UnsafeMutablePointer<Int8>>>) -> Never in (KitRendererCommon in _ACC2C5639A7D76F611E170E831FCA491)(AnyObject.Type) -> Never
+56 %  SwiftUI runApp<A where A: App>(A) -> Never
+56 %  SwiftUI static (extension in SwiftUI):App.main() -> ()
+56 %  SwiftUICore LayoutProxy.size(in: _ProposedSize) -> __C.CGSize
+56 %  SwiftUICore merged (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79).sizeThatFits(_ProposedSize) -> __C.CGSize
+56 %  SwiftUICore protocol witness for LayoutEngine.spacing() -> Spacing in conformance (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79)<A> : LayoutEngine in SwiftUI
+56 %  ? ?
+55 %  AttributeGraph AGGraphGetInputValue
+55 %  SwiftUICore generic specialization <DynamicContainer.Info, DynamicContainerInfo<DynamicLayoutViewAdaptor>> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in 
+
+== première fois, fonction last_minute_offer, 555 relevés
+-- app
+99 %  __debug_main_executable_dylib_entry_point
+99 %  static PersonalLifeTrackerApp.$main() -> ()
+6 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).body.getter : some
+6 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).cacheKey.getter : Int
+6 %  protocol witness for View.body.getter : A.Body in conformance (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936)<A> : View in PersonalLifeTracker
+4 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).sessions.getter : Array<WorkSession>
+3 %  EchPasteBar.body.getter : some
+3 %  PLTPair.init(spacing: CoreGraphics.CGFloat, content: () -> A) -> PLTPair<A>
+3 %  closure #1 () -> TupleView<(<<opaque return type of (extension in SwiftUI):View.controlSize(ControlSize) -> some>>.0, <<opaque return type of (extension in SwiftUI):View.
+3 %  protocol witness for View.body.getter : A.Body in conformance EchPasteBar : View in PersonalLifeTracker
+1 %  closure #2 () -> () in EchOfferView.body.getter : some
+1 %  static EchCalendarReader.refresh() -> ()
+1 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).shifts.getter : Array<PlannedShift>
+1 %  static EchCalendarReader.isAuthorized.getter : Bool
+0 %  protocol witness for static View._makeViewList(view: _GraphValue<A>, inputs: _ViewListInputs) -> _ViewListOutputs in conformance PLTHeroScreen<A, B, C> : View in Personal
+0 %  closure #1 (String) -> ToolRow<ModuleScreenHost> in closure #1 () -> ForEach<Array<String>, String, ToolRow<ModuleScreenHost>> in closure #4 () -> TupleView<(PLTSectionHe
+0 %  static OutilsCache.value(_: String, facts: AppFacts, classes: Array<ClassSlot>, active: Set<String>, now: Date, calendar: Calendar, money: (Double) -> String) -> Optional
+0 %  (extension in Swift):Collection.map<A, B where B1: Error>((A.Element) throws(B1) -> A1) throws(B1) -> Array<A1>
+0 %  protocol witness for static View._makeViewList(view: _GraphValue<A>, inputs: _ViewListInputs) -> _ViewListOutputs in conformance EchOfferView : View in PersonalLifeTracke
+0 %  static OutilsValues.daysInARow(facts: AppFacts, now: Date, calendar: Calendar) -> Optional<OutilsValue>
+0 %  closure #1 () -> () in closure #1 (GeometryProxy) -> <<opaque return type of (extension in SwiftUI):View.onChange<A where A1: Equatable>(of: A1, initial: Bool, _: (A1, A1
+0 %  closure #1 (CTWorkSpan) -> Date in static ContratWork.workedDays(_: Array<CTWorkSpan>, calendar: Calendar) -> Set<Date>
+0 %  closure #2 () -> () in ModuleScreenHost.body.getter : some
+0 %  partial apply forwarder for closure #1 (CTWorkSpan) -> Date in static ContratWork.workedDays(_: Array<CTWorkSpan>, calendar: Calendar) -> Set<Date>
+0 %  protocol witness for static View._makeViewList(view: _GraphValue<A>, inputs: _ViewListInputs) -> _ViewListOutputs in conformance EchPasteBar : View in PersonalLifeTracker
+0 %  static ContratWork.workedDays(_: Array<CTWorkSpan>, calendar: Calendar) -> Set<Date>
+0 %  static RecentTools.record(_: String, defaults: __C.NSUserDefaults) -> ()
+0 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).contracts.getter : Array<Contract>
+0 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).employers.getter : Array<Employer>
+0 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).leaves.getter : Array<LeaveEntry>
+0 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).places.getter : Array<Place>
+0 %  (RelatedTools in _DECFD8E35065A7C88EED5B867C08C397).group(AppFacts) -> some
+0 %  FactsReader.body.getter : some
+0 %  JSONFileStore.save(A) -> Bool
+0 %  ModuleStore.isActive(String) -> Bool
+0 %  PLTRow.(content in _71F83A9419A000E04A29A23B0DA4A8A7)(stacked: Bool) -> some
+0 %  PLTRow.(rowContent in _71F83A9419A000E04A29A23B0DA4A8A7).getter : some
+0 %  PLTRow.body.getter : some
+0 %  closure #1 () -> TupleView<(Optional<_ConditionalContent<_ConditionalContent<AppIconThumbnail, <<opaque return type of PLTRow.(rowSymbol in _71F83A9419A000E04A29A23B0DA4A
+0 %  closure #1 (AppFacts) -> <<opaque return type of (RelatedTools in _DECFD8E35065A7C88EED5B867C08C397).group(AppFacts) -> some>>.0 in (RelatedTools in _DECFD8E35065A7C88EED
+0 %  closure #1 (ShiftFact) -> Bool in static OutilsValues.workedHoliday(facts: AppFacts, now: Date, calendar: Calendar) -> Optional<OutilsValue>
+0 %  closure #3 (String) -> Bool in (RelatedTools in _DECFD8E35065A7C88EED5B867C08C397).group(AppFacts) -> some
+0 %  initializeWithCopy value witness for ModuleDefinition
+0 %  initializeWithCopy value witness for SessionFact
+0 %  outlined destroy of Optional<Optional<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<Text, _EnvironmentKeyWritingModifier<ContentTransition>>, (PLTAnimat
+-- au bout
+75 %  libsystem_kernel.dylib
+6 %  libswiftCore.dylib
+3 %  libobjc.A.dylib
+1 %  SwiftUICore
+1 %  UIKitCore
+1 %  CoreFoundation
+1 %  libsystem_malloc.dylib
+1 %  ?
+-- système
+69 %  UIKitCore -[UIPasteControl layoutSubviews]
+69 %  UIKitCore -[_UISecureController updateSlotView]
+69 %  UIKitCore -[_UISecureController _synchronousRemoteObjectProxyWithSelector:]
+69 %  UIKitCore -[_UISecureController slotView:shouldSetFinalContentForStyle:tag:]
+69 %  UIKitCore -[_UISlotView _setContentDelegate:]
+69 %  UIKitCore -[_UISlotView _updateContent]
+69 %  UIKitCore __35-[_UISlotView _setContentDelegate:]_block_invoke_2
+24 %  SwiftUICore (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+24 %  SwiftUICore closure #1 () -> () in (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+24 %  UIKitCore block_destroy_helper.37
+24 %  SwiftUI @objc _UIHostingView.layoutSubviews() -> ()
+24 %  SwiftUI _UIHostingView.layoutSubviews() -> ()
+20 %  AttributeGraph _ZN2AG5Graph11UpdateStack6updateEv
+20 %  AttributeGraph _ZN2AG8Subgraph6updateEj
+19 %  AttributeGraph _ZN2AG5Graph16update_attributeENS_4data3ptrINS_4NodeEEEj
+19 %  AttributeGraph _ZN2AG5Graph20input_value_ref_slowENS_4data3ptrINS_4NodeEEENS_11AttributeIDEjjPK15AGSwiftMetadataRhl
+19 %  AttributeGraph AGGraphGetValue
+18 %  SwiftUICore partial apply forwarder for implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in c
+18 %  SwiftUICore ViewGraph.updateOutputs(at: Time) -> ()
+17 %  SwiftUICore function signature specialization <Arg[1] = [Closure Propagated : $s7SwiftUI9GraphHostC14runTransactionyyFyyXEfU_, Argument Types : []> of GraphHost.runTransaction(_: Opt
+16 %  SwiftUICore withUnsafePointer<A, B, C where B: Error, A: ~Copyable, C: ~Copyable>(to: inout A, _: (UnsafePointer<A>) throws(B) -> C) throws(B) -> C
+14 %  SwiftUICore implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 (UnsafePointer<A1>
+12 %  AttributeGraph AGGraphGetWeakValue
+12 %  SwiftUICore (DynamicBody in _A4C1D658B3717A3062FEFC91A812D6EB).updateValue() -> ()
+11 %  SwiftUICore closure #1 () -> () in (DynamicBody in _A4C1D658B3717A3062FEFC91A812D6EB).updateValue() -> ()
+10 %  SwiftUICore ViewBodyAccessor.updateBody(of: A, changed: Bool) -> ()
+10 %  SwiftUICore closure #1 @MainActor () -> () in ViewBodyAccessor.updateBody(of: A, changed: Bool) -> ()
+10 %  SwiftUICore protocol witness for BodyAccessor.updateBody(of: A.Container, changed: Bool) -> () in conformance ViewBodyAccessor<A> : BodyAccessor in SwiftUI
+9 %  SwiftUICore AnimatableFrameAttribute.updateValue() -> ()
+9 %  SwiftUICore generic specialization <ViewFrame, AnimatableFrameAttribute> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRaw
+8 %  AttributeGraph AGGraphGetInputValue
+8 %  SwiftUICore (LayoutEngineBox in _91FCB5522C30220AE13689E45789FEF2).sizeThatFits(_ProposedSize) -> __C.CGSize
+8 %  SwiftUICore merged (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79).sizeThatFits(_ProposedSize) -> __C.CGSize
+8 %  SwiftUICore protocol witness for LayoutEngine.spacing() -> Spacing in conformance (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79)<A> : LayoutEngine in SwiftUI
+8 %  SwiftUICore LayoutProxy.size(in: _ProposedSize) -> __C.CGSize
+8 %  SwiftUICore RootGeometry.value.getter : ViewGeometry
+8 %  SwiftUICore generic specialization <ViewGeometry, RootGeometry> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, 
+7 %  SwiftUICore (DynamicViewList in _3FB6ABB0477B815AB3C89DD5EDC9F0F0).updateValue() -> ()
+7 %  SwiftUICore closure #1 () -> () in PlatformViewChild.updateValue() -> ()
+7 %  SwiftUICore merged generic specialization <ViewGeometry, (UnaryPositionAwareChildGeometry in _1C3B77B617AD058A6802F719E38F5D79)<_SafeAreaIgnoringLayout>> of implicit closure #1 (Unsa
+
+== première fois, fonction recaps, 306 relevés
+-- app
+86 %  __debug_main_executable_dylib_entry_point
+86 %  static PersonalLifeTrackerApp.$main() -> ()
+12 %  Memo.callAsFunction(A, () -> B) -> B
+12 %  RetroEntry.(ready in _E1988F88845AB50A5E3AD700115544BE).getter : Optional<Retro>
+12 %  RetroEntry.body.getter : some
+12 %  closure #1 () -> B in Memo.callAsFunction(A, () -> B) -> B
+12 %  closure #1 () -> Optional<Retro> in RetroEntry.(ready in _E1988F88845AB50A5E3AD700115544BE).getter : Optional<Retro>
+12 %  protocol witness for View.body.getter : A.Body in conformance RetroEntry : View in PersonalLifeTracker
+12 %  static RetroMoney.retro(_: RetroKind, _: DateInterval, facts: AppFacts, settings: AppSettings, modules: ModuleStore) -> Optional<Retro>
+11 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).body.getter : some
+11 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).cacheKey.getter : Int
+11 %  protocol witness for View.body.getter : A.Body in conformance (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936)<A> : View in PersonalLifeTracker
+11 %  static RetroRules.(make in _4A910C0E7EBB491E4CE63C42008C5802)(_: RetroKind, interval: DateInterval, contract: Optional<ContractFact>, facts: AppFacts, gross: Optional<Str
+11 %  static RetroRules.make(_: RetroKind, interval: DateInterval, facts: AppFacts, gross: Optional<String>, now: Date, calendar: Calendar) -> Optional<Retro>
+10 %  static RetroPages.all(_: RetroFigures, change: Optional<String>, waiting: Int, contract: Optional<RetroPage>, next: Optional<RetroPage>, gross: Optional<String>, ending: 
+8 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).sessions.getter : Array<WorkSession>
+7 %  (extension in Swift):Collection.map<A, B where B1: Error>((A.Element) throws(B1) -> A1) throws(B1) -> Array<A1>
+3 %  closure #1 (Int) -> CityDistrict in static CityMonth.districts(facts: AppFacts, year: DateInterval, now: Date, calendar: Calendar) -> Array<CityDistrict>
+3 %  partial apply forwarder for closure #1 (Int) -> CityDistrict in static CityMonth.districts(facts: AppFacts, year: DateInterval, now: Date, calendar: Calendar) -> Array<Ci
+3 %  static CityMonth.blocks(facts: AppFacts, month: DateInterval, now: Date, calendar: Calendar) -> Array<CityBlock>
+3 %  static CityMonth.districts(facts: AppFacts, year: DateInterval, now: Date, calendar: Calendar) -> Array<CityDistrict>
+3 %  static RetroPages.city(RetroFigures) -> Optional<RetroPage>
+3 %  RetroMonthCard.body.getter : some
+3 %  protocol witness for View.body.getter : A.Body in conformance RetroMonthCard : View in PersonalLifeTracker
+2 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).shifts.getter : Array<PlannedShift>
+2 %  closure #1 () -> <<opaque return type of (extension in SwiftUI):View.contentShape<A where A1: Shape>(_: A1, eoFill: Bool) -> some>>.0 in RetroMonthCard.body.getter : some
+2 %  closure #2 (String) -> CoreGraphics.CGFloat in static RetroType.fitted(_: String, width: CoreGraphics.CGFloat, maximum: CoreGraphics.CGFloat, font: RetroFont, byWord: Boo
+2 %  partial apply forwarder for closure #2 (String) -> CoreGraphics.CGFloat in static RetroType.fitted(_: String, width: CoreGraphics.CGFloat, maximum: CoreGraphics.CGFloat, 
+2 %  static BilansStats.tracked(_: AppFacts, in: DateInterval) -> Array<SessionFact>
+2 %  static RetroType.fitted(_: String, width: CoreGraphics.CGFloat, maximum: CoreGraphics.CGFloat, font: RetroFont, byWord: Bool) -> CoreGraphics.CGFloat
+2 %  static RetroType.measure(String, __C.UIFont) -> CoreGraphics.CGFloat
+1 %  FactsReader.body.getter : some
+1 %  SessionFact.countedMinutes(base: CalculationBase, now: Date, calendar: Calendar) -> Int
+1 %  SessionFact.countedSeconds(base: CalculationBase, now: Date, calendar: Calendar) -> Int
+1 %  protocol witness for View.body.getter : A.Body in conformance FactsReader<A> : View in PersonalLifeTracker
+1 %  protocol witness for static View._makeViewList(view: _GraphValue<A>, inputs: _ViewListInputs) -> _ViewListOutputs in conformance FonctionPage<A, B, C> : View in PersonalL
+1 %  static Habitudes.days(facts: AppFacts, sessions: Array<SessionFact>, from: Date, to: Date, now: Date, calendar: Calendar) -> Array<Habitudes.Day>
+1 %  static RetroPages.weekends(RetroFigures) -> Optional<RetroPage>
+1 %  static SessionDurations.minute(of: Date, calendar: Calendar) -> (ofDay: Int, start: Date)
+1 %  static SessionDurations.normalizedBound(_: Date, calendar: Calendar) -> SessionDurations.Bound
+1 %  static SessionDurations.normalizedSeconds(start: Date, end: Date, chosenStart: Optional<Date>, chosenEnd: Optional<Date>, calendar: Calendar) -> Optional<Int>
+1 %  static SessionDurations.resolvedBound(exact: Date, chosen: Optional<Date>, calendar: Calendar) -> Optional<Date>
+1 %  static SessionDurations.retained(base: CalculationBase, start: Date, end: Date, chosenStart: Optional<Date>, chosenEnd: Optional<Date>, calendar: Calendar) -> (seconds: I
+1 %  static SessionDurations.worked(base: CalculationBase, start: Date, end: Optional<Date>, chosenStart: Optional<Date>, chosenEnd: Optional<Date>, unpaid: Array<BreakInterva
+0 %  AppFacts.grossEstimate(in: DateInterval, now: Date, calendar: Calendar) -> Optional<Double>
+-- au bout
+22 %  libswiftCore.dylib
+18 %  libsystem_kernel.dylib
+8 %  SwiftUICore
+4 %  libobjc.A.dylib
+4 %  Foundation
+3 %  CoreFoundation
+3 %  CoreGraphics
+3 %  PersonalLifeTracker.debug.dylib
+-- système
+68 %  UIKitCore block_destroy_helper.37
+68 %  SwiftUICore (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+68 %  SwiftUICore closure #1 () -> () in (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+68 %  SwiftUI @objc _UIHostingView.layoutSubviews() -> ()
+68 %  SwiftUI _UIHostingView.layoutSubviews() -> ()
+66 %  AttributeGraph _ZN2AG5Graph11UpdateStack6updateEv
+62 %  AttributeGraph _ZN2AG8Subgraph6updateEj
+60 %  AttributeGraph _ZN2AG5Graph16update_attributeENS_4data3ptrINS_4NodeEEEj
+60 %  SwiftUICore partial apply forwarder for implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in c
+58 %  AttributeGraph _ZN2AG5Graph20input_value_ref_slowENS_4data3ptrINS_4NodeEEENS_11AttributeIDEjjPK15AGSwiftMetadataRhl
+57 %  AttributeGraph AGGraphGetValue
+53 %  SwiftUICore ViewGraph.updateOutputs(at: Time) -> ()
+51 %  SwiftUICore withUnsafePointer<A, B, C where B: Error, A: ~Copyable, C: ~Copyable>(to: inout A, _: (UnsafePointer<A>) throws(B) -> C) throws(B) -> C
+51 %  SwiftUICore function signature specialization <Arg[1] = [Closure Propagated : $s7SwiftUI9GraphHostC14runTransactionyyFyyXEfU_, Argument Types : []> of GraphHost.runTransaction(_: Opt
+45 %  SwiftUICore implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 (UnsafePointer<A1>
+45 %  AttributeGraph AGGraphGetWeakValue
+40 %  SwiftUICore protocol witness for LayoutEngine.spacing() -> Spacing in conformance (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79)<A> : LayoutEngine in SwiftUI
+39 %  SwiftUICore (LayoutEngineBox in _91FCB5522C30220AE13689E45789FEF2).sizeThatFits(_ProposedSize) -> __C.CGSize
+39 %  SwiftUICore LayoutProxy.size(in: _ProposedSize) -> __C.CGSize
+39 %  SwiftUICore merged (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79).sizeThatFits(_ProposedSize) -> __C.CGSize
+38 %  AttributeGraph AGGraphGetInputValue
+37 %  SwiftUICore RootGeometry.value.getter : ViewGeometry
+37 %  SwiftUICore generic specialization <ViewGeometry, RootGeometry> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, 
+35 %  SwiftUICore (DynamicBody in _A4C1D658B3717A3062FEFC91A812D6EB).updateValue() -> ()
+35 %  SwiftUICore (DynamicViewList in _3FB6ABB0477B815AB3C89DD5EDC9F0F0).updateValue() -> ()
+35 %  SwiftUICore closure #1 () -> () in (DynamicBody in _A4C1D658B3717A3062FEFC91A812D6EB).updateValue() -> ()
+34 %  SwiftUICore AnimatableFrameAttribute.updateValue() -> ()
+34 %  SwiftUICore generic specialization <ViewFrame, AnimatableFrameAttribute> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRaw
+34 %  SwiftUICore merged generic specialization <ViewGeometry, (UnaryPositionAwareChildGeometry in _1C3B77B617AD058A6802F719E38F5D79)<_SafeAreaIgnoringLayout>> of implicit closure #1 (Unsa
+34 %  SwiftUICore merged generic specialization <_SafeAreaIgnoringLayout> of (UnaryPositionAwareChildGeometry in _1C3B77B617AD058A6802F719E38F5D79).value.getter : ViewGeometry
+33 %  SwiftUICore (extension in SwiftUI):ViewGraphRootValueUpdater._updateViewGraph<A>(body: (ViewGraph) -> A1) -> Optional<A1>
+33 %  SwiftUICore ViewBodyAccessor.updateBody(of: A, changed: Bool) -> ()
+33 %  SwiftUICore closure #1 @MainActor () -> () in ViewBodyAccessor.updateBody(of: A, changed: Bool) -> ()
+33 %  SwiftUICore protocol witness for BodyAccessor.updateBody(of: A.Container, changed: Bool) -> () in conformance ViewBodyAccessor<A> : BodyAccessor in SwiftUI
+32 %  SwiftUICore closure #1 () -> () in PlatformViewChild.updateValue() -> ()
+32 %  AttributeGraph _ZN2AG5Graph9value_refENS_11AttributeIDEjPK15AGSwiftMetadataRh
+32 %  SwiftUICore generic specialization <DynamicContainer.Info, DynamicContainerInfo<DynamicLayoutViewAdaptor>> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in 
+32 %  SwiftUICore generic specialization <DynamicLayoutViewAdaptor> of DynamicContainerInfo.(updateItems in _E7D4CD2D59FB8C77D6C7E9C534464C17)(disableTransitions: Bool) -> (changed: Bool, 
+32 %  SwiftUICore generic specialization <DynamicLayoutViewAdaptor> of DynamicContainerInfo.updateValue() -> ()
+32 %  SwiftUICore protocol witness for UnaryLayout.sizeThatFits(in: _ProposedSize, context: SizeAndSpacingContext, child: LayoutProxy) -> __C.CGSize in conformance MoveTransition.MoveLayou
+
+== planning du mois, 962 relevés
+-- app
+63 %  __debug_main_executable_dylib_entry_point
+63 %  static PersonalLifeTrackerApp.$main() -> ()
+9 %  FactsReader.body.getter : some
+9 %  Memo.callAsFunction(A, () -> B) -> B
+9 %  PlanningHorizonData.init(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> PlanningHorizonData
+9 %  closure #1 () -> B in Memo.callAsFunction(A, () -> B) -> B
+9 %  closure #1 () -> PlanningHorizonData in closure #1 (AppFacts) -> (PlanningScreen in _6390FB4535E84A2FBF60748729AE6CDD) in PlanningView.body.getter : some
+9 %  closure #1 (AppFacts) -> (PlanningScreen in _6390FB4535E84A2FBF60748729AE6CDD) in PlanningView.body.getter : some
+9 %  protocol witness for View.body.getter : A.Body in conformance FactsReader<A> : View in PersonalLifeTracker
+8 %  PlanningHorizonData.(Source in _EA8D7938871DD4DCC2662A55706B0710).build(from: Date, count: Int) -> Array<PlanningWeekSummary>
+8 %  (extension in Swift):Collection.map<A, B where B1: Error>((A.Element) throws(B1) -> A1) throws(B1) -> Array<A1>
+7 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).body.getter : some
+7 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).cacheKey.getter : Int
+7 %  protocol witness for View.body.getter : A.Body in conformance (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936)<A> : View in PersonalLifeTracker
+7 %  static PlanningHorizon.weeks(from: Date, count: Int, facts: AppFacts, classes: Array<ClassSlot>, visits: (UUID) -> Array<PlaceVisitObservation>, skipped: Set<String>, ign
+6 %  closure #5 (Int) -> PlanningWeekSummary in static PlanningHorizon.weeks(from: Date, count: Int, facts: AppFacts, classes: Array<ClassSlot>, visits: (UUID) -> Array<PlaceV
+6 %  partial apply forwarder for closure #5 (Int) -> PlanningWeekSummary in static PlanningHorizon.weeks(from: Date, count: Int, facts: AppFacts, classes: Array<ClassSlot>, vi
+4 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).sessions.getter : Array<WorkSession>
+4 %  (1) suspend resume partial function for closure #12 () async -> () in (PlanningScreen in _6390FB4535E84A2FBF60748729AE6CDD).body.getter : some
+4 %  static SeenShifts.settle(facts: AppFacts, in: SwiftData.ModelContext) -> ()
+4 %  static PastPlanning.sync(in: SwiftData.ModelContext, dropsOrphans: Bool, now: Date, calendar: Calendar, defaults: __C.NSUserDefaults) -> Set<UUID>
+2 %  static PlanningWeekLines.days(week: DateInterval, busy: Array<PlanningBusy>, sessions: Array<SessionFact>, visits: (UUID) -> Array<PlaceVisitObservation>, skipped: Set<St
+1 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).shifts.getter : Array<PlannedShift>
+1 %  static ContractHoursInputs.target(facts: AppFacts, week: DateInterval, now: Date, calendar: Calendar) -> Optional<HoursWeekTarget>
+1 %  static PlanningHorizon.(totals in _12DD69583B388ADE08FC4580B2FE2B2F)(_: StatsPeriod, reference: Date, sessions: Array<SessionFact>, base: CalculationBase, now: Date, cale
+1 %  static StatsAggregator.aggregate(period: StatsPeriod, reference: Date, inputs: Array<DaySessionInput>, base: CalculationBase, now: Date, calendar: Calendar) -> StatsResul
+1 %  static EcoleClasses.slots(facts: AppFacts, snapshot: EcoleSnapshot, active: Set<String>, from: Date, days: Int, calendar: Calendar) -> Array<ClassSlot>
+1 %  closure #1 (PlanningDayCell) -> ModifiedContent<ModifiedContent<ModifiedContent<<<opaque return type of (extension in SwiftUI):View.background<A where A1: View>(alignment
+1 %  static DaySummary.total(activity: ActivityType, day: Date, inputs: Array<DaySessionInput>, base: CalculationBase, now: Date, calendar: Calendar) -> ActivityDayTotal
+1 %  static SchoolTimetableRules.occurrences(_: SchoolTimetable, from: Date, days: Int, isOff: (Date) -> Bool, calendar: Calendar) -> Array<CourseOccurrence>
+1 %  (PlanningScreen in _6390FB4535E84A2FBF60748729AE6CDD).body.getter : some
+1 %  protocol witness for View.body.getter : A.Body in conformance (PlanningScreen in _6390FB4535E84A2FBF60748729AE6CDD) : View in PersonalLifeTracker
+1 %  closure #2 (SessionFact) -> PlanningWeekLine in static PlanningWeekLines.days(week: DateInterval, busy: Array<PlanningBusy>, sessions: Array<SessionFact>, visits: (UUID) 
+1 %  partial apply forwarder for closure #2 (SessionFact) -> PlanningWeekLine in static PlanningWeekLines.days(week: DateInterval, busy: Array<PlanningBusy>, sessions: Array<S
+1 %  static ContractHoursBalance.target(contract: HoursContractInput, week: DateInterval, sessions: Array<HoursSessionInput>, leave: HoursLeave, now: Date, calendar: Calendar)
+1 %  static ContractHoursBalance.report(contract: HoursContractInput, sessions: Array<HoursSessionInput>, planned: Array<HoursPlannedShift>, leave: HoursLeave, today: Date, ru
+1 %  static PlanningWeekLines.(line in _81E781A40B0E20CA588BF3DB2B8F539A)(_: SessionFact, sessions: Array<SessionFact>, busy: Array<PlanningBusy>, visits: (UUID) -> Array<Plac
+0 %  (extension in PersonalLifeTracker):PLTHeroScreen< where C == EmptyView>.init(title: String, isRoot: Bool, tone: PLTTone, hero: () -> A, content: () -> B) -> PLTHeroScreen
+0 %  PLTHeroScreen.init(title: String, isRoot: Bool, tone: PLTTone, hero: () -> A, content: () -> B, bar: () -> C) -> PLTHeroScreen<A, B, C>
+0 %  closure #1 (Date) -> Bool in static EcoleClasses.offTest(snapshot: EcoleSnapshot, active: Set<String>, calendar: Calendar) -> (Date) -> Bool
+0 %  closure #1 (Date) -> Bool in static SchoolCalendarRules.breakTest(in: Array<SchoolBreak>, zone: Optional<SchoolZone>, calendar: Calendar) -> (Date) -> Bool
+0 %  protocol witness for static ViewModifier._makeViewList(modifier: _GraphValue<A>, inputs: _ViewListInputs, body: (_Graph, _ViewListInputs) -> _ViewListOutputs) -> _ViewLis
+0 %  (extension in SwiftUI):Layout.callAsFunction<A where A1: View>(() -> A1) -> some
+0 %  PlanningRowView.body.getter : some
+0 %  closure #1 () -> A1 in (extension in SwiftUI):Layout.callAsFunction<A where A1: View>(() -> A1) -> some
+-- au bout
+21 %  libswiftCore.dylib
+12 %  SwiftUICore
+10 %  AttributeGraph
+6 %  libobjc.A.dylib
+5 %  CoreFoundation
+5 %  PersonalLifeTracker.debug.dylib
+4 %  Foundation
+4 %  libsystem_malloc.dylib
+-- système
+69 %  SwiftUI @objc _UIHostingView.layoutSubviews() -> ()
+68 %  SwiftUICore partial apply forwarder for implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in c
+68 %  AttributeGraph _ZN2AG5Graph16update_attributeENS_4data3ptrINS_4NodeEEEj
+67 %  AttributeGraph AGGraphGetValue
+67 %  AttributeGraph _ZN2AG8Subgraph6updateEj
+67 %  AttributeGraph _ZN2AG5Graph20input_value_ref_slowENS_4data3ptrINS_4NodeEEENS_11AttributeIDEjjPK15AGSwiftMetadataRhl
+67 %  XCTestCore __89-[XCTTestRunSession executeTestsWithIdentifiers:skippingTestsWithIdentifiers:completion:]_block_invoke
+66 %  XCTestCore -[XCTTestRunSession executeTestsWithIdentifiers:skippingTestsWithIdentifiers:completion:]
+66 %  XCTestCore __72-[XCTExecutionWorker enqueueTestIdentifiersToRun:testIdentifiersToSkip:]_block_invoke_2
+66 %  XCTestCore __XCTAsyncEnumerateWithWaiter_block_invoke
+66 %  XCTestCore -[XCTExecutionWorker runWithError:]
+66 %  XCTestCore XCTAsyncEnumerateWithWaiter
+66 %  XCTestCore __25-[XCTestDriver _runTests]_block_invoke.289
+66 %  XCTestCore __72-[XCTExecutionWorker enqueueTestIdentifiersToRun:testIdentifiersToSkip:]_block_invoke
+66 %  XCTestCore __XCTAsyncEnumerate_block_invoke.100
+66 %  XCTestCore -[XCTestObservationCenter _observeTestExecutionForTestBundle:inBlock:]
+65 %  XCTestCore -[XCTestDriver _runTests]
+65 %  XCTestCore _XCTestMain
+65 %  libXCTestBundleInject.dylib __RunTests_block_invoke_2
+65 %  CoreFoundation __CFMachPortPerform
+64 %  CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE1_PERFORM_FUNCTION__
+64 %  CoreFoundation __CFRunLoopDoSource1
+64 %  CoreFoundation __CFRunLoopRun
+64 %  CoreFoundation _CFRunLoopRunSpecificWithOptions
+64 %  GraphicsServices GSEventRunModal
+64 %  UIKitCore -[UIApplication _run]
+64 %  UIKitCore UIApplicationMain
+64 %  SwiftUI closure #1 (UnsafeMutablePointer<Optional<UnsafeMutablePointer<Int8>>>) -> Never in (KitRendererCommon in _ACC2C5639A7D76F611E170E831FCA491)(AnyObject.Type) -> Never
+63 %  ? ?
+63 %  SwiftUI runApp<A where A: App>(A) -> Never
+63 %  SwiftUI static (extension in SwiftUI):App.main() -> ()
+62 %  SwiftUICore ViewGraph.updateOutputs(at: Time) -> ()
+59 %  SwiftUICore function signature specialization <Arg[1] = [Closure Propagated : $s7SwiftUI9GraphHostC14runTransactionyyFyyXEfU_, Argument Types : []> of GraphHost.runTransaction(_: Opt
+57 %  SwiftUICore withUnsafePointer<A, B, C where B: Error, A: ~Copyable, C: ~Copyable>(to: inout A, _: (UnsafePointer<A>) throws(B) -> C) throws(B) -> C
+52 %  SwiftUICore (DynamicViewList in _3FB6ABB0477B815AB3C89DD5EDC9F0F0).updateValue() -> ()
+52 %  SwiftUICore implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 (UnsafePointer<A1>
+51 %  AttributeGraph AGGraphGetWeakValue
+48 %  SwiftUICore merged generic specialization <_SafeAreaIgnoringLayout> of (UnaryPositionAwareChildGeometry in _1C3B77B617AD058A6802F719E38F5D79).value.getter : ViewGeometry
+48 %  SwiftUICore merged generic specialization <ViewGeometry, (UnaryPositionAwareChildGeometry in _1C3B77B617AD058A6802F719E38F5D79)<_SafeAreaIgnoringLayout>> of implicit closure #1 (Unsa
+47 %  SwiftUICore AnimatableFrameAttribute.updateValue() -> ()
+
+== fonction holiday_outlook, 717 relevés
+-- app
+83 %  __debug_main_executable_dylib_entry_point
+83 %  static PersonalLifeTrackerApp.$main() -> ()
+12 %  closure #1 (BLHoliday) -> TupleView<(PLTRow, Optional<PLTRow>)> in closure #1 () -> ForEach<Array<BLHoliday>, Date, TupleView<(PLTRow, Optional<PLTRow>)>> in BLHolidayVie
+10 %  BLHolidayView.(detail in _5B6591AB38CE29317B44CD5BACCC2AE8)(BLHoliday, AppFacts) -> Optional<String>
+8 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).body.getter : some
+8 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).cacheKey.getter : Int
+8 %  protocol witness for View.body.getter : A.Body in conformance (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936)<A> : View in PersonalLifeTracker
+5 %  BLHolidayView.(history in _5B6591AB38CE29317B44CD5BACCC2AE8)(BLHoliday, AppFacts) -> Optional<String>
+5 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).sessions.getter : Array<WorkSession>
+4 %  AppFacts.minutes(in: DateInterval, activity: ActivityType, now: Date, calendar: Calendar) -> Int
+4 %  BLHolidayView.(planned in _5B6591AB38CE29317B44CD5BACCC2AE8)(BLHoliday, AppFacts) -> Optional<String>
+3 %  AppFacts.withoutLeaveShifts(calendar: Calendar) -> AppFacts
+2 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).shifts.getter : Array<PlannedShift>
+2 %  partial apply forwarder for closure #1 (ShiftFact) -> Bool in AppFacts.withoutLeaveShifts(calendar: Calendar) -> AppFacts
+1 %  closure #1 (ShiftFact) -> Bool in AppFacts.withoutLeaveShifts(calendar: Calendar) -> AppFacts
+1 %  static PlanningWeekRules.isOnLeave(_: ShiftFact, leaves: Array<LeaveFact>, calendar: Calendar) -> Bool
+1 %  closure #2 () -> () in ModuleScreenHost.body.getter : some
+1 %  static RecentTools.record(_: String, defaults: __C.NSUserDefaults) -> ()
+1 %  closure #1 () -> () in closure #1 (AppFacts) -> <<opaque return type of (extension in SwiftUI):View.sheet<A, B where A1: Identifiable, B1: View>(item: Binding<Optional<A1
+1 %  closure #3 (PublicHoliday) -> Optional<ClosedHoliday> in static ClosedHolidays.find(facts: AppFacts, now: Date, calendar: Calendar) -> Array<ClosedHoliday>
+1 %  partial apply forwarder for closure #3 (PublicHoliday) -> Optional<ClosedHoliday> in static ClosedHolidays.find(facts: AppFacts, now: Date, calendar: Calendar) -> Array<C
+1 %  static ClosedHolidays.(closed in _6D73C585EA22DF80C9A04DC97A268268)(_: PublicHoliday, facts: AppFacts, today: Date, now: Date, calendar: Calendar) -> Optional<ClosedHolid
+1 %  static ClosedHolidays.find(facts: AppFacts, now: Date, calendar: Calendar) -> Array<ClosedHoliday>
+1 %  PLTRow.init(symbol: Optional<String>, appIcon: Optional<String>, tone: PLTTone, title: String, subtitle: Optional<String>, value: Optional<String>, showsChevron: Bool, sh
+1 %  static BilansStats.holidays(year: Int, calendar: Calendar) -> Array<BLHoliday>
+0 %  AppFacts.shifts(in: DateInterval, activity: Optional<ActivityType>) -> Array<ShiftFact>
+0 %  Optional.map<A, B where A1: Error, B1: ~Copyable>((A) throws(A1) -> B1) throws(A1) -> Optional<B1>
+0 %  closure #1 (String) -> String in PLTRow.init(symbol: Optional<String>, appIcon: Optional<String>, tone: PLTTone, title: String, subtitle: Optional<String>, value: Optiona
+0 %  static DonneesText.kept(String) -> String
+0 %  static ToolHabits.record(_: String, defaults: __C.NSUserDefaults, now: Date) -> ()
+0 %  destroy value witness for SessionFact
+0 %  initializeWithCopy value witness for SessionFact
+0 %  static PlanningHabits.expected(on: Date, shifts: Array<ShiftFact>, now: Date, calendar: Calendar) -> Optional<ShiftFact>
+0 %  FactsReader.body.getter : some
+0 %  PLTRow.(rowContent in _71F83A9419A000E04A29A23B0DA4A8A7).getter : some
+0 %  PLTRow.body.getter : some
+0 %  closure #2 (SessionFact) -> Bool in static ClosedHolidays.(closed in _6D73C585EA22DF80C9A04DC97A268268)(_: PublicHoliday, facts: AppFacts, today: Date, now: Date, calenda
+0 %  partial apply forwarder for closure #1 (SessionFact) -> Bool in AppFacts.minutes(in: DateInterval, activity: ActivityType, now: Date, calendar: Calendar) -> Int
+0 %  partial apply forwarder for closure #2 (SessionFact) -> Bool in static ClosedHolidays.(closed in _6D73C585EA22DF80C9A04DC97A268268)(_: PublicHoliday, facts: AppFacts, tod
+0 %  protocol witness for View.body.getter : A.Body in conformance FactsReader<A> : View in PersonalLifeTracker
+0 %  protocol witness for View.body.getter : A.Body in conformance PLTRow : View in PersonalLifeTracker
+0 %  static PlanningHabits.(entries in _171DD951C5631CC4C5E52A4E40C18D71)(_: Array<ShiftFact>, now: Date, calendar: Calendar) -> Array<PlanningHabits.(Entry in _171DD951C5631C
+0 %  static PlanningHabits.(week in _171DD951C5631CC4C5E52A4E40C18D71)(of: Date, now: Date, calendar: Calendar) -> Int
+0 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).places.getter : Array<Place>
+0 %  (RelatedTools in _DECFD8E35065A7C88EED5B867C08C397).group(AppFacts) -> some
+-- au bout
+18 %  libswiftCore.dylib
+10 %  SwiftUICore
+9 %  AttributeGraph
+8 %  CoreGraphics
+7 %  libobjc.A.dylib
+5 %  libsystem_kernel.dylib
+5 %  CoreFoundation
+4 %  Foundation
+-- système
+68 %  AttributeGraph _ZN2AG5Graph11UpdateStack6updateEv
+64 %  UIKitCore block_destroy_helper.37
+64 %  SwiftUICore (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+64 %  SwiftUICore closure #1 () -> () in (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+62 %  UIKitCore block_destroy_helper.13
+62 %  QuartzCore _ZN2CA5Layer15perform_update_EPS0_P7CALayerjNS_17LayerUpdateReasonEPNS_11TransactionE
+62 %  QuartzCore _ZN2CA5Layer17update_if_needed_EPNS_11TransactionENS_17LayerUpdateReasonE
+62 %  UIKitCore -[UIView(CALayerDelegate) layoutSublayersOfLayer:]
+62 %  UIKitCore -[UIView(Hierarchy) layoutBelowIfNeeded]
+60 %  SwiftUI @objc _UIHostingView.layoutSubviews() -> ()
+60 %  SwiftUI _UIHostingView.layoutSubviews() -> ()
+55 %  AttributeGraph _ZN2AG8Subgraph6updateEj
+53 %  SwiftUICore withUnsafePointer<A, B, C where B: Error, A: ~Copyable, C: ~Copyable>(to: inout A, _: (UnsafePointer<A>) throws(B) -> C) throws(B) -> C
+51 %  SwiftUICore partial apply forwarder for implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in c
+50 %  AttributeGraph _ZN2AG5Graph16update_attributeENS_4data3ptrINS_4NodeEEEj
+50 %  AttributeGraph AGGraphGetValue
+50 %  AttributeGraph _ZN2AG5Graph20input_value_ref_slowENS_4data3ptrINS_4NodeEEENS_11AttributeIDEjjPK15AGSwiftMetadataRhl
+45 %  SwiftUICore (LayoutEngineBox in _91FCB5522C30220AE13689E45789FEF2).sizeThatFits(_ProposedSize) -> __C.CGSize
+45 %  SwiftUICore merged (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79).sizeThatFits(_ProposedSize) -> __C.CGSize
+45 %  SwiftUICore protocol witness for LayoutEngine.spacing() -> Spacing in conformance (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79)<A> : LayoutEngine in SwiftUI
+44 %  SwiftUICore LayoutProxy.size(in: _ProposedSize) -> __C.CGSize
+42 %  SwiftUICore generic specialization <ViewGeometry, RootGeometry> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, 
+42 %  SwiftUICore RootGeometry.value.getter : ViewGeometry
+42 %  SwiftUICore implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 (UnsafePointer<A1>
+37 %  AttributeGraph AGGraphGetWeakValue
+36 %  SwiftUICore closure #1 (UnsafeMutablePointer<Optional<Observation.ObservationTracking._AccessList>>) throws -> A in ObservationCenter._withObservation<A>(do: () throws -> A) throws -
+36 %  SwiftUICore partial apply forwarder for closure #1 (UnsafeMutablePointer<Optional<Observation.ObservationTracking._AccessList>>) throws -> A in ObservationCenter._withObservation<A>(
+35 %  SwiftUICore ViewGraph.updateOutputs(at: Time) -> ()
+34 %  SwiftUICore generic specialization <DynamicContainer.Info, DynamicContainerInfo<DynamicLayoutViewAdaptor>> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in 
+34 %  SwiftUICore generic specialization <DynamicLayoutViewAdaptor> of DynamicContainerInfo.updateValue() -> ()
+34 %  SwiftUICore generic specialization <DynamicLayoutViewAdaptor> of DynamicContainerInfo.(updateItems in _E7D4CD2D59FB8C77D6C7E9C534464C17)(disableTransitions: Bool) -> (changed: Bool, 
+34 %  SwiftUICore function signature specialization <Arg[1] = [Closure Propagated : $s7SwiftUI9GraphHostC14runTransactionyyFyyXEfU_, Argument Types : []> of GraphHost.runTransaction(_: Opt
+33 %  SwiftUICore AnimatableFrameAttribute.updateValue() -> ()
+33 %  SwiftUICore generic specialization <ViewFrame, AnimatableFrameAttribute> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRaw
+33 %  SwiftUICore (extension in SwiftUI):ViewList.applySublists(from: inout Int, list: Optional<AttributeGraph.Attribute<ViewList>>, to: (_ViewList_Sublist) -> Bool) -> Bool
+32 %  SwiftUICore (DynamicViewList in _3FB6ABB0477B815AB3C89DD5EDC9F0F0).updateValue() -> ()
+31 %  SwiftUICore (PairPreferenceCombiner in _EAF68AEE5E08E2F44FEB886FE6A27001).value.getter : A.Value
+31 %  SwiftUICore protocol witness for UnaryLayout.sizeThatFits(in: _ProposedSize, context: SizeAndSpacingContext, child: LayoutProxy) -> __C.CGSize in conformance MoveTransition.MoveLayou
+31 %  SwiftUICore (DynamicPreferenceCombiner in _E7D4CD2D59FB8C77D6C7E9C534464C17).value.getter : A.Value
+31 %  SwiftUICore closure #1 () -> A.Value in (PairPreferenceCombiner in _EAF68AEE5E08E2F44FEB886FE6A27001).value.getter : A.Value
+
+== fonction leaving_job, 618 relevés
+-- app
+87 %  static PersonalLifeTrackerApp.$main() -> ()
+87 %  __debug_main_executable_dylib_entry_point
+7 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).body.getter : some
+7 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).cacheKey.getter : Int
+7 %  (LeavingBody in _E077640B41A9BC6D93CACCFB78353F7E).body.getter : some
+7 %  protocol witness for View.body.getter : A.Body in conformance (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936)<A> : View in PersonalLifeTracker
+7 %  protocol witness for View.body.getter : A.Body in conformance (LeavingBody in _E077640B41A9BC6D93CACCFB78353F7E) : View in PersonalLifeTracker
+5 %  (LeavingBody in _E077640B41A9BC6D93CACCFB78353F7E).sums.getter : (LeavingBody in _E077640B41A9BC6D93CACCFB78353F7E).Sums
+4 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).sessions.getter : Array<WorkSession>
+3 %  static LeavingJob.leaveDays(contract: ContractFact, lastDay: Date, leaves: Array<LeaveFact>, params: LeaveParameters, calendar: Calendar) -> (acquired: Double, left: Doub
+2 %  static LeaveRules.acquiredDays(spans: Array<LeaveSpan>, period: LeavePeriod, asOf: Date, params: LeaveParameters, calendar: Calendar) -> Double
+2 %  (LeavingBody in _E077640B41A9BC6D93CACCFB78353F7E).gross(from: Date, to: Date) -> Int
+2 %  ArgentContext.estimate(DateInterval) -> ArgentEstimate
+2 %  Memo.callAsFunction(A, () -> B) -> B
+2 %  closure #1 () -> (Int, Int) in (LeavingBody in _E077640B41A9BC6D93CACCFB78353F7E).sums.getter : (LeavingBody in _E077640B41A9BC6D93CACCFB78353F7E).Sums
+2 %  closure #1 () -> B in Memo.callAsFunction(A, () -> B) -> B
+2 %  reabstraction thunk helper from @callee_guaranteed () -> (@unowned Int, @unowned Int) to @escaping @callee_guaranteed () -> (@out (contract: Int, month: Int))
+2 %  static ArgentEstimate.compute(sessions: Array<PaySessionInput>, rates: Array<PayRateEntry>, config: ArgentConfig, base: CalculationBase, interval: DateInterval, periodicP
+2 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).shifts.getter : Array<PlannedShift>
+2 %  static LeaveRules.(isCovered in _E1B305538D0FBF0F42459E263BFB50D9)(_: Date, spans: Array<LeaveSpan>, calendar: Calendar) -> Bool
+2 %  static LeaveRules.startOfDay(_: Date, calendar: Calendar) -> Date
+1 %  (extension in PersonalLifeTracker):FonctionPage< where C == EmptyView>.init(title: String, hero: () -> A, content: () -> B) -> FonctionPage<A, B, EmptyView>
+1 %  FonctionPage.init(title: String, hero: () -> A, content: () -> B, settings: () -> C) -> FonctionPage<A, B, C>
+1 %  static PayRules.compute(intervals: Array<PayInterval>, periodStart: Date, periodEnd: Date, rules: ConventionRules, rateOnDay: (Date) -> Optional<__C.NSDecimal>, calendar:
+1 %  closure #2 () -> TupleView<(<<opaque return type of (LeavingBody in _E077640B41A9BC6D93CACCFB78353F7E).when : some>>.0, <<opaque return type of (LeavingBody in _E077640B4
+1 %  static JobLossRight.of(contracts: Array<ContractFact>, leaving: ContractFact, lastDay: Date, leavesEarly: Bool, calendar: Calendar) -> Optional<JobLossRight>
+1 %  closure #2 () -> () in ModuleScreenHost.body.getter : some
+1 %  static PlanningRules.weekStart(for: Date, calendar: Calendar) -> Date
+1 %  static RecentTools.record(_: String, defaults: __C.NSUserDefaults) -> ()
+1 %  FactsReader.body.getter : some
+1 %  closure #1 (String) -> ToolRow<ModuleScreenHost> in closure #1 () -> ForEach<Array<String>, String, ToolRow<ModuleScreenHost>> in closure #4 () -> TupleView<(PLTSectionHe
+1 %  protocol witness for View.body.getter : A.Body in conformance FactsReader<A> : View in PersonalLifeTracker
+1 %  static OutilsCache.value(_: String, facts: AppFacts, classes: Array<ClassSlot>, active: Set<String>, now: Date, calendar: Calendar, money: (Double) -> String) -> Optional
+1 %  static OutilsValues.experience(facts: AppFacts, now: Date, calendar: Calendar) -> Optional<OutilsValue>
+0 %  static ToolHabits.record(_: String, defaults: __C.NSUserDefaults, now: Date) -> ()
+0 %  ArgentScreen.(inner in _A1C416DE526D64FABDB1F24D3782F445)(AppFacts) -> some
+0 %  closure #1 (AppFacts) -> <<opaque return type of ArgentScreen.(inner in _A1C416DE526D64FABDB1F24D3782F445)(AppFacts) -> some>>.0 in ArgentScreen.body.getter : some
+0 %  ArgentScreen.(makeContext in _A1C416DE526D64FABDB1F24D3782F445)(AppFacts) -> ArgentContext
+0 %  static PayRules.retainedIntervals(sessions: Array<PaySessionInput>, base: CalculationBase, now: Date, calendar: Calendar, window: Optional<(start: Date, end: Date)>) -> A
+0 %  static PayRules.segments(of: PayInterval, rules: ConventionRules, calendar: Calendar) -> Array<PaySegment>
+0 %  SessionFact.countedMinutes(base: CalculationBase, now: Date, calendar: Calendar) -> Int
+0 %  SessionFact.countedSeconds(base: CalculationBase, now: Date, calendar: Calendar) -> Int
+0 %  closure #1 (Date) -> Optional<__C.NSDecimal> in static ArgentEstimate.compute(sessions: Array<PaySessionInput>, rates: Array<PayRateEntry>, config: ArgentConfig, base: Ca
+0 %  closure #2 (Int, SessionFact) -> Int in static OutilsValues.experience(facts: AppFacts, now: Date, calendar: Calendar) -> Optional<OutilsValue>
+0 %  partial apply forwarder for closure #2 (Int, SessionFact) -> Int in static OutilsValues.experience(facts: AppFacts, now: Date, calendar: Calendar) -> Optional<OutilsValue
+-- au bout
+16 %  libswiftCore.dylib
+10 %  SwiftUICore
+10 %  AttributeGraph
+9 %  libobjc.A.dylib
+7 %  CoreGraphics
+5 %  libsystem_kernel.dylib
+4 %  libsystem_platform.dylib
+4 %  Foundation
+-- système
+59 %  SwiftUICore closure #1 () -> () in (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+59 %  UIKitCore block_destroy_helper.13
+59 %  UIKitCore block_destroy_helper.37
+59 %  QuartzCore _ZN2CA5Layer15perform_update_EPS0_P7CALayerjNS_17LayerUpdateReasonEPNS_11TransactionE
+59 %  SwiftUICore (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+59 %  QuartzCore _ZN2CA5Layer17update_if_needed_EPNS_11TransactionENS_17LayerUpdateReasonE
+59 %  AttributeGraph _ZN2AG5Graph11UpdateStack6updateEv
+58 %  UIKitCore -[UIView(CALayerDelegate) layoutSublayersOfLayer:]
+58 %  UIKitCore -[UIView(Hierarchy) layoutBelowIfNeeded]
+52 %  SwiftUI @objc _UIHostingView.layoutSubviews() -> ()
+52 %  SwiftUI _UIHostingView.layoutSubviews() -> ()
+46 %  AttributeGraph _ZN2AG8Subgraph6updateEj
+41 %  SwiftUICore partial apply forwarder for implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in c
+39 %  AttributeGraph _ZN2AG5Graph16update_attributeENS_4data3ptrINS_4NodeEEEj
+37 %  AttributeGraph AGGraphGetValue
+37 %  SwiftUICore withUnsafePointer<A, B, C where B: Error, A: ~Copyable, C: ~Copyable>(to: inout A, _: (UnsafePointer<A>) throws(B) -> C) throws(B) -> C
+37 %  AttributeGraph _ZN2AG5Graph20input_value_ref_slowENS_4data3ptrINS_4NodeEEENS_11AttributeIDEjjPK15AGSwiftMetadataRhl
+32 %  SwiftUICore ViewGraph.updateOutputs(at: Time) -> ()
+31 %  AttributeGraph AGGraphGetWeakValue
+31 %  SwiftUICore implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 (UnsafePointer<A1>
+30 %  SwiftUICore (LayoutEngineBox in _91FCB5522C30220AE13689E45789FEF2).sizeThatFits(_ProposedSize) -> __C.CGSize
+30 %  SwiftUICore protocol witness for LayoutEngine.spacing() -> Spacing in conformance (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79)<A> : LayoutEngine in SwiftUI
+30 %  SwiftUICore merged (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79).sizeThatFits(_ProposedSize) -> __C.CGSize
+30 %  SwiftUICore LayoutProxy.size(in: _ProposedSize) -> __C.CGSize
+27 %  SwiftUICore RootGeometry.value.getter : ViewGeometry
+27 %  SwiftUICore generic specialization <ViewGeometry, RootGeometry> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, 
+24 %  SwiftUICore function signature specialization <Arg[1] = [Closure Propagated : $s7SwiftUI9GraphHostC14runTransactionyyFyyXEfU_, Argument Types : []> of GraphHost.runTransaction(_: Opt
+23 %  SwiftUICore (DynamicBody in _A4C1D658B3717A3062FEFC91A812D6EB).updateValue() -> ()
+23 %  SwiftUICore GraphHost.flushTransactions() -> ()
+23 %  SwiftUICore merged function signature specialization <Arg[3] = Owned To Guaranteed> of function signature specialization <Arg[1] = [Closure Propagated : $s7SwiftUI9GraphHostC17flushT
+22 %  SwiftUICore closure #1 () -> () in (DynamicBody in _A4C1D658B3717A3062FEFC91A812D6EB).updateValue() -> ()
+22 %  AttributeGraph AGGraphGetInputValue
+22 %  SwiftUICore LayoutProxy.dimensions(in: _ProposedSize) -> ViewDimensions
+22 %  SwiftUICore ViewLayoutEngine.sizeThatFits(_ProposedSize) -> __C.CGSize
+22 %  SwiftUICore closure #1 () -> __C.CGSize in ViewLayoutEngine.sizeThatFits(_ProposedSize) -> __C.CGSize
+22 %  SwiftUICore function signature specialization <Arg[1] = [Closure Propagated : $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV13placeChildren2i
+22 %  SwiftUICore merged protocol witness for Layout.sizeThatFits(proposal: ProposedViewSize, subviews: LayoutSubviews, cache: inout A.Cache) -> __C.CGSize in conformance VStackLayout : La
+22 %  SwiftUICore StackLayout.(UnmanagedImplementation in _00690F480F8D293143B214DBE6D72CD0).placeChildren(in: ProposedViewSize) -> ()
+22 %  SwiftUICore StackLayout.(UnmanagedImplementation in _00690F480F8D293143B214DBE6D72CD0).resize(_: inout StackLayout.(Child in _00690F480F8D293143B214DBE6D72CD0), proposal: ProposedVie
+22 %  SwiftUICore LayoutComputer.sizeThatFits(_ProposedSize) -> __C.CGSize
+
+== fonction day_replay, 624 relevés
+-- app
+75 %  __debug_main_executable_dylib_entry_point
+75 %  static PersonalLifeTrackerApp.$main() -> ()
+24 %  closure #1 () -> TupleView<(_ShapeView<RoundedRectangle, Color>, ForEach<Array<DaySegment>, Int, <<opaque return type of HourRibbon.(plannedView in _C766D71C46932C9B10BFA
+24 %  closure #1 (GeometryProxy) -> ZStack<TupleView<(_ShapeView<RoundedRectangle, Color>, ForEach<Array<DaySegment>, Int, <<opaque return type of HourRibbon.(plannedView in _C
+9 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).body.getter : some
+9 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).cacheKey.getter : Int
+9 %  protocol witness for View.body.getter : A.Body in conformance (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936)<A> : View in PersonalLifeTracker
+6 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).sessions.getter : Array<WorkSession>
+3 %  FactsReader.body.getter : some
+3 %  protocol witness for View.body.getter : A.Body in conformance FactsReader<A> : View in PersonalLifeTracker
+3 %  (extension in PersonalLifeTracker):FonctionPage< where C == EmptyView>.init(title: String, hero: () -> A, content: () -> B) -> FonctionPage<A, B, EmptyView>
+3 %  FonctionPage.init(title: String, hero: () -> A, content: () -> B, settings: () -> C) -> FonctionPage<A, B, C>
+2 %  BLReplayView.(page in _F2D37B058BD982C5B96AF5AC66C4E90C)(AppFacts) -> some
+2 %  closure #1 (AppFacts) -> <<opaque return type of BLReplayView.(page in _F2D37B058BD982C5B96AF5AC66C4E90C)(AppFacts) -> some>>.0 in BLReplayView.body.getter : some
+2 %  (LeavingBody in _E077640B41A9BC6D93CACCFB78353F7E).body.getter : some
+2 %  closure #2 () -> TupleView<(DOPeriodNav, <<opaque return type of BLReplayView.(clock in _F2D37B058BD982C5B96AF5AC66C4E90C)(Optional<DayFilm>) -> some>>.0, Optional<<<opaq
+2 %  protocol witness for View.body.getter : A.Body in conformance (LeavingBody in _E077640B41A9BC6D93CACCFB78353F7E) : View in PersonalLifeTracker
+2 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).shifts.getter : Array<PlannedShift>
+2 %  (extension in Swift):Collection.map<A, B where B1: Error>((A.Element) throws(B1) -> A1) throws(B1) -> Array<A1>
+2 %  BLReplayView.(neighbour in _F2D37B058BD982C5B96AF5AC66C4E90C)(_: Int, starts: Array<Date>) -> Optional<Date>
+2 %  static ReplayRules.neighbour(of: Date, step: Int, starts: Array<Date>, now: Date, calendar: Calendar) -> Optional<Date>
+1 %  closure #2 (Date) -> Date in static ReplayRules.neighbour(of: Date, step: Int, starts: Array<Date>, now: Date, calendar: Calendar) -> Optional<Date>
+1 %  partial apply forwarder for closure #2 (Date) -> Date in static ReplayRules.neighbour(of: Date, step: Int, starts: Array<Date>, now: Date, calendar: Calendar) -> Optional
+1 %  closure #2 () -> () in ModuleScreenHost.body.getter : some
+1 %  static RecentTools.record(_: String, defaults: __C.NSUserDefaults) -> ()
+1 %  (LeavingBody in _E077640B41A9BC6D93CACCFB78353F7E).sums.getter : (LeavingBody in _E077640B41A9BC6D93CACCFB78353F7E).Sums
+1 %  static LeaveRules.acquiredDays(spans: Array<LeaveSpan>, period: LeavePeriod, asOf: Date, params: LeaveParameters, calendar: Calendar) -> Double
+1 %  static LeavingJob.leaveDays(contract: ContractFact, lastDay: Date, leaves: Array<LeaveFact>, params: LeaveParameters, calendar: Calendar) -> (acquired: Double, left: Doub
+1 %  static ToolHabits.record(_: String, defaults: __C.NSUserDefaults, now: Date) -> ()
+0 %  ModuleStore.isActive(String) -> Bool
+0 %  closure #2 () -> TupleView<(<<opaque return type of (LeavingBody in _E077640B41A9BC6D93CACCFB78353F7E).when : some>>.0, <<opaque return type of (LeavingBody in _E077640B4
+0 %  static ModuleRegistry.definition(for: String) -> Optional<ModuleDefinition>
+0 %  (RelatedTools in _DECFD8E35065A7C88EED5B867C08C397).group(AppFacts) -> some
+0 %  closure #1 (AppFacts) -> <<opaque return type of (RelatedTools in _DECFD8E35065A7C88EED5B867C08C397).group(AppFacts) -> some>>.0 in (RelatedTools in _DECFD8E35065A7C88EED
+0 %  closure #3 (String) -> Bool in (RelatedTools in _DECFD8E35065A7C88EED5B867C08C397).group(AppFacts) -> some
+0 %  partial apply forwarder for closure #3 (String) -> Bool in (RelatedTools in _DECFD8E35065A7C88EED5B867C08C397).group(AppFacts) -> some
+0 %  static JobLossRight.of(contracts: Array<ContractFact>, leaving: ContractFact, lastDay: Date, leavesEarly: Bool, calendar: Calendar) -> Optional<JobLossRight>
+0 %  static LeaveRules.startOfDay(_: Date, calendar: Calendar) -> Date
+0 %  static LeaveRules.(isCovered in _E1B305538D0FBF0F42459E263BFB50D9)(_: Date, spans: Array<LeaveSpan>, calendar: Calendar) -> Bool
+0 %  static LeaveRules.addDays(_: Int, to: Date, calendar: Calendar) -> Date
+0 %  static PlanningRules.weekStart(for: Date, calendar: Calendar) -> Date
+0 %  (DayFilmDrawing in _B3357EF748FF95C4EDB64E59E38D0F79).names(_: inout GraphicsContext, points: Array<__C.CGPoint>, size: __C.CGSize) -> ()
+0 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).employers.getter : Array<Employer>
+0 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).places.getter : Array<Place>
+0 %  BLReplayView.(story in _F2D37B058BD982C5B96AF5AC66C4E90C)(AppFacts) -> Array<BLReplayView.(Line in _F2D37B058BD982C5B96AF5AC66C4E90C)>
+-- au bout
+15 %  libswiftCore.dylib
+11 %  SwiftUICore
+10 %  libobjc.A.dylib
+9 %  AttributeGraph
+7 %  CoreFoundation
+5 %  libsystem_kernel.dylib
+4 %  UIKitCore
+4 %  libsystem_platform.dylib
+-- système
+55 %  UIKitCore block_destroy_helper.13
+55 %  UIKitCore block_destroy_helper.37
+54 %  SwiftUICore (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+54 %  SwiftUICore closure #1 () -> () in (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+54 %  QuartzCore _ZN2CA5Layer15perform_update_EPS0_P7CALayerjNS_17LayerUpdateReasonEPNS_11TransactionE
+54 %  QuartzCore _ZN2CA5Layer17update_if_needed_EPNS_11TransactionENS_17LayerUpdateReasonE
+54 %  UIKitCore -[UIView(Hierarchy) layoutBelowIfNeeded]
+53 %  UIKitCore -[UIView(CALayerDelegate) layoutSublayersOfLayer:]
+52 %  SwiftUICore partial apply forwarder for implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in c
+50 %  AttributeGraph _ZN2AG8Subgraph6updateEj
+50 %  SwiftUI @objc _UIHostingView.layoutSubviews() -> ()
+50 %  SwiftUI _UIHostingView.layoutSubviews() -> ()
+49 %  AttributeGraph _ZN2AG5Graph16update_attributeENS_4data3ptrINS_4NodeEEEj
+48 %  SwiftUICore withUnsafePointer<A, B, C where B: Error, A: ~Copyable, C: ~Copyable>(to: inout A, _: (UnsafePointer<A>) throws(B) -> C) throws(B) -> C
+48 %  AttributeGraph AGGraphGetValue
+48 %  AttributeGraph _ZN2AG5Graph20input_value_ref_slowENS_4data3ptrINS_4NodeEEENS_11AttributeIDEjjPK15AGSwiftMetadataRhl
+45 %  SwiftUICore (LayoutEngineBox in _91FCB5522C30220AE13689E45789FEF2).sizeThatFits(_ProposedSize) -> __C.CGSize
+44 %  SwiftUICore merged (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79).sizeThatFits(_ProposedSize) -> __C.CGSize
+44 %  SwiftUICore protocol witness for LayoutEngine.spacing() -> Spacing in conformance (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79)<A> : LayoutEngine in SwiftUI
+44 %  SwiftUICore LayoutProxy.size(in: _ProposedSize) -> __C.CGSize
+40 %  SwiftUICore StackLayout.(UnmanagedImplementation in _00690F480F8D293143B214DBE6D72CD0).placeChildren(in: ProposedViewSize) -> ()
+40 %  SwiftUICore StackLayout.(UnmanagedImplementation in _00690F480F8D293143B214DBE6D72CD0).resize(_: inout StackLayout.(Child in _00690F480F8D293143B214DBE6D72CD0), proposal: ProposedVie
+40 %  SwiftUICore function signature specialization <Arg[1] = [Closure Propagated : $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV13placeChildren2i
+40 %  SwiftUICore function signature specialization <Arg[0] = Dead> of function signature specialization <Arg[1] = [Closure Propagated : $s7SwiftUI11StackLayoutV23UnmanagedImplementation33
+40 %  SwiftUICore LayoutProxy.dimensions(in: _ProposedSize) -> ViewDimensions
+39 %  AttributeGraph _ZN2AG5Graph11with_updateENS_4data3ptrINS_4NodeEEENS_15ClosureFunctionIvJEEE
+39 %  SwiftUICore ViewLayoutEngine.sizeThatFits(_ProposedSize) -> __C.CGSize
+39 %  SwiftUICore closure #1 () -> __C.CGSize in ViewLayoutEngine.sizeThatFits(_ProposedSize) -> __C.CGSize
+39 %  SwiftUICore merged protocol witness for Layout.sizeThatFits(proposal: ProposedViewSize, subviews: LayoutSubviews, cache: inout A.Cache) -> __C.CGSize in conformance VStackLayout : La
+39 %  SwiftUICore LayoutComputer.sizeThatFits(_ProposedSize) -> __C.CGSize
+39 %  SwiftUICore _FlexFrameLayout.sizeThatFits(in: _ProposedSize, context: SizeAndSpacingContext, child: LayoutProxy) -> __C.CGSize
+39 %  SwiftUICore protocol witness for UnaryLayout.sizeThatFits(in: _ProposedSize, context: SizeAndSpacingContext, child: LayoutProxy) -> __C.CGSize in conformance _FlexFrameLayout : Unary
+39 %  SwiftUICore InsetViewLayout.primaryMinimum(parentProposalWithoutSpacing: _ProposedSize) -> CoreGraphics.CGFloat
+39 %  SwiftUICore InsetViewLayout.secondaryProposal(parentProposal: _ProposedSize, spacing: CoreGraphics.CGFloat) -> _ProposedSize
+39 %  SwiftUI closure #1 () -> __C.CGSize in (ScrollViewLayoutComputer in _2827C9FDBC03BB2C61476E3A694FFF5D).Engine.sizeThatFits(_ProposedSize) -> __C.CGSize
+39 %  SwiftUI function signature specialization <Arg[3] = Dead> of static ScrollViewUtilities.sizeThatFits(in: _ProposedSize, contentComputer: Optional<LayoutComputer>, axes: Axis.Set)
+39 %  SwiftUI protocol witness for LayoutEngine.sizeThatFits(_ProposedSize) -> __C.CGSize in conformance (ScrollViewLayoutComputer in _2827C9FDBC03BB2C61476E3A694FFF5D).Engine : Layout
+39 %  SwiftUICore ViewSizeCache.get(_: _ProposedSize, makeValue: () -> __C.CGSize) -> __C.CGSize
+39 %  SwiftUICore _PaddingLayout.sizeThatFits(in: _ProposedSize, context: SizeAndSpacingContext, child: LayoutProxy) -> __C.CGSize
+39 %  SwiftUICore protocol witness for UnaryLayout.sizeThatFits(in: _ProposedSize, context: SizeAndSpacingContext, child: LayoutProxy) -> __C.CGSize in conformance _PaddingLayout : UnaryLa
+
+== réglages, 845 relevés
+-- app
+61 %  __debug_main_executable_dylib_entry_point
+61 %  static PersonalLifeTrackerApp.$main() -> ()
+7 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).body.getter : some
+7 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).cacheKey.getter : Int
+7 %  protocol witness for View.body.getter : A.Body in conformance (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936)<A> : View in PersonalLifeTracker
+4 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).sessions.getter : Array<WorkSession>
+2 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).shifts.getter : Array<PlannedShift>
+1 %  ReglagesView.init() -> ReglagesView
+0 %  ReglagesView.body.getter : some
+0 %  protocol witness for View.body.getter : A.Body in conformance ReglagesView : View in PersonalLifeTracker
+0 %  @objc PermissionRequester.init() -> PermissionRequester
+0 %  PermissionRequester.__allocating_init() -> PermissionRequester
+0 %  PermissionRequester.init() -> PermissionRequester
+0 %  (extension in PersonalLifeTracker):PLTHeroScreen< where C == EmptyView>.init(title: String, isRoot: Bool, tone: PLTTone, hero: () -> A, content: () -> B) -> PLTHeroScreen
+0 %  PLTHeroScreen.init(title: String, isRoot: Bool, tone: PLTTone, hero: () -> A, content: () -> B, bar: () -> C) -> PLTHeroScreen<A, B, C>
+0 %  closure #3 () -> () in ReglagesView.body.getter : some
+0 %  @nonobjc __C.CLLocationManager.init() -> __C.CLLocationManager
+0 %  CapabilityService.refresh() -> ()
+0 %  PLTRow.(content in _71F83A9419A000E04A29A23B0DA4A8A7)(stacked: Bool) -> some
+0 %  PLTRow.(rowContent in _71F83A9419A000E04A29A23B0DA4A8A7).getter : some
+0 %  PLTRow.body.getter : some
+0 %  __C.CLLocationManager.__allocating_init() -> __C.CLLocationManager
+0 %  closure #2 () -> TupleView<(<<opaque return type of ReglagesView.(toolsSection in _1832B6C2659D9F87011F8B171E83DBB7) : some>>.0, <<opaque return type of ReglagesView.(det
+0 %  protocol witness for View.body.getter : A.Body in conformance PLTRow : View in PersonalLifeTracker
+0 %  closure #1 () -> TupleView<(<<opaque return type of (extension in SwiftUI):View.frame(width: Optional<CoreGraphics.CGFloat>, height: Optional<CoreGraphics.CGFloat>, align
+0 %  closure #1 () -> TupleView<(Optional<_ConditionalContent<_ConditionalContent<AppIconThumbnail, <<opaque return type of PLTRow.(rowSymbol in _71F83A9419A000E04A29A23B0DA4A
+0 %  closure #1 () -> TupleView<(ZStack<TupleView<(<<opaque return type of (extension in SwiftUI):View.frame(width: Optional<CoreGraphics.CGFloat>, height: Optional<CoreGraphi
+0 %  initializeWithCopy value witness for PLTListGroup
+0 %  initializeWithCopy value witness for PLTSectionHeader
+0 %  protocol witness for static ViewModifier._makeViewList(modifier: _GraphValue<A>, inputs: _ViewListInputs, body: (_Graph, _ViewListInputs) -> _ViewListOutputs) -> _ViewLis
+0 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).places.getter : Array<Place>
+0 %  CapabilityService.__allocating_init() -> CapabilityService
+0 %  CapabilityService.init() -> CapabilityService
+0 %  PLTGroupBackground.body(content: _ViewModifier_Content<PLTGroupBackground>) -> some
+0 %  PLTListGroup.init(raised: Bool, content: () -> A) -> PLTListGroup<A>
+0 %  ReglagesView.(appearanceSection in _1832B6C2659D9F87011F8B171E83DBB7).getter : some
+0 %  closure #1 () -> <<opaque return type of PLTRow.(rowContent in _71F83A9419A000E04A29A23B0DA4A8A7) : some>>.0 in PLTRow.body.getter : some
+0 %  closure #1 () -> TupleView<(PLTSectionHeader, PLTCard<TupleView<(VStack<TupleView<(Text, <<opaque return type of (extension in SwiftUI):View.pickerStyle<A where A1: Picke
+0 %  initializeWithCopy value witness for PLTHeroScreen
+0 %  key path getter for (extension in PersonalLifeTracker):EnvironmentValues.pltRelated : Optional<RelatedClaim> : EnvironmentValues
+0 %  protocol witness for ViewModifier.body(content: _ViewModifier_Content<A>) -> A.Body in conformance PLTGroupBackground : ViewModifier in PersonalLifeTracker
+0 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).employers.getter : Array<Employer>
+0 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).rates.getter : Array<PayRate>
+0 %  ?
+0 %  NotificationsCard.body.getter : some
+-- au bout
+16 %  libswiftCore.dylib
+12 %  SwiftUICore
+9 %  libobjc.A.dylib
+7 %  AttributeGraph
+6 %  CoreGraphics
+6 %  CoreFoundation
+5 %  UIKitCore
+3 %  libsystem_kernel.dylib
+-- système
+63 %  CoreFoundation -[NSInvocation invoke]
+63 %  CoreFoundation __invoking___
+63 %  UnitTests @objc UnitTests.OpeningSpeedTests.testEveryScreenOpensQuicklyWithTwoYearsOfHours() throws -> ()
+63 %  UnitTests UnitTests.OpeningSpeedTests.testEveryScreenOpensQuicklyWithTwoYearsOfHours() throws -> ()
+63 %  XCTestCore +[XCTFailableInvocation invokeErrorConventionInvocation:completion:]
+63 %  XCTestCore +[XCTSwiftErrorObservation observeErrorsInBlock:]
+63 %  XCTestCore @objc static (extension in XCTestCore):__C.XCTSwiftErrorObservation.(_observeErrors in _4641E344ACA55A25D2B1EC985574C54D)(in: () -> ()) -> Optional<__C.XCTSwiftErrorObser
+63 %  XCTestCore __49+[XCTSwiftErrorObservation observeErrorsInBlock:]_block_invoke
+63 %  XCTestCore __81+[XCTFailableInvocation invokeWithAsynchronousWait:lastObservedErrorIssue:block:]_block_invoke
+63 %  XCTestCore __90+[XCTFailableInvocation invokeInvocation:withTestMethodConvention:lastObservedErrorIssue:]_block_invoke
+63 %  XCTestCore static (extension in XCTestCore):__C.XCTSwiftErrorObservation.(_observeErrors in _4641E344ACA55A25D2B1EC985574C54D)(in: () -> ()) -> Optional<__C.XCTSwiftErrorObservation
+62 %  XCTestCore +[XCTFailableInvocation invokeInvocation:lastObservedErrorIssue:]
+62 %  XCTestCore +[XCTFailableInvocation invokeInvocation:withTestMethodConvention:lastObservedErrorIssue:]
+62 %  XCTestCore +[XCTFailableInvocation invokeWithAsynchronousWait:lastObservedErrorIssue:block:]
+62 %  XCTestCore -[XCTestCase invokeTestMethod:]
+62 %  XCTestCore -[XCTestCase invokeTest]
+62 %  XCTestCore -[XCTestCase(XCTIssueHandling) _caughtUnhandledDeveloperExceptionPermittingControlFlowInterruptions:caughtInterruptionException:whileExecutingBlock:]
+62 %  XCTestCore __24-[XCTestCase invokeTest]_block_invoke.90
+62 %  XCTestCore __26-[XCTestCase performTest:]_block_invoke.127
+62 %  XCTestCore +[XCTContext _runInChildOfContext:forTestCase:markAsReportingBase:block:]
+62 %  XCTestCore __26-[XCTestCase performTest:]_block_invoke.117
+62 %  XCTestCore +[XCTContext runInContextForTestCase:markAsReportingBase:block:]
+62 %  XCTestCore -[XCTest runTest]
+62 %  XCTestCore -[XCTestCase performTest:]
+62 %  XCTestCore -[XCTestSuite runTestBasedOnRepetitionPolicy:testRun:]
+62 %  XCTestCore __27-[XCTestSuite performTest:]_block_invoke
+62 %  XCTestCore __59-[XCTestSuite _performProtectedSectionForTest:testSection:]_block_invoke
+62 %  XCTestCore -[XCTestSuite _performProtectedSectionForTest:testSection:]
+62 %  XCTestCore -[XCTestSuite performTest:]
+62 %  XCTestCore __89-[XCTTestRunSession executeTestsWithIdentifiers:skippingTestsWithIdentifiers:completion:]_block_invoke
+62 %  XCTestCore -[XCTTestRunSession executeTestsWithIdentifiers:skippingTestsWithIdentifiers:completion:]
+62 %  XCTestCore XCTAsyncEnumerateWithWaiter
+62 %  XCTestCore __72-[XCTExecutionWorker enqueueTestIdentifiersToRun:testIdentifiersToSkip:]_block_invoke
+62 %  XCTestCore __72-[XCTExecutionWorker enqueueTestIdentifiersToRun:testIdentifiersToSkip:]_block_invoke_2
+62 %  XCTestCore __XCTAsyncEnumerateWithWaiter_block_invoke
+62 %  XCTestCore __XCTAsyncEnumerate_block_invoke.100
+61 %  ? ?
+61 %  CoreFoundation __CFMachPortPerform
+61 %  UnitTests open #1 (AnyView) -> Double in UnitTests.OpeningSpeedTests.testEveryScreenOpensQuicklyWithTwoYearsOfHours() throws -> ()
+61 %  XCTestCore -[XCTExecutionWorker runWithError:]
+
+== onglet accueil, 880 relevés
+-- app
+80 %  __debug_main_executable_dylib_entry_point
+80 %  static PersonalLifeTrackerApp.$main() -> ()
+12 %  Memo.callAsFunction(A, () -> B) -> B
+12 %  closure #1 () -> B in Memo.callAsFunction(A, () -> B) -> B
+11 %  closure #1 (TimelineView<A, B>.Context) -> B in (extension in SwiftUI):TimelineView< where B: View>.init(_: A, content: (TimelineView<EveryMinuteTimelineSchedule, Never>.
+9 %  closure #1 (TimelineView<EveryMinuteTimelineSchedule, Never>.Context) -> <<opaque return type of AccueilView.(page in _E980DAF926DE8D7CBFB0D88DA5E13815)(data: AccueilData
+8 %  SmartStrip.(picks in _05BCEFE24305CECBB373921930A7DC67)(_: AppFacts, now: Date) -> Array<SmartPick>
+8 %  FactsReader.body.getter : some
+8 %  closure #1 (AppFacts) -> Optional<TimelineView<PeriodicTimelineSchedule, <<opaque return type of SmartStrip.(strip in _05BCEFE24305CECBB373921930A7DC67)(facts: AppFacts, 
+8 %  protocol witness for View.body.getter : A.Body in conformance FactsReader<A> : View in PersonalLifeTracker
+7 %  closure #1 () -> Array<SmartPick> in SmartStrip.(picks in _05BCEFE24305CECBB373921930A7DC67)(_: AppFacts, now: Date) -> Array<SmartPick>
+7 %  static SmartPicksReader.picks(spot: SmartSpot, facts: AppFacts, active: Set<String>, said: Set<String>, now: Date, calendar: Calendar, defaults: __C.NSUserDefaults) -> Ar
+7 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).body.getter : some
+7 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).cacheKey.getter : Int
+7 %  protocol witness for View.body.getter : A.Body in conformance (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936)<A> : View in PersonalLifeTracker
+6 %  static SmartPicksReader.(nudges in _05BCEFE24305CECBB373921930A7DC67)(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+5 %  static ModuleScreens.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+5 %  (extension in PersonalLifeTracker):PLTHeroScreen< where C == EmptyView>.init(title: String, isRoot: Bool, tone: PLTTone, hero: () -> A, content: () -> B) -> PLTHeroScreen
+5 %  AccueilView.(page in _E980DAF926DE8D7CBFB0D88DA5E13815)(data: AccueilData, setup: SetupSnapshot) -> some
+5 %  PLTHeroScreen.init(title: String, isRoot: Bool, tone: PLTTone, hero: () -> A, content: () -> B, bar: () -> C) -> PLTHeroScreen<A, B, C>
+4 %  (extension in Swift):Collection.map<A, B where B1: Error>((A.Element) throws(B1) -> A1) throws(B1) -> Array<A1>
+4 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).sessions.getter : Array<WorkSession>
+4 %  closure #3 () -> TupleView<(Optional<PLTBanner>, RecoveryCardsSection, Optional<SetupChecklistCard>, Group<TupleView<(Optional<<<opaque return type of (extension in Swift
+3 %  closure #1 () -> AccueilData in closure #1 (TimelineView<EveryMinuteTimelineSchedule, Never>.Context) -> <<opaque return type of AccueilView.(page in _E980DAF926DE8D7CBFB
+3 %  (1) suspend resume partial function for closure #1 () async -> () in (QuotidienSyncTask in _EE695BC2C1621B78C750BD2776157C9B).body.getter : some
+3 %  static SeenShifts.settle(facts: AppFacts, in: SwiftData.ModelContext) -> ()
+3 %  AccueilData.init(facts: AppFacts, snapshot: EcoleSnapshot, active: Set<String>, openedRetros: Set<String>, hiddenRetros: Set<String>, now: Date, calendar: Calendar) -> Ac
+3 %  static PastPlanning.sync(in: SwiftData.ModelContext, dropsOrphans: Bool, now: Date, calendar: Calendar, defaults: __C.NSUserDefaults) -> Set<UUID>
+3 %  closure #1 () -> TupleView<(Optional<<<opaque return type of (extension in SwiftUI):View.id<A where A1: Hashable>(A1) -> some>>.0>, <<opaque return type of AccueilView.(q
+2 %  AccueilView.(questions in _E980DAF926DE8D7CBFB0D88DA5E13815)(data: AccueilData, setup: SetupSnapshot, isFirstDay: Bool) -> some
+2 %  PlaceDiscovery.suggestions(excluding: Array<Place>, now: Date) -> Array<DiscoveredPlace>
+2 %  SetupReader.(snapshot in _A7FAC7273060820BBC7DD97C58249194).getter : SetupSnapshot
+2 %  SetupReader.body.getter : some
+2 %  protocol witness for View.body.getter : A.Body in conformance SetupReader<A> : View in PersonalLifeTracker
+2 %  PlaceDiscovery.reading(places: Array<Place>, contractPlaceUIDs: Set<UUID>, now: Date) -> PlaceReading
+2 %  PlaceDiscovery.suggestionPlan(excluding: Array<Place>, now: Date) -> PlaceSuggestionPlan
+2 %  SetupReader.(shifts in _A7FAC7273060820BBC7DD97C58249194).getter : Array<PlannedShift>
+1 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).shifts.getter : Array<PlannedShift>
+1 %  protocol witness for static ModuleGroup.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge> in conformance PaieModules : Mod
+1 %  static PaieModules.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+1 %  PlaceDiscovery.(snapshots in _3BBB378A906E3FEDB37D4F8583C2A424)(of: Array<Place>) -> Array<PlaceSnapshot>
+1 %  partial apply forwarder for closure #1 (Place) -> PlaceSnapshot in PlaceDiscovery.(snapshots in _3BBB378A906E3FEDB37D4F8583C2A424)(of: Array<Place>) -> Array<PlaceSnapsho
+1 %  closure #1 (Place) -> PlaceSnapshot in PlaceDiscovery.(snapshots in _3BBB378A906E3FEDB37D4F8583C2A424)(of: Array<Place>) -> Array<PlaceSnapshot>
+1 %  AccueilView.body.getter : some
+1 %  ModuleStore.isActive(String) -> Bool
+-- au bout
+20 %  libswiftCore.dylib
+9 %  SwiftUICore
+8 %  AttributeGraph
+7 %  libobjc.A.dylib
+6 %  PersonalLifeTracker.debug.dylib
+5 %  CoreGraphics
+5 %  CoreFoundation
+4 %  libsystem_kernel.dylib
+-- système
+66 %  SwiftUICore (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+66 %  SwiftUICore closure #1 () -> () in (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+66 %  UIKitCore block_destroy_helper.37
+64 %  AttributeGraph _ZN2AG5Graph16update_attributeENS_4data3ptrINS_4NodeEEEj
+63 %  QuartzCore _ZN2CA5Layer15perform_update_EPS0_P7CALayerjNS_17LayerUpdateReasonEPNS_11TransactionE
+63 %  QuartzCore _ZN2CA5Layer17update_if_needed_EPNS_11TransactionENS_17LayerUpdateReasonE
+63 %  UIKitCore block_destroy_helper.13
+63 %  AttributeGraph _ZN2AG5Graph20input_value_ref_slowENS_4data3ptrINS_4NodeEEENS_11AttributeIDEjjPK15AGSwiftMetadataRhl
+63 %  UIKitCore -[UIView(Hierarchy) layoutBelowIfNeeded]
+62 %  UIKitCore -[UIView(CALayerDelegate) layoutSublayersOfLayer:]
+62 %  AttributeGraph AGGraphGetValue
+61 %  SwiftUI @objc _UIHostingView.layoutSubviews() -> ()
+61 %  SwiftUI _UIHostingView.layoutSubviews() -> ()
+59 %  SwiftUICore implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 (UnsafePointer<A1>
+59 %  AttributeGraph _ZN2AG8Subgraph6updateEj
+56 %  SwiftUICore ViewGraph.updateOutputs(at: Time) -> ()
+55 %  SwiftUICore withUnsafePointer<A, B, C where B: Error, A: ~Copyable, C: ~Copyable>(to: inout A, _: (UnsafePointer<A>) throws(B) -> C) throws(B) -> C
+55 %  SwiftUICore partial apply forwarder for implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in c
+53 %  SwiftUICore function signature specialization <Arg[1] = [Closure Propagated : $s7SwiftUI9GraphHostC14runTransactionyyFyyXEfU_, Argument Types : []> of GraphHost.runTransaction(_: Opt
+52 %  SwiftUICore (LayoutEngineBox in _91FCB5522C30220AE13689E45789FEF2).sizeThatFits(_ProposedSize) -> __C.CGSize
+52 %  SwiftUICore LayoutProxy.size(in: _ProposedSize) -> __C.CGSize
+52 %  SwiftUICore merged (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79).sizeThatFits(_ProposedSize) -> __C.CGSize
+52 %  SwiftUICore protocol witness for LayoutEngine.spacing() -> Spacing in conformance (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79)<A> : LayoutEngine in SwiftUI
+51 %  SwiftUICore (DynamicPreferenceCombiner in _E7D4CD2D59FB8C77D6C7E9C534464C17).value.getter : A.Value
+51 %  SwiftUICore (PairPreferenceCombiner in _EAF68AEE5E08E2F44FEB886FE6A27001).value.getter : A.Value
+51 %  SwiftUICore AnimatableFrameAttribute.updateValue() -> ()
+51 %  SwiftUICore generic specialization <ViewFrame, AnimatableFrameAttribute> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRaw
+51 %  SwiftUICore RootGeometry.value.getter : ViewGeometry
+51 %  SwiftUICore generic specialization <ViewGeometry, RootGeometry> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, 
+49 %  SwiftUICore closure #1 () -> A.Value in (PairPreferenceCombiner in _EAF68AEE5E08E2F44FEB886FE6A27001).value.getter : A.Value
+48 %  SwiftUI merged protocol witness for static PreferenceKey.reduce(value: inout A.Value, nextValue: () -> A.Value) -> () in conformance ContainerBackgroundKeys.NavigationKey : Prefe
+48 %  AttributeGraph AGGraphGetWeakValue
+43 %  AttributeGraph AGGraphGetInputValue
+41 %  SwiftUICore protocol witness for UnaryLayout.sizeThatFits(in: _ProposedSize, context: SizeAndSpacingContext, child: LayoutProxy) -> __C.CGSize in conformance MoveTransition.MoveLayou
+40 %  SwiftUICore (extension in SwiftUI):ViewGraphRootValueUpdater._updateViewGraph<A>(body: (ViewGraph) -> A1) -> Optional<A1>
+40 %  AttributeGraph _ZN2AG5Graph9value_refENS_11AttributeIDEjPK15AGSwiftMetadataRh
+39 %  SwiftUICore (DynamicBody in _A4C1D658B3717A3062FEFC91A812D6EB).updateValue() -> ()
+39 %  SwiftUICore closure #1 () -> () in PlatformViewChild.updateValue() -> ()
+39 %  SwiftUICore closure #1 (UnsafeMutablePointer<Optional<Observation.ObservationTracking._AccessList>>) throws -> A in ObservationCenter._withObservation<A>(do: () throws -> A) throws -
+39 %  SwiftUICore partial apply forwarder for closure #1 (UnsafeMutablePointer<Optional<Observation.ObservationTracking._AccessList>>) throws -> A in ObservationCenter._withObservation<A>(
+
+== paie, 1001 relevés
+-- app
+82 %  __debug_main_executable_dylib_entry_point
+82 %  static PersonalLifeTrackerApp.$main() -> ()
+15 %  FactsReader.body.getter : some
+15 %  protocol witness for View.body.getter : A.Body in conformance FactsReader<A> : View in PersonalLifeTracker
+8 %  SmartStrip.(picks in _05BCEFE24305CECBB373921930A7DC67)(_: AppFacts, now: Date) -> Array<SmartPick>
+7 %  closure #1 (AppFacts) -> Optional<TimelineView<PeriodicTimelineSchedule, <<opaque return type of SmartStrip.(strip in _05BCEFE24305CECBB373921930A7DC67)(facts: AppFacts, 
+6 %  Memo.callAsFunction(A, () -> B) -> B
+6 %  closure #1 () -> Array<SmartPick> in SmartStrip.(picks in _05BCEFE24305CECBB373921930A7DC67)(_: AppFacts, now: Date) -> Array<SmartPick>
+6 %  closure #1 () -> B in Memo.callAsFunction(A, () -> B) -> B
+6 %  static SmartPicksReader.picks(spot: SmartSpot, facts: AppFacts, active: Set<String>, said: Set<String>, now: Date, calendar: Calendar, defaults: __C.NSUserDefaults) -> Ar
+5 %  static ModuleScreens.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+5 %  static SmartPicksReader.(nudges in _05BCEFE24305CECBB373921930A7DC67)(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+5 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).body.getter : some
+5 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).cacheKey.getter : Int
+5 %  protocol witness for View.body.getter : A.Body in conformance (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936)<A> : View in PersonalLifeTracker
+4 %  closure #1 (AppFacts) -> Optional<<<opaque return type of OwedMoneyCard.(card in _395E869B0BBCA10B57C9E7E695389B4A)(Array<OwedMoney.Line>) -> some>>.0> in OwedMoneyCard.b
+4 %  static SmicGap.of(_: ArgentJob, base: CalculationBase, birth: Optional<Date>, override: Double, now: Date, calendar: Calendar) -> Optional<SmicGap>
+4 %  OwedMoneyCard.(found in _395E869B0BBCA10B57C9E7E695389B4A)(AppFacts) -> Array<OwedMoney.Line>
+3 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).sessions.getter : Array<WorkSession>
+3 %  closure #1 (AppFacts) -> <<opaque return type of PaiePage.(estimate in _16C9DD71FCB6082835FE48D106025318)(_: PaieMois, jobs: Array<PaieMois>) -> some>>.0 in PaiePage.(pag
+2 %  PaiePage.(compute in _16C9DD71FCB6082835FE48D106025318)(Contract) -> PaieMois
+1 %  static PaieMois.compute(contract: Contract, sessions: Array<WorkSession>, payRates: Array<PayRate>, shifts: Array<PlannedShift>, monthStart: Date, base: CalculationBase, 
+1 %  protocol witness for static ModuleGroup.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge> in conformance BilansModules : M
+1 %  protocol witness for static ModuleGroup.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge> in conformance PaieModules : Mod
+1 %  static BilansModules.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+1 %  static PaieModules.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+1 %  static SmicGap.floor(on: Date, birth: Optional<Date>, override: Double, calendar: Calendar) -> Optional<__C.NSDecimal>
+1 %  static SmicReference.hourlyGross(on: Date, calendar: Calendar) -> Optional<__C.NSDecimal>
+1 %  static SmicReference.hourlyGross(on: Date, override: Double, calendar: Calendar) -> Optional<__C.NSDecimal>
+1 %  static PayCalculator.rate(on: Date, rates: Array<PayRateEntry>, calendar: Calendar) -> Optional<__C.NSDecimal>
+1 %  (extension in Swift):Collection.map<A, B where B1: Error>((A.Element) throws(B1) -> A1) throws(B1) -> Array<A1>
+1 %  SmartStrip.(key in _05BCEFE24305CECBB373921930A7DC67)(_: AppFacts, now: Date) -> (StripKey in _05BCEFE24305CECBB373921930A7DC67)
+1 %  static Trophees.all(facts: AppFacts, now: Date, calendar: Calendar) -> Array<Trophee>
+1 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).shifts.getter : Array<PlannedShift>
+1 %  ModuleStore.isActive(String) -> Bool
+1 %  protocol witness for static ModuleGroup.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge> in conformance ContratModules : 
+1 %  static ContratModules.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+1 %  static SmartPicks.list(spot: SmartSpot, facts: AppFacts, nudges: Array<ModuleNudge>, context: SmartContext, now: Date, calendar: Calendar) -> Array<SmartPick>
+0 %  closure #2 (String) -> Bool in SmartStrip.(key in _05BCEFE24305CECBB373921930A7DC67)(_: AppFacts, now: Date) -> (StripKey in _05BCEFE24305CECBB373921930A7DC67)
+0 %  detail #1 (Array<PaySessionInput>) -> PayDetailResult in static PaieMois.compute(contract: Contract, sessions: Array<WorkSession>, payRates: Array<PayRate>, shifts: Array
+0 %  partial apply forwarder for closure #2 (String) -> Bool in SmartStrip.(key in _05BCEFE24305CECBB373921930A7DC67)(_: AppFacts, now: Date) -> (StripKey in _05BCEFE24305CECB
+0 %  static ModuleRegistry.definition(for: String) -> Optional<ModuleDefinition>
+0 %  static PayCalculator.monthDetail(year: Int, month: Int, sessions: Array<PaySessionInput>, rates: Array<PayRateEntry>, base: CalculationBase, netRatio: __C.NSDecimal, rule
+0 %  protocol witness for static ModuleGroup.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge> in conformance HorairesModules :
+0 %  static HorairesModules.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+-- au bout
+18 %  libFontParser.dylib
+14 %  libswiftCore.dylib
+8 %  AttributeGraph
+7 %  SwiftUICore
+6 %  libobjc.A.dylib
+5 %  Foundation
+4 %  CoreGraphics
+4 %  libsystem_malloc.dylib
+-- système
+56 %  AttributeGraph _ZN2AG5Graph11UpdateStack6updateEv
+50 %  UIKitCore block_destroy_helper.13
+49 %  QuartzCore _ZN2CA5Layer17update_if_needed_EPNS_11TransactionENS_17LayerUpdateReasonE
+49 %  QuartzCore _ZN2CA5Layer15perform_update_EPS0_P7CALayerjNS_17LayerUpdateReasonEPNS_11TransactionE
+49 %  UIKitCore -[UIView(Hierarchy) layoutBelowIfNeeded]
+49 %  UIKitCore -[UIView(CALayerDelegate) layoutSublayersOfLayer:]
+49 %  SwiftUICore closure #1 () -> () in (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+49 %  UIKitCore block_destroy_helper.37
+49 %  SwiftUICore (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+46 %  SwiftUI _UIHostingView.layoutSubviews() -> ()
+46 %  SwiftUI @objc _UIHostingView.layoutSubviews() -> ()
+44 %  SwiftUICore partial apply forwarder for implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in c
+44 %  AttributeGraph _ZN2AG5Graph16update_attributeENS_4data3ptrINS_4NodeEEEj
+42 %  AttributeGraph AGGraphGetValue
+42 %  AttributeGraph _ZN2AG5Graph20input_value_ref_slowENS_4data3ptrINS_4NodeEEENS_11AttributeIDEjjPK15AGSwiftMetadataRhl
+40 %  AttributeGraph _ZN2AG8Subgraph6updateEj
+38 %  SwiftUICore withUnsafePointer<A, B, C where B: Error, A: ~Copyable, C: ~Copyable>(to: inout A, _: (UnsafePointer<A>) throws(B) -> C) throws(B) -> C
+37 %  SwiftUICore implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 (UnsafePointer<A1>
+35 %  SwiftUICore ViewGraph.updateOutputs(at: Time) -> ()
+34 %  SwiftUICore AnimatableFrameAttribute.updateValue() -> ()
+34 %  SwiftUICore generic specialization <ViewFrame, AnimatableFrameAttribute> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRaw
+33 %  SwiftUICore (LayoutEngineBox in _91FCB5522C30220AE13689E45789FEF2).sizeThatFits(_ProposedSize) -> __C.CGSize
+33 %  SwiftUICore LayoutProxy.size(in: _ProposedSize) -> __C.CGSize
+33 %  SwiftUICore merged (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79).sizeThatFits(_ProposedSize) -> __C.CGSize
+33 %  SwiftUICore protocol witness for LayoutEngine.spacing() -> Spacing in conformance (UnaryLayoutEngine in _1C3B77B617AD058A6802F719E38F5D79)<A> : LayoutEngine in SwiftUI
+31 %  SwiftUICore RootGeometry.value.getter : ViewGeometry
+31 %  SwiftUICore generic specialization <ViewGeometry, RootGeometry> of implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, 
+30 %  SwiftUICore (DynamicPreferenceCombiner in _E7D4CD2D59FB8C77D6C7E9C534464C17).value.getter : A.Value
+30 %  SwiftUICore function signature specialization <Arg[1] = [Closure Propagated : $s7SwiftUI9GraphHostC14runTransactionyyFyyXEfU_, Argument Types : []> of GraphHost.runTransaction(_: Opt
+29 %  SwiftUICore (PairPreferenceCombiner in _EAF68AEE5E08E2F44FEB886FE6A27001).value.getter : A.Value
+29 %  AttributeGraph AGGraphGetWeakValue
+29 %  SwiftUICore closure #1 () -> A.Value in (PairPreferenceCombiner in _EAF68AEE5E08E2F44FEB886FE6A27001).value.getter : A.Value
+29 %  SwiftUI merged protocol witness for static PreferenceKey.reduce(value: inout A.Value, nextValue: () -> A.Value) -> () in conformance ContainerBackgroundKeys.NavigationKey : Prefe
+29 %  SwiftUICore merged closure #1 () -> A.Value in (LazyPreference in _EB2336F1CBB87914F55D10FF4F9B475A).value.getter : A.Value
+28 %  SwiftUICore (extension in SwiftUI):AttributeGraph.Attribute.syncMainIfReferences<A>(do: (A) -> A1) -> A1
+28 %  QuartzCore _ZN2CA11Transaction6commitEv
+27 %  QuartzCore _ZN2CA7Context18commit_transactionEPNS_11TransactionEdPd
+27 %  SwiftUICore closure #1 () -> () in (extension in SwiftUI):AttributeGraph.Attribute.syncMainIfReferences<A>(do: (A) -> A1) -> A1
+27 %  SwiftUICore closure #1 (UnsafeMutablePointer<Optional<Observation.ObservationTracking._AccessList>>) throws -> A in ObservationCenter._withObservation<A>(do: () throws -> A) throws -
+27 %  SwiftUICore generic specialization <DynamicLayoutViewAdaptor> of DynamicContainerInfo.(updateItems in _E7D4CD2D59FB8C77D6C7E9C534464C17)(disableTransitions: Bool) -> (changed: Bool, 
+
+== fonction load_forecast, 608 relevés
+-- app
+95 %  __debug_main_executable_dylib_entry_point
+95 %  static PersonalLifeTrackerApp.$main() -> ()
+40 %  FactsReader.body.getter : some
+40 %  protocol witness for View.body.getter : A.Body in conformance FactsReader<A> : View in PersonalLifeTracker
+22 %  SmartStrip.(picks in _05BCEFE24305CECBB373921930A7DC67)(_: AppFacts, now: Date) -> Array<SmartPick>
+21 %  closure #1 (AppFacts) -> Optional<TimelineView<PeriodicTimelineSchedule, <<opaque return type of SmartStrip.(strip in _05BCEFE24305CECBB373921930A7DC67)(facts: AppFacts, 
+20 %  Memo.callAsFunction(A, () -> B) -> B
+20 %  closure #1 () -> Array<SmartPick> in SmartStrip.(picks in _05BCEFE24305CECBB373921930A7DC67)(_: AppFacts, now: Date) -> Array<SmartPick>
+20 %  closure #1 () -> B in Memo.callAsFunction(A, () -> B) -> B
+20 %  static SmartPicksReader.picks(spot: SmartSpot, facts: AppFacts, active: Set<String>, said: Set<String>, now: Date, calendar: Calendar, defaults: __C.NSUserDefaults) -> Ar
+19 %  static ModuleScreens.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+19 %  static SmartPicksReader.(nudges in _05BCEFE24305CECBB373921930A7DC67)(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+13 %  (extension in Swift):Collection.map<A, B where B1: Error>((A.Element) throws(B1) -> A1) throws(B1) -> Array<A1>
+11 %  static HorLoadRules.load(shifts: Array<ShiftFact>, monday: Date, calendar: Calendar) -> HorWeekLoad
+9 %  closure #2 (Date) -> Int in static HorLoadRules.load(shifts: Array<ShiftFact>, monday: Date, calendar: Calendar) -> HorWeekLoad
+9 %  partial apply forwarder for closure #2 (Date) -> Int in static HorLoadRules.load(shifts: Array<ShiftFact>, monday: Date, calendar: Calendar) -> HorWeekLoad
+9 %  static PlanningRules.plannedMinutes(day: Date, slots: Array<PlanSlot>, calendar: Calendar) -> Int
+9 %  HorLoadView.(content in _DA55571047B72D5ED508560A4FA3B206)(AppFacts) -> some
+9 %  closure #1 (AppFacts) -> <<opaque return type of HorLoadView.(content in _DA55571047B72D5ED508560A4FA3B206)(AppFacts) -> some>>.0 in HorLoadView.body.getter : some
+9 %  static HorLoadRules.average(shifts: Array<ShiftFact>, before: Date, calendar: Calendar) -> Optional<Int>
+8 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).body.getter : some
+8 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).cacheKey.getter : Int
+8 %  protocol witness for View.body.getter : A.Body in conformance (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936)<A> : View in PersonalLifeTracker
+7 %  static SmicGap.of(_: ArgentJob, base: CalculationBase, birth: Optional<Date>, override: Double, now: Date, calendar: Calendar) -> Optional<SmicGap>
+6 %  OwedMoneyCard.(found in _395E869B0BBCA10B57C9E7E695389B4A)(AppFacts) -> Array<OwedMoney.Line>
+6 %  closure #1 (AppFacts) -> Optional<<<opaque return type of OwedMoneyCard.(card in _395E869B0BBCA10B57C9E7E695389B4A)(Array<OwedMoney.Line>) -> some>>.0> in OwedMoneyCard.b
+5 %  protocol witness for static ModuleGroup.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge> in conformance PaieModules : Mod
+5 %  static PaieModules.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+5 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).sessions.getter : Array<WorkSession>
+4 %  protocol witness for static ModuleGroup.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge> in conformance BilansModules : M
+4 %  static BilansModules.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+4 %  static Trophees.all(facts: AppFacts, now: Date, calendar: Calendar) -> Array<Trophee>
+3 %  protocol witness for static ModuleGroup.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge> in conformance HorairesModules :
+3 %  static HorairesModules.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+2 %  closure #1 (AppFacts) -> <<opaque return type of PaiePage.(estimate in _16C9DD71FCB6082835FE48D106025318)(_: PaieMois, jobs: Array<PaieMois>) -> some>>.0 in PaiePage.(pag
+2 %  protocol witness for static ModuleGroup.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge> in conformance ContratModules : 
+2 %  static ContratModules.nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> Array<ModuleNudge>
+2 %  static HorairesModules.loadNudge(facts: AppFacts, now: Date, calendar: Calendar) -> Optional<ModuleNudge>
+2 %  PaiePage.(compute in _16C9DD71FCB6082835FE48D106025318)(Contract) -> PaieMois
+2 %  static PayCalculator.rate(on: Date, rates: Array<PayRateEntry>, calendar: Calendar) -> Optional<__C.NSDecimal>
+2 %  (FactsQueries in _6FB064822E9F1DD212AD9B14AA720936).shifts.getter : Array<PlannedShift>
+2 %  static ArgentMonthlyPay.estimate(job: ArgentJob, config: ArgentConfig, base: CalculationBase, interval: DateInterval, now: Date, calendar: Calendar) -> ArgentEstimate
+2 %  static ArgentTaxThreshold.yearIncome(year: Int, job: ArgentJob, config: ArgentConfig, base: CalculationBase, closingDay: Int, monthOffset: Int, now: Date, calendar: Calen
+2 %  static ArgentTaxThreshold.yearTotals(year: Int, job: ArgentJob, config: ArgentConfig, base: CalculationBase, closingDay: Int, monthOffset: Int, now: Date, calendar: Calen
+2 %  static ArgentEstimate.compute(sessions: Array<PaySessionInput>, rates: Array<PayRateEntry>, config: ArgentConfig, base: CalculationBase, interval: DateInterval, periodicP
+-- au bout
+24 %  libswiftCore.dylib
+8 %  Foundation
+7 %  PersonalLifeTracker.debug.dylib
+6 %  SwiftUICore
+6 %  libsystem_malloc.dylib
+5 %  AttributeGraph
+5 %  libobjc.A.dylib
+5 %  CoreFoundation
+-- système
+66 %  SwiftUICore partial apply forwarder for implicit closure #1 (UnsafeMutableRawPointer, __C.AGAttribute) -> () in closure #1 () -> (UnsafeMutableRawPointer, __C.AGAttribute) -> () in c
+65 %  UIKitCore block_destroy_helper.37
+65 %  SwiftUICore (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+65 %  SwiftUICore closure #1 () -> () in (extension in SwiftUI):ViewGraphRootValueUpdater.render(interval: Double, updateDisplayList: Bool, targetTimestamp: Optional<Time>) -> ()
+54 %  SwiftUICore (DynamicBody in _A4C1D658B3717A3062FEFC91A812D6EB).updateValue() -> ()
+53 %  SwiftUICore closure #1 () -> () in (DynamicBody in _A4C1D658B3717A3062FEFC91A812D6EB).updateValue() -> ()
+52 %  SwiftUICore GraphHost.flushTransactions() -> ()
+52 %  SwiftUICore merged function signature specialization <Arg[3] = Owned To Guaranteed> of function signature specialization <Arg[1] = [Closure Propagated : $s7SwiftUI9GraphHostC17flushT
+51 %  SwiftUICore protocol witness for BodyAccessor.updateBody(of: A.Container, changed: Bool) -> () in conformance ViewBodyAccessor<A> : BodyAccessor in SwiftUI
+50 %  SwiftUICore ViewBodyAccessor.updateBody(of: A, changed: Bool) -> ()
+50 %  SwiftUICore closure #1 @MainActor () -> () in ViewBodyAccessor.updateBody(of: A, changed: Bool) -> ()
+45 %  QuartzCore _ZN2CA5Layer15perform_update_EPS0_P7CALayerjNS_17LayerUpdateReasonEPNS_11TransactionE
+45 %  QuartzCore _ZN2CA5Layer17update_if_needed_EPNS_11TransactionENS_17LayerUpdateReasonE
+45 %  Foundation -[NSRunLoop(NSRunLoop) runMode:beforeDate:]
+45 %  Foundation -[NSRunLoop(NSRunLoop) runUntilDate:]
+45 %  UIKitCore -[UIView(Hierarchy) layoutBelowIfNeeded]
+45 %  UIKitCore block_destroy_helper.13
+44 %  UIKitCore -[UIView(CALayerDelegate) layoutSublayersOfLayer:]
+40 %  SwiftUI @objc _UIHostingView.layoutSubviews() -> ()
+40 %  SwiftUI _UIHostingView.layoutSubviews() -> ()
+29 %  UIKitCore block_destroy_helper.279
+27 %  AttributeGraph _ZN2AG5Graph16update_attributeENS_4data3ptrINS_4NodeEEEj
+27 %  CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE0_PERFORM_FUNCTION__
+27 %  CoreFoundation __CFRunLoopDoSource0
+27 %  CoreFoundation __CFRunLoopDoSources0
+27 %  UIKitCore _UIUpdateSequenceRunNext
+27 %  UIKitCore schedulerStepScheduledMainSectionContinue
+27 %  UpdateCycle _ZN2UC10DriverCore18continueProcessingEv
+27 %  UIKitCore block_destroy_helper
+26 %  AttributeGraph _ZN2AG5Graph20input_value_ref_slowENS_4data3ptrINS_4NodeEEENS_11AttributeIDEjjPK15AGSwiftMetadataRhl
+26 %  AttributeGraph AGGraphGetValue
+25 %  SwiftUICore (extension in SwiftUI):ViewGraphRootValueUpdater._updateViewGraph<A>(body: (ViewGraph) -> A1) -> Optional<A1>
+25 %  UIKitCore __swift_instantiateConcreteTypeFromMangledNameV2
+25 %  SwiftUICore static Update.dispatchImmediately<A>(reason: Optional<CustomEventTrace.ActionEventType.Reason>, _: () -> A) -> A
+25 %  SwiftUICore static ViewGraphHostUpdate.dispatchImmediately<A>(() -> A) -> A
+25 %  UIKitCore block_destroy_helper.165
+24 %  SwiftUICore ViewGraph.updateOutputs(at: Time) -> ()
+22 %  SwiftUICore withUnsafePointer<A, B, C where B: Error, A: ~Copyable, C: ~Copyable>(to: inout A, _: (UnsafePointer<A>) throws(B) -> C) throws(B) -> C
+20 %  libswiftObservation.dylib Observation.(generateAccessList in _05F66D8D385D61F265C4E68DC224E662)<A>(() -> A) -> (A, Optional<Observation.ObservationTracking._AccessList>)
+20 %  libswiftObservation.dylib Observation.withObservationTracking<A>(_: () -> A, onChange: @autoclosure () -> @Sendable () -> ()) -> A
+

@@ -1,0 +1,2 @@
+40-note-au-bac-light.png : 780x5000 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+40-note-au-bac-dark.png : 780x5000 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
