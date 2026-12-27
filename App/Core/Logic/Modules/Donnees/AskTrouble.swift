@@ -170,7 +170,7 @@ struct AskTrouble {
     }
 
     private func revisionDays() -> AskAnswer? {
-        guard has("exam", "partiel", "bac"), !has("revis"), says("combien de jours", "j ai droit a", "jours de revision", "jour de revision", "conge examen", "jours pour"), !has("reste", "avant", "quand") || says("combien de jours pour") else { return nil }
+        guard has("exam", "partiel", "bac"), !has("revis"), !says("dans combien"), says("combien de jours", "j ai droit a", "jours de revision", "jour de revision", "conge examen", "jours pour"), !has("reste", "avant", "quand") || says("combien de jours pour") else { return nil }
         return reply("5 jours de révision, dans le mois avant tes examens.", "Pour un étudiant, par tranche de 60 jours de taf, sans salaire. À vérifier", "job_perks")
     }
 

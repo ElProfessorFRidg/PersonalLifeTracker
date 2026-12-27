@@ -80,7 +80,7 @@ struct AskDays {
 
     /// « J'ai cours et taf le même jour ? »
     private func bothSameDay() -> AskAnswer? {
-        guard says("meme jour", "meme journee", "memes jours"), has("cours", "lycee", "fac"), has("taf", "boss", "travail", "boulot") else { return nil }
+        guard says("meme jour", "meme journee", "memes jours", "j ai cours et taf", "j ai taf et cours", "cours et boulot"), has("cours", "lycee", "fac"), has("taf", "boss", "travail", "boulot") else { return nil }
         let days: [Date] = (0..<28).map { plus($0, today) }.filter { (one: Date) -> Bool in
             let all: [(start: Date, end: Date, isClass: Bool)] = busy(one)
             return all.contains { $0.isClass } && all.contains { !$0.isClass }

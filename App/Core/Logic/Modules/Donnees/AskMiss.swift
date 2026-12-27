@@ -83,6 +83,8 @@ enum AskMiss {
         if says("mot de passe", "code wifi", "code du wifi"), has("wifi", "wi") { return reply("Note-le, « wifi du taf : azerty12 ».", "place_memos") }
         if says("j ai perdu mes heures", "j ai perdu mes donnees", "mes heures ont disparu", "mes donnees ont disparu", "tout a disparu") { return reply("Une copie les remet, si t'en as une.", page: .backup) }
         if says("en anglais", "en espagnol", "en arabe"), has("mets", "passe", "parle", "change") { return reply("Je parle que français.") }
+        // « Rappelle-moi de pointer » : à chaque prise de poste, tout seul.
+        if words.first == "rappelle", says("rappelle moi de pointer", "rappelle moi de badger", "rappelle moi le badge"), !words.contains(where: { Int($0.prefix(1)) != nil }), !words.contains("demain") { return reply("Allume la Badgeuse, elle sonne à l'heure.", "badge_reminder") }
         if words.first == "rappelle", words.count <= 6, says("rappelle moi"), !has("badg") { return reply("De quoi ? Dis « rappelle-moi d'appeler Léa demain 14h ».", Todos.moduleID) }
         if says("je gagne", "je suis paye", "je suis payee"), says("par mois"), isDated { return reply("Mets-le dans Paie, à la ligne Salaire.", "pay") }
         if has("couleur", "theme"), has("change", "mets", "modifi") { return reply("Clair ou sombre, dans les Réglages.", page: .settings) }

@@ -40,6 +40,7 @@
 - Demande-moi : « y a des fériés en mai ? » les donne avec leur jour, et l'écriture SMS passe mieux (« jprend combien de temp pour rentré »).
 - Planning collé : dans une liste de mois, « 19 R » est un repos ; une ligne « Total semaine 16:00 » n'est plus à relire.
 - Le bon jour : « lundi en 8 », « dentiste mardi de la semaine pro 15h », « demain tu bosses plus ». « Vendredi de la semaine pro repos » n'enlève plus que ce vendredi.
+- Demande-moi : « si je fais 25 h cette semaine je touche combien ? » compte ces 25 h, pas celles du planning. « Combien de samedis pour 500 € ? » donne des samedis. « Je dors combien si je me lève à 6h ? » donne l'heure de se coucher.
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
 - Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.
