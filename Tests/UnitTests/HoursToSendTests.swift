@@ -163,4 +163,12 @@ final class HoursToSendTests: XCTestCase {
         XCTAssertEqual(read("Rallonge ma session d'hier de 30 min")?.action, .setEnd(makeDate(calendar, 2027, 1, 12, 18, 30)))
         XCTAssertEqual(read("J'ai bossé de 22h à 6h cette nuit")?.action, .create(start: makeDate(calendar, 2027, 1, 12, 22, 0), end: makeDate(calendar, 2027, 1, 13, 6, 0), activity: .work))
     }
+
+    /// Un taux à zéro ne divise rien.
+    func testAFreeInternshipHasNoRatePerMinute() {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(kind: .stage, start: at(2026, 9, 1), weeklyHours: 35, hourlyGross: 0)]
+        let answer: AskAnswer = AskRules.answer("combien je gagne à la minute", facts: facts, now: at(2027, 1, 13), calendar: calendar, money: { "\($0)" })
+        XCTAssertFalse(answer.text.isEmpty)
+    }
 }

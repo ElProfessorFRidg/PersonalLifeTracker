@@ -108,7 +108,7 @@ enum BackupRecords {
         let old: [PlannedShift] = try context.fetch(FetchDescriptor<PlannedShift>())
         for s in old { context.delete(s) }
         for item in items {
-            let shift: PlannedShift = PlannedShift(start: item.start, end: item.end,
+            let shift: PlannedShift = PlannedShift(start: item.start, end: max(item.start, item.end),
                                                    activity: ActivityType(rawValue: item.activity) ?? .unknown,
                                                    placeUID: item.placeUID.flatMap { UUID(uuidString: $0) },
                                                    employerUID: item.employerUID.flatMap { UUID(uuidString: $0) },

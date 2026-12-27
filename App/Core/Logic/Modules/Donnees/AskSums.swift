@@ -80,7 +80,7 @@ struct AskSums {
 
     /// « Combien je gagne à la minute ? » : pour rire, mais juste.
     private func eachMinute() -> AskAnswer? {
-        guard asksMoney, says("a la minute", "par minute", "la minute", "chaque minute"), let rate = rate else { return nil }
+        guard asksMoney, says("a la minute", "par minute", "la minute", "chaque minute"), let rate = rate, rate > 0 else { return nil }
         return reply("\(pay(rate / 60)).", "\(money(1)) toutes les \(max(1, Int((60 / rate).rounded()))) minutes.", "simulator")
     }
 

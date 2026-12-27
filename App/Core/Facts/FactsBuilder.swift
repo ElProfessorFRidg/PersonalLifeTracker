@@ -21,7 +21,7 @@ enum FactsBuilder {
         f.base = base
         let unpaid: [UUID: [BreakInterval]] = UnpaidBreaks.bySession()
         f.sessions = sessions.map { (s: WorkSession) -> SessionFact in
-            return SessionFact(id: s.uid, activity: s.activity, start: s.startDate, end: s.endDate,
+            return SessionFact(id: s.uid, activity: s.activity, start: s.startDate, end: s.endDate.map { max(s.startDate, $0) },
                                chosenStart: s.chosenStart, chosenEnd: s.chosenEnd, source: s.source,
                                isConfirmed: s.isConfirmed, note: s.note, placeID: s.place?.uid, placeName: s.place?.name,
                                unpaid: unpaid[s.uid] ?? [], hasDoubt: s.hasUnresolvedDoubt)
@@ -31,7 +31,8 @@ enum FactsBuilder {
                              radius: p.radius, address: p.address)
         }
         f.shifts = shifts.map { (s: PlannedShift) -> ShiftFact in
-            return ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID,
+            // Une sauvegarde abîmée peut rendre une fin avant le début : un intervalle à l'envers fermerait l'app.
+            return ShiftFact(id: s.uid, start: s.start, end: max(s.start, s.end), activity: s.activity, placeID: s.placeUID,
                              employerID: s.employerUID, source: s.sourceRaw, note: s.note, createdAt: s.createdAt)
         }
         f.employers = employers.map { (e: Employer) -> EmployerFact in
