@@ -158,7 +158,7 @@ struct AskEveryday {
     // MARK: L'argent
 
     private func unpaid() -> AskAnswer? {
-        guard says("paie est pas", "paie n est pas", "salaire est pas", "salaire n est pas", "paie pas", "paye pas", "payes pas", "paient pas", "pas paye", "pas payee", "pas ete paye", "pas ete payee", "pas recu ma paie", "pas recu mon salaire"), !has("pause", "ferie", "conge", "trajet") else { return nil }
+        guard says("paie est pas", "paie n est pas", "salaire est pas", "salaire n est pas", "paie pas", "paye pas", "payes pas", "paient pas", "pas paye", "pas payee", "pas ete paye", "pas ete payee", "pas recu ma paie", "pas recu mon salaire", "pas me payer", "refuse de me payer", "refuse de payer", "veut pas payer"), !has("pause", "ferie", "conge", "trajet") else { return nil }
         return reply("Réclame par écrit, le message est prêt. Tes heures notées font preuve.", nil, "work_messages", message: .pay)
     }
 

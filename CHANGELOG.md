@@ -9,6 +9,7 @@
 - Après un avenant ou un renouvellement, « Mon contrat » garde toutes les semaines d'avant, chacune comparée aux heures de son contrat à elle. Un CDD renouvelé en pleine semaine ne la marque plus « incomplète ».
 - Messages du chef : « ton congé du 22 est refusé » n'enlève plus ton taf du 22, et « tu échanges ton samedi avec Tom ? Il prend samedi et toi dimanche 9h-17h » te met seulement dimanche.
 - Messages du chef : « lundi 18 repos, vendredi 9h-13h » met le vendredi 22 et plus celui de cette semaine, « vendredi 14h-22h et le lendemain 10h-16h » met aussi le samedi, « tu finis à 18h, pas 21h » et « pas de taf cette semaine » se lisent.
+- Demande-moi : « combien pour ce week-end ? », « combien pour 20h ? », « je peux dormir jusqu'à quelle heure samedi ? », « quels devoirs j'ai ? » ont leur vraie réponse. « Je peux accepter samedi 9h-13h ? » n'écrit plus rien.
 - « Ma paie tombe le 5 » règle ton jour de paie, « je m'appelle Sam » ton prénom, « révise 25 min » lance la concentration, « je suis arrivé au taf » démarre. « Resto 18 € avec Tom » et « j'ai contrôle de maths jeudi » se notent.
 - « Je pars en congé lundi prochain jusqu'à vendredi » pose la semaine d'après, plus celle en cours.
 - « Ma période d'essai finit le 15 février », « j'ai deux mois d'essai » : la date se met dans ton contrat. « On m'a filé 15 balles de pourboire », « j'ai claqué 30 balles au resto » se notent.

@@ -18,9 +18,12 @@ struct AskDeparture {
         let text: String = words.joined(separator: " ")
         // « À partir de quelle heure », « je pars en vacances quand », « je suis parti à quelle heure » parlent d'autre chose.
         if words.contains("ai") || words.contains("suis") || text.contains("a partir") || DonneesText.hasStem(words, ["vacance", "conge"]) { return nil }
-        if DonneesText.hasStem(words, ["couch", "dodo", "dormir", "dorme", "dors", "sommeil"]) { return bed }
-        guard asksWake || asksLeaving else { return nil }
+        // « Je peux dormir jusqu'à quelle heure samedi ? » : le réveil de samedi, pas le coucher de ce soir.
+        let sleepsIn: Bool = text.contains("jusqu a quelle heure") && day != nil
+        if !sleepsIn, DonneesText.hasStem(words, ["couch", "dodo", "dormir", "dorme", "dors", "sommeil"]) { return bed }
+        guard sleepsIn && DonneesText.hasStem(words, ["dormir", "dors"]) || asksWake || asksLeaving else { return nil }
         guard let shift = first else {
+            if sleepsIn { return AskAnswer(text: "Rien de prévu \(DonneesText.nearDay(day ?? now, now: now, calendar: calendar)), dors tant que tu veux.", basis: "D'après ton planning dans l'app.", understood: true) }
             return AskAnswer(text: day == nil ? "J'ai aucun créneau à venir." : "Rien de prévu \(DonneesText.day(day ?? now, calendar: calendar)).",
                              basis: "D'après ton planning dans l'app.", understood: true)
         }

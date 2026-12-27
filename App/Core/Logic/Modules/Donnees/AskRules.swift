@@ -153,7 +153,7 @@ enum AskRules {
         if DonneesText.hasStem(words, ["permis", "conduite", "conduire"]) || folded.contains("auto ecole") {
             return AskAnswer(text: Driving.answer(driving, now: now, calendar: calendar), basis: nil, understood: true, moduleID: Driving.moduleID)
         }
-        if [" a faire ", " ma liste ", " dois faire "].contains(where: { (" " + folded + " ").contains($0) }), !DonneesText.hasStem(words, ["devoir", "maths"]), !words.contains("si"), !words.contains("combien") {
+        if [" a faire ", " ma liste ", " dois faire ", " ma todo ", " mes todos ", " to do ", " mes taches "].contains(where: { (" " + folded + " ").contains($0) }), !DonneesText.hasStem(words, ["devoir", "maths"]), !words.contains("si"), !words.contains("combien") {
             return AskAnswer(text: Todos.answer(todos, now: now, calendar: calendar), basis: nil, understood: true, moduleID: Todos.moduleID)
         }
         if let homework = homework, let test = Homeworks.test(words, items: homework, now: now, calendar: calendar) { return test }

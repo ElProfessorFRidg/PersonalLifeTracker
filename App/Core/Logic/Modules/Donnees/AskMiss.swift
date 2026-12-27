@@ -109,6 +109,8 @@ enum AskMiss {
             if has("depens") { return reply("Aucun frais noté. Dis « repas 8,50 ».", "expenses") }
             if words.contains("quand"), !has("dispo", "libre"), words.contains("voir") || has("revoi", "revoir") || words.contains("vois"), !has("medecin", "docteur", "dentiste") { return reply("Échangez vos plannings, je trouve le trou commun.", "meet_up") }
         }
+        if words.contains("voit") || words.contains("voir"), words.contains("quand"), words.contains("avec") { return reply("Échangez vos plannings, je trouve le trou commun.", "meet_up") }
+        if has("devoir"), words.contains("quels") || words.contains("quel") || words.contains("ai") || words.contains("mes"), !has("fini", "rendu") { return reply("Aucun devoir noté. Écris « maths ex 12 pour lundi ».", "homework") }
         if has("objectif"), !has("contrat", "heure") { return reply("Ton objectif et sa date sont là.", "savings") }
         if has("anniversaire", "anniv") { return reply("Aucun de noté. Écris « anniv de Léa le 14 mars ».", "big_day") }
         if has("epreuve"), !words.contains("quand") { return reply("Tes épreuves et leurs dates sont là.", "exam_mode") }

@@ -150,7 +150,11 @@ struct AskTopics {
         }
         if has("ferie", "janvier", "mai", "noel"), has("paye"), !has("combien", "quand", "gagn", "double", "major") { return reply("Ça dépend du jour et de ton planning.", nil, "holiday_outlook") }
         if says("mis de cote", "mettre de cote", "mes economies", "mon epargne") { return reply("Tes objectifs et leurs dates sont là.", nil, "savings") }
-        if says("m acheter", "me payer", "m offrir") { return reply("Donne-moi le prix, je le compte en heures de taf.", nil, "price_tag") }
+        if words.contains("accepter") || words.contains("accepte"), words.contains("peux") || words.contains("dois") || words.contains("j"), !has("cdi", "cdd", "contrat", "offre", "rupture") {
+            return reply("Regarde ce que ça te rapporte avant de répondre.", nil, "last_minute_offer")
+        }
+        if folded.hasPrefix("combien pour aller"), !has("vacance") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
+        if says("m acheter", "me payer", "m offrir") || folded.hasPrefix("combien pour un") || folded.hasPrefix("combien pour m ") { return reply("Donne-moi le prix, je le compte en heures de taf.", nil, "price_tag") }
         return nil
     }
 
@@ -277,7 +281,7 @@ struct AskTopics {
         if words.contains("rib") || words.contains("iban") { return reply("Donne le nouveau à ton taf par écrit, avant la prochaine paie.", nil, nil) }
         if words.contains("min") || words.contains("minutes"), says("pour aller au taf", "pour aller bosser", "pour rentrer", "pour venir", "de trajet"), says("j ai mis", "je mets") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
         if words.contains("km") || has("kilometre", "essence") { return reply("Tes trajets et leur prix sont là.", nil, "travel_cost") }
-        if says("combien de temps"), says("pour aller", "le trajet", "mon trajet", "de trajet", "en trajet", "dans les transports", "dans le bus", "dans le metro", "dans le train", "sur la route") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
+        if says("combien de temps") || says("trajet dure", "dure le trajet", "dure mon trajet"), says("pour aller", "le trajet", "mon trajet", "de trajet", "en trajet", "dans les transports", "dans le bus", "dans le metro", "dans le train", "sur la route") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
         return nil
     }
 

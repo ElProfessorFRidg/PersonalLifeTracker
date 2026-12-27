@@ -383,7 +383,7 @@ struct AskRights {
     }
 
     private func leaveEarly() -> AskAnswer? {
-        guard says("partir plus tot", "finir plus tot", "sortir plus tot"), words.contains("peux") || words.contains("puis") else { return nil }
+        guard says("partir plus tot", "partir en avance", "finir en avance", "sortir en avance", "finir plus tot", "sortir plus tot"), words.contains("peux") || words.contains("puis") else { return nil }
         let today: [ShiftFact] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: now) && $0.end > now }
         guard let last = today.max(by: { $0.end < $1.end }) else { return reply("Demande avant de partir.") }
         return reply("Tu finis à \(Formatting.clock(last.end, calendar: calendar)). Demande avant de partir.")

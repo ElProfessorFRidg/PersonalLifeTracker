@@ -53,6 +53,17 @@ enum AskReading: Equatable {
         let text: String = words.joined(separator: " ")
         // « Combien j'aurai en juin ? » : ce que ce mois rapporte.
         if text.hasPrefix("combien j aurai en ") { return DonneesText.words("combien je vais gagner en") + words.dropFirst(4) }
+        if text.hasPrefix("combien j aurai fin ") || text.hasPrefix("combien j aurai a la fin ") { return DonneesText.words("combien je vais gagner") + words.dropFirst(3) }
+        // « Combien pour ce week-end ? », « combien pour 20h ? » : la paie de ces heures-là.
+        if text.hasPrefix("combien pour "), let next = words.dropFirst(2).first {
+            let rest: [String] = Array(words.dropFirst(2))
+            if rest == ["samedi", "et", "dimanche"] { return DonneesText.words("combien je gagne ce week end") }
+            let isTime: Bool = next.first?.isNumber == true && (next.hasSuffix("h") || rest.dropFirst().first == "h" || rest.dropFirst().first?.hasPrefix("heure") == true)
+            if isTime, !rest.contains("plus") { return DonneesText.words("combien je gagne en") + rest }
+            if DonneesText.weekdays.contains(next), rest.contains(where: { $0.first?.isNumber == true }) { return DonneesText.words("combien je gagne si je bosse") + rest }
+            if rest == ["la", "semaine"] { return DonneesText.words("combien je gagne cette semaine") }
+            if DonneesText.weekdays.contains(next) || ["ce", "cette", "demain", "aujourd"].contains(next), !rest.contains(where: { $0.first?.isNumber == true }) { return DonneesText.words("combien je gagne") + rest }
+        }
         for (from, to) in [("qu est ce que j ai de prevu", "j ai quoi"), ("qu est ce qu il y a de prevu", "j ai quoi"), ("qu est ce qui est prevu", "j ai quoi"), ("qu est ce que j ai", "j ai quoi"),
                            ("qu est ce que je fais", "je fais quoi"), ("j ai rien", "j ai quoi"), ("qu est ce que j avais", "j ai fait quoi"), ("j avais quoi", "j ai fait quoi"), ("je fais rien", "je fais quoi")] {
             guard text.hasPrefix(from) else { continue }
@@ -74,6 +85,8 @@ enum AskReading: Equatable {
         if text.contains("?") { return false }
         let words: [String] = DonneesText.words(text)
         guard let first = words.first, words.count >= 2, !words.contains(where: { questions.contains($0) }) else { return false }
+        // « Je peux accepter samedi 9h-13h » demande un avis.
+        if words.contains("accepter") || words.contains("accepte") { return false }
         if first == "note" { return text.contains(":") }
         if edits.contains(first) { return words.contains { targets.contains($0) } }
         // « Fini 21h », « pause de 20 min ce soir ».

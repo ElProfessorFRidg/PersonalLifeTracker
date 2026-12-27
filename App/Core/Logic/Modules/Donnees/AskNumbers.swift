@@ -61,7 +61,7 @@ struct AskNumbers {
         if words.contains("prime") || words.contains("primes"), folded.contains(where: { $0.isNumber }), !words.contains("combien") { return reply("Tes primes se notent dans Paie.", nil, "pay") }
         if says("augmentation"), !has("demand"), has("j", "ai", "eu", "obtenu") { return reply("Ton nouveau taux se note dans Paie.", nil, "pay") }
         if says("quoi de neuf") { return reply("Les nouveautés sont dans les Réglages.", nil, page: .settings) }
-        if says("fini mes heures") { return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractLeft() }
+        if says("fini mes heures") || says("j ai fait mes heures", "assez d heures"), !words.contains("dernier"), !words.contains("derniere"), !has("chomage", "secu", "conge", "are") { return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractLeft() }
         return nil
     }
 

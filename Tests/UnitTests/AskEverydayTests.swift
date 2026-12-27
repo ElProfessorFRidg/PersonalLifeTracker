@@ -283,4 +283,19 @@ final class AskEverydayTests: XCTestCase {
         XCTAssertEqual(leave.first, at(18, 0))
         XCTAssertEqual(leave.last, at(22, 0))
     }
+
+    func testCombienPourAndOtherShortForms() {
+        XCTAssertEqual(ask("combien pour samedi ?").text, ask("combien je gagne samedi ?").text)
+        XCTAssertEqual(ask("combien pour samedi et dimanche ?").text, ask("combien je gagne ce week-end ?").text)
+        XCTAssertTrue(ask("combien pour 20h").text.hasPrefix("20 h, environ 250 €"))
+        XCTAssertTrue(ask("combien pour samedi 9h-13h ?").text.contains("pour 4 h"))
+        XCTAssertEqual(ask("combien pour un iphone").moduleID, "price_tag")
+        XCTAssertTrue(ask("je peux dormir jusqu'à quelle heure samedi ?").text.contains("samedi"))
+        XCTAssertEqual(ask("mon patron veut pas me payer").moduleID, "work_messages")
+        XCTAssertEqual(ask("quels devoirs j'ai ?").moduleID, "homework")
+        XCTAssertEqual(ask("on se voit quand avec Tom ?").moduleID, "meet_up")
+        // Un avis demandé n'écrit rien.
+        let reading: AskReading = AskReading.read("je peux accepter samedi matin 9h-13h", facts: facts, categories: [], subjects: [], now: now, calendar: cal)
+        XCTAssertEqual(reading, .question)
+    }
 }
