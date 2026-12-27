@@ -179,6 +179,11 @@ struct AskTopics {
 
     private func app() -> AskAnswer? {
         if has("notif"), has("activ", "allum", "coupe", "desactiv", "regl", "change", "enlev") { return reply("Tu choisis lesquelles et quand.", nil, "smart_notifications") }
+        // « Rappelle-moi d'activer… » est une tâche : seul le mot entier compte.
+        if words.contains("rappel") || words.contains("rappels"), has("activ", "allum", "coupe", "desactiv", "regl", "enlev", "arrete", "vire") { return reply("Tu choisis lesquels et quand.", nil, "smart_notifications") }
+        // « Ajoute un deuxième boulot », « j'ai un nouvel employeur ».
+        let isNewJob: Bool = !DonneesText.matches(" (?:deuxieme|2e|2eme|second|nouveau|nouvel|autre) (?:taf|taff|boulot|job|travail|emploi|employeur|patron) $", in: " " + words.joined(separator: " ") + " ").isEmpty
+        if isNewJob, has("ajout") || says("j ai un nouveau", "j ai un nouvel", "j ai un deuxieme", "j ai un autre"), !words.contains("peux"), !words.contains("puis"), !words.contains("droit") { return reply("Ajoute-le dans Emploi, une photo du contrat suffit.", nil, nil, page: .employment) }
         if has("envoy", "envoi", "partag"), words.contains("planning") || words.contains("horaires"), !has("recu", "mail") { return reply("Ta semaine est prête à envoyer.", nil, nil, page: .shareWeek) }
         if has("export", "envoy", "envoi", "partag"), has("heure"), !has("mail") { return reply("Ton résumé est prêt à partager.", nil, "share_summary") }
         if says("une alarme", "un reveil", "le reveil", "reveille moi", "mon reveil"), has("mets", "mettre", "regle", "reveille", "change", "active") { return reply("Ton réveil se règle ici.", nil, "wake_alarm") }

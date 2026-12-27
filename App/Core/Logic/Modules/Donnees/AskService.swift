@@ -119,7 +119,7 @@ struct AskService {
 
     /// « On me retire 30 min de pause que je prends pas. »
     private func missedBreak() -> AskAnswer? {
-        guard has("pause"), has("retir", "enlev", "decompt", "deduit", "deduis", "sucre"), !words.contains("comment") else { return nil }
+        guard has("pause"), has("retir", "enlev", "decompt", "deduit", "deduis", "sucre"), !words.contains("comment"), !words.contains("rappel"), !words.contains("rappels") else { return nil }
         return reply("Une pause où tu bosses est du temps de taf, elle se paie.", "Note tes vraies pauses, ton dossier les garde. À vérifier", "proof_pack")
     }
 

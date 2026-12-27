@@ -214,6 +214,8 @@ final class AskEverydayTests: XCTestCase {
         XCTAssertEqual(ask("trouve moi un créneau pour réviser").moduleID, "study_slots")
         XCTAssertEqual(ask("mets en pause").moduleID, "vacation_mode")
         XCTAssertEqual(ask("j'ai pas reçu de notif").moduleID, "smart_notifications")
+        for text in ["désactive les rappels", "coupe les rappels", "enlève le rappel de pause"] { XCTAssertEqual(ask(text).moduleID, "smart_notifications", text) }
+        for text in ["ajoute un deuxième boulot", "j'ai un nouvel employeur", "je veux ajouter mon autre taf"] { XCTAssertEqual(ask(text).page, .employment, text) }
     }
 
     func testWhatIHaveIsAskedInEveryWay() {
