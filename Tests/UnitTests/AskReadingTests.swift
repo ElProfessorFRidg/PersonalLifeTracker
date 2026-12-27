@@ -119,4 +119,28 @@ final class AskReadingTests: XCTestCase {
         XCTAssertNil(AskLinks.module("Je pose mes congés quand ?", active: []))
         XCTAssertNil(AskLinks.module("J'ai quoi demain ?", active: all))
     }
+
+    /// Le jour passé et ses heures, sans verbe. Déjà noté : ça ne part pas au planning de la semaine d'après.
+    func testAPastDayWithoutAVerb() {
+        func summary(_ text: String) -> String? {
+            guard case .correction(.change(let change)) = read(text) else { return nil }
+            return change.summary
+        }
+        let added: String = "J'ajoute une session de taf le jeudi 12 novembre, de 09:00 à 12:00 ?"
+        for text in ["12 novembre 9h-12h", "jeudi 12 9h-12h", "12/11 9h-12h", "le 12 novembre 9h-12h"] { XCTAssertEqual(summary(text), added, text) }
+        XCTAssertEqual(summary("hier 3h30"), "Je mets la fin de ta session de taf du lundi 16 novembre à 12:30 ?")
+        XCTAssertEqual(summary("j'ai fait hier 3h30"), summary("hier 3h30"))
+        for text in ["j'ai fait 9h-13h lundi", "j'ai bossé 9h 13h lundi"] {
+            if case .wish(let wish) = read(text) { XCTFail("\(text) : \(wish)") }
+        }
+        if case .correction = read("j'ai fait ton planning : lundi 9h-13h") { XCTFail("un message du taf") }
+        XCTAssertNil(summary("20 novembre 9h-12h"))
+    }
+
+    func testWhatIsLeftToConfirm() {
+        var some: AppFacts = facts()
+        XCTAssertEqual(AskRules.answer("confirme hier", facts: some, now: nov17(20, 0), calendar: calendar, money: { "\(Int($0)) €" }).text, "Rien à confirmer, tout est compté.")
+        some.sessions[0].isConfirmed = false
+        XCTAssertEqual(AskRules.answer("sessions à confirmer", facts: some, now: nov17(20, 0), calendar: calendar, money: { "\(Int($0)) €" }).text, "1 session à confirmer.")
+    }
 }

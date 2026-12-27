@@ -72,6 +72,11 @@ struct AskPlain {
 
     /// « Qu'est-ce que j'ai oublié de noter ? » : tes créneaux passés sans session, sur deux semaines.
     private func forgotten() -> AskAnswer? {
+        // « Sessions à confirmer », « confirme hier » : où ça se fait, et combien il en reste.
+        if says("a confirmer", "confirme hier", "confirmer hier", "confirme tout", "tout confirmer", "valide tout", "tout valider", "valide hier", "valide mes heures", "confirme mes heures", "c est bon pour hier"), !has("planning", "creneau", "rdv") {
+            let waiting: Int = facts.sessions.filter { !$0.isConfirmed && !$0.isRunning }.count
+            return waiting == 0 ? reply("Rien à confirmer, tout est compté.") : reply("\(DonneesText.plural(waiting, "session", "sessions")) à confirmer.", nil, "now_card")
+        }
         guard has("oubli"), says("oublie de noter", "oublie de pointer", "oublie de confirmer", "rien oublie", "oublie quelque chose", "oublie un truc"),
               words.first == "qu" || words.first == "quoi" || says("j ai rien oublie", "ai je", "est ce que", "oublie quoi", "quoi que j ai") else { return nil }
         guard let since = calendar.date(byAdding: .day, value: -14, to: now) else { return nil }

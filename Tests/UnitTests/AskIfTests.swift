@@ -26,6 +26,6 @@ final class AskIfTests: XCTestCase {
 
     func testBedtime() {
         XCTAssertEqual(ask("je dors combien si je me lève à 6h"), "Dors à 22:00 pour 8 h, à 23:00 pour 7 h.")
-        XCTAssertEqual(ask("je me couche à quelle heure si je me lève à 7h30"), "Dors à 23:30 pour 8 h, à 0:30 pour 7 h.")
+        XCTAssertEqual(ask("je me couche à quelle heure si je me lève à 7h30"), "Dors à 23:30 pour 8 h, à 00:30 pour 7 h.")
     }
 }

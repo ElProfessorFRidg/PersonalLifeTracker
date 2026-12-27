@@ -214,7 +214,7 @@ enum VoiceRules {
 
     /// « J'ai fait 5h hier », « j'ai bossé que 3h30 samedi » : une durée, pas une heure. Un mot de trop (« 2h de maths ») parle d'autre chose.
     private static func spent(_ text: String, words: [String]) -> Int? {
-        guard let m = DonneesText.matches("\\b(?:fait|bosse|travaille|taffe) (?:que |seulement )?(\\d{1,2}|une) ?h(?:eures?)?(?: ?([0-5]\\d)| et (demie?))?\\b", in: text).first,
+        guard let m = DonneesText.matches("\\b(?:fait|bosse|travaille|taffe) (?:(?:avant[- ])?hier |(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?: dernier)? )?(?:que |seulement )?(\\d{1,2}|une) ?h(?:eures?)?(?: ?([0-5]\\d)| et (demie?))?\\b", in: text).first,
               words.allSatisfy({ (word: String) -> Bool in spentWords.contains(word) || DonneesText.weekdays.contains(word) || word.allSatisfy { $0.isNumber || $0 == "h" } }) else { return nil }
         let minutes: Int = (m[1] == "une" ? 1 : Int(m[1]) ?? 0) * 60 + (Int(m[2]) ?? 0) + (m[3].isEmpty ? 0 : 30)
         return minutes > 0 ? minutes : nil

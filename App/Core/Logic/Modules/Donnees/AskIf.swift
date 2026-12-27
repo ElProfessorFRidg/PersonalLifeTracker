@@ -70,7 +70,7 @@ struct AskIf {
         let wake: Int = hour * 60 + (Int(said[2]) ?? 0)
         func clock(_ sleep: Int) -> String {
             let at: Int = ((wake - sleep) % 1440 + 1440) % 1440
-            return String(format: "%d:%02d", at / 60, at % 60)
+            return String(format: "%02d:%02d", at / 60, at % 60)
         }
         return reply("Dors à \(clock(480)) pour 8 h, à \(clock(420)) pour 7 h.", nil, "wake_alarm")
     }

@@ -9,7 +9,32 @@ enum AskReading: Equatable {
     static func read(_ text: String, facts: AppFacts, categories: [String], subjects: [String], noted: NotedThings = NotedThings(), now: Date, calendar: Calendar) -> AskReading {
         if let found = correction(JobSaying.afterNote(text) ?? text, facts: facts, now: now, calendar: calendar) { return .correction(found) }
         if let wish = QuickWish.read(text, categories: categories, subjects: subjects, facts: facts, noted: noted, isRunning: facts.running != nil, now: now, calendar: calendar) { return .wish(wish) }
+        if let past = pastLine(text, facts: facts, now: now, calendar: calendar) { return .correction(past) }
         return .question
+    }
+
+    private static let dateWords: Set<String> = ["le", "de", "a", "au", "hier", "avant", "matin", "soir", "aprem", "taf", "cours", "janv", "fevr", "nov", "dec", "h", "heures", "dernier"]
+
+    /// « 5 janvier 9h-12h », « mardi 5 9h-12h », « hier 4h15 » : un jour passé et ses heures, sans verbe.
+    private static func pastLine(_ typed: String, facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult? {
+        if typed.contains("?") || typed.contains("\n") || typed.count > 60 { return nil }
+        var text: String = QuickTyping.fixed(typed)
+        if let found = DonneesText.matches("\\b(\\d{1,2})/(\\d{1,2})(?:/20\\d\\d)?\\b", in: text).first, let month = Int(found[2]), (1...12).contains(month) {
+            text = text.replacingOccurrences(of: found[0], with: "\(found[1]) \(DonneesText.months[month - 1])")
+        }
+        let words: [String] = DonneesText.words(text)
+        let months: [String] = DonneesText.months.map { DonneesText.fold($0) }
+        guard words.allSatisfy({ (one: String) -> Bool in dateWords.contains(one) || months.contains(one) || DonneesText.weekdays.contains(one) || (one.first?.isNumber ?? false) }) else { return nil }
+        let today: Date = calendar.startOfDay(for: now)
+        let isYesterday: Bool = words.contains("hier")
+        guard isYesterday || AskContext.namedDay(words, now: now, calendar: calendar, future: false).map({ $0 < today && now.timeIntervalSince($0) < 62 * 86_400 }) ?? false else { return nil }
+        let clocks: [[String]] = DonneesText.matches("\\b(\\d{1,2}) ?h ?([0-5]\\d)?\\b", in: text.lowercased())
+        // « Hier 4h15 » est une durée. « Hier 18h » ne dit rien de sûr.
+        let isLength: Bool = clocks.count == 1 && isYesterday && (Int(clocks[0][1]) ?? 24) <= 12
+        guard isLength || clocks.count == 2 else { return nil }
+        let result: VoiceResult = VoiceRules.parse(isLength ? "j'ai fait \(clocks[0][0]) \(words.contains("avant") ? "avant-hier" : "hier")" : "j'ai bossé " + text, facts: facts, now: now, calendar: calendar)
+        if case .failure = result { return nil }
+        return result
     }
 
     /// Une phrase au passé dont la correction se lit entièrement. « J'ai fini » tout seul arrête la session, « samedi 14h 18h » va au planning.
@@ -115,6 +140,8 @@ enum AskReading: Equatable {
         let words: [String] = DonneesText.words(text)
         guard let first = words.first, words.count >= 2, !words.contains(where: { questions.contains($0) }) else { return false }
         if words.prefix(3) == ["qu", "est", "ce"] { return false }
+        // « J'ai fait ton planning : lundi 9h-13h » vient du taf.
+        if words.contains("ton") || words.contains("tes"), words.contains("planning") || words.contains("horaires") { return false }
         // « Je peux accepter samedi 9h-13h » demande un avis.
         if words.contains("accepter") || words.contains("accepte") { return false }
         if first == "note" { return text.contains(":") }

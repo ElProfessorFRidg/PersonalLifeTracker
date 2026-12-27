@@ -398,6 +398,10 @@ enum QuickWish: Equatable {
     // MARK: Des horaires
 
     private static func slots(_ query: String, now: Date, calendar: Calendar) -> QuickWish? {
+        // « J'ai fait 14h-18h samedi » raconte samedi dernier. « J'ai fait ton planning, lundi 9h-13h » donne lundi.
+        let told: String = " " + DonneesText.words(query).joined(separator: " ") + " "
+        let isPast: Bool = [" j ai fait ", " j ai bosse ", " j ai travaille ", " j ai taffe "].contains { told.contains($0) }
+        if isPast, ![" planning ", " horaires ", " demain ", " prochain ", " prochaine "].contains(where: { told.contains($0) }) { return nil }
         return hours(query, now: now, calendar: calendar).map { .slots($0) }
     }
 
