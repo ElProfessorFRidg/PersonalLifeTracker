@@ -37,7 +37,7 @@ struct AskRights {
     }
 
     func answer() -> AskAnswer? {
-        for one in [distress, lostPayslip, water, payslip, accused, bagSearch, youngWorker, noNotice, examAndWork, endBonus, shortChecks, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, lateFinish, nightRights, betweenSites, latePaid, leaveDeadline, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, restDays, mutualEnd, remote, retirement, withholding, contributions, aboutTheApp] {
+        for one in [distress, partialWork, income, lostPayslip, water, payslip, accused, bagSearch, youngWorker, noNotice, examAndWork, endBonus, shortChecks, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, lateFinish, nightRights, betweenSites, latePaid, leaveDeadline, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, restDays, mutualEnd, remote, retirement, withholding, contributions, aboutTheApp] {
             if let found = one() { return found }
         }
         return nil
@@ -384,6 +384,18 @@ struct AskRights {
         return reply("Pas les minutes ratées. Mais on peut pas te retirer plus que ça.", "Une amende est interdite. À vérifier", "delay_log", source: "F2234")
     }
 
+    /// « Je suis au chômage technique » : pas le chômage tout court.
+    private func partialWork() -> AskAnswer? {
+        guard says("chomage technique", "chomage partiel", "activite partielle") else { return nil }
+        return reply("60 % de ton brut pour les heures perdues, à peu près 72 % du net.", "Ton employeur te les verse avec ta paie. À vérifier", "pay", source: "F13898")
+    }
+
+    /// « J'ai droit au RSA ? »
+    private func income() -> AskAnswer? {
+        guard words.contains("rsa"), !has("declar", "parent", "impot") else { return nil }
+        return reply("Avant 25 ans, il faut 2 ans de taf à temps plein sur les 3 dernières années.", "Étudiant : pas sans ça, sauf si t'élèves un enfant sans conjoint. À vérifier", source: "F286")
+    }
+
     /// « Je dois poser mes congés avant quand ? »
     private func leaveDeadline() -> AskAnswer? {
         guard has("conge"), has("pos", "prendre"), says("avant quand", "quand je dois", "quand est ce que je dois", "jusqu a quand", "date limite") else { return nil }
@@ -402,7 +414,7 @@ struct AskRights {
         }
         guard has("refus") || says("dire non"), asksRight || says("dire non") else { return nil }
         let isExtra: Bool = words.contains("sup") || has("supplementaire", "complementaire") || says("plus d heures", "heures en plus")
-        let isSchedule: Bool = has("creneau", "horaire", "planning", "changement", "shift", "remplac", "dimanche", "samedi", "taf", "bosser", "travail", "venir")
+        let isSchedule: Bool = has("creneau", "horaire", "planning", "changement", "shift", "remplac", "dimanche", "samedi", "taf", "bosser", "travail", "venir") || says("dire non pour ce soir", "dire non pour demain", "dire non ce soir", "dire non demain", "dire non a mon chef")
         guard isExtra || isSchedule else { return nil }
         let isFull: Bool = weekly >= HorNoticeLaw.fullTimeWeeklyHours
         if isFull { return reply("Ça dépend de ton contrat et de ta convention.", "Temps plein. À vérifier", page: .employment) }

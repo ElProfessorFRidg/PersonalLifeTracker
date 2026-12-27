@@ -72,6 +72,10 @@ struct AskOutside {
         if says("entretien"), has("dire", "prepar", "question", "habill", "repond", "stress", "reuss"), !has("licenci", "annuel", "vire") {
             return reply("Entraîne-toi sur les questions qui reviennent, en cartes.", nil, "interview_prep")
         }
+        // « Je veux bosser à Noël », « je veux bosser dimanche » : déjà un taf, tu te proposes.
+        if says("je veux bosser", "je veux travailler", "j aimerais bosser"), !facts.contracts.isEmpty, has("noel", "ferie", "nouvel an") || words.contains(where: { DonneesText.weekdays.contains($0) }) {
+            return AskAnswer(text: "Propose-toi, le message est prêt.", basis: nil, understood: true, moduleID: "work_messages", message: .moreHours)
+        }
         guard words.count <= 8, says("je veux un job", "je veux un taf", "je cherche un taf", "je cherche du taf", "je cherche du travail", "je veux un travail", "je veux bosser", "je veux trouver un taf", "comment trouver un taf", "comment trouver un job", "comment trouver du travail") else { return nil }
         return reply("Note chaque candidature, je te dis quand relancer.", nil, "job_hunt")
     }

@@ -133,4 +133,15 @@ final class AskHowTests: XCTestCase {
         XCTAssertEqual(said("combien de créneaux ce mois-ci ?"), "3 créneaux de taf ce mois-ci, dont 1 à venir.")
         XCTAssertEqual(said("est-ce que je bosse plus que d'habitude ?"), "Plus : 10 h cette semaine, 6 h d'habitude.")
     }
+
+    func testHardMomentsAtWork() {
+        XCTAssertEqual(ask("je suis au chômage technique").source?.url, ask("je suis en activité partielle, combien je touche ?").source?.url)
+        XCTAssertTrue(ask("je suis au chômage technique").text.hasPrefix("60 %"))
+        XCTAssertFalse(ask("j'ai droit au chômage ?").text.hasPrefix("60 %"))
+        XCTAssertTrue(ask("j'ai droit au RSA ?").text.contains("2 ans"))
+        XCTAssertEqual(ask("je veux bosser à Noël").moduleID, "work_messages")
+        XCTAssertEqual(ask("je veux un taf").moduleID, "job_hunt")
+        XCTAssertEqual(ask("j'ai un entretien avec mon chef").example, "entretien jeudi 14h")
+        XCTAssertEqual(ask("combien je touche à la fin de mon CDD ?").moduleID, "leaving_job")
+    }
 }

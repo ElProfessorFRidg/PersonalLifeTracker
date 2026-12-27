@@ -169,6 +169,10 @@ enum AskMiss {
         if !AskReading.asks(question), let example = PersonalMoment.missingHour(question, now: now, calendar: calendar) {
             return AskAnswer(text: "À quelle heure ?", basis: nil, understood: true, moduleID: "", example: example)
         }
+        if text.hasPrefix(" j ai un entretien ") || text.hasPrefix(" j ai une convocation ") || text.hasPrefix(" j ai une reunion ") || text.hasPrefix(" j ai rendez vous "), !AskReading.asks(question) {
+            let name: String = text.contains("entretien") ? "entretien" : (text.contains("reunion") ? "réunion" : "rendez-vous")
+            return AskAnswer(text: "C'est quand ?", basis: nil, understood: true, moduleID: "", example: "\(name) jeudi 14h")
+        }
         // « Où est mon téléphone », « ouvre la porte » : pas dans l'app.
         if ["telephone", "portable", "porte", "fenetre", "chaussures", "veste"].contains(words.last ?? "") { return nil }
         // « Mémos de lieu » : le nom d'un écran.
