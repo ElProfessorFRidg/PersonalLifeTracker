@@ -7,6 +7,8 @@ struct TrustEvent: Equatable {
     var placeID: UUID?
     /// Session citée par une correction demandée depuis une notification.
     var sessionID: UUID? = nil
+    /// Validée par l'app parce que les heures suivaient le planning.
+    var isPlanned: Bool = false
 }
 
 struct TrustReason: Equatable, Identifiable {
@@ -163,6 +165,14 @@ enum DataTrustRules {
         return TrustReport(score: score, reasons: reasons)
     }
 
+    static let plannedDetail: String = "Comme prévu au planning"
+
+    /// Le même détail, sans l'identifiant que personne ne lit.
+    static func readable(_ detail: String) -> String {
+        guard sessionID(inDetail: detail) != nil, let cut = detail.range(of: " (session ") else { return detail }
+        return String(detail[..<cut.lowerBound])
+    }
+
     /// Identifiant de session cité dans le détail d'un événement (« (session UUID) »).
     static func sessionID(inDetail detail: String) -> UUID? {
         let found: [[String]] = DonneesText.matches("[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}", in: detail)
@@ -175,12 +185,16 @@ struct BreakInState: Equatable {
     let confirmed: Int
     let target: Int
     let corrected: Int
+    /// « Juste passé » : dire non est aussi une réponse.
+    var passed: Int = 0
     let isFinished: Bool
     /// Sessions détectées à confirmer, les plus récentes, 3 au plus.
     let questions: [UUID]
     let hasDetections: Bool
 
-    var fraction: Double { return min(1, Double(confirmed) / Double(max(1, target))) }
+    /// Validées, retirées : tout ce qui est réglé.
+    var checked: Int { return confirmed + passed }
+    var fraction: Double { return min(1, Double(checked) / Double(max(1, target))) }
 }
 
 enum BreakInRules {
@@ -188,21 +202,41 @@ enum BreakInRules {
     static let days: Int = 14
     static let maxQuestions: Int = 3
 
+    enum Origin: Equatable {
+        case you, planning
+
+        var text: String { return self == .you ? "Validée par toi" : "Validée par ton planning" }
+    }
+
+    /// Qui a validé cette session. Nil quand le journal ne le dit pas : rien n'est deviné.
+    static func origin(of session: SessionFact, events: [TrustEvent]) -> Origin? {
+        guard session.isConfirmed else { return nil }
+        if events.contains(where: { $0.kind == .arrivalConfirmed && !$0.isPlanned && $0.sessionID == session.id }) { return .you }
+        let isPlanned: Bool = events.contains { (e: TrustEvent) -> Bool in
+            guard e.isPlanned, e.kind == .departureConfirmed else { return false }
+            if let id = e.sessionID { return id == session.id }
+            return e.placeID == session.placeID && session.end.map { abs($0.timeIntervalSince(e.date)) < 1 } ?? false
+        }
+        return isPlanned ? .planning : nil
+    }
+
     /// Corrections au-delà d'une sur cinq : 5 confirmations de plus, et la limite de 14 jours ne s'applique plus.
     static func state(sessions: [SessionFact], events: [TrustEvent], now: Date, calendar: Calendar) -> BreakInState {
         let detected: [SessionFact] = sessions.filter { $0.source == .gps && $0.end != nil }
         let confirmed: Int = detected.filter { $0.isConfirmed }.count
         let ids: Set<UUID> = Set(detected.map { $0.id })
         let corrected: Int = Set(events.filter { $0.kind == .userCorrected }.compactMap { $0.sessionID }).intersection(ids).count
-        let struggling: Bool = corrected * 5 > detected.count
+        // Une session remise par « Annuler » n'est plus un « non ».
+        let passed: Int = Set(events.filter { $0.kind == .passedBy }.compactMap { $0.sessionID }).subtracting(sessions.map { $0.id }).count
+        let struggling: Bool = corrected * 5 > detected.count + passed
         let target: Int = struggling ? baseTarget + 5 : baseTarget
         var old: Bool = false
         if let first = detected.map({ $0.start }).min(), let limit = calendar.date(byAdding: .day, value: days, to: first) {
             old = now >= limit
         }
-        let finished: Bool = confirmed >= target || (old && !struggling)
+        let finished: Bool = confirmed + passed >= target || (old && !struggling)
         let waiting: [UUID] = detected.filter { !$0.isConfirmed }.sorted { $0.start > $1.start }.prefix(maxQuestions).map { $0.id }
-        return BreakInState(confirmed: confirmed, target: target, corrected: corrected, isFinished: finished,
-                            questions: waiting, hasDetections: !detected.isEmpty)
+        return BreakInState(confirmed: confirmed, target: target, corrected: corrected, passed: passed, isFinished: finished,
+                            questions: waiting, hasDetections: !detected.isEmpty || passed > 0)
     }
 }

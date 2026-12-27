@@ -17,6 +17,7 @@ enum DetectionEventKind: String, CaseIterable {
     case authorizationChanged
     case notificationSent
     case userCorrected
+    case passedBy
 }
 
 /// Une ligne du journal de détection : ce que le système a reçu et ce que l'app en a fait.

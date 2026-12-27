@@ -73,6 +73,9 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         ]
         categories.insert(UNNotificationCategory(identifier: DetectionNotificationRules.noticeCategory, actions: [correct],
                                                  intentIdentifiers: [], options: []))
+        let passed = UNNotificationAction(identifier: DetectionNotificationRules.passedActionID, title: "Juste passé", options: [])
+        categories.insert(UNNotificationCategory(identifier: DetectionNotificationRules.shortCategory, actions: [confirm, passed, correct],
+                                                 intentIdentifiers: [], options: []))
         for hour in 0..<24 {
             let titles = DetectionNotificationRules.hourTitles(hour: hour)
             let before = UNNotificationAction(identifier: DetectionNotificationRules.hourBeforeActionID, title: titles.before, options: [])
@@ -116,8 +119,10 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         var category: String = DetectionNotificationRules.category(for: bound, asksHour: asksHour, calendar: calendar)
         switch notice {
         case .question(let planned):
+            let isShort: Bool = kind == .departure && session(with: sessionUID).map { PassedByRules.isShort(start: $0.startDate, end: $0.endDate) } ?? false
             text = DetectionNotificationRules.text(kind: kind, placeName: placeName, placeType: placeType, bound: bound,
-                                                   planned: planned, asksHour: asksHour, calendar: calendar)
+                                                   planned: planned, asksHour: asksHour && !isShort, calendar: calendar)
+            if isShort { category = DetectionNotificationRules.shortCategory }
         case .asPlanned(let start, let end, let planned):
             text = DetectionNotificationRules.plannedText(kind: kind, placeName: placeName, placeType: placeType, start: start, end: end,
                                                           planned: planned, calendar: calendar)
@@ -168,11 +173,14 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         switch actionID {
         case DetectionNotifier.confirmActionID, DetectionNotificationRules.hourBeforeActionID, DetectionNotificationRules.hourAfterActionID:
             answer(uid, actionID: actionID, kind: kind)
+        case DetectionNotificationRules.passedActionID:
+            guard let visit = session(with: uid), !visit.isConfirmed else { return }
+            SessionControls.passedBy(visit, context: container.mainContext, undo: nil)
         case DetectionNotifier.correctActionID:
             askCorrection(uid)
         default:
-            // Le tap simple ouvre l'app : on ouvre la session seulement s'il reste une heure à choisir.
-            if actionID == UNNotificationDefaultActionIdentifier && isDoubt { askCorrection(uid) }
+            // Le tap simple ouvre l'app : on ouvre la session seulement s'il reste une heure à choisir. Ce n'est pas une correction.
+            if actionID == UNNotificationDefaultActionIdentifier && isDoubt { pendingCorrection.set(uid) }
         }
     }
 

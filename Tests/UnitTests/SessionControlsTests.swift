@@ -63,13 +63,34 @@ final class SessionControlsTests: XCTestCase {
         let session: WorkSession = WorkSession(activity: .work, start: nov16(18, 13), end: nov16(18, 21), source: .gps, isConfirmed: false)
         context.insert(session)
         try context.save()
-        SessionControls.delete(session, message: "Retiré de tes heures", context: context, undo: undo)
+        SessionControls.passedBy(session, context: context, undo: undo)
         XCTAssertTrue(try all(context).isEmpty)
+        let said: [DetectionEvent] = try context.fetch(FetchDescriptor<DetectionEvent>())
+        XCTAssertEqual(said.map { $0.kind }, [.passedBy])
+        XCTAssertEqual(PassedByRules.seconds(inDetail: said.first?.detail ?? ""), 480)
         XCTAssertNil(session.modelContext, "la carte qui s'en va ne doit plus lire la session")
         undo.performUndo()
         let back: WorkSession = try XCTUnwrap(try all(context).first)
         XCTAssertFalse(back.isConfirmed)
         XCTAssertEqual(back.endDate, nov16(18, 21))
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<DetectionEvent>()), 0, "annulé : l'app n'a rien appris")
+    }
+
+    /// Deux « Juste passé » au même endroit suffisent, jamais dans un autre lieu.
+    func testTwoPassagesAreRememberedForThisPlaceOnly() throws {
+        let context: ModelContext = try makeContext()
+        let shop: Place = Place(name: "Magasin", type: .taf, latitude: 48.85, longitude: 2.35, radius: 120)
+        context.insert(shop)
+        for start in [nov16(18, 13), nov17(18, 13)] {
+            XCTAssertNil(PassageMemory.limit(at: shop.uid, context: context, now: nov17(20, 0)))
+            let visit: WorkSession = WorkSession(activity: .work, start: start, end: start.addingTimeInterval(480), place: shop, source: .gps, isConfirmed: false)
+            context.insert(visit)
+            try context.save()
+            SessionControls.passedBy(visit, context: context, undo: nil)
+        }
+        XCTAssertEqual(PassageMemory.limit(at: shop.uid, context: context, now: nov17(20, 0)), 13 * 60)
+        XCTAssertNil(PassageMemory.limit(at: UUID(), context: context, now: nov17(20, 0)))
+        XCTAssertFalse(PassageMemory.hasPlanning(around: nov17(20, 0), context: context))
     }
 
     func testConfirmAllIsUndoneInOneGo() throws {

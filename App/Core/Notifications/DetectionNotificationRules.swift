@@ -77,6 +77,9 @@ enum DetectionNotificationRules {
 
     static let confirmCategory: String = "plt.detection.confirm"
     /// Rien à répondre : seulement « Corriger ».
+    /// Fin d'une visite courte : « Juste passé » sans ouvrir l'app.
+    static let shortCategory: String = "plt.detection.short"
+    static let passedActionID: String = "plt.action.passed"
     static let noticeCategory: String = "plt.detection.notice"
     static let doubtCategoryPrefix: String = "plt.detection.doubt."
     static let hourBeforeActionID: String = "plt.action.hour.before"

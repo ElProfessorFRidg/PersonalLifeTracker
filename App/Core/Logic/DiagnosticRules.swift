@@ -331,6 +331,8 @@ enum DiagnosticRules {
             return detail == alwaysGranted ? "Localisation sur « Toujours »" : "Localisation limitée"
         case "notificationSent":
             return "Notification envoyée"
+        case "passedBy":
+            return name.isEmpty ? "Passage retiré" : "Passage retiré : \(name)"
         case "userCorrected":
             return name.isEmpty ? "Tu as corrigé à la main" : "Tu as corrigé à la main : \(name)"
         default:
@@ -341,7 +343,7 @@ enum DiagnosticRules {
     static func family(forKind rawKind: String, detail: String = "") -> DiagEventFamily {
         switch rawKind {
         case "regionEntered", "regionExited", "arrivalConfirmed", "visitNoted", "entryRejected", "departureConfirmed",
-             "sessionStarted", "sessionStopped", "ignoredShortVisit":
+             "sessionStarted", "sessionStopped", "ignoredShortVisit", "passedBy":
             return .arrivalsAndDepartures
         case "monitoringFailed":
             return .errors

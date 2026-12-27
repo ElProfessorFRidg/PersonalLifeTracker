@@ -116,7 +116,8 @@ enum SessionControls {
     // MARK: Supprimer
 
     /// Supprime la session et ses pauses. « Annuler » remet tout.
-    static func delete(_ session: WorkSession, message: String = "Session supprimée", context: ModelContext, undo: UndoCenter?) {
+    static func delete(_ session: WorkSession, message: String = "Session supprimée", context: ModelContext, undo: UndoCenter?,
+                       onUndo: @escaping () -> Void = { }) {
         let copy: ExportedSession = UndoSnapshots.exportedSession(session)
         let uid: UUID = session.uid
         let pauses: [BreakRecord] = BreakStore.shared.breaks(for: uid)
@@ -133,7 +134,22 @@ enum SessionControls {
             if restored.end == nil, let other = running { restored.end = max(other.startDate, restored.start) }
             try? UndoSnapshots.restoreSession(restored, context: context)
             for pause in pauses { BreakStore.shared.restore(pause) }
+            onUndo()
             LiveActivityService.sessionDidChange()
+        }
+    }
+
+    /// « Juste passé » : la session s'en va, et l'app retient qu'ici un passage aussi court n'est pas du taf.
+    static func passedBy(_ session: WorkSession, context: ModelContext, undo: UndoCenter?) {
+        guard let end = session.endDate else { return }
+        let event: DetectionEvent = DetectionEvent(kind: .passedBy, date: session.startDate, placeName: session.place?.name, placeUID: session.place?.uid,
+                                                   detail: PassedByRules.detail(seconds: end.timeIntervalSince(session.startDate), sessionID: session.uid))
+        let eventUID: UUID = event.uid
+        context.insert(event)
+        delete(session, message: "Retiré de tes heures", context: context, undo: undo) {
+            let query = FetchDescriptor<DetectionEvent>(predicate: #Predicate<DetectionEvent> { $0.uid == eventUID })
+            for old in (try? context.fetch(query)) ?? [] { context.delete(old) }
+            context.saveOrReport()
         }
     }
 
@@ -451,7 +467,7 @@ struct SessionPassedButton: View {
     }
 
     private func remove() {
-        SessionControls.delete(session, message: "Retiré de tes heures", context: context, undo: undoCenter)
+        SessionControls.passedBy(session, context: context, undo: undoCenter)
     }
 }
 

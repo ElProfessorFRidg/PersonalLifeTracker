@@ -107,6 +107,23 @@ final class SessionConfirmRulesTests: XCTestCase {
         XCTAssertFalse(PassedByRules.isShort(start: nov16(18, 13), end: nil))
     }
 
+    func testTwoPassagesTeachALimitAndAKeptShortSessionCancelsIt() {
+        XCTAssertNil(PassedByRules.passageLimit(passed: [480], kept: []))
+        XCTAssertEqual(PassedByRules.passageLimit(passed: [480, 600], kept: [14_400]), 900)
+        XCTAssertEqual(PassedByRules.passageLimit(passed: [3000, 3300], kept: []), PassedByRules.longestPassage)
+        XCTAssertNil(PassedByRules.passageLimit(passed: [480, 600], kept: [700]), "une session aussi courte a déjà compté ici")
+        XCTAssertNil(PassedByRules.passageLimit(passed: [14_400, 18_000], kept: []), "« Pas bossé » n'est pas un passage")
+    }
+
+    func testTheJournalLineGivesBackItsMinutes() {
+        let id: UUID = UUID()
+        let line: String = PassedByRules.detail(seconds: 500, sessionID: id)
+        XCTAssertEqual(PassedByRules.seconds(inDetail: line), 480)
+        XCTAssertEqual(DataTrustRules.sessionID(inDetail: line), id)
+        XCTAssertEqual(DataTrustRules.readable(line), "8 min, retiré par toi")
+        XCTAssertNil(PassedByRules.seconds(inDetail: "Comme prévu au planning"))
+    }
+
     // MARK: Lieu au démarrage
 
     func testShopWhereYouWorkIsOfferedForWork() {

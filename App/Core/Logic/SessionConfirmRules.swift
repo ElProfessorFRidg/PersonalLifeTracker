@@ -71,6 +71,33 @@ enum PassedByRules {
         }
     }
 
+    // MARK: Ce que ce « non » apprend
+
+    /// Deux « Juste passé » au même endroit avant d'arrêter de demander.
+    static let lessons: Int = 2
+    static let margin: TimeInterval = 5 * 60
+    static let longestPassage: TimeInterval = 30 * 60
+    /// On oublie : un nouveau job au même endroit, une habitude qui change.
+    static let memoryDays: Int = 90
+
+    static func detail(seconds: TimeInterval, sessionID: UUID) -> String {
+        return "\(max(0, Int(seconds)) / 60) min, retiré par toi (session \(sessionID.uuidString))"
+    }
+
+    static func seconds(inDetail detail: String) -> TimeInterval? {
+        guard let head = detail.components(separatedBy: " min, retiré").first, head != detail, let minutes = Int(head) else { return nil }
+        return TimeInterval(minutes * 60)
+    }
+
+    /// Durée sous laquelle une visite hors planning est un simple passage. Nil tant que tu ne l'as pas dit deux fois,
+    /// ou si tu as déjà gardé une session aussi courte ici.
+    static func passageLimit(passed: [TimeInterval], kept: [TimeInterval]) -> TimeInterval? {
+        let short: [TimeInterval] = passed.filter { $0 < shortVisit }
+        guard short.count >= lessons, let longest = short.max() else { return nil }
+        let limit: TimeInterval = min(longestPassage, longest + margin)
+        return kept.contains(where: { $0 <= limit }) ? nil : limit
+    }
+
     /// Dans une carte déjà pleine, le bouton n'apparaît que pour un passage court.
     static func isShort(start: Date, end: Date?) -> Bool {
         guard let end = end else { return false }

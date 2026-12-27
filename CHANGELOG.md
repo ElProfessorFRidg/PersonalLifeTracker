@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### 27 décembre
+- « Juste passé » compte dans le rodage. Dit deux fois au même endroit, l'app arrête de compter et de demander tes passages courts hors planning ; le journal du Diagnostic les garde.
+- « Juste passé » se touche aussi depuis la notification de départ, quand t'es resté moins d'une heure.
+- Rodage montre les sessions déjà validées, et si c'était toi ou ton planning.
+- Corrigé : ouvrir l'app depuis une notification avec une heure à choisir comptait comme une correction et allongeait le rodage.
 - Tu passes juste au taf sans bosser ? « Juste passé » enlève la session d'un toucher, avec « Annuler » : Rodage, Accueil, Sessions, Centre de fiabilité.
 - « Mon contrat passe à 20h à partir de lundi », « avenant à 24h dès le 1er février », « je passe à temps plein en juillet » : les nouvelles heures comptent à partir de ce jour, les semaines d'avant gardent les leurs. Dans Emploi, changer les heures d'un contrat en cours demande depuis quand.
 - Corrigé : après un contrat renouvelé ou passé en CDI, la paie des mois d'avant tombait à zéro, et l'année ne comptait plus que le nouveau contrat.

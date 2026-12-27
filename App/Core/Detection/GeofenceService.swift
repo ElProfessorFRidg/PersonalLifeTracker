@@ -757,6 +757,9 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
             let follows: Bool = memory.isEnabled && !isUncertain && slot.map { DetectionPlanning.arrives(date, for: $0) } ?? false
             memory.setArrival(follows ? session.uid : nil)
             guard follows, let planned = slot else {
+                // Tu passes souvent ici hors planning : la question attend ton départ.
+                if slot == nil && !isUncertain && PassageMemory.hasPlanning(around: date, context: container.mainContext)
+                    && PassageMemory.limit(at: place.uid, context: container.mainContext, now: date) != nil { return }
                 notify(.arrival, place: place, session: session, bound: date, notice: .question(planned: slot?.start))
                 return
             }
@@ -767,6 +770,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
             memory.setArrival(nil)
             let follows: Bool = memory.isEnabled && !isOpenGuess && slot.map { DetectionPlanning.follows(start: session.startDate, end: date, slot: $0) } ?? false
             guard follows, let planned = slot else {
+                if slot == nil && !isOpenGuess && dropPassage(session, place: place, left: date) { return }
                 // L'arrivée s'était confirmée toute seule : le départ ne suit pas, la session redevient une question.
                 if wasPlanned {
                     session.isConfirmed = false
@@ -781,6 +785,15 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// Un passage comme ceux que tu as déjà retirés : rien n'est compté ni demandé, le journal le garde.
+    private func dropPassage(_ session: WorkSession, place: DetectionPlace, left: Date) -> Bool {
+        let seconds: TimeInterval = left.timeIntervalSince(session.startDate)
+        guard !session.isConfirmed, let limit = PassageMemory.limit(at: place.uid, context: container.mainContext, now: left), seconds <= limit else { return false }
+        SessionControls.delete(session, context: container.mainContext, undo: nil)
+        log(.ignoredShortVisit, place: place, detail: "Passage de \(Int(seconds) / 60) min, pas compté, comme les autres fois", date: left)
+        return true
+    }
+
     /// Les heures détectées restent telles quelles. Le planning tranche seulement une heure en zone de doute.
     private func confirmAsPlanned(_ session: WorkSession, slot: ShiftFact, place: DetectionPlace, date: Date) {
         let base: CalculationBase = AppSettings().calculationBase
@@ -788,7 +801,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         // La question de l'arrivée, restée sans réponse, n'a plus lieu d'être.
         NotificationCoordinator.sessionAnswered(session.uid)
         container.mainContext.saveOrReport()
-        log(session.endDate == nil ? .arrivalConfirmed : .departureConfirmed, place: place, detail: "Comme prévu au planning", date: date)
+        log(session.endDate == nil ? .arrivalConfirmed : .departureConfirmed, place: place, detail: "\(DataTrustRules.plannedDetail) (session \(session.uid.uuidString))", date: date)
         LiveActivityService.sessionDidChange()
     }
 

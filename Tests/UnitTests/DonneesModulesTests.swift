@@ -99,6 +99,29 @@ final class DonneesModulesTests: XCTestCase {
         XCTAssertTrue(BreakInRules.state(sessions: ten, events: [], now: now, calendar: cal).isFinished)
     }
 
+    func testSayingNoCountsInTheBreakInUntilItIsUndone() {
+        let one: SessionFact = session(nov16(9, 0), nov16(10, 0), source: .gps)
+        let gone: UUID = UUID()
+        let no: TrustEvent = TrustEvent(date: nov16(18, 13), kind: .passedBy, placeID: nil, sessionID: gone)
+        let state: BreakInState = BreakInRules.state(sessions: [one], events: [no, no], now: now, calendar: cal)
+        XCTAssertEqual(state.checked, 2)
+        XCTAssertEqual(state.fraction, 0.2, accuracy: 0.001)
+        let back: TrustEvent = TrustEvent(date: nov16(9, 0), kind: .passedBy, placeID: nil, sessionID: one.id)
+        XCTAssertEqual(BreakInRules.state(sessions: [one], events: [back], now: now, calendar: cal).checked, 1)
+        XCTAssertTrue(BreakInRules.state(sessions: [], events: [no], now: now, calendar: cal).hasDetections)
+    }
+
+    func testTheScreenSaysWhoValidatedASession() {
+        let one: SessionFact = session(nov16(9, 0), nov16(10, 0), source: .gps)
+        XCTAssertNil(BreakInRules.origin(of: one, events: []), "le journal ne le dit pas : on ne devine pas")
+        let planned: TrustEvent = TrustEvent(date: nov16(10, 0), kind: .departureConfirmed, placeID: one.placeID, isPlanned: true)
+        XCTAssertEqual(BreakInRules.origin(of: one, events: [planned]), .planning)
+        let mine: TrustEvent = TrustEvent(date: nov16(12, 0), kind: .arrivalConfirmed, placeID: nil, sessionID: one.id)
+        XCTAssertEqual(BreakInRules.origin(of: one, events: [planned, mine]), .you)
+        let other: TrustEvent = TrustEvent(date: nov16(11, 0), kind: .departureConfirmed, placeID: one.placeID, isPlanned: true)
+        XCTAssertNil(BreakInRules.origin(of: one, events: [other]))
+    }
+
     func testReliabilityCenterPutsBlockingProblemsFirst() {
         var i: CenterInput = CenterInput()
         XCTAssertEqual(ReliabilityCenterRules.status(i), .good)

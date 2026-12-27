@@ -143,7 +143,7 @@ final class DiagnosticRulesTests: XCTestCase {
     func testEveryKnownKindHasASpecificSentence() {
         let kinds: [String] = ["regionEntered", "regionExited", "arrivalConfirmed", "departureConfirmed",
                                "sessionStarted", "sessionStopped", "ignoredShortVisit", "monitoringStarted",
-                               "monitoringFailed", "authorizationChanged", "notificationSent", "userCorrected"]
+                               "monitoringFailed", "authorizationChanged", "notificationSent", "userCorrected", "passedBy"]
         for kind in kinds {
             XCTAssertNotEqual(DiagnosticRules.sentence(forKind: kind, placeName: "Taf"), "Événement inconnu", kind)
         }

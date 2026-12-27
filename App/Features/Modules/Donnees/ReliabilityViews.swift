@@ -6,9 +6,13 @@ import UIKit
 struct TrustReviewList: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @State private var errorMessage: String? = nil
     let sessions: [WorkSession]
+    /// Qui a validé la session, quand on le sait.
+    var origin: (WorkSession) -> String? = { _ in nil }
 
     var body: some View {
+        if let errorMessage = errorMessage { PLTBanner(kind: .error, title: errorMessage) }
         PLTListGroup {
             ForEach(sessions.filter { !$0.isDeleted && $0.modelContext != nil }) { (session: WorkSession) in
                 row(session)
@@ -42,18 +46,12 @@ struct TrustReviewList: View {
         let calendar: Calendar = session.calendar
         let end: String = session.endDate.map { Formatting.clock($0, calendar: calendar) } ?? "en cours"
         let when: String = "\(AccueilRules.dayName(session.startDate, now: Date(), calendar: calendar)), \(Formatting.clock(session.startDate, calendar: calendar)) à \(end)"
-        return session.hasUnresolvedDoubt ? "\(when)\nHeure à choisir" : when
+        return [when, origin(session), session.hasUnresolvedDoubt ? "Heure à choisir" : nil].compactMap { $0 }.joined(separator: "\n")
     }
 
     private func confirm(_ session: WorkSession) {
-        let ctx: ModelContext = context
-        session.isConfirmed = true
-        ctx.saveOrReport()
-        HabitLearning.recordFeedback(for: session, store: HabitStore.shared)
-        undoCenter?.register(message: "Session confirmée") {
-            session.isConfirmed = false
-            ctx.saveOrReport()
-        }
+        guard SessionControls.acceptsTap() else { return }
+        SessionControls.confirm(session, context: context, undo: undoCenter, report: { errorMessage = $0 })
     }
 }
 
@@ -221,7 +219,10 @@ struct BreakInView: View {
                 gauge(s)
             }
         } content: {
-            if s.hasDetections { questions(s) }
+            if s.hasDetections {
+                questions(s)
+                settled
+            }
             if !s.isFinished {
                 Button("Passer le rodage") { skip() }
                     .buttonStyle(.pltSecondary)
@@ -241,12 +242,26 @@ struct BreakInView: View {
     }
 
     private func gauge(_ s: BreakInState) -> some View {
-        PLTArcGauge(done: Double(s.confirmed), target: Double(s.target), tone: .neutral,
-                    summary: "\(s.confirmed) sur \(s.target) confirmations") {
+        PLTArcGauge(done: Double(s.checked), target: Double(s.target), tone: .neutral,
+                    summary: "\(s.checked) sur \(s.target) vérifiées") {
             VStack(spacing: Theme.Spacing.xs) {
-                PLTHeroFigure("\(s.confirmed)", suffix: "/ \(s.target)")
-                PLTHeroCaption("confirmations")
+                PLTHeroFigure("\(s.checked)", suffix: "/ \(s.target)")
+                PLTHeroCaption(s.checked > 1 ? "vérifiées" : "vérifiée")
                 if s.corrected > 0 { PLTHeroCaption(corrections(s)) }
+            }
+        }
+    }
+
+    /// Ce que la jauge compte déjà, et qui l'a validé.
+    @ViewBuilder
+    private var settled: some View {
+        let recent: [WorkSession] = Array(sessions.filter { $0.source == .gps && $0.endDate != nil && $0.isConfirmed }
+            .sorted { $0.startDate > $1.startDate }.prefix(BreakInRules.maxQuestions))
+        if !recent.isEmpty {
+            let known: [TrustEvent] = events.map { $0.trustEvent }
+            VStack(alignment: .leading, spacing: 12) {
+                PLTSectionHeader(title: "Déjà validées")
+                TrustReviewList(sessions: recent, origin: { BreakInRules.origin(of: $0.trustFact, events: known)?.text })
             }
         }
     }

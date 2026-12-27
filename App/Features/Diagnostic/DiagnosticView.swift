@@ -305,7 +305,7 @@ struct DiagnosticView: View {
         let place: Place? = places.first(where: { (p: Place) -> Bool in return p.uid == event.placeUID })
         let title: String = DiagnosticRules.sentence(forKind: event.kindRaw, placeName: place?.name ?? event.placeName, detail: event.detail)
         var parts: [String] = []
-        let detail: String = event.detail.trimmingCharacters(in: .whitespacesAndNewlines)
+        let detail: String = DataTrustRules.readable(event.detail).trimmingCharacters(in: .whitespacesAndNewlines)
         // Le titre le dit déjà : pas deux fois.
         if !detail.isEmpty && !title.hasPrefix(detail) && detail != DiagnosticRules.alwaysGranted {
             // Le titre dit déjà « Lieux surveillés ».
@@ -329,7 +329,7 @@ struct DiagnosticView: View {
         case .regionEntered, .arrivalConfirmed: return "arrow.down.to.line"
         case .regionExited, .departureConfirmed: return "arrow.up.right"
         case .visitNoted: return "mappin"
-        case .entryRejected, .ignoredShortVisit: return "xmark"
+        case .entryRejected, .ignoredShortVisit, .passedBy: return "xmark"
         case .sessionStarted: return "play.fill"
         case .sessionStopped: return "stop.fill"
         case .monitoringStarted: return "dot.radiowaves.left.and.right"

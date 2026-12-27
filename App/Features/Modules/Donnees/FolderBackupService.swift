@@ -241,6 +241,7 @@ extension WorkSession {
 
 extension DetectionEvent {
     var trustEvent: TrustEvent {
-        return TrustEvent(date: date, kind: kind, placeID: placeUID, sessionID: DataTrustRules.sessionID(inDetail: detail))
+        return TrustEvent(date: date, kind: kind, placeID: placeUID, sessionID: DataTrustRules.sessionID(inDetail: detail),
+                          isPlanned: detail.hasPrefix(DataTrustRules.plannedDetail))
     }
 }

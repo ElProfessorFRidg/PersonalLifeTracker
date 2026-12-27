@@ -190,7 +190,7 @@ struct BLReplayView: View {
         // L'autorisation déjà bonne et la liste des lieux surveillés ne racontent rien de la journée.
         for e in today where !told.contains(e.uid) && e.kind != .monitoringStarted && e.detail != DiagnosticRules.alwaysGranted {
             let margin: String = e.accuracyMeters.map { "à \(Int($0)) m près" } ?? ""
-            let joined: String = [e.detail, margin].filter { !$0.isEmpty }.joined(separator: ", ")
+            let joined: String = [DataTrustRules.readable(e.detail), margin].filter { !$0.isEmpty }.joined(separator: ", ")
             let kind: DetectionEventKind = DetectionEventKind(rawValue: e.kindRaw) ?? .monitoringFailed
             result.append(Line(id: e.uid.uuidString, date: e.date, text: title(kind, place: e.placeName), detail: joined, sessionID: nil))
         }
@@ -214,6 +214,7 @@ struct BLReplayView: View {
         case .authorizationChanged: return "Autorisation modifiée" + name
         case .notificationSent: return "Notification envoyée" + name
         case .userCorrected: return "Corrigé par toi" + name
+        case .passedBy: return "Passage retiré" + name
         }
     }
 
