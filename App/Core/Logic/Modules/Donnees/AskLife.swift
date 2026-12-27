@@ -154,6 +154,10 @@ struct AskLife {
     private func stuck() -> AskAnswer? {
         let isRide: Bool = any(AskLife.rides) || has("transport", "sncf", "ratp")
         let isStrike: Bool = has("greve") && !has("droit", "faire", "fais")
+        // « Y a grève demain, je fais quoi ? » : celle des autres, pas la tienne.
+        if has("greve"), says("y a greve", "il y a greve", "c est la greve", "jour de greve"), says("je fais quoi", "je fais comment", "quoi faire", "comment je fais", "comment faire") {
+            return reply("Préviens-les dès que tu sais, le message est prêt.", "Le temps manqué n'est pas payé. À vérifier", "work_messages", message: .late, source: "F21019", scene: .train)
+        }
         if has("greve"), has("droit", "faire", "fais") {
             return reply("Oui, dès qu'au moins deux salariés demandent la même chose. Sans prévenir avant.", "On peut pas te sanctionner, mais le temps de grève n'est pas payé. À vérifier", "age_rules", source: "F117")
         }

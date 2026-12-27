@@ -24,4 +24,19 @@ struct AskBigDay {
         }
         return AskAnswer(text: text, basis: nil, understood: true)
     }
+
+    private static let counted: [String] = ["taf", "boss", "boulot", "travail", "bosse", "paie", "paye", "salaire", "vacance", "conge", "repos", "off", "week", "contrat", "cdd", "essai", "fini", "repren", "reprise", "libre", "ferie", "noel", "paque", "rentree",
+                                            "creneau", "recap", "bac", "brevet", "exam", "partiel", "oral", "epreuve", "controle", "philo", "cours", "ds", "cap", "bts", "reste", "mois", "semaine", "annee", "ete", "hiver", "printemps", "automne", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche", "demain"]
+
+    /// Une date qu'on demande et que personne n'a notée. Un anniversaire se demande aussi avec « quand ».
+    static func missing(_ words: [String]) -> AskAnswer? {
+        let text: String = " " + words.joined(separator: " ") + " "
+        let isCount: Bool = text.contains(" dans combien de jours ") || text.contains(" dans combien de temps ")
+        let isBirthday: Bool = DonneesText.hasStem(words, ["anniv"]) && !words.contains("mon")
+        guard isCount || isBirthday && (words.contains("quand") || words.contains("combien") || words.contains("date")), isBirthday || !DonneesText.hasStem(words, counted) else { return nil }
+        let rest: [String] = words.filter { !["dans", "combien", "de", "jours", "temps", "c", "est", "le", "la", "l", "les", "mon", "ma", "mes", "y", "a", "du", "des"].contains($0) }
+        guard let name = rest.first, rest.count <= 4, DonneesText.months.allSatisfy({ DonneesText.fold($0) != name }), Int(name) == nil else { return nil }
+        let example: String = isBirthday ? "anniversaire de Léa le 3 mars" : "concert le 3 mars"
+        return AskAnswer(text: "Pas noté. Dis « \(example) », je compte les jours.", basis: nil, understood: true, moduleID: "big_day")
+    }
 }

@@ -167,6 +167,8 @@ enum AskRules {
         if let why = AskReading.refusal(question, facts: facts, now: now, calendar: calendar) { return AskAnswer(text: why, basis: nil, understood: true, moduleID: "voice_corrections") }
         if let topic = AskTopics(words: words, folded: folded, facts: facts, whole: whole, birth: birth, knowsTeam: team != nil, now: now, calendar: calendar).answer() { return topic }
         if let big = AskBigDay(words: words, days: bigDays + Appointments.asBigDays(facts.shifts, now: now, calendar: calendar), facts: facts, now: now, calendar: calendar).answer() { return big }
+        // « Dans combien de jours l'anniv de Léa ? », jamais noté : le dire, pas compter tes jours de taf.
+        if let missing = AskBigDay.missing(words) { return missing }
         if words.contains("rdv") || DonneesText.hasStem(words, ["rendez"]), !words.contains("combien") {
             return AskAnswer(text: Appointments.answer(facts.shifts, now: now, calendar: calendar), basis: nil, understood: true, moduleID: Appointments.moduleID)
         }

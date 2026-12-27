@@ -14,10 +14,14 @@ enum AskMiss {
         func says(_ parts: String...) -> Bool { return parts.contains { text.contains(" \($0) ") } }
         func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
         func reply(_ text: String, _ moduleID: String = "", page: AppPage? = nil) -> AskAnswer { return AskAnswer(text: text, basis: nil, understood: true, moduleID: moduleID, page: page) }
-        // « J'ai fini mon dm » : du travail d'école, pas la fin du taf.
         if ["j ai recu mon salaire", "j ai touche mon salaire", "mon salaire est tombe", "ma paie est tombee", "ma paye est tombee", "j ai recu ma paye", "la paie est tombee", "la paye est tombee"].contains(words.joined(separator: " ")) {
             return AskAnswer(text: "Combien ?", basis: nil, understood: true, moduleID: "pay_reconciliation", example: "paie 480 €")
         }
+        // « J'ai dit non pour samedi » : rien ne part tout seul.
+        if says("j ai dit non", "j ai refuse", "j ai decline"), words.count <= 8, words.contains(where: { DonneesText.weekdays.contains($0) || $0 == "demain" || $0 == "ce" }), !has("conge", "contrat", "augment") {
+            return reply("Rien n'est ajouté à ton planning. S'il y est déjà, dis « annule samedi ».", "last_minute_offer")
+        }
+        // « J'ai fini mon dm » : du travail d'école, pas la fin du taf.
         let isDone: Bool = text.hasPrefix(" j ai ") && ["fini", "rendu", "termine"].contains(words.dropFirst(2).first ?? "") || text.hasPrefix(" mon ") && (text.hasSuffix(" est fini ") || text.hasSuffix(" est rendu ") || text.hasSuffix(" est termine "))
         if isDone, has("devoir", "expose", "exercice", "redaction", "rapport") || !Set(words).isDisjoint(with: ["dm", "exo", "exos", "dissert", "dissertation"]) {
             return reply("Pas trouvé dans tes devoirs.", "homework")

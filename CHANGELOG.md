@@ -46,6 +46,7 @@
 - Planning collé : tableaux copiés (« | Lundi | 9h | 17h | »), heures l'une sous l'autre, « Équipe A » et « Équipe B ». « Du 18 au 23 14h-21h, repos jeudi » enlève bien le jeudi.
 - Heures passées : « 5 janvier 9h-12h » ou « hier 4h15 » suffisent. « J'ai fait 14h-18h samedi », déjà noté, n'ajoute plus de créneau au samedi suivant.
 - Argent : « loyer 420 le 5 », « augmentation à 12,80 », « ma paie est tombée », « combien vaut une journée ? ».
+- Demande-moi : « dans combien de jours l'anniv de Léa ? » jamais noté le dit, au lieu de compter tes jours de taf.
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
 - Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.

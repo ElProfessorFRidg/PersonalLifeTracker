@@ -212,4 +212,16 @@ final class AskHowTests: XCTestCase {
         XCTAssertEqual(ask("ma paie est tombée").example, "paie 480 €")
         XCTAssertEqual(ask("combien vaut une journée").text, ask("combien je gagne par jour").text)
     }
+
+    /// Une date jamais notée se dit, elle ne devient pas « 9 jours de taf ».
+    func testADateNobodyWroteDown() {
+        XCTAssertEqual(ask("dans combien de jours l'anniv de léa").text, "Pas noté. Dis « anniversaire de Léa le 3 mars », je compte les jours.")
+        XCTAssertEqual(ask("dans combien de jours le concert").moduleID, "big_day")
+        XCTAssertFalse(ask("dans combien de jours noël").text.hasPrefix("Pas noté"))
+        XCTAssertNil(AskBigDay.missing(DonneesText.words("dans combien de jours le bac")))
+        XCTAssertFalse(ask("dans combien de jours je suis en repos").text.hasPrefix("Pas noté"))
+        XCTAssertEqual(ask("y a grève demain je fais quoi").moduleID, "work_messages")
+        XCTAssertEqual(ask("j'ai le droit de faire grève").moduleID, "age_rules")
+        XCTAssertTrue(ask("j'ai dit non pour samedi").text.hasPrefix("Rien n'est ajouté"))
+    }
 }
