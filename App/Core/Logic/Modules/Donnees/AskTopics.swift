@@ -160,8 +160,19 @@ struct AskTopics {
         if says("je rentre", "je serai chez moi", "je suis chez moi"), words.contains("heure") { return backHome() }
         if says("mon cv", "un cv", "mon curriculum") { return reply("Il se remplit tout seul avec tes jobs.", nil, "experience_log") }
         if says("les courses", "ma liste", "liste de courses"), !asksPast, !has("combien", "heure") { return reply("Ta liste est rangée par rayon.", nil, "shopping_list") }
+        if asksAboutSomeone { return reply(knowsTeam ? "Personne à ce nom dans tes plannings d'équipe." : "Ajoute ton équipe, et je te dirai qui bosse quand.", nil, "team_swaps") }
         if !knowsTeam, words.contains("qui"), has("boss", "travail", "taf") || words.contains("ouvre") || words.contains("ferme") { return reply("Ajoute ton équipe, et je te dirai qui est là.", nil, "team_swaps") }
         return nil
+    }
+
+    private static let notNames: Set<String> = ["je", "j", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles", "ca", "qui", "que", "quoi", "quand", "ou", "combien", "comment", "pourquoi", "est", "si", "et", "mais",
+                                                "le", "la", "les", "un", "une", "mon", "ma", "mes", "ce", "cette", "demain", "hier", "aujourd", "hui", "ne", "pas", "me", "se", "y", "en", "a", "taf", "boulot", "travail"]
+
+    /// « Léa bosse quand ? » : la question parle de quelqu'un d'autre, tes créneaux n'y répondent pas.
+    private var asksAboutSomeone: Bool {
+        guard words.count >= 2, words.count <= 7, let first = words.first, first.count >= 3, !AskTopics.notNames.contains(first), !DonneesText.weekdays.contains(first),
+              !DonneesText.months.contains(where: { DonneesText.fold($0) == first }), ["bosse", "travaille", "taffe", "finit", "commence"].contains(words[1]) else { return false }
+        return !["stage", "formation", "cours", "contrat", "service", "journee", "semaine", "fermeture", "ouverture", "ecole", "vacances", "noel"].contains(first)
     }
 
     /// « 4 h de plus », « 4h de plus ».
@@ -236,7 +247,7 @@ struct AskTopics {
     /// « Où j'étais lundi ? », la période d'essai, un jour à poser : l'écran qui le montre.
     private func wondering() -> AskAnswer? {
         if says("periode d essai") {
-            guard let one = contract, let end = one.trialEnd else { return reply("Sa date de fin n'est pas notée.", nil, nil, page: .employment) }
+            guard let one = contract, let end = one.trialEnd else { return reply("Sa date de fin n'est pas notée. Dis « ma période d'essai finit le 15 février ».", nil, nil, page: .employment) }
             let day: String = DonneesText.day(end, calendar: calendar)
             return reply(calendar.startOfDay(for: end) < calendar.startOfDay(for: now) ? "Finie depuis le \(day)." : "Jusqu'au \(day).", nil, nil, page: .employment)
         }
@@ -252,6 +263,10 @@ struct AskTopics {
         if says("jour de repos", "jours de repos"), has("change", "echang", "deplace"), has("veux", "voudrais", "peux", "comment") { return reply("Demande-le, le message est prêt.", nil, "work_messages", message: .dayOff) }
         if says("de trou", "un trou"), !has("combien") { return reply("Tes trous sont dans Créneaux de révision.", nil, "study_slots") }
         if has("demand") || says("je peux poser", "comment poser", "comment je pose"), has("conge", "vacance") { return reply("Le message est prêt, avec tes dates.", nil, "work_messages", message: .leave) }
+        if says("je commence un", "je commence mon", "stage commence", "alternance commence", "cdd commence", "cdi commence", "contrat commence", "mission commence", "je suis embauche", "j ai ete embauche"),
+           has("stage", "alternance", "cdd", "cdi", "contrat", "mission", "apprentissage", "embauche"), !words.contains("pas"), !words.contains("quand") {
+            return reply("Bravo. Une photo du contrat le remplit.", nil, nil, page: .employment)
+        }
         // Le taf est trouvé : c'est le contrat qui s'ajoute.
         if says("j ai trouve", "je commence mon nouveau", "j ai signe", "je suis pris", "je suis prise", "j ai ete pris", "j ai ete prise"), has("taf", "job", "boulot", "travail", "contrat", "cdi", "cdd"), !words.contains("pas") {
             return reply("Bravo. Une photo du contrat le remplit.", nil, nil, page: .employment)

@@ -56,6 +56,8 @@ enum QuickWish: Equatable {
     case contractEnd(Date)
     /// « Mon contrat passe à 20h à partir de lundi ».
     case contractHours(HoursChange)
+    /// « Ma période d'essai finit le 15 février ».
+    case trialEnd(Date)
     /// « Code du casier 4512 ».
     case memo(String)
     case theme(ThemeChoice)
@@ -95,6 +97,7 @@ enum QuickWish: Equatable {
         if let day = HoursToSend.closingDay(clean) { return .payPeriod(closingDay: day) }
         if let end = JobSaying.contractEnd(query, contract: facts.contract(on: now, calendar: calendar), now: now, calendar: calendar) { return .contractEnd(end) }
         if let change = HoursChange.read(query, contract: facts.contract(on: now, calendar: calendar), now: now, calendar: calendar) { return .contractHours(change) }
+        if let end = HoursChange.trialEnd(query, contract: facts.contract(on: now, calendar: calendar), now: now, calendar: calendar) { return .trialEnd(end) }
         if let cents = JobSaying.hourly(clean), !query.contains("?") { return .hourly(cents: cents) }
         if let cents = JobSaying.paid(clean), !query.contains("?") { return .paid(cents: cents) }
         if let text = JobSaying.memo(query) { return .memo(text) }
@@ -252,10 +255,11 @@ enum QuickWish: Equatable {
 
     private static let expenseWords: Set<String> = ["frais", "depense"]
     private static let tipWords: Set<String> = ["pourboire", "pourboires", "tip", "tips"]
+    private static let tipGivers: Set<String> = ["client", "cliente", "clients", "patron", "patronne", "chef", "table", "monsieur", "dame"]
     private static let linkWords: Set<String> = ["un", "une", "de", "d", "du", "pour", "le", "la", "note", "noter", "ajoute", "ajouter", "rajoute", "rajouter", "mets", "euro", "euros", "e", "a"]
 
     /// Ce qu'on raconte autour d'un montant : « j'ai eu 15 € de tips », « j'ai payé 12 € de kebab ».
-    private static let toldWords: Set<String> = ["j", "ai", "eu", "recu", "touche", "gagne", "fait", "pris", "paye", "achete", "mis", "mon", "ma", "mes", "des", "au", "en", "aujourd", "hui"]
+    private static let toldWords: Set<String> = ["j", "ai", "eu", "recu", "touche", "gagne", "fait", "pris", "paye", "achete", "mis", "on", "m", "file", "laisse", "donne", "claque", "lache", "crame", "mon", "ma", "mes", "des", "au", "en", "aujourd", "hui"]
     /// Ce qu'on achète, rangé dans une catégorie de l'app.
     /// « Bouffe » : Repas, « métro » : Transport.
     static func category(naming word: String) -> String? { return bought.first { $0.words.contains(word) }?.category }
@@ -328,7 +332,7 @@ enum QuickWish: Equatable {
             let parts: [String] = ModuleCatalog.normalize(name).split(separator: " ").map { String($0) }
             return !parts.isEmpty && parts.allSatisfy { words.contains($0) }
         }
-        if words.contains(where: { tipWords.contains($0) }), words.allSatisfy({ tipWords.contains($0) || linkWords.contains($0) || toldWords.contains($0) }) { return .tip(cents: cents) }
+        if words.contains(where: { tipWords.contains($0) }), words.allSatisfy({ tipWords.contains($0) || linkWords.contains($0) || toldWords.contains($0) || tipGivers.contains($0) }) { return .tip(cents: cents) }
         let known: Set<String> = category.map { Set(ModuleCatalog.normalize($0).split(separator: " ").map { String($0) }) } ?? []
         words.removeAll { expenseWords.contains($0) || linkWords.contains($0) || known.contains($0) }
         if words.isEmpty && (isNamed || category != nil) { return .expense(cents: cents, category: category) }

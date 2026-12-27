@@ -359,6 +359,10 @@ struct AskRights {
     }
 
     private func refusal() -> AskAnswer? {
+        // « Mon patron refuse mes congés » : ses dates à lui, pas ton droit.
+        if has("refus"), has("conge", "vacance"), !says("je refuse", "refuser de") {
+            return reply("Il peut refuser tes dates, pas tes congés.", "Une fois acceptées, il ne peut plus les changer dans le mois avant ton départ, sauf urgence. À vérifier", "leave", source: "F2258")
+        }
         guard has("refus") || says("dire non"), asksRight || says("dire non") else { return nil }
         let isExtra: Bool = words.contains("sup") || has("supplementaire", "complementaire") || says("plus d heures", "heures en plus")
         let isSchedule: Bool = has("creneau", "horaire", "planning", "changement", "shift", "remplac", "dimanche", "samedi", "taf", "bosser", "travail", "venir")
@@ -386,7 +390,7 @@ struct AskRights {
     }
 
     private func overContract() -> AskAnswer? {
-        guard has("contrat"), has("depass"), weekly > 0 else { return nil }
+        guard has("contrat", "quota") || says("mes heures"), has("depass"), weekly > 0 else { return nil }
         return AskContext(words: words, folded: folded, facts: facts, now: now, calendar: calendar).contractLeft()
     }
 

@@ -58,6 +58,31 @@ struct HoursChange: Equatable {
         return nil
     }
 
+    /// « Ma période d'essai finit le 15 février », « j'ai deux mois d'essai » : son dernier jour.
+    static func trialEnd(_ query: String, contract: ContractFact?, now: Date, calendar: Calendar) -> Date? {
+        guard let contract = contract, !query.contains("?") else { return nil }
+        let text: String = DonneesText.fold(query).replacingOccurrences(of: "\u{2019}", with: "'").trimmingCharacters(in: CharacterSet(charactersIn: " .!,"))
+        let first: Date = calendar.startOfDay(for: contract.start)
+        let numbers: [String] = ["un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit"]
+        let length: String = "(\\d{1,3}|une?|\(numbers.dropFirst().joined(separator: "|"))) (jours?|semaines?|mois)"
+        let trial: String = "(?:(?:ma |la )?periode d'essai|(?:mon |l')essai)"
+        for pattern in ["^\(trial) (?:de |dure |est de |c'est |: ?)\(length)$", "^(?:j'ai |je suis en |on m'a mis )?\(length) (?:de periode )?d'essai$"] {
+            guard let found = DonneesText.matches(pattern, in: text).first, let count = Int(found[1]) ?? (found[1] == "une" ? 1 : numbers.firstIndex(of: found[1]).map { $0 + 1 }) else { continue }
+            let unit: Calendar.Component = found[2] == "mois" ? .month : .day
+            let end: Date? = calendar.date(byAdding: unit, value: found[2].hasPrefix("semaine") ? count * 7 : count, to: first).flatMap { calendar.date(byAdding: .day, value: -1, to: $0) }
+            return end.flatMap { isTrial($0, contract: contract, calendar: calendar) ? $0 : nil }
+        }
+        guard let found = DonneesText.matches("^(?:fin de |je suis en |en )?\(trial) (?:(?:se |s')?(?:finit|termine|arrete|finira|terminera)|va jusqu'(?:au)?|jusqu'(?:au)?|prend fin|:)? ?(?:au )?(.{3,30})$", in: text).first,
+              let end = start(found[1], isPast: false, now: now, calendar: calendar), isTrial(end, contract: contract, calendar: calendar) else { return nil }
+        return end
+    }
+
+    /// Huit mois au plus, renouvellement compris, et jamais après la fin du contrat.
+    private static func isTrial(_ end: Date, contract: ContractFact, calendar: Calendar) -> Bool {
+        guard let limit = calendar.date(byAdding: .month, value: 8, to: calendar.startOfDay(for: contract.start)) else { return false }
+        return end >= calendar.startOfDay(for: contract.start) && end <= limit && (contract.end.map { end <= $0 } ?? true)
+    }
+
     private static func isStart(_ rest: String) -> Bool {
         return !DonneesText.matches("^(?:a partir|des |depuis|en (?:\(monthNames)))", in: rest).isEmpty
     }

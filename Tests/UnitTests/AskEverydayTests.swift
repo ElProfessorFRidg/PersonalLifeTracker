@@ -238,4 +238,26 @@ final class AskEverydayTests: XCTestCase {
         let net: AskAnswer = AskRules.answer("combien le smic net", facts: facts, now: now, calendar: cal, netRatio: 80, money: { "\($0)" })
         XCTAssertTrue(net.text.contains("net de l'heure"), net.text)
     }
+
+    func testQuestionsAboutOthersAndRefusals() {
+        // « Léa bosse quand ? » ne donne pas tes horaires à toi.
+        XCTAssertEqual(ask("Léa bosse quand ?").moduleID, "team_swaps")
+        XCTAssertEqual(ask("Tom travaille jeudi ?").moduleID, "team_swaps")
+        XCTAssertNotEqual(ask("mon stage commence quand ?").moduleID, "team_swaps")
+        XCTAssertEqual(ask("mon patron refuse mes congés").text, "Il peut refuser tes dates, pas tes congés.")
+        XCTAssertEqual(ask("si je pose jeudi je perds combien ?").text, "Rien en congé payé. Sans solde, environ 100 € brut.")
+        XCTAssertEqual(ask("si je loupe jeudi je perds combien ?").text, "Environ 100 € brut, jeudi 14 janvier.")
+        XCTAssertFalse(ask("est-ce que je dépasse mon quota ?").text.contains("pas compris"))
+    }
+
+    func testMoneySaidTheWayWeSpeak() {
+        func wish(_ text: String) -> QuickWish? { return QuickWish.read(text, categories: ["Repas"], facts: facts, isRunning: false, now: now, calendar: cal) }
+        XCTAssertEqual(wish("on m'a filé 15 balles de pourboire"), .tip(cents: 1500, day: nil))
+        XCTAssertEqual(wish("un client m'a laissé 5€ de pourboire"), .tip(cents: 500, day: nil))
+        XCTAssertEqual(wish("j'ai claqué 30 balles au resto"), .expense(cents: 3000, category: "Repas", day: nil))
+        XCTAssertEqual(wish("ma période d'essai finit le 15 février"), .trialEnd(makeDate(cal, 2027, 2, 15, 0, 0)))
+        XCTAssertEqual(wish("mon contrat passe à 24h par semaine à partir de lundi"), .contractHours(HoursChange(weeklyHours: 24, from: makeDate(cal, 2027, 1, 18, 0, 0))))
+        // Un sens clair, mais les heures manquent : la question revient.
+        XCTAssertTrue(ask("baby-sitting vendredi soir").text.hasPrefix("De quelle heure"))
+    }
 }

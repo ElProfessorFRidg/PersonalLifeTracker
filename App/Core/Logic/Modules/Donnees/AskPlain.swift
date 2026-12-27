@@ -27,7 +27,7 @@ struct AskPlain {
 
     /// « Combien je perds si je loupe demain ? » : le créneau de ce jour, au taux du contrat.
     private func missedShift() -> AskAnswer? {
-        guard has("perd"), has("loup", "rate", "seche", "manque", "absent") || says("vais pas", "viens pas", "y vais pas") else { return nil }
+        guard has("perd"), has("loup", "rate", "seche", "manque", "absent") || says("vais pas", "viens pas", "y vais pas", "si je pose", "si je prends") else { return nil }
         let day: Date? = QuickTyping.day(words, now: now, calendar: calendar)
         let ahead: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.end > now }.sorted { $0.start < $1.start }
         guard let first = ahead.first(where: { (one: ShiftFact) -> Bool in day.map { calendar.isDate(one.start, inSameDayAs: $0) } ?? true }) else {
@@ -36,6 +36,10 @@ struct AskPlain {
         let same: [ShiftFact] = ahead.filter { calendar.isDate($0.start, inSameDayAs: first.start) }
         let hours: Double = same.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) / 3600 }
         guard let contract = facts.contract(on: first.start, calendar: calendar), let rate = facts.hourlyGross(on: first.start, contract: contract) else { return nil }
+        // Un congé payé ne fait rien perdre.
+        if says("si je pose", "si je prends") {
+            return reply("Rien en congé payé. Sans solde, environ \(money(rate * hours)) brut.", "\(DonneesText.capitalized(DonneesText.day(first.start, calendar: calendar))), \(Formatting.duration(minutes: Int((hours * 60).rounded()))). Estimation.", "leave")
+        }
         return reply("Environ \(money(rate * hours)) brut, \(DonneesText.day(first.start, calendar: calendar)).", "\(Formatting.duration(minutes: Int((hours * 60).rounded()))) pas payées. Estimation.", "pay")
     }
 

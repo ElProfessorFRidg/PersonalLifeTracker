@@ -128,6 +128,11 @@ struct QuickWishCard: View {
             noting(isSame ? "checkmark" : "calendar.badge.checkmark", title: "Fin de contrat, \(DonneesText.day(end, calendar: Calendar.current))", detail: isSame ? "Déjà noté" : "Mettre à jour mon contrat", done: "Contrat à jour") {
                 if !isSame { finish(on: end) }
             }
+        case .trialEnd(let end):
+            let isSame: Bool = facts.contract(on: Date(), calendar: Calendar.current)?.trialEnd.map { Calendar.current.isDate($0, inSameDayAs: end) } ?? false
+            noting(isSame ? "checkmark" : "hourglass", title: "Fin d'essai, \(DonneesText.day(end, calendar: Calendar.current))", detail: isSame ? "Déjà noté" : "Mettre à jour mon contrat", done: "Contrat à jour") {
+                if !isSame { endTrial(on: end) }
+            }
         case .contractHours(let change):
             contractHours(change)
         case .memo(let text):
@@ -295,6 +300,21 @@ struct QuickWishCard: View {
         apply(end)
         undoCenter?.register(message: "Contrat à jour") {
             apply(before)
+            noted = nil
+        }
+    }
+
+    private func endTrial(on end: Date) {
+        guard let known = facts.contract(on: Date(), calendar: Calendar.current) else { return }
+        let store: ModelContext = context
+        func apply(_ date: Date?) {
+            let all: [Contract] = (try? store.fetch(FetchDescriptor<Contract>())) ?? []
+            all.first { $0.uid == known.id }?.trialEndDate = date
+            store.saveOrReport()
+        }
+        apply(end)
+        undoCenter?.register(message: "Contrat à jour") {
+            apply(known.trialEnd)
             noted = nil
         }
     }

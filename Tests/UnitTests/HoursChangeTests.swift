@@ -50,4 +50,18 @@ final class HoursChangeTests: XCTestCase {
         let short: ContractFact = ContractFact(kind: .cdd, start: day(2026, 9, 1), end: day(2027, 1, 31), weeklyHours: 10)
         XCTAssertNil(read("mon contrat passe à 20h en mars", short))
     }
+
+    func testTheTrialPeriodIsNotedInASentence() {
+        func end(_ text: String, _ one: ContractFact? = nil) -> Date? { return HoursChange.trialEnd(text, contract: one ?? ContractFact(start: day(2027, 1, 4), weeklyHours: 10), now: now, calendar: cal) }
+        XCTAssertEqual(end("ma période d'essai finit le 15 février"), day(2027, 2, 15))
+        XCTAssertEqual(end("Fin de période d'essai le 3 mars"), day(2027, 3, 3))
+        XCTAssertEqual(end("j'ai deux mois d'essai"), day(2027, 3, 3))
+        XCTAssertEqual(end("ma période d'essai dure 2 semaines"), day(2027, 1, 17))
+        XCTAssertEqual(end("période d'essai jusqu'au 31 janvier"), day(2027, 1, 31))
+        XCTAssertEqual(end("je suis en période d'essai jusqu'au 28 février"), day(2027, 2, 28))
+        for text in ["ma période d'essai finit quand", "ma période d'essai finit le 15 février ?", "ma période d'essai finit le 20 décembre", "j'ai fini ma période d'essai", "ma période d'essai se passe bien"] {
+            XCTAssertNil(end(text), text)
+        }
+        XCTAssertNil(end("ma période d'essai finit le 15 février", ContractFact(kind: .cdd, start: day(2027, 1, 4), end: day(2027, 2, 1), weeklyHours: 10)))
+    }
 }

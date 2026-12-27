@@ -74,6 +74,11 @@ enum AskMiss {
         if says("j ai bosse", "j ai fait", "j ai travaille"), let day = words.first(where: { DonneesText.weekdays.contains($0) || $0 == "hier" }), DonneesText.matches("(?i)\\b\\d{1,2} ?h", in: question).count == 1 {
             return reply("De quelle heure à quelle heure ? Dis « \(day) 14h 20h ».")
         }
+        // « Baby-sitting vendredi soir », « je suis de garde dimanche » : un taf annoncé sans ses heures.
+        if words.count <= 7, says("baby sitting", "babysitting", "un extra", "extra", "astreinte", "de garde", "inventaire", "une mission"), !has("combien", "quand", "paye", "droit", "heure") {
+            let day: String = words.first { DonneesText.weekdays.contains($0) || $0 == "demain" || $0 == "hier" } ?? "samedi"
+            return reply("De quelle heure à quelle heure ? Dis « \(day) 19h 23h ».")
+        }
         return nil
     }
 
