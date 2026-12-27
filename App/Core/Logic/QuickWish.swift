@@ -58,6 +58,10 @@ enum QuickWish: Equatable {
     case contractHours(HoursChange)
     /// « Ma période d'essai finit le 15 février ».
     case trialEnd(Date)
+    /// « Ma paie tombe le 5 ». 0 : le dernier jour du mois.
+    case payDay(Int)
+    /// « Je m'appelle Sam ».
+    case firstName(String)
     /// « Code du casier 4512 ».
     case memo(String)
     case theme(ThemeChoice)
@@ -99,6 +103,8 @@ enum QuickWish: Equatable {
         if let change = HoursChange.read(query, contract: facts.contract(on: now, calendar: calendar), now: now, calendar: calendar) { return .contractHours(change) }
         if let end = HoursChange.trialEnd(query, contract: facts.contract(on: now, calendar: calendar), now: now, calendar: calendar) { return .trialEnd(end) }
         if let cents = JobSaying.hourly(clean), !query.contains("?") { return .hourly(cents: cents) }
+        if let day = JobSaying.payDay(clean), !query.contains("?") { return .payDay(day) }
+        if let name = FirstName.said(typed) { return .firstName(name) }
         if let cents = JobSaying.paid(clean), !query.contains("?") { return .paid(cents: cents) }
         if let text = JobSaying.memo(query) { return .memo(text) }
         if let time = TimeWish.read(query, jobs: facts.jobNames, now: now, calendar: calendar) { return .time(time) }
@@ -172,7 +178,7 @@ enum QuickWish: Equatable {
     /// La ligne ouvre sur une matière ou une tâche, et dit quoi faire : « maths demain » seul parle du cours, pas d'un devoir.
     private static func homework(_ typed: String, subjects: [String], now: Date, calendar: Calendar) -> QuickWish? {
         // « J'ai un contrôle de maths vendredi » : le contrôle.
-        let query: String = typed.replacingOccurrences(of: "^\\s*(?:j['\u{2019} ]?ai|on a|(?:il )?y a) (?:un|une|des|mon|ma) ", with: "", options: [.regularExpression, .caseInsensitive])
+        let query: String = typed.replacingOccurrences(of: "^\\s*(?:j['\u{2019} ]?ai|on a|(?:il )?y a) (?:(?:un|une|des|mon|ma) |(?=(?:dm|ds|tp|contr[ôo]le|interro|expos[ée]|oral|exam|partiel|[ée]val|devoir|exo|exercice)))", with: "", options: [.regularExpression, .caseInsensitive])
         let known: [String] = subjects + usualSubjects
         let words: [String] = ModuleCatalog.normalize(query).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map { String($0) }
         guard words.count >= 2, let first = words.first else { return nil }
@@ -207,7 +213,7 @@ enum QuickWish: Equatable {
         case "masquer", "masquer les montants", "cacher les montants", "montants", "afficher les montants": return .amounts
         case "fond d'ecran", "fond ecran", "fonds d'ecran", "wallpaper", "fond": return .wallpaper
         case "animation", "animations", "reduire les animations": return .animations
-        case "demarrer", "demarre", "commencer", "commence", "go", "je commence", "j'arrive", "start", "pointer", "je commence le taf", "je commence a bosser", "je suis au taf", "je suis arrive", "je suis arrivee", "lance une session",
+        case "demarrer", "demarre", "commencer", "commence", "go", "je commence", "j'arrive", "start", "pointer", "je commence le taf", "je commence a bosser", "je suis au taf", "je suis arrive", "je suis arrivee", "je suis arrive au taf", "je suis arrivee au taf", "je suis arrive au boulot", "je suis arrivee au boulot", "je suis arrive au travail", "je suis arrivee au travail", "lance une session",
              "lancer une session", "demarre une session", "demarrer une session", "c'est parti", "je commence maintenant", "je viens de commencer", "je viens d'arriver", "je viens d'arriver au taf", "lance le taf", "lance la session", "demarre le taf", "je pointe",
              "je prends mon poste", "j'embauche", "je suis au boulot", "je suis au travail", "je commence le boulot", "je commence le travail": return isRunning ? nil : .start
         case "arreter", "arrete", "stop", "fin", "termine", "j'ai termine", "je finis", "j'ai fini", "je pars", "fini", "j'ai fini le taf", "j'ai fini de bosser", "je sors du taf", "je pars du taf", "arrete la session", "arreter la session", "je termine", "je viens de finir", "je viens de terminer", "je debauche", "j'ai fini le boulot", "j'ai fini le travail",
@@ -226,7 +232,7 @@ enum QuickWish: Equatable {
     private static func short(_ text: String) -> QuickWish? {
         if text.contains("?") || text.contains("combien") { return nil }
         if ["pomodoro", "lance le minuteur", "lance un minuteur", "lance le chrono", "demarre le minuteur"].contains(text) { return .focus(minutes: 25) }
-        if let found = DonneesText.matches("^(?:lance |mets |demarre |fais )?(?:un |une )?(?:focus|minuteur|timer|concentration|pomodoro)(?: de| pendant)? (\\d{1,3}) ?(min|mn|minutes?|h|heures?)?$", in: text).first, found.count > 1, let number = Int(found[1]) {
+        if let found = DonneesText.matches("^(?:lance |mets |demarre |fais |je )?(?:un |une )?(?:focus|minuteur|timer|concentration|pomodoro|revise|reviser|revision)(?: de| pendant)? (\\d{1,3}) ?(min|mn|minutes?|h|heures?)?$", in: text).first, found.count > 1, let number = Int(found[1]) {
             let minutes: Int = found.count > 2 && found[2].hasPrefix("h") ? number * 60 : number
             return (5...240).contains(minutes) ? .focus(minutes: minutes) : nil
         }
@@ -315,8 +321,10 @@ enum QuickWish: Equatable {
 
     /// Un seul montant, et rien d'autre que « frais », une catégorie et des petits mots : « repas 8,50 », « frais parking 3 € ».
     private static func expense(_ text: String, categories: [String]) -> QuickWish? {
+        // « Resto 18 € avec Tom » : la compagnie ne change pas le prix.
+        let alone: String = text.replacingOccurrences(of: "(\\d ?(?:€|e|euros?|balles?)?) avec (?:mon |ma |mes |la |le |les |des )?[a-z-]+(?: et (?:mon |ma |mes )?[a-z-]+)?$", with: "$1", options: .regularExpression)
         // « 8€50 » et « 25 balles » sont des euros.
-        let spaced: String = text.replacingOccurrences(of: "(\\d)\\s*(?:€|euros?)\\s*(\\d{2})(?!\\d)", with: "$1,$2€", options: .regularExpression)
+        let spaced: String = alone.replacingOccurrences(of: "(\\d)\\s*(?:€|euros?)\\s*(\\d{2})(?!\\d)", with: "$1,$2€", options: .regularExpression)
             .replacingOccurrences(of: "\\bballes?\\b", with: "€", options: .regularExpression).replacingOccurrences(of: "€", with: " € ")
             // « 2 pizzas 24 € » : le nombre d'avant compte les pizzas.
             .replacingOccurrences(of: "^\\s*\\d{1,2}\\s+(?=[a-z]{3,}.*\\d)", with: "", options: .regularExpression)

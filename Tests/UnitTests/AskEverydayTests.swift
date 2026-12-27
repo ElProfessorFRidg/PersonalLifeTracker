@@ -260,4 +260,27 @@ final class AskEverydayTests: XCTestCase {
         // Un sens clair, mais les heures manquent : la question revient.
         XCTAssertTrue(ask("baby-sitting vendredi soir").text.hasPrefix("De quelle heure"))
     }
+
+    func testAProfileSaidInASentence() {
+        for (text, day) in [("ma paie tombe le 5", 5), ("je suis payé en fin de mois", 0), ("je suis payé le dernier jour du mois", 0), ("la paie tombe le 28 de chaque mois", 28), ("mon salaire arrive le 31", 0)] {
+            XCTAssertEqual(JobSaying.payDay(text.folding(options: .diacriticInsensitive, locale: nil)), day, text)
+        }
+        for text in ["je suis paye le double", "paie le 5 janvier", "je suis paye 12 euros", "quand je suis paye"] { XCTAssertNil(JobSaying.payDay(text), text) }
+        XCTAssertEqual(FirstName.said("Je m'appelle Sam."), "Sam")
+        XCTAssertEqual(FirstName.said("moi c'est Léa"), "Léa")
+        XCTAssertEqual(FirstName.said("je m'appelle Jean-Marc"), "Jean-Marc")
+        for text in ["moi c'est bon", "je m'appelle pas Sam", "appelle-moi demain", "Appelle-moi Lundi", "moi c'est samedi"] { XCTAssertNil(FirstName.said(text), text) }
+    }
+
+    func testAHomeworkAMealAndALeaveSaidShort() {
+        func wish(_ text: String) -> QuickWish? { return QuickWish.read(text, categories: ["Repas"], facts: facts, isRunning: false, now: now, calendar: cal) }
+        XCTAssertEqual(wish("j'ai contrôle de maths jeudi"), .homework(subject: "Maths", text: "contrôle de maths", due: at(14, 0)))
+        XCTAssertEqual(wish("resto 18€ avec Tom"), .expense(cents: 1800, category: "Repas", day: nil))
+        XCTAssertEqual(wish("révise 25 min"), .focus(minutes: 25))
+        XCTAssertEqual(wish("je suis arrivé au taf"), .start)
+        // Dit un mardi : le lundi qui vient, pas celui d'hier.
+        guard case .leave(let leave)? = wish("je pars en congé lundi prochain jusqu'à vendredi") else { return XCTFail("Pas lu") }
+        XCTAssertEqual(leave.first, at(18, 0))
+        XCTAssertEqual(leave.last, at(22, 0))
+    }
 }

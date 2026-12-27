@@ -7,6 +7,15 @@ enum JobSaying {
     private static let payWords: Set<String> = ["paie", "paye", "salaire", "virement"]
     private static let payDeeds: Set<String> = ["recu", "recue", "touche", "tombe", "tombee", "arrive", "arrivee", "verse", "versee", "vire", "viree"]
 
+    /// « Ma paie tombe le 5 », « je suis payé en fin de mois » : le jour du virement. 0 : le dernier du mois.
+    static func payDay(_ text: String) -> Int? {
+        let who: String = "(?:je suis |on est |t'es )?(?:toujours )?paye(?:e|es|s)?|(?:ma |la |le |mon )?(?:paie|paye|salaire|virement)(?: du taf)? (?:tombe|arrive|est verse|est versee|passe|vient)"
+        let day: String = "(?:le (\\d{1,2})(?:er)?|le (dernier jour|dernier)|(?:a la |en )?(fin))"
+        guard let found = DonneesText.matches("^(?:\(who)) (?:toujours |chaque mois |tous les mois )?\(day)(?: du mois(?: suivant| d'apres)?| de chaque mois| de mois| chaque mois| tous les mois)?$", in: text).first else { return nil }
+        guard found.count > 1, let number = Int(found[1]) else { return 0 }
+        return (1...31).contains(number) ? (number == 31 ? 0 : number) : nil
+    }
+
     /// Un seul montant, dit avec « paie », « salaire », « virement », ou « j'ai touché … ce mois ».
     static func paid(_ text: String) -> Int? {
         let words: [String] = DonneesText.words(text)

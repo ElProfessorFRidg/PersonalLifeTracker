@@ -8,6 +8,7 @@ struct QuickWishCard: View {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Environment(\.modelContext) private var context
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesAmounts: Bool = false
+    @AppStorage(FirstName.key) private var firstName: String = ""
     /// Le vœu noté à l'instant : un deuxième toucher n'en note pas un autre.
     @State private var noted: QuickWish? = nil
     /// Un créneau décalé se relit sur le nouveau planning : la phrase déjà faite garde sa carte, sinon elle décalerait encore.
@@ -122,6 +123,16 @@ struct QuickWishCard: View {
             let known: Int? = ModuleStore.live?.isActive("pay_period") == true ? ArgentPeriodData.load().closingDays[payer] : nil
             noting(known == day ? "checkmark" : "calendar.badge.clock", title: HoursToSend.closingTitle(day), detail: known == day ? "Déjà réglé" : "Régler ma période", done: "Réglé") {
                 if known != day { close(on: day) }
+            }
+        case .payDay(let day):
+            let known: Int? = ModuleStore.live?.isActive("pay_date") == true ? ArgentPayDateData.load().rules[payer]?.day : nil
+            noting(known == day ? "checkmark" : "calendar.badge.checkmark", title: day == 0 ? "Paie le dernier jour du mois" : "Paie le \(day == 1 ? "1er" : "\(day)")", detail: known == day ? "Déjà réglé" : "Régler mon jour de paie", done: "Réglé") {
+                if known != day { payday(on: day) }
+            }
+        case .firstName(let name):
+            let isSame: Bool = firstName == name
+            noting(isSame ? "checkmark" : "hand.wave", title: name, detail: isSame ? "Déjà noté" : "C'est mon prénom", done: "Salut \(name)") {
+                if !isSame { call(name) }
             }
         case .contractEnd(let end):
             let isSame: Bool = facts.contract(on: Date(), calendar: Calendar.current)?.end.map { Calendar.current.isDate($0, inSameDayAs: end) } ?? false
@@ -286,6 +297,35 @@ struct QuickWishCard: View {
         data.closingDays[payer] = day
         store.save(data)
         ModuleStore.turnOn("pay_period")
+    }
+
+    private func call(_ name: String) {
+        let before: String = firstName
+        firstName = name
+        undoCenter?.register(message: "Prénom noté") {
+            firstName = before
+            noted = nil
+        }
+    }
+
+    private func payday(on day: Int) {
+        let store: JSONFileStore<ArgentPayDateData> = ArgentStore.file("pay_date")
+        let key: String = payer
+        var data: ArgentPayDateData = store.load(defaultValue: ArgentPayDateData())
+        let before: ArgentPayDayRule? = data.rules[key]
+        var rule: ArgentPayDayRule = before ?? ArgentPayDayRule()
+        rule.day = day
+        // Le 5, c'est le mois d'avant qui est payé. Le 28, le mois en cours.
+        rule.monthOffset = (1...15).contains(day) ? 1 : 0
+        data.rules[key] = rule
+        store.save(data)
+        turnOn("pay_date")
+        undoCenter?.register(message: "Jour de paie réglé") {
+            var back: ArgentPayDateData = store.load(defaultValue: ArgentPayDateData())
+            back.rules[key] = before
+            store.save(back)
+            noted = nil
+        }
     }
 
     private func finish(on end: Date) {

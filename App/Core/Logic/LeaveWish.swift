@@ -120,7 +120,10 @@ struct LeaveWish: Equatable {
         if let index = words.firstIndex(where: { $0.hasPrefix("jusqu") }) {
             let start: Point = Point(Array(words[..<index]))
             guard let last = date(Point(Array(words[(index + 1)...])), from: today, step: 1) else { return nil }
-            return (date(start, from: last, step: -1) ?? today, last)
+            let first: Date = date(start, from: last, step: -1) ?? today
+            // « Congé lundi prochain jusqu'à vendredi », dit un mercredi : la semaine d'après.
+            if first < today, !isPast, start.weekday != nil, start.day == nil, !words.contains(where: { illness.contains($0) }) { return (day(7, from: first), day(7, from: last)) }
+            return (first, last)
         }
         // « du 10 au 15 février », « de lundi à mercredi » : la fin d'abord, le début juste avant.
         let links: [Int] = words.indices.filter { ["au", "a", "et"].contains(words[$0]) }

@@ -263,6 +263,8 @@ struct AskTopics {
         if says("jour de repos", "jours de repos"), has("change", "echang", "deplace"), has("veux", "voudrais", "peux", "comment") { return reply("Demande-le, le message est prêt.", nil, "work_messages", message: .dayOff) }
         if says("de trou", "un trou"), !has("combien") { return reply("Tes trous sont dans Créneaux de révision.", nil, "study_slots") }
         if has("demand") || says("je peux poser", "comment poser", "comment je pose"), has("conge", "vacance") { return reply("Le message est prêt, avec tes dates.", nil, "work_messages", message: .leave) }
+        if words.count <= 5, says("j ai"), words.contains("ans"), words.contains(where: { Int($0) != nil }) { return reply("Donne ta date de naissance, l'app suit tes règles à toi.", nil, "age_rules") }
+        if words.count <= 9, words.first == "j", says("j habite") { return reply("Ajoute ton domicile.", nil, nil, page: .places) }
         if says("je commence un", "je commence mon", "stage commence", "alternance commence", "cdd commence", "cdi commence", "contrat commence", "mission commence", "je suis embauche", "j ai ete embauche"),
            has("stage", "alternance", "cdd", "cdi", "contrat", "mission", "apprentissage", "embauche"), !words.contains("pas"), !words.contains("quand") {
             return reply("Bravo. Une photo du contrat le remplit.", nil, nil, page: .employment)
