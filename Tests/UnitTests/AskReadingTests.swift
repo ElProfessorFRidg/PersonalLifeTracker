@@ -182,4 +182,12 @@ final class AskReadingTests: XCTestCase {
         // Un soir garde sa réponse à lui.
         XCTAssertEqual(turned("quels soirs je suis libre la semaine prochaine ?"), "quels soirs je suis libre la semaine prochaine")
     }
+
+    func testEverySaturday() {
+        var facts: AppFacts = self.facts()
+        facts.contracts = [ContractFact(start: makeDate(calendar, 2026, 9, 1, 0, 0), weeklyHours: 12, hourlyGross: 12)]
+        let answer: AskAnswer = AskRules.answer("si je bosse tous les samedis je gagne combien", facts: facts, now: nov17(20, 0), calendar: calendar, money: { "\(Int($0.rounded())) €" })
+        XCTAssertTrue(answer.text.contains("par mois") && answer.text.contains("chaque samedi"), answer.text)
+        XCTAssertFalse(AskRules.answer("c'est quoi mon salaire net", facts: facts, now: nov17(20, 0), calendar: calendar, money: { "\(Int($0.rounded())) €" }).basis?.hasPrefix("Lexique") ?? false)
+    }
 }

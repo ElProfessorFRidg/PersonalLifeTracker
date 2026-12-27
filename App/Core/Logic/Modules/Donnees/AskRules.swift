@@ -201,7 +201,7 @@ enum AskRules {
             }
         }
         // « C'est quoi mon salaire de janvier ? » demande un montant, pas une définition.
-        let namesSum: Bool = DonneesText.hasStem(words, ["salaire", "paie", "paye"]) && (words.contains("mois") || DonneesText.months.contains { words.contains(DonneesText.fold($0)) })
+        let namesSum: Bool = DonneesText.hasStem(words, ["salaire", "paie", "paye"]) && (words.contains("mois") || ["mon salaire", "ma paie", "ma paye"].contains(where: { folded.contains($0) }) || DonneesText.months.contains { words.contains(DonneesText.fold($0)) })
         if (folded.contains("c est quoi") && !namesSum && !words.contains("taux") && !AskContext.namesPlanning(words) && !DonneesText.hasStem(words, ["meilleur"])) || folded.contains("ca veut dire") || DonneesText.hasStem(words, ["definition"]) {
             guard let term = Glossary.find(in: question) else { return unknown }
             var answer: AskAnswer = AskAnswer(text: term.text, basis: "Lexique : \(term.title)", understood: true)

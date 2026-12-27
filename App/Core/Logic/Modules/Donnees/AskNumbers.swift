@@ -27,7 +27,7 @@ struct AskNumbers {
     }
 
     func answer() -> AskAnswer? {
-        for one in [rights, afterBill, lastDay, ifHours, ifIWork, worth, usual, compare, seniority, record, lateNights, perWeek, usualHours, everything, holiday, rich] {
+        for one in [everyWeek, rights, afterBill, lastDay, ifHours, ifIWork, worth, usual, compare, seniority, record, lateNights, perWeek, usualHours, everything, holiday, rich] {
             if let found = one() { return found }
         }
         return nil
@@ -100,6 +100,18 @@ struct AskNumbers {
         guard length > 0, length <= 14 * 60 else { return nil }
         let isSpecial: Bool = words.contains("dimanche") || has("ferie") || end < start
         return reply("Environ \(pay(rate * Double(length) / 60)), pour \(hours(length)).", isSpecial ? "Sans ta majoration, qui s'ajoute." : "Sans majoration ni prime.", "simulator")
+    }
+
+    /// « Si je bosse tous les samedis, je gagne combien ? » : par mois, avec ta journée de ce jour-là.
+    private func everyWeek() -> AskAnswer? {
+        guard words.contains("si"), words.contains("combien"), says("tous les", "chaque"), has("boss", "travail", "taf"), let rate = rate, !folded.contains(where: { $0.isNumber }),
+              let index = DonneesText.weekdays.firstIndex(where: { words.contains($0) || words.contains($0 + "s") }) else { return nil }
+        let ends: [SessionFact] = worked.filter { $0.end != nil }
+        let same: [Int] = ends.filter { calendar.component(.weekday, from: $0.start) == index + 1 }.suffix(10).map { minutes($0) }.sorted()
+        let past: [Int] = same.isEmpty ? ends.suffix(20).map { minutes($0) }.sorted() : same
+        guard !past.isEmpty, past[past.count / 2] > 0 else { return nil }
+        let length: Int = past[past.count / 2]
+        return reply("Environ \(pay(rate * Double(length) / 60 * 52 / 12)) par mois, à \(hours(length)) chaque \(DonneesText.weekdays[index]).", index == 0 ? "Sans ta majoration, qui s'ajoute." : "Sans majoration ni prime.", "simulator")
     }
 
     /// « Combien je vais toucher si je bosse samedi ? » : tes heures prévues ce jour-là, sinon une journée habituelle.
