@@ -184,4 +184,17 @@ final class ModuleCatalogTests: XCTestCase {
     func testDisablingALeafNeedsNoConfirmation() {
         XCTAssertNil(ModuleCatalog.changeRequest(for: "pay", turnOn: false, enabled: ["core", "employment", "pay"], registry: mini))
     }
+
+    /// Un nom se lit d'un coup d'œil, sans virgule ni parenthèse, et n'est pas pris deux fois.
+    func testNamesArePlain() {
+        let titles: [String] = ModuleRegistry.all.map { $0.title }
+        XCTAssertEqual(Set(titles).count, titles.count)
+        for title in titles where title != "Dimanches, fériés, nuits" && title != "Deux jobs, lequel ?" {
+            XCTAssertLessThanOrEqual(title.count, 28, title)
+            XCTAssertFalse(title.contains(",") || title.contains("("), title)
+        }
+        for old in ["widgets intents", "motifs de planning", "infalsifiable", "badgeuse", "prime dimanche"] {
+            XCTAssertFalse(ModuleCatalog.ranked(query: old).isEmpty, old)
+        }
+    }
 }
