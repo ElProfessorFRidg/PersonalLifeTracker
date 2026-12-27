@@ -57,11 +57,11 @@ struct QuickWishCard: View {
                     // Noter un frais, c'est se servir de la fonction.
                     .onAppear { if !modules.isActive("expenses") { modules.setEnabled("expenses", true) } }
             } label: {
-                face("creditcard", tone: .work, title: "\(category ?? "Frais"), \(ArgentParse.text(cents: cents)) €", detail: "Noter ce frais", opens: true)
+                face("creditcard", tone: .work, title: "\(category ?? "Frais"), \(settings.typedMoney(cents: cents))", detail: "Noter ce frais", opens: true)
             }
             .buttonStyle(.pltTap)
         case .tip(let cents, let day):
-            noting("centsign.circle.fill", title: "Pourboires, \(settings.formatMoney(PayMath.units(fromCents: cents)))", detail: tipDetail(day), done: "Dans le verre") { tip(cents, day: day) }
+            noting("centsign.circle.fill", title: "Pourboires, \(settings.typedMoney(cents: cents))", detail: tipDetail(day), done: "Dans le verre") { tip(cents, day: day) }
         case .price(let cents):
             NavigationLink {
                 ArgentPriceView(typed: cents)
@@ -482,7 +482,7 @@ struct QuickWishCard: View {
         }
     }
 
-    private func amount(_ cents: Int) -> String { return ArgentMoney(settings: settings, hidden: hidesAmounts).text(cents) }
+    private func amount(_ cents: Int) -> String { return hidesAmounts ? ArgentMoney(settings: settings, hidden: true).text(cents) : settings.typedMoney(cents: cents) }
 
     private var balanceDone: String {
         return NotedActions.untilPayday(facts: facts).map { (plan: UntilPayday.Plan) -> String in UntilPayday.title(plan) { amount($0) } } ?? "Noté"
@@ -661,7 +661,7 @@ struct QuickWishCard: View {
         let now: Date = Date()
         let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: Calendar.current)
         let hourly: Int = PriceInHours.netHourlyCents(job: job, config: ArgentConfig.load(facts: facts, job: job), now: now, calendar: Calendar.current)
-        let price: String = settings.formatMoney(PayMath.units(fromCents: cents))
+        let price: String = settings.typedMoney(cents: cents)
         guard let minutes = PriceInHours.minutes(cents: cents, netHourlyCents: hourly) else { return "\(price) en heures de taf" }
         return "\(price), \(Formatting.duration(minutes: minutes)) de taf"
     }

@@ -44,7 +44,7 @@ enum PlanningMessageParser {
                                 // « Lun. 18/01 » : le point ne coupe pas le jour de sa date.
                                 ("(?i)(?<![\\d\\p{L}] |\\p{L}|\\d)\\b(lun|mar|mer|jeu|ven|sam|dim)\\.\\s*(?=\\d{1,2}\\s?/)", "$1 "),
                                 // « Horaires d'ouverture : lundi au samedi 9h-19h30 », « le magasin est ouvert de 9h à 20h » : ceux du magasin, pas les tiens.
-                                ("(?i)(\\b(?:horaires?\\s+d['’]ouverture|(?:magasin|resto|restaurant|boutique|bar)\\s+(?:est\\s+|sera\\s+)?ouver(?:t|te)|(?:magasin|resto|restaurant|boutique|bar)\\s+ouvre)\\b[^\\n\\d.;]{0,40}?)(?:de\\s+|à\\s+)?\\d{1,2}\\s?(?:h|:)\\s?(?:[0-5]\\d)?(?:\\s?(?:-|–|→|/|à|a)\\s?\\d{1,2}\\s?(?:h|:)?\\s?(?:[0-5]\\d)?)?", "$1"),
+                                ("(?i)(\\b(?:horaires?\\s+d['’]ouverture|(?:magasin|resto|restaurant|boutique|bar)\\s+(?:est\\s+|sera\\s+)?ouver(?:t|te)|(?:magasin|resto|restaurant|boutique|bar)\\s+ouvre)\\b(?:(?!\\b(?:tu|toi|vous|je|on|t['’])\\b)[^\\n\\d.,;!]){0,40}?)(?:de\\s+|à\\s+)?\\d{1,2}\\s?(?:h|:)\\s?(?:[0-5]\\d)?(?:\\s?(?:-|–|→|/|à|a)\\s?\\d{1,2}\\s?(?:h|:)?\\s?(?:[0-5]\\d)?)?", "$1"),
                                 // « Jeudi 24/12 » seul sur sa ligne : personne ne bosse de 24 h à 12 h.
                                 ("(?im)^(\\W*(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\\.?)\\s+(?=(?:1[3-9]|2\\d|3[01])\\s?/\\s?1[0-2]\\s*:?\\s*$)", "$1 le ")] {
             text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
@@ -91,8 +91,8 @@ enum PlanningMessageParser {
     private static func bothDays(_ text: String) -> String {
         return text.components(separatedBy: "\n").map { (line: String) -> String in
             let folded: String = DonneesText.fold(line)
-            guard ScheduleTextParser.parseRanges(in: line).count == 1,
-                  folded.range(of: "\\b(?:lun|mar|mer|jeu|ven|sam|dim)(?:di|credi|dredi|edi|anche)?s?\\b|\\b(?:demain|repos|off|sauf|prochain|sur deux|tous|chaque|week[- ]?ends|\\d{1,2} (?:janv|fevr|mars|avr|mai|juin|juil|aout|sept|oct|nov|dec)|(?:du|le) \\d)", options: .regularExpression) == nil,
+            guard (1...2).contains(ScheduleTextParser.parseRanges(in: line).count),
+                  folded.range(of: "\\b(?:lun|mar|mer|jeu|ven|sam|dim)(?:di|credi|dredi|edi|anche)?s?\\b|\\b(?:demain|repos|off|sauf|bon|ou|prochain|sur deux|tous|chaque|week[- ]?ends|\\d{1,2} (?:janv|fevr|mars|avr|mai|juin|juil|aout|sept|oct|nov|dec)|(?:du|le) \\d)", options: .regularExpression) == nil,
                   let range = line.range(of: "(?i)\\b(?:tout\\s+)?(?:(?:ce|le)\\s+)?(?:week[- ]?end|we)\\b", options: .regularExpression) else { return line }
             return line.replacingCharacters(in: range, with: "samedi et dimanche")
         }.joined(separator: "\n")

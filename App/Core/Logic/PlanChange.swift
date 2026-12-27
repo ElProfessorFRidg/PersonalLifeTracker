@@ -48,7 +48,7 @@ struct PlanChange: Equatable {
         }
         // « Ce week-end je bosse pas » : samedi et dimanche.
         if cancels.contains(where: { said.contains($0) }), !DonneesText.matches(" (?:ce |le |tout le |du |mon )?(?:week end|weekend|we) ", in: said).isEmpty,
-           !DonneesText.weekdays.contains(where: { said.contains(" \($0) ") }), DonneesText.matches(" (?:sauf|mais|prochain|deux|tous|chaque|jamais|demain) |\\d", in: said).isEmpty,
+           !DonneesText.weekdays.contains(where: { said.contains(" \($0) ") }), DonneesText.matches(" (?:sauf|mais|prochain|deux|tous|chaque|jamais|demain|chez|avec) |\\d", in: said).isEmpty,
            let start = (0..<7).compactMap({ calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: now)) }).first(where: { [1, 7].contains(calendar.component(.weekday, from: $0)) }),
            let end = calendar.date(byAdding: .day, value: calendar.component(.weekday, from: start) == 7 ? 2 : 1, to: start) {
             let gone: [ShiftFact] = known.filter { $0.start >= start && $0.start < end }.sorted { $0.start < $1.start }

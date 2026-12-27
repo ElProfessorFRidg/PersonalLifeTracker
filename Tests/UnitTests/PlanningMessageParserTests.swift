@@ -385,12 +385,16 @@ final class PlanningMessageParserTests: XCTestCase {
         XCTAssertEqual(reading("Ce week-end 10h-18h"), "16 10-18, 17 10-18")
         XCTAssertEqual(reading("Tu es prévu ce week-end de 10h à 18h les deux jours"), "16 10-18, 17 10-18")
         XCTAssertEqual(reading("Ce week-end samedi 10h-18h"), "16 10-18")
+        XCTAssertEqual(reading("Ce week-end tu fais 10h-14h et 16h-20h"), "16 10-14 16-20, 17 10-14 16-20")
+        XCTAssertEqual(reading("Bon week-end, on se voit à 9h-12h"), "")
         XCTAssertEqual(reading("Tu peux venir ce week-end 10h-18h ?"), "16 10-18, 17 10-18")
     }
 
     func testTheShopHoursAreNotYours() {
         XCTAssertEqual(reading("Horaires d'ouverture du magasin : lundi au samedi 9h-19h30"), "")
         XCTAssertEqual(reading("Le magasin est ouvert samedi de 9h à 20h, tu viens 10h-18h"), "16 10-18")
+        XCTAssertEqual(reading("Magasin ouvert dimanche, tu fais 9h-13h"), "17 9-13")
+        XCTAssertEqual(reading("Le magasin est ouvert dimanche et tu fais 9h-13h"), "17 9-13")
     }
 
     func testAnOpenEndAsksTheUsualClosing() {

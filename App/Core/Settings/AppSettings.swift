@@ -182,6 +182,11 @@ final class AppSettings {
         return MoneyFormat.format(amount: amount, symbol: currency.symbol, fractionDigits: 0)
     }
 
+    /// Un montant que tu as dit ou tapé : « 15 € », et « 15,50 € » quand il a des centimes.
+    func typedMoney(cents: Int) -> String {
+        return cents % 100 == 0 ? roughMoney(Double(cents) / 100) : formatMoney(Double(cents) / 100)
+    }
+
     /// Un gain ou une perte estimés : cachés comme sur Paie quand « masquer les montants » est allumé.
     func privateMoney(_ amount: Double) -> String {
         return defaults.bool(forKey: PayPreferences.Key.hideAmounts) ? "\u{2022}\u{2022}\u{2022}\u{2022}" : formatMoney(amount)
