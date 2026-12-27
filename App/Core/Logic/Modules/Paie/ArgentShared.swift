@@ -6,6 +6,8 @@ import Foundation
 /// Le contrat suivi : celui en cours aujourd'hui, sinon le dernier commencé, sinon le prochain. Un seul contrat à la fois (voir notes/modules_paie.md).
 struct ArgentJob {
     var contract: ContractFact? = nil
+    /// Tous ses contrats chez cet employeur, le plus ancien d'abord : les mois d'avant un renouvellement se paient comme les autres.
+    var history: [ContractFact] = []
     var employerKey: String = "none"
     var employerName: String = ""
     var rates: [PayRateEntry] = []
@@ -25,6 +27,21 @@ struct ArgentJob {
 
     var hasRate: Bool { return !rates.isEmpty }
 
+    /// Le premier jour chez cet employeur.
+    var began: Date? { return history.map { $0.start }.min() ?? contract?.start }
+
+    /// Le contrat qui couvre toute une période. Deux contrats de suite aux mêmes heures comptent comme un seul.
+    func contract(over interval: DateInterval, calendar: Calendar) -> ContractFact? {
+        func covers(_ one: ContractFact) -> Bool { return ArgentMonthlyPay.coversWhole(interval, start: one.start, end: one.end, calendar: calendar) }
+        guard let contract = contract else { return nil }
+        if covers(contract) { return contract }
+        if let found = history.last(where: { covers($0) }) { return found }
+        let inside: [ContractFact] = history.filter { $0.start < interval.end && ($0.end.map { $0 >= interval.start } ?? true) }
+        guard let first = inside.first, inside.allSatisfy({ $0.weeklyHours == first.weeklyHours }) else { return nil }
+        let whole: ContractFact = JobHistory.whole(first, in: history, calendar: calendar)
+        return covers(whole) ? whole : nil
+    }
+
     static func from(facts: AppFacts, now: Date, calendar: Calendar) -> ArgentJob {
         var job: ArgentJob = ArgentJob()
         let spans: [ContractSpan] = facts.contracts.map { ContractSpan(id: $0.id, start: $0.start, end: $0.end) }
@@ -35,12 +52,10 @@ struct ArgentJob {
                                                 chosenEnd: s.chosenEnd, isConfirmed: s.isConfirmed, unpaid: s.unpaid))
         }
         guard let c = job.contract else { return job }
+        job.history = JobHistory.own(c, in: facts.contracts)
         job.employerKey = c.employerID?.uuidString ?? "none"
         job.employerName = c.employerName ?? ""
-        let dated: [PayRateEntry] = facts.rates.filter { $0.contractID == c.id }.map { (r: RateFact) -> PayRateEntry in
-            PayRateEntry(effectiveDate: r.effective, hourlyGross: PayMath.decimal(r.hourlyGross))
-        }
-        job.rates = PayRateRules.entries(dated: dated, contractRate: c.hourlyGross, contractStart: c.start, calendar: calendar)
+        job.rates = JobHistory.rates(of: c, in: facts.contracts, rates: facts.rates, calendar: calendar)
         job.leaves = facts.leaves.filter { $0.employerID == nil || $0.employerID == c.employerID }
         job.paidLeave = ArgentWorkedRules.paidLeave(shifts: facts.shifts, leaves: job.leaves, employerID: c.employerID, sessions: job.sessions,
                                                     now: now, calendar: calendar)

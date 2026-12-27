@@ -79,6 +79,7 @@ struct PaieMois {
 
         var job: ArgentJob = ArgentJob()
         job.contract = PaieData.fact(contract)
+        job.history = PaieData.history(contract)
         job.employerKey = context.employerKey
         job.rates = rates
         job.sessions = worked

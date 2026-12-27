@@ -241,7 +241,7 @@ struct AskWorkday {
     /// « Je peux garder mon job l'été ? » : la fin du contrat répond.
     private func summerJob() -> AskAnswer? {
         guard has("garder", "continuer"), has("job", "taf", "boulot", "contrat"), says("l ete", "cet ete", "pendant l ete", "pendant les vacances", "apres les cours", "apres le bac"), asksRight else { return nil }
-        guard let contract = contract else { return reply("Ajoute ton contrat, sa date de fin répond.", nil, page: .employment) }
+        guard let contract = facts.job(on: now, calendar: calendar) else { return reply("Ajoute ton contrat, sa date de fin répond.", nil, page: .employment) }
         guard let end = contract.end else { return reply("Oui, ton contrat n'a pas de fin.", nil, page: .employment) }
         return reply("Ton contrat finit \(DonneesText.dayTitle(end, calendar: calendar)). Demande une suite avant.", nil, page: .employment)
     }

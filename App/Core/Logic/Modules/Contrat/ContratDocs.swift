@@ -82,7 +82,7 @@ enum ContratDocs {
     }
 
     static func span(facts: AppFacts, now: Date, calendar: Calendar) -> CTStanding? {
-        guard let contract = facts.contract(on: now, calendar: calendar) else { return nil }
+        guard let contract = facts.job(on: now, calendar: calendar) else { return nil }
         let today: Date = calendar.startOfDay(for: now)
         func days(_ from: Date, _ to: Date) -> Int {
             return max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: from), to: calendar.startOfDay(for: to)).day ?? 0)
@@ -264,7 +264,7 @@ enum ContratDocs {
     static func interviewFacts(model: InterviewModel, facts: AppFacts, now: Date, calendar: Calendar) -> [String] {
         if model == .hire { return hireFacts(facts: facts, now: now, calendar: calendar) }
         var lines: [String] = []
-        let contract: ContractFact? = facts.contract(on: now, calendar: calendar)
+        let contract: ContractFact? = facts.job(on: now, calendar: calendar)
         if let c = contract {
             let months: Int = calendar.dateComponents([.month], from: c.start, to: now).month ?? 0
             lines.append("Contrat \(c.kind.title) commencé il y a \(max(0, months)) mois.")

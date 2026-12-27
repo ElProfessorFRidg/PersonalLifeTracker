@@ -4,7 +4,9 @@ import SwiftUI
 struct LeavingJobView: View {
     var body: some View {
         ArgentScreen(title: "Je pars") { (ctx: ArgentContext) in
-            if let contract = ctx.job.contract { LeavingBody(ctx: ctx, contract: contract) }
+            if let contract = ctx.job.contract {
+                LeavingBody(ctx: ctx, contract: JobHistory.whole(contract, in: ctx.facts.contracts, sameKind: true, calendar: ctx.calendar))
+            }
         }
     }
 }

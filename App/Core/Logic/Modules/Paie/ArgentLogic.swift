@@ -302,7 +302,7 @@ struct ArgentTaxThreshold: Equatable {
 
     static func yearTotals(year: Int, job: ArgentJob, config: ArgentConfig, base: CalculationBase,
                            closingDay: Int, monthOffset: Int, now: Date, calendar: Calendar) -> ArgentEstimate {
-        guard let contract = job.contract else { return ArgentEstimate() }
+        guard let contract = job.contract, let began = job.began else { return ArgentEstimate() }
         var comps: DateComponents = DateComponents()
         comps.year = year
         comps.month = 1
@@ -312,8 +312,8 @@ struct ArgentTaxThreshold: Equatable {
         for i in 0..<12 {
             let month: Date = ArgentPeriod.addMonths(i - monthOffset, to: january, calendar: calendar)
             let interval: DateInterval = ArgentPeriod.interval(closingMonth: month, closingDay: closingDay, calendar: calendar)
-            if interval.start > now || interval.end <= contract.start { continue }
-            if let end = contract.end, interval.start > end { continue }
+            if interval.start > now || interval.end <= began { continue }
+            if let end = JobHistory.whole(contract, in: job.history, calendar: calendar).end, interval.start > end { continue }
             total = total + ArgentMonthlyPay.estimate(job: job, config: config, base: base, interval: interval, now: now, calendar: calendar)
         }
         return total
@@ -437,7 +437,7 @@ enum ArgentUsualWeek {
             day = max(day, ArgentPeriod.addDays(7, to: PayRules.weekStart(of: last, calendar: calendar), calendar: calendar))
         }
         var end: Date = interval.end
-        if let last = job.contract?.end { end = min(end, ArgentPeriod.addDays(1, to: calendar.startOfDay(for: last), calendar: calendar)) }
+        if let own = job.contract, let last = JobHistory.whole(own, in: job.history, calendar: calendar).end { end = min(end, ArgentPeriod.addDays(1, to: calendar.startOfDay(for: last), calendar: calendar)) }
         let away: [LeaveFact] = ArgentJob.withoutPay(job.leaves)
         let thisWeek: Date = ArgentPeriod.addDays(7, to: monday, calendar: calendar)
         // Semaine déjà faite sur d'autres jours que d'habitude : on ne la compte pas deux fois.

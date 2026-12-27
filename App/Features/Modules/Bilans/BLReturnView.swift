@@ -63,7 +63,7 @@ struct BLReturnView: View {
         let added: Int = since.map { (from: Date) -> Int in facts.shifts.filter { $0.createdAt >= from && $0.start > now }.count } ?? 0
         if added > 0 { PLTBanner(kind: .info, title: "\(DonneesText.plural(added, "créneau ajouté", "créneaux ajoutés")) pendant ton absence") }
         ForEach(facts.contracts) { c in
-            if let end = c.end, end >= now, end <= soon {
+            if let end = c.end, end >= now, end <= soon, JobHistory.whole(c, in: facts.contracts, calendar: calendar).end == end {
                 PLTBanner(kind: .warning, title: "Fin de contrat \(DonneesText.nearDay(end, now: now, calendar: calendar))")
             }
             if let trial = c.trialEnd, trial >= now, trial <= soon {

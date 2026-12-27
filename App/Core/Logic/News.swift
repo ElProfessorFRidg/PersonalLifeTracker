@@ -51,6 +51,7 @@ enum News {
     /// La plus récente d'abord. À compléter à chaque bêta : `scripts/check_progress.py` compare avec le CHANGELOG.
     static let editions: [NewsEdition] = [
         NewsEdition(title: "27 décembre", items: [
+            NewsItem(id: "contract_hours_change", title: "« Mon contrat passe à 20h lundi » : tout suit", symbol: "doc.badge.clock", moduleID: "ask_assistant"),
             NewsItem(id: "pay_span", title: "« Ma paie va du 21 au 20 » : réglé d'une phrase", symbol: "calendar.badge.clock", moduleID: "pay_period"),
             NewsItem(id: "swap_days", title: "« J'échange samedi contre dimanche » suffit", symbol: "arrow.left.arrow.right", moduleID: "ask_assistant"),
             NewsItem(id: "contract_end", title: "« Mon contrat finit le 28 février » : c'est noté", symbol: "calendar.badge.checkmark", moduleID: "ask_assistant"),

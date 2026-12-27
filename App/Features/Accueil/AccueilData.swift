@@ -150,7 +150,7 @@ struct AccueilData {
         if active.contains(Todos.moduleID) { coming.todos = Todos.open(TodosData.load()) }
         if active.contains(Driving.moduleID) { coming.lessons = DrivingData.load().lessons }
         if active.contains("big_day") { coming.bigDays = BigDaysData.load().days }
-        coming.contractEnd = facts.contract(on: now, calendar: calendar)?.end
+        coming.contractEnd = facts.job(on: now, calendar: calendar)?.end
         if active.contains("pay_date") {
             let rules: [String: ArgentPayDayRule] = ArgentPayDateData.load().rules
             let paid: [ArgentJob] = jobs.isEmpty ? [ArgentJob.from(facts: facts, now: now, calendar: calendar)] : jobs

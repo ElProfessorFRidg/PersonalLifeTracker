@@ -92,8 +92,7 @@ enum ArgentMonthlyPay {
                           calendar: Calendar) -> ArgentMonthlyStatement? {
         // Une semaine ou une année ne sont pas un salaire mensuel. 27 : février, moins l'heure d'été.
         let days: Double = interval.duration / 86_400
-        guard config.isMonthly, days > 27, days < 32, let contract = job.contract, contract.weeklyHours > 0,
-              coversWhole(interval, start: contract.start, end: contract.end, calendar: calendar),
+        guard config.isMonthly, days > 27, days < 32, let contract = job.contract(over: interval, calendar: calendar), contract.weeklyHours > 0,
               let rate = job.rate(on: ArgentPeriod.addDays(-1, to: interval.end, calendar: calendar), calendar: calendar) else { return nil }
         let done: ArgentEstimate = ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: base,
                                                           interval: interval, now: now, calendar: calendar)

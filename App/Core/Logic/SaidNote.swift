@@ -64,7 +64,7 @@ enum SaidNote: Equatable {
         case .saving(let cents, let goal): return .saving(cents: cents, goal: goal)
         case .paid(let cents): return .paid(cents: cents)
         case .memo(let text): return .memo(text)
-        case .price, .hourly, .payPeriod, .contractEnd, .focus, .late, .theme, .amounts, .wallpaper, .animations, nil: break
+        case .price, .hourly, .payPeriod, .contractEnd, .contractHours, .focus, .late, .theme, .amounts, .wallpaper, .animations, nil: break
         }
         return QuickWish.hours(line, now: now, calendar: calendar).map { SaidNote.slots($0) }
     }

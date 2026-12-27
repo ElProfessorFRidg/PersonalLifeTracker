@@ -218,7 +218,7 @@ struct AccueilView: View {
     private func open(_ retro: Retro, facts: AppFacts) {
         let now: Date = Date()
         if retro.kind == .job {
-            let contract: ContractFact? = facts.contracts.first(where: { RetroJob.interval($0, calendar: calendar) == retro.interval })
+            let contract: ContractFact? = RetroJob.whole(facts, calendar: calendar).first(where: { RetroJob.interval($0, calendar: calendar) == retro.interval })
             shownRetro = contract.flatMap { RetroMoney.retro($0, facts: facts, settings: settings, modules: modules) } ?? retro
             openedRetros = RetroSeen.adding(retro.id, to: openedRetros)
             return

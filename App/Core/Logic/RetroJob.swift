@@ -21,10 +21,18 @@ enum RetroJob {
         return all.only(contract, on: day, calendar: calendar)
     }
 
+    /// Un contrat renouvelé se raconte d'un bout à l'autre, une seule fois : le dernier de la suite porte le tout.
+    static func whole(_ facts: AppFacts, calendar: Calendar) -> [ContractFact] {
+        let all: [ContractFact] = facts.contracts.map { JobHistory.whole($0, in: facts.contracts, sameKind: true, calendar: calendar) }
+        return all.enumerated().filter { (index: Int, one: ContractFact) -> Bool in
+            !all.enumerated().contains { $0.offset > index && $0.element.employerID == one.employerID && $0.element.start == one.start && $0.element.end == one.end }
+        }.map { $0.element }
+    }
+
     /// Le contrat qui vient de finir : dès son dernier service, puis quelques jours. Un renouvellement n'est pas une fin.
     static func ending(_ facts: AppFacts, now: Date, calendar: Calendar) -> ContractFact? {
         let today: Date = calendar.startOfDay(for: now)
-        return facts.contracts.first { (one: ContractFact) -> Bool in
+        return whole(facts, calendar: calendar).first { (one: ContractFact) -> Bool in
             guard let last = lastDay(one, calendar: calendar), !goesOn(one, facts: facts, calendar: calendar),
                   let days = calendar.dateComponents([.day], from: last, to: today).day, days <= offerDays else { return false }
             if days > 0 { return true }
@@ -40,7 +48,7 @@ enum RetroJob {
 
     /// Ceux qui ont fini dans l'année, le plus récent d'abord.
     static func finished(in year: DateInterval, facts: AppFacts, now: Date, calendar: Calendar) -> [ContractFact] {
-        return facts.contracts.filter { (one: ContractFact) -> Bool in
+        return whole(facts, calendar: calendar).filter { (one: ContractFact) -> Bool in
             guard let last = lastDay(one, calendar: calendar) else { return false }
             return last >= year.start && last < year.end && last < calendar.startOfDay(for: now) && !goesOn(one, facts: facts, calendar: calendar)
         }.sorted { ($0.end ?? $0.start) > ($1.end ?? $1.start) }
@@ -48,7 +56,7 @@ enum RetroJob {
 
     /// Le soir où le récap s'ouvre. Le lendemain matin si le dernier service finit tard.
     static func reminder(_ facts: AppFacts, now: Date, calendar: Calendar) -> ModuleReminder? {
-        for one in facts.contracts {
+        for one in whole(facts, calendar: calendar) {
             guard let last = lastDay(one, calendar: calendar), last >= calendar.startOfDay(for: now), last.timeIntervalSince(now) < 16 * 86_400, !goesOn(one, facts: facts, calendar: calendar),
                   let whole = interval(one, calendar: calendar), let evening = calendar.date(bySettingHour: RetroRules.readyHour, minute: 0, second: 0, of: last) else { continue }
             let own: AppFacts = RetroJob.facts(one, in: facts, calendar: calendar).withoutLeaveShifts(calendar: calendar)

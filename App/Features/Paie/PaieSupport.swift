@@ -31,7 +31,7 @@ struct PaieRulesContext {
 /// Entrées de la paie pour un contrat (même règle que les outils Argent : `ArgentWorkedRules`).
 enum PaieData {
     static func fact(_ c: Contract) -> ContractFact {
-        return ContractFact(id: c.uid, kind: c.kind, start: c.startDate, end: c.endDate, weeklyHours: c.weeklyHours, employerID: c.employer?.uid, placeIDs: c.placeUIDs)
+        return ContractFact(id: c.uid, kind: c.kind, start: c.startDate, end: c.endDate, weeklyHours: c.weeklyHours, hourlyGross: c.hourlyGrossRate, employerID: c.employer?.uid, placeIDs: c.placeUIDs)
     }
 
     /// Créneaux passés pendant un congé payé : payés, mais pas travaillés. Le relevé d'heures ne les compte pas.
@@ -54,11 +54,15 @@ enum PaieData {
         return list
     }
 
+    /// Ses contrats chez le même employeur, le plus ancien d'abord.
+    static func history(_ contract: Contract) -> [ContractFact] {
+        let others: [ContractFact] = (contract.employer?.contracts ?? []).filter { $0.uid != contract.uid }.map { fact($0) }
+        return JobHistory.own(fact(contract), in: others + [fact(contract)])
+    }
+
     static func rateEntries(contract: Contract, payRates: [PayRate]) -> [PayRateEntry] {
-        let dated: [PayRateEntry] = payRates.filter { $0.contractUID == contract.uid }.map { (r: PayRate) -> PayRateEntry in
-            PayRateEntry(effectiveDate: r.effectiveDate, hourlyGross: PayMath.decimal(r.hourlyGross))
-        }
-        return PayRateRules.entries(dated: dated, contractRate: contract.hourlyGrossRate, contractStart: contract.startDate, calendar: Calendar.current)
+        let known: [RateFact] = payRates.map { RateFact(contractID: $0.contractUID, effective: $0.effectiveDate, hourlyGross: $0.hourlyGross) }
+        return JobHistory.rates(of: fact(contract), in: history(contract), rates: known, calendar: Calendar.current)
     }
 
     /// Première session du mois à confirmer ou à choisir, pour ouvrir sa semaine.

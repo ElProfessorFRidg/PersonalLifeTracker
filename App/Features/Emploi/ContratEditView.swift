@@ -31,6 +31,9 @@ struct ContratEditView: View {
     @State private var showDelete: Bool = false
     @State private var showNewPlace: Bool = false
     @State private var isClosed: Bool = false
+    /// Nouvelles heures sur un contrat déjà bien commencé : à partir de quand. Faux : depuis le début, c'était une erreur.
+    @State private var isAmended: Bool = true
+    @State private var amendedFrom: Date
 
     /// `places` : les lieux du nouveau contrat, s'ils sont déjà connus.
     init(employer: Employer, contract: Contract?, draft: ContractDraft?, places known: Set<UUID>? = nil) {
@@ -74,6 +77,20 @@ struct ContratEditView: View {
         _hasTrial = State(initialValue: trial != nil)
         _trialEnd = State(initialValue: trial ?? (calendar.date(byAdding: .day, value: 14, to: start) ?? start))
         _placeUIDs = State(initialValue: uids)
+        _amendedFrom = State(initialValue: HoursChange.proposedStart(contractStart: start, now: Date(), calendar: calendar))
+    }
+
+    /// D'autres heures sur un contrat en cours depuis plus de deux semaines : le passé peut garder les siennes.
+    private var asksSince: Bool {
+        guard let c = contract, knownHours > 0, hours > 0, hours != knownHours else { return false }
+        return HoursChange.proposedStart(contractStart: c.startDate, now: Date(), calendar: Calendar.current) > Calendar.current.startOfDay(for: c.startDate)
+            && (c.endDate.map { $0 >= Calendar.current.startOfDay(for: Date()) } ?? true)
+    }
+
+    /// Le lendemain du début au plus tôt, la fin du contrat au plus tard.
+    private var amendRange: ClosedRange<Date> {
+        let first: Date = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: contract?.startDate ?? startDate)) ?? startDate
+        return first...max(first, contract?.endDate ?? Date.distantFuture)
     }
 
     // MARK: Valeurs saisies
@@ -200,12 +217,29 @@ struct ContratEditView: View {
                     if isRateEmpty && smic != nil && smicOverride <= 0 { EmploiSmicSource() }
                 }
             }
+            if asksSince {
+                PLTCard {
+                    Picker("Depuis quand", selection: $isAmended) {
+                        Text("À partir du").tag(true)
+                        Text("Depuis le début").tag(false)
+                    }
+                    .pickerStyle(.segmented)
+                    if isAmended {
+                        DatePicker("Premier jour", selection: $amendedFrom, in: amendRange, displayedComponents: .date)
+                            .font(.body)
+                            .frame(minHeight: 44)
+                    }
+                }
+                .transition(.opacity)
+            }
             if rateTextUnreadable {
                 Text("Taux illisible")
                     .font(.footnote)
                     .foregroundStyle(palette.danger)
             }
         }
+        .pltAnimation(value: asksSince)
+        .pltAnimation(value: isAmended)
     }
 
     private var trialSection: some View {
@@ -275,6 +309,8 @@ struct ContratEditView: View {
         let start: Date = calendar.startOfDay(for: startDate)
         let end: Date? = hasEnd ? calendar.startOfDay(for: endDate) : nil
         let trial: Date? = hasTrial ? calendar.startOfDay(for: trialEnd) : nil
+        // Lu avant de toucher au contrat : la question dépend de ses anciennes heures.
+        let since: Date? = asksSince && isAmended ? calendar.startOfDay(for: amendedFrom) : nil
         let target: Contract
         if let existing = contract {
             target = existing
@@ -293,12 +329,13 @@ struct ContratEditView: View {
         target.kind = kind
         target.startDate = start
         target.endDate = end
-        target.weeklyHours = hours
+        if since == nil { target.weeklyHours = hours }
         if contract == nil { target.hourlyGrossRate = rate }
         target.trialEndDate = trial
         target.placeUIDs = Array(placeUIDs)
         do {
             try context.save()
+            if let from = since { EmploiActions.change(target, to: HoursChange(weeklyHours: hours, from: from), context: context, undo: undoCenter) }
             isClosed = true
             dismiss()
         } catch {

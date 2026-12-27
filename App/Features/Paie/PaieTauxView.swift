@@ -24,7 +24,9 @@ enum PaieTauxActions {
         let mine: [PayRate] = rates.filter { $0.contractUID == contractUID }
         let entries: [PayRateEntry]
         if let contract = contracts.first(where: { $0.uid == contractUID }) {
-            entries = PaieData.rateEntries(contract: contract, payRates: mine)
+            // Ses taux à lui : ceux d'un contrat d'avant se changent là-bas.
+            entries = JobHistory.rates(of: PaieData.fact(contract), in: [PaieData.fact(contract)],
+                                       rates: mine.map { RateFact(contractID: $0.contractUID, effective: $0.effectiveDate, hourlyGross: $0.hourlyGross) }, calendar: Calendar.current)
         } else {
             entries = mine.map { (r: PayRate) -> PayRateEntry in PayRateEntry(effectiveDate: r.effectiveDate, hourlyGross: PayMath.decimal(r.hourlyGross)) }
         }

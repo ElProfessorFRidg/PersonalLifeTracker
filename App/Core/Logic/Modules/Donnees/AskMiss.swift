@@ -42,7 +42,7 @@ enum AskMiss {
         if words.contains("contrat"), has("chang", "modif", "nouveau", "ajout"), words.count <= 5 { return reply("Il se note dans Emploi, avec sa date.", page: .employment) }
         if says("moins d heures"), has("veux", "voudrais", "aimerais") { return reply("Ça se demande par écrit, et ça change ton contrat.", "work_messages") }
         if words.first == "je", says("je pose", "je prends", "je veux poser"), says("une semaine", "deux semaines", "quelques jours", "des conges") { return reply("Quels jours ? Dis « congé du 8 au 14 février ».", "leave") }
-        if says("je passe a", "je suis passe a", "je suis passee a"), says("par semaine", "la semaine"), isDated || DonneesText.matches("\\d{1,2} ?h", in: question).count == 1 { return reply("Change-le dans ton contrat, avec sa date.", page: .employment) }
+        if says("je passe a", "je suis passe a", "je suis passee a"), says("par semaine", "la semaine"), isDated || DonneesText.matches("\\d{1,2} ?h", in: question).count == 1 { return reply("Dis « mon contrat passe à 20h à partir de lundi ».", page: .employment) }
         if says("j ai demenage", "je demenage") { return reply("Ta nouvelle adresse se met dans Lieux.", page: .places) }
         if has("adresse", "demenag"), has("change", "nouvel", "demenag") { return reply("Déplace-le dans Lieux.", page: .places) }
         if says("je suis ou") { return reply("Regarde dans Lieux.", page: .places) }

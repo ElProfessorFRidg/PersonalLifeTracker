@@ -139,7 +139,7 @@ enum OutilsValues {
     /// Jours avant la fin du contrat en cours, quand elle est dans les trois mois.
     static func contractEnd(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
         let today: Date = calendar.startOfDay(for: now)
-        guard let end = facts.contract(on: now, calendar: calendar)?.end,
+        guard let end = facts.job(on: now, calendar: calendar)?.end,
               let days = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: end)).day, (0...90).contains(days) else { return nil }
         return OutilsValue(text: inDays(days), caption: "fin de contrat", activity: .work)
     }

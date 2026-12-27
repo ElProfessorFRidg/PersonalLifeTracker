@@ -82,7 +82,7 @@ struct AskNumbers {
 
     /// « C'est quand mon dernier jour de taf ? » : la fin du contrat, pas le prochain créneau.
     private func lastDay() -> AskAnswer? {
-        guard says("dernier jour"), has("taf", "travail", "boulot", "job", "contrat", "boss"), !words.contains("mois"), !words.contains("semaine"), let contract = facts.contract(on: now, calendar: calendar) else { return nil }
+        guard says("dernier jour"), has("taf", "travail", "boulot", "job", "contrat", "boss"), !words.contains("mois"), !words.contains("semaine"), let contract = facts.job(on: now, calendar: calendar) else { return nil }
         guard let end = contract.end else { return reply("Ton contrat n'a pas de fin notée.", nil, page: .employment) }
         let left: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end)).day ?? 0
         return reply("\(capital(end))\(left > 0 ? ", dans \(DonneesText.plural(left, "jour", "jours"))" : "").", "La fin de ton contrat.", page: .employment)
@@ -157,7 +157,7 @@ struct AskNumbers {
     private func seniority() -> AskAnswer? {
         let isStart: Bool = ["j ai commence quand", "quand j ai commence", "quand est ce que j ai commence", "j ai commence a bosser quand", "j ai commence ce taf quand"].contains(folded)
         guard isStart || says("premier jour", "combien de temps que", "depuis combien de temps", "depuis quand") || has("anciennete"), isStart || has("boss", "travail", "taf", "jour", "anciennete", "job", "la") else { return nil }
-        guard let start = facts.contract(on: now, calendar: calendar)?.start ?? worked.map({ $0.start }).min() else { return nil }
+        guard let start = facts.job(on: now, calendar: calendar)?.start ?? worked.map({ $0.start }).min() else { return nil }
         // « Mon premier jour de taf en 2027 » : celui de l'année demandée, fait ou prévu.
         if says("premier jour"), let span = AskRules.namedSpan(words, now: now, calendar: calendar) {
             let days: [Date] = worked.map { $0.start } + facts.shifts.filter { $0.activity == .work && $0.start > now }.map { $0.start }

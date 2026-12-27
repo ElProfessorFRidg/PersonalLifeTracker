@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### 27 décembre
+- « Mon contrat passe à 20h à partir de lundi », « avenant à 24h dès le 1er février », « je passe à temps plein en juillet » : les nouvelles heures comptent à partir de ce jour, les semaines d'avant gardent les leurs. Dans Emploi, changer les heures d'un contrat en cours demande depuis quand.
+- Corrigé : après un contrat renouvelé ou passé en CDI, la paie des mois d'avant tombait à zéro, et l'année ne comptait plus que le nouveau contrat.
+- Un contrat dont la suite est déjà notée ne se termine plus : pas de compte à rebours, l'ancienneté part du premier jour, le récap de fin raconte tout le job.
+- Une sauvegarde abîmée (une fin avant son début) ne peut plus fermer l'app.
 - Corrigé : l'app pouvait se fermer quand un texte commençait par une heure ou un guillemet suivi d'un jour, par exemple « 14:00 samedi ».
 - Corriger le passé : cours et taf le même jour ne se mélangent plus, « hier matin » ne touche pas à l'après-midi, « rallonge ma session d'hier de 30 min » marche, « de 22h à 6h cette nuit » part de la veille.
 - « J'échange samedi contre dimanche » déplace le créneau avec ses heures, « malade depuis lundi » part bien du lundi d'avant, « samedi off » ne prend plus dans tes congés payés.

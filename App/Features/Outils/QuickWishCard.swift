@@ -128,6 +128,8 @@ struct QuickWishCard: View {
             noting(isSame ? "checkmark" : "calendar.badge.checkmark", title: "Fin de contrat, \(DonneesText.day(end, calendar: Calendar.current))", detail: isSame ? "Déjà noté" : "Mettre à jour mon contrat", done: "Contrat à jour") {
                 if !isSame { finish(on: end) }
             }
+        case .contractHours(let change):
+            contractHours(change)
         case .memo(let text):
             if let place = JobSaying.memoPlace(facts) {
                 noting("note.text", title: text, detail: facts.place(place).map { "Mémo, \($0.name)" } ?? "Mémo", done: "Collé") { keep(text) }
@@ -294,6 +296,21 @@ struct QuickWishCard: View {
         undoCenter?.register(message: "Contrat à jour") {
             apply(before)
             noted = nil
+        }
+    }
+
+    @ViewBuilder
+    private func contractHours(_ change: HoursChange) -> some View {
+        let calendar: Calendar = Calendar.current
+        if let contract = facts.contract(on: Date(), calendar: calendar) {
+            let isSame: Bool = contract.weeklyHours == change.weeklyHours
+            let since: String = change.isWhole(contract, calendar: calendar) ? "Depuis le début du contrat" : "À partir du \(DonneesText.dayTitle(change.from, calendar: calendar))"
+            noting(isSame ? "checkmark" : "doc.badge.clock", title: "\(HoursChange.text(change.weeklyHours)) par semaine", detail: isSame ? "Déjà dans ton contrat" : since, done: "Contrat à jour") {
+                if isSame { return }
+                let all: [Contract] = (try? context.fetch(FetchDescriptor<Contract>())) ?? []
+                guard let mine = all.first(where: { $0.uid == contract.id }) else { return }
+                EmploiActions.change(mine, to: change, context: context, undo: undoCenter)
+            }
         }
     }
 

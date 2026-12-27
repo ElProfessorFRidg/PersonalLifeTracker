@@ -19,13 +19,23 @@ enum EmploiContrat {
         return ContractRules.followedIndex(in: spans, at: Date(), calendar: calendar).map { contracts[$0] }
     }
 
+    /// Un autre contrat du même employeur prend la suite : rien ne se termine.
+    static func goesOn(_ c: Contract, calendar: Calendar) -> Bool {
+        guard let end = c.endDate else { return true }
+        return JobHistory.whole(PaieData.fact(c), in: PaieData.history(c), calendar: calendar).end != end
+    }
+
     static func hours(_ c: Contract) -> String {
         if c.weeklyHours <= 0 { return "À renseigner" }
         return DonneesText.glued("\(EmploiFormat.plain(c.weeklyHours)) h")
     }
 
     static func status(_ c: Contract, calendar: Calendar) -> ContractStatus {
-        return ContractRules.status(start: c.startDate, end: c.endDate, trialEnd: c.trialEndDate, now: Date(), calendar: calendar)
+        let now: Date = Date()
+        // La suite est déjà signée : le contrat n'est pas « bientôt terminé ».
+        let isOver: Bool = c.endDate.map { calendar.startOfDay(for: $0) < calendar.startOfDay(for: now) } ?? false
+        let end: Date? = isOver ? c.endDate : JobHistory.whole(PaieData.fact(c), in: PaieData.history(c), calendar: calendar).end
+        return ContractRules.status(start: c.startDate, end: end, trialEnd: c.trialEndDate, now: now, calendar: calendar)
     }
 
     /// Le SMIC horaire ne vaut pas tel quel pour une alternance ou un stage : pas de valeur proposée.
@@ -34,9 +44,57 @@ enum EmploiContrat {
     }
 }
 
-/// Suppressions annulables.
+/// Suppressions et avenant, annulables.
 @MainActor
 enum EmploiActions {
+    /// Nouvelles heures. Un avenant s'arrête la veille et reprend à la date dite : les semaines d'avant gardent leur compte.
+    @discardableResult
+    static func change(_ contract: Contract, to change: HoursChange, context: ModelContext, undo: UndoCenter?) -> Bool {
+        let calendar: Calendar = Calendar.current
+        let uid: UUID = contract.uid
+        let before: (hours: Double, end: Date?) = (contract.weeklyHours, contract.endDate)
+        var added: UUID? = nil
+        var moved: [UUID] = []
+        if change.isWhole(PaieData.fact(contract), calendar: calendar) {
+            contract.weeklyHours = change.weeklyHours
+        } else {
+            let rates: [PayRate] = (try? context.fetch(FetchDescriptor<PayRate>())) ?? []
+            let next: Contract = duplicate(contract)
+            next.uid = UUID()
+            next.createdAt = Date()
+            next.startDate = change.from
+            next.weeklyHours = change.weeklyHours
+            next.trialEndDate = contract.trialEndDate.flatMap { $0 >= change.from ? $0 : nil }
+            next.hourlyGrossRate = PayCalculator.rate(on: change.from, rates: PaieData.rateEntries(contract: contract, payRates: rates), calendar: calendar).map { PayMath.double($0) }
+            context.insert(next)
+            next.employer = contract.employer
+            contract.endDate = calendar.date(byAdding: .day, value: -1, to: change.from)
+            // Un taux déjà prévu pour plus tard suit le nouveau contrat.
+            for rate in rates where rate.contractUID == uid && rate.effectiveDate > change.from {
+                rate.contractUID = next.uid
+                moved.append(rate.uid)
+            }
+            added = next.uid
+        }
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            return false
+        }
+        undo?.register(message: "Contrat à jour") {
+            let all: [Contract] = (try? context.fetch(FetchDescriptor<Contract>())) ?? []
+            for rate in (try? context.fetch(FetchDescriptor<PayRate>())) ?? [] where moved.contains(rate.uid) { rate.contractUID = uid }
+            if let new = all.first(where: { $0.uid == added }) { context.delete(new) }
+            if let old = all.first(where: { $0.uid == uid }) {
+                old.weeklyHours = before.hours
+                old.endDate = before.end
+            }
+            context.saveOrReport()
+        }
+        return true
+    }
+
     static func delete(_ contract: Contract, context: ModelContext, undo: UndoCenter?) -> Bool {
         let copy: Contract = duplicate(contract)
         let employerUID: UUID? = contract.employer?.uid

@@ -54,6 +54,8 @@ enum QuickWish: Equatable {
     case payPeriod(closingDay: Int)
     /// « Mon contrat finit le 28 février ».
     case contractEnd(Date)
+    /// « Mon contrat passe à 20h à partir de lundi ».
+    case contractHours(HoursChange)
     /// « Code du casier 4512 ».
     case memo(String)
     case theme(ThemeChoice)
@@ -92,6 +94,7 @@ enum QuickWish: Equatable {
         if let wish = short(clean) { return wish }
         if let day = HoursToSend.closingDay(clean) { return .payPeriod(closingDay: day) }
         if let end = JobSaying.contractEnd(query, contract: facts.contract(on: now, calendar: calendar), now: now, calendar: calendar) { return .contractEnd(end) }
+        if let change = HoursChange.read(query, contract: facts.contract(on: now, calendar: calendar), now: now, calendar: calendar) { return .contractHours(change) }
         if let cents = JobSaying.hourly(clean), !query.contains("?") { return .hourly(cents: cents) }
         if let cents = JobSaying.paid(clean), !query.contains("?") { return .paid(cents: cents) }
         if let text = JobSaying.memo(query) { return .memo(text) }

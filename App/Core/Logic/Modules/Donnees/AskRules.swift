@@ -522,7 +522,7 @@ enum AskRules {
     }
 
     private static func contract(facts: AppFacts, now: Date, calendar: Calendar) -> AskAnswer {
-        guard let c = facts.contract(on: now, calendar: calendar) else {
+        guard let c = facts.job(on: now, calendar: calendar) else {
             return AskAnswer(text: "J'ai aucun contrat en cours noté.", basis: nil, understood: true)
         }
         guard let end = c.end else {

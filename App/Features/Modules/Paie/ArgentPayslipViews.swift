@@ -381,15 +381,16 @@ private struct ArgentReconciliationBody: View {
 extension ArgentContext {
     /// Les 6 dernières périodes terminées, de la plus ancienne à la plus récente.
     func reconciliation(slips: ArgentPayslipData, closingDay: Int) -> [ArgentReconciliationRow] {
-        guard let contract = job.contract else { return [] }
+        guard let began = job.began else { return [] }
         var out: [ArgentReconciliationRow] = []
         for back in stride(from: -6, through: -1, by: 1) {
             let period: DateInterval = ArgentPeriod.interval(containing: now, closingDay: closingDay, offset: back, calendar: calendar)
-            if period.end <= contract.start { continue }
+            if period.end <= began { continue }
             let month: Date = ArgentPeriod.closingMonth(of: period, calendar: calendar)
             let key: String = job.employerKey + "|" + ArgentPeriod.key(month, calendar: calendar)
-            let quota: Int? = ArgentReconciliation.contractMinutes(weeklyHours: contract.weeklyHours, interval: period,
-                                                                   start: contract.start, end: contract.end, calendar: calendar)
+            let quota: Int? = job.contract(over: period, calendar: calendar).flatMap { (one: ContractFact) -> Int? in
+                ArgentReconciliation.contractMinutes(weeklyHours: one.weeklyHours, interval: period, start: one.start, end: one.end, calendar: calendar)
+            }
             out.append(ArgentReconciliationRow(key: key, title: ArgentPeriod.monthTitle(month, calendar: calendar),
                                                contractMinutes: quota, doneMinutes: estimate(period).seconds / 60,
                                                dueMinutes: pay(period, slips: slips).seconds / 60,

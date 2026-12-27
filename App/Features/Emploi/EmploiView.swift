@@ -115,7 +115,7 @@ private struct EmploiHero: View {
         if let c = EmploiContrat.current(of: employer, calendar: calendar) {
             ReponseHero(label: employer.name, value: EmploiContrat.hours(c),
                         note: "par semaine, \(c.kind.title), \(EmploiContrat.status(c, calendar: calendar).title.lowercased())")
-            if let end = c.endDate { countdown(c, end: end) }
+            if let end = c.endDate, !EmploiContrat.goesOn(c, calendar: calendar) { countdown(c, end: end) }
         } else {
             ReponseHero(label: employer.name, value: "Pas encore de contrat")
         }
@@ -260,7 +260,7 @@ private struct EmployerBlock: View {
                     .font(.title2.weight(.bold))
                     .foregroundStyle(palette.textPrimary)
             }
-            if let end = c.endDate {
+            if let end = c.endDate, !EmploiContrat.goesOn(c, calendar: calendar) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(ContractRules.countdownText(kind: c.kind, end: end, now: now, calendar: calendar) ?? "")
@@ -337,7 +337,7 @@ private struct EmployerBlock: View {
     @ViewBuilder
     private func endSection(_ c: Contract) -> some View {
         let st: ContractStatus = status(of: c)
-        if c.endDate != nil || st == .ended {
+        if st == .ended || !EmploiContrat.goesOn(c, calendar: calendar) {
             FactsReader { (facts: AppFacts) in
                 // La question du haut propose déjà la suite.
                 let showsNext: Bool = c.kind != .cdi && !asksToContinue(c, facts)

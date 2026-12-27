@@ -109,7 +109,7 @@ extension AccueilData {
                          isAfterClasses: AccueilRules.isAfterClasses(slots, now: now, calendar: calendar), weekGap: week.gap,
                          leave: facts.leaves.first(where: { calendar.startOfDay(for: $0.startDay) <= today && calendar.startOfDay(for: $0.endDay) >= today }),
                          nextLeave: facts.leaves.filter { $0.kind == LeaveKindChoice.paid.rawValue && calendar.startOfDay(for: $0.startDay) > today }.min { $0.startDay < $1.startDay },
-                         contract: facts.contract(on: now, calendar: calendar), isRough: isRough, isFirstDay: isFirstDay,
+                         contract: facts.job(on: now, calendar: calendar), isRough: isRough, isFirstDay: isFirstDay,
                          isAfterNight: AccueilMots.isAfterNight(facts.sessions, now: now, calendar: calendar),
                          finished: FinishedContract.last(facts, now: now, calendar: calendar) ?? FinishedContract.afterLastService(facts, now: now, calendar: calendar),
                          lastService: FinishedContract.lastService(facts, now: now, calendar: calendar),

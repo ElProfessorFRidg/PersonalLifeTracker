@@ -43,7 +43,7 @@ enum JobSaying {
         if DonneesText.words(text).contains("net") { return nil }
         let amount: String = "(\\d{1,3}(?:[.,]\\d{1,2})?)"
         // « Je suis payé 12,80 » : avec des centimes, c'est un taux.
-        let patterns: [String] = ["^je suis payee?(?: a)? (\\d{1,2}[.,]\\d{1,2}) ?(?:€|e|euros?)?(?: brut)?$", "\(amount) ?(?:€|e|euros?)? ?(?:brut )?(?:de l'|par |/ ?|l')(?:h|heure)$", "^(?:mon )?(?:nouveau )?taux(?: horaire)?(?: brut)?(?: est| c'est| passe| est passe)?(?: a| de| :|:)? ?\(amount) ?(?:€|e|euros?)?(?: brut)?$"]
+        let patterns: [String] = ["^(?:je suis|on m'a|ils m'ont|j'ai ete) augmentee? a \(amount) ?(?:€|e|euros?)(?: brut)?(?: ?(?:de l'|par |/ ?|l')(?:h|heure))?$", "^je suis payee?(?: a)? (\\d{1,2}[.,]\\d{1,2}) ?(?:€|e|euros?)?(?: brut)?$", "\(amount) ?(?:€|e|euros?)? ?(?:brut )?(?:de l'|par |/ ?|l')(?:h|heure)$", "^(?:mon )?(?:nouveau )?taux(?: horaire)?(?: brut)?(?: est| c'est| passe| est passe)?(?: a| de| :|:)? ?\(amount) ?(?:€|e|euros?)?(?: brut)?$"]
         for pattern in patterns {
             if let found = DonneesText.matches(pattern, in: text).first, found.count > 1, let cents = ArgentParse.cents(found[1]) { return (300...10_000).contains(cents) ? cents : nil }
         }

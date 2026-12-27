@@ -26,7 +26,7 @@ struct AskStraight {
     private func tillTheEnd() -> AskAnswer? {
         guard says("fin du contrat", "fin de mon contrat", "fin du cdd", "fin de mon cdd", "fin de la mission", "fin de ma mission"), words.contains("combien"), has("rest", "avant", "encore"),
               has("heure", "jour", "semaine", "creneau", "shift", "service"), !has("prime", "conge", "gagn", "touch"),
-              let contract = facts.contract(on: now, calendar: calendar) else { return nil }
+              let contract = facts.job(on: now, calendar: calendar) else { return nil }
         guard let end = contract.end else { return has("jour") ? nil : reply("Ton contrat n'a pas de fin notée.", nil, page: .employment) }
         let left: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end)).day ?? 0
         if left < 0 { return nil }

@@ -61,7 +61,7 @@ struct SickPay: Equatable {
                        lostMinutes: missed.minutes,
                        lostCents: missed.cents,
                        sendBy: ArgentPeriod.addDays(2, to: start, calendar: calendar),
-                       hasTopUp: days > 7 && (calendar.date(byAdding: .year, value: 1, to: contract.start).map { $0 <= start } ?? false))
+                       hasTopUp: days > 7 && (calendar.date(byAdding: .year, value: 1, to: JobHistory.whole(contract, in: facts.contracts, calendar: calendar).start).map { $0 <= start } ?? false))
     }
 
     /// Le brut du mois d'avant divisé par 30,42 : 60 % pendant 28 jours, puis 80 %, jamais plus que le net d'une journée.
@@ -93,7 +93,7 @@ struct SickPay: Equatable {
         let missed: (minutes: Int, cents: Int) = lost(facts, job: job, from: start, to: end, calendar: calendar)
         return SickPay(dayCount: days, paidDays: paid, dayCents: part(60), workedMinutes: 0, lostMinutes: missed.minutes, lostCents: missed.cents,
                        sendBy: ArgentPeriod.addDays(1, to: start, calendar: calendar),
-                       hasTopUp: calendar.date(byAdding: .year, value: 1, to: contract.start).map { $0 <= start } ?? false,
+                       hasTopUp: calendar.date(byAdding: .year, value: 1, to: JobHistory.whole(contract, in: facts.contracts, calendar: calendar).start).map { $0 <= start } ?? false,
                        isAccident: true, lateDays: max(0, paid - 28), lateCents: part(80))
     }
 
