@@ -201,3 +201,4 @@ Jours en rangées et gens en colonnes : le lecteur mélangeait les colonnes sans
 - 27/12 : « LUN repos, MAR 9-13, MER 14-20 » décalait toute la semaine d'un jour (« MAR » lu « MA » + « R », mardi repos). Pour chaque format de planning : essayer aussi tout en majuscules, jours abrégés, avec « R » pour repos.
 - 27/12 : « Bonjour Sam, voici tes horaires : le 15/01 de 8h à 12h… » ajoutait un créneau le samedi (« Sam » lu comme samedi). Un prénom peut ressembler à un jour : essayer chaque lecture avec une formule de politesse devant.
 - 27/12 : « samedi 16 au magasin de la rue du 8 mai » remplissait tous les jours du 16 janvier au 8 mai. Essayer chaque lecture avec une adresse, un nom de rue daté et un lieu après « au ».
+- 27/12 : « Léa : lundi 9h-17h » puis « Toi : jeudi 12h-20h » donnait aussi les jours de Léa, et « M 19/01 RH » un service de 19 h à 1 h. Essayer chaque planning avec une ligne « Toi » à côté d'un collègue, et des dates « jj/01 » à « jj/09 ».

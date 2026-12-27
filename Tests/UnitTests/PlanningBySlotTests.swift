@@ -308,4 +308,19 @@ final class PlanningBySlotTests: XCTestCase {
         XCTAssertEqual(days(read("samedi au lundi 9-17")), ["16 9-17", "17 9-17", "18 9-17"])
         XCTAssertEqual(days(read("Boutique rue Gambetta : jeudi 9-12, vendredi 9-12")), ["14 9-12", "15 9-12"])
     }
+
+    /// Les jours d'un collègue ne sont pas les tiens dès qu'une ligne dit « Toi ».
+    func testTheLineSayingYou() {
+        XCTAssertEqual(days(read("Léa : lun mar mer 9h-17h\nToi : jeu ven 12h-20h, sam 9h-17h")), ["14 12-20", "15 12-20", "16 9-17"])
+        XCTAssertEqual(days(read("Léa : lundi 9h-17h\nToi : jeudi 12h-20h")), ["14 12-20"])
+        XCTAssertEqual(days(read("Pour toi : jeudi 12h-20h\nLéa : lundi 9h-17h")), ["14 12-20"])
+        XCTAssertEqual(days(read("Bonjour Léa,\nTu bosses jeudi 9h-17h\nTu fais aussi samedi 10h-18h")), ["14 9-17", "16 10-18"])
+    }
+
+    /// « M 19/01 RH » : un repos le 19, pas un service de 19 h à 1 h.
+    func testTheDateNamesTheLetter() {
+        let read = self.read("L 18/01 09:00 13:00\nM 19/01 RH\nM 20/01 CP\nJ 21/01 12:00 20:00\nD 24/01")
+        XCTAssertEqual(days(read), ["18 9-13", "21 12-20"])
+        XCTAssertEqual(read.cancelled.map { calendar.component(.day, from: $0) }, [19, 20])
+    }
 }

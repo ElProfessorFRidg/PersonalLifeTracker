@@ -552,7 +552,7 @@ enum PlanningMessageParser {
 
     static func read(_ raw: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
                      names: [String] = [], known: [DateInterval] = []) -> Result {
-        let raw: String = PlanningChatLog.recent(raw, calendar: calendar)
+        let raw: String = PlanningLines.datedLetters(PlanningChatLog.recent(raw, calendar: calendar), now: now, calendar: calendar)
         if let move = PlanningDayMove.find(raw, known: known, now: now, calendar: calendar) {
             var output: Result = move.rest.contains(where: { $0.isLetter }) ? read(move.rest, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known) : Result()
             for one in move.to where !output.entries.contains(where: { $0.day == one.day }) {
@@ -811,7 +811,7 @@ enum PlanningMessageParser {
     }
 
     private static func result(_ reader: MessageReader, lines: [String], names: [String]) -> Result {
-        let mine: MessageOwners.Choice = MessageOwners.choose(reader.found, names: names)
+        let mine: MessageOwners.Choice = MessageOwners.choose(reader.found, names: names, saysYou: lines.contains { $0.range(of: "^\\W*(?:toi|pour toi)\\b", options: [.regularExpression, .caseInsensitive]) != nil })
         var result: Result = Result()
         result.people = mine.people
         let bad: Set<Int> = reader.unreadable
@@ -858,7 +858,8 @@ enum MessageOwners {
         var others: Set<Int> = []
     }
 
-    static func choose(_ found: [MessageReader.Found], names: [String]) -> Choice {
+    /// `saysYou` : une ligne « Toi : … » existe, donc le prénom d'une autre ligne n'est pas le tien.
+    static func choose(_ found: [MessageReader.Found], names: [String], saysYou: Bool = false) -> Choice {
         var people: [String] = []
         for item in found {
             for owner in item.owners where !people.contains(owner) { people.append(owner) }
@@ -870,8 +871,10 @@ enum MessageOwners {
             return Choice(kept: kept, people: [], others: Set(found.map { $0.line }))
         }
         // Un seul prénom, en tête : « Tom, lundi 9h-13h ». On s'adresse à toi.
-        if people.count == 1, found.allSatisfy({ $0.owners.isEmpty || $0.isHeading }) { return Choice(kept: found, people: []) }
-        return Choice(kept: found.filter { $0.owners.isEmpty }, people: people)
+        if people.count == 1, !saysYou, found.allSatisfy({ $0.owners.isEmpty || $0.isHeading }) { return Choice(kept: found, people: []) }
+        let yours: [MessageReader.Found] = found.filter { $0.owners.isEmpty }
+        if saysYou, !yours.isEmpty { return Choice(kept: yours, people: [], others: Set(found.map { $0.line })) }
+        return Choice(kept: yours, people: people)
     }
 }
 
@@ -939,6 +942,8 @@ struct MessageReader {
             heading = name
             if state.isOnlyName { return }
         }
+        // « Léa : lundi 9h-17h », puis « Toi : jeudi 12h-20h » : la suite n'est plus à Léa.
+        if tokens.first == .second { heading = nil }
         // Un jour sans rien derrière, puis une nouvelle ligne avec son jour : le premier était vide.
         if state.startsWithDay && !isOpen { days = [] }
         if tokens.contains(where: { $0.isRange || $0.isHour }) { withHours.insert(line) }

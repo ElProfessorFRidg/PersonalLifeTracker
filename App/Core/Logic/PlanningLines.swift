@@ -38,6 +38,21 @@ enum PlanningLines {
         return result
     }
 
+    /// « M 19/01 RH » : la date dit si c'est mardi ou mercredi, et 19/01 n'est pas 19 h à 1 h.
+    static func datedLetters(_ text: String, now: Date, calendar: Calendar) -> String {
+        guard let regex = try? NSRegularExpression(pattern: "(?m)^[^\\p{L}\\d\\n]*([LMJVSD])[ \\t]+(\\d{1,2})/(0\\d|1[0-2])(?![\\dh:])") else { return text }
+        var result: String = text
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            guard let letter = Range(match.range(at: 1), in: text), let first = Range(match.range(at: 2), in: text), let second = Range(match.range(at: 3), in: text),
+                  let day = Int(text[first]), let month = Int(text[second]),
+                  let date = (-60...120).compactMap({ calendar.date(byAdding: .day, value: $0, to: now) })
+                    .first(where: { calendar.component(.day, from: $0) == day && calendar.component(.month, from: $0) == month }) else { continue }
+            let name: String = DonneesText.weekdays[calendar.component(.weekday, from: date) - 1]
+            if name.hasPrefix(text[letter].lowercased()) { result.replaceSubrange(letter, with: name) }
+        }
+        return result
+    }
+
     private static let dayThenHour: NSRegularExpression? = try? NSRegularExpression(
         pattern: "(?i)\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|(?:lun|mar|mer|jeu|ven|sam|dim)\\.?)\\s+(\\d{1,2})\\s+(?:à|a)\\s+(?=(\\d{1,2})\\s?(?:h|:)\\s?(?:[0-5]\\d)?(\\s?(?:-|–|/|à|jusqu['’]?[àa]?|,|\\()\\s?\\d)?)")
 
