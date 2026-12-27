@@ -127,6 +127,8 @@ enum JobSaying {
         if let found = DonneesText.matches("(?i)^(?:mon |le )?((?:num[ée]ro (?:de |du )?)?(?:badge|matricule|salari[ée]|vestiaire|identifiant))(?: du taf| salari[ée])?\\s*(?:c['’]est|est|:)?\\s+(?:le )?([a-z]{0,3}\\d{3,10})$", in: text).first, found.count > 2 {
             return DonneesText.capitalized(found[1]) + " " + found[2]
         }
+        // « Idée cadeau pour maman : écharpe » se garde telle quelle.
+        if !text.contains("?"), DonneesText.matches("(?i)^id[ée]e(?:s)? (?:de |pour |cadeaux? |resto |film |s[ée]rie |:).{4,70}$", in: text).count == 1 { return DonneesText.capitalized(text) }
         let words: [String] = DonneesText.words(text)
         let set: Set<String> = Set(words)
         guard words.count >= 2, words.count <= 9, text.count <= 80, !set.isDisjoint(with: ["code", "digicode", "casier", "cadenas", "alarme"]),

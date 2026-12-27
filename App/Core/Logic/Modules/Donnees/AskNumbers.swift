@@ -51,7 +51,8 @@ struct AskNumbers {
         }
         if words.contains("apl") || words.contains("bourse") || says("aide au logement", "aides au logement") { return reply("Ça dépend de tes revenus : la simulation officielle est sur \(!words.contains("bourse") ? "caf.fr" : "messervices.etudiant.gouv.fr").", nil) }
         if has("dispo", "disponibilite"), has("envoy", "envoi", "donner", "transmet") || says("mes dispos", "mes disponibilites"), !words.contains("combien") { return reply("Tes créneaux libres sont prêts à envoyer.", nil, "availability_planner") }
-        if says("vacances scolaires", "les vacances de noel", "les vacances de fevrier", "les vacances de paques", "les vacances de la toussaint", "les grandes vacances") {
+        let isBreak: Bool = [["vacances", "de", "fevrier"], ["vacances", "de", "paques"], ["vacances", "de", "printemps"], ["vacances", "d", "hiver"], ["vacances", "de", "noel"], ["vacances", "de", "toussaint"], ["vacances", "de", "la", "toussaint"]].contains(words)
+        if isBreak || says("vacances scolaires", "les vacances de noel", "les vacances de fevrier", "les vacances de paques", "les vacances de la toussaint", "les grandes vacances") {
             return reply("Les dates de ta zone sont dans le calendrier scolaire.", nil, "school_calendar")
         }
         if says("la nuit", "heures de nuit", "heure de nuit", "travail de nuit", "heures du dimanche", "le dimanche", "les dimanches", "les feries", "un ferie", "le jour ferie"), has("paye", "gagn", "touch", "major"), !words.contains("ai"), !words.contains("mois"), !words.contains("semaine") {

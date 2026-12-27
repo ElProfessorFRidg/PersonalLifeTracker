@@ -224,4 +224,15 @@ final class AskHowTests: XCTestCase {
         XCTAssertEqual(ask("j'ai le droit de faire grève").moduleID, "age_rules")
         XCTAssertTrue(ask("j'ai dit non pour samedi").text.hasPrefix("Rien n'est ajouté"))
     }
+
+    func testSchoolAndErrandsSaidShort() {
+        let now: Date = makeDate(cal, 2027, 1, 13, 11, 0)
+        guard case .moment(let study)? = QuickWish.read("révise maths samedi 14h-16h", categories: [], isRunning: false, now: now, calendar: cal) else { return XCTFail("pas un moment perso") }
+        XCTAssertEqual(study.start, makeDate(cal, 2027, 1, 16, 14, 0))
+        XCTAssertEqual(JobSaying.memo("idée cadeau pour maman écharpe"), "Idée cadeau pour maman écharpe")
+        XCTAssertNil(JobSaying.memo("j'ai une idée"))
+        XCTAssertEqual(ask("j'ai acheté du pain").moduleID, "shopping_list")
+        XCTAssertEqual(ask("vacances de février").moduleID, "school_calendar")
+        XCTAssertFalse(ask("inscription bac c'est quand").text.contains("Philosophie"))
+    }
 }

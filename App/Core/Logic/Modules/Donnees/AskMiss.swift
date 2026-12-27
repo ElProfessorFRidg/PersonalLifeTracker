@@ -21,6 +21,10 @@ enum AskMiss {
         if says("j ai dit non", "j ai refuse", "j ai decline"), words.count <= 8, words.contains(where: { DonneesText.weekdays.contains($0) || $0 == "demain" || $0 == "ce" }), !has("conge", "contrat", "augment") {
             return reply("Rien n'est ajouté à ton planning. S'il y est déjà, dis « annule samedi ».", "last_minute_offer")
         }
+        // « J'ai acheté du pain » quand il n'est pas sur la liste.
+        if text.hasPrefix(" j ai achete "), words.count >= 5, words.count <= 8, !words.contains(where: { $0.first?.isNumber ?? false }), Groceries.aisle(words.dropFirst(4).joined(separator: " ")) != .other {
+            return reply("Il n'est pas dans ta liste.", "shopping_list")
+        }
         // « J'ai fini mon dm » : du travail d'école, pas la fin du taf.
         let isDone: Bool = text.hasPrefix(" j ai ") && ["fini", "rendu", "termine"].contains(words.dropFirst(2).first ?? "") || text.hasPrefix(" mon ") && (text.hasSuffix(" est fini ") || text.hasSuffix(" est rendu ") || text.hasSuffix(" est termine "))
         if isDone, has("devoir", "expose", "exercice", "redaction", "rapport") || !Set(words).isDisjoint(with: ["dm", "exo", "exos", "dissert", "dissertation"]) {

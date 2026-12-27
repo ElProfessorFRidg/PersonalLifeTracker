@@ -13,6 +13,8 @@ struct AskSchool {
         let namesBac: Bool = words.contains("bac") || DonneesText.hasStem(words, ["mention"])
         let asksWhen: Bool = DonneesText.hasStem(words, ["quand", "jour", "date"]) || (" " + words.joined(separator: " ") + " ").contains(" combien de temps ") || (" " + words.joined(separator: " ") + " ").contains(" dans combien ")
         if namesBac, !asksWhen, DonneesText.hasStem(words, ["combien", "faut", "moyenne", "note", "mention"]) { return grade() }
+        // S'inscrire au bac n'est pas la première épreuve.
+        if asksWhen, namesBac, DonneesText.hasStem(words, ["inscri"]) { return AskAnswer(text: "C'est ton lycée qui donne la date. Demande à la vie scolaire.", basis: nil, understood: true, moduleID: "") }
         if asksWhen, namesBac || DonneesText.hasStem(words, ["exam", "epreuve", "brevet", "cap"]) { return date() }
         return nil
     }

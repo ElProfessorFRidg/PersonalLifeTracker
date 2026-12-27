@@ -53,7 +53,7 @@ struct PersonalMoment: Equatable {
         (["resto", "restaurant", "repas", "diner", "dejeuner", "brunch", "mcdo", "pizza", "raclette", "barbecue"], 120, "fork.knife"),
         (["cine", "cinema", "film", "theatre", "repetition", "spectacle", "musee", "expo"], 150, "popcorn.fill"),
         (["soiree", "anniv", "anniversaire", "fete", "boite", "apero", "mariage", "concert", "festival", "bar"], 180, "party.popper.fill"),
-        (["revision", "reviser", "bosser mes cours"], 120, "book.fill"),
+        (["revision", "reviser", "revise", "bosser mes cours"], 120, "book.fill"),
         (["train", "avion", "bus", "covoit", "blablacar", "vol"], 60, "tram.fill"),
         (["fac", "lycee", "amphi", "td", "tp"], 120, "graduationcap.fill"),
         (["piano", "guitare", "batterie", "chorale", "solfege", "repete"], 60, "music.note"),
