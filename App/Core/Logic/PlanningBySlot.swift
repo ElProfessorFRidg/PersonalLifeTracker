@@ -11,7 +11,8 @@ enum PlanningBySlot {
     private static let day: String = "(?i)^\\W*(?:(?:le\\s+)?(?:lun|mar|mer|jeu|ven|sam|dim)[a-zé]*\\.?(?:\\s+\\d{1,2}(?:er)?(?:/\\d{1,2}(?:/\\d{2,4})?)?(?:\\s+[a-zéû]{3,9}\\.?(?:\\s+20\\d{2})?)?)?|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|\\d{1,2}(?:er)?\\s+(?:janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)[a-zéû]*\\.?(?:\\s+20\\d{2})?)\\s*:?\\W*$"
 
     /// Le même message, une ligne par personne : « Léa : vendredi 15 9h-15h ». Sans ton prénom ni deux prénoms côte à côte, rien ne change : « Caisse » n'est pas quelqu'un.
-    static func byPerson(_ text: String, names: [String] = []) -> String {
+    static func byPerson(_ raw: String, names: [String] = []) -> String {
+        let text: String = byDays(raw, names: names)
         guard text.contains("\n"), let regex = slot else { return text }
         func isMe(_ person: String) -> Bool { return !names.isEmpty && ScheduleTextParser.nameScore(rowName: person, variants: names) >= 0.6 }
         var result: [String] = []
@@ -35,6 +36,34 @@ enum PlanningBySlot {
             result += people.map { "\($0.capitalized) : \(today) \(line[range])" }
         }
         return hasTeam ? result.joined(separator: "\n") : text
+    }
+
+    private static let weekday: String = "(?:[lL]undi|[mM]ardi|[mM]ercredi|[jJ]eudi|[vV]endredi|[sS]amedi|[dD]imanche)"
+    private static let shared: NSRegularExpression? = try? NSRegularExpression(pattern: "^[^\\p{L}\\d]*(?:[^\\d\\n:]{0,25}?:?)[ (]*\(range)\\s*\\)?\\s*(?::|→|=>|-|–)\\s*(?=\\p{Lu})(.+)$")
+    private static let turn: NSRegularExpression? = try? NSRegularExpression(pattern: "(?!\(weekday)\\b)(\(name))\\s*:?((?:(?:\\s|,|&|/|\\+|\\bet\\b)+\(weekday)\\b)+)")
+
+    /// « Ouverture 7h-14h : Aubin lundi mardi, Léa mercredi » : chacun ses jours, une ligne par personne.
+    private static func byDays(_ text: String, names: [String]) -> String {
+        guard let shared = shared, let turn = turn else { return text }
+        var people: Set<String> = []
+        var hasMe: Bool = false
+        let lines: [String] = text.components(separatedBy: "\n").flatMap { (line: String) -> [String] in
+            guard let m = shared.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)), let hours = Range(m.range(at: 1), in: line), let rest = Range(m.range(at: 2), in: line) else { return [line] }
+            let said: String = String(line[rest])
+            let whole: NSRange = NSRange(said.startIndex..., in: said)
+            let found: [NSTextCheckingResult] = turn.matches(in: said, range: whole)
+            // Tout doit être un prénom et ses jours, sinon la ligne reste comme elle est.
+            let left: String = turn.stringByReplacingMatches(in: said, range: whole, withTemplate: "")
+            guard !found.isEmpty, !left.replacingOccurrences(of: "\\bet\\b", with: "", options: .regularExpression).contains(where: { $0.isLetter || $0.isNumber }) else { return [line] }
+            return found.compactMap { (one: NSTextCheckingResult) -> String? in
+                guard let who = Range(one.range(at: 1), in: said), let when = Range(one.range(at: 2), in: said) else { return nil }
+                let person: String = String(said[who])
+                people.insert(person)
+                if !names.isEmpty, ScheduleTextParser.nameScore(rowName: person, variants: names) >= 0.6 { hasMe = true }
+                return "\(person) : \(said[when].trimmingCharacters(in: .whitespaces)) \(line[hours])"
+            }
+        }
+        return hasMe || people.count > 1 ? lines.joined(separator: "\n") : text
     }
 
     /// « 9h-15h », puis un prénom par ligne : remis à la suite, si le tien y est.

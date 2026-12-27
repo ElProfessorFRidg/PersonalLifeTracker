@@ -212,4 +212,18 @@ final class PlanningBySlotTests: XCTestCase {
             XCTAssertEqual(move?.to.map { calendar.component(.day, from: $0.day) }, [17], text)
         }
     }
+
+    func testAHalfDayOffAndAnEmptyLetter() {
+        XCTAssertEqual(days(read("Lundi 18\nMatin 9h-13h\nAprès-midi repos\nMardi 19\nMatin repos\nAprès-midi 14h-18h")), ["18 9-13", "19 14-18"])
+        XCTAssertTrue(read("Mardi 19 matin repos, après-midi 14h-18h").cancelled.isEmpty)
+        // Le « M / » du mardi compte : le « M » d'après est bien mercredi.
+        for off in ["/", "x", "-"] { XCTAssertEqual(days(read("L 9h-13h\nM \(off)\nM 14h-20h")), ["11 9-13", "13 14-20"], off) }
+        XCTAssertEqual(days(read("Tu travailles :\nlundi 9h\nà 13h\nmercredi 14h\nà 20h")), ["11 9-13", "13 14-20"])
+    }
+
+    func testARangeSharedByNamesAndDays() {
+        let text: String = "Ouverture 7h-14h : Aubin lundi mardi, Léa mercredi\nFermeture 14h-21h : Léa lundi mardi, Aubin mercredi"
+        let mine: PlanningMessageParser.Result = PlanningMessageParser.read(text, week: makeDate(calendar, 2027, 1, 13, 0, 0), calendar: calendar, now: makeDate(calendar, 2027, 1, 13, 11, 0), names: ["Aubin"])
+        XCTAssertEqual(days(mine), ["11 7-14", "12 7-14", "13 14-21"])
+    }
 }

@@ -256,6 +256,12 @@ enum PlanningMessageParser {
             ("(?i)(?<!['’])\\boublie[zs]?\\s+(?:pour\\s+)?(?:le\\s+|ton\\s+)?(\(weekday)|demain)(?:\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à)\\s?\(hour))?", "repos $1"),
             ("(?i)\\bau\\s+lieu\\s+d[eu]\\s+(?:ton\\s+)?(\(weekday))\\s*,?\\s+(?=[^\\n]*\(weekday))", "repos $1, "),
             ("(?i)\\b(\(weekday)|demain)\\s*:?\\s+non(?=\\s*[,;.]|\\s+(?:mais|et)\\b)", "$1 repos"),
+            // « M / », « Mar x » : seul sur sa ligne, un repos. Sans lui, le « M » suivant passerait pour mardi.
+            ("(?m)^([ \\t]*(?:[LMJVSD]|(?i:lun|mar|mer|jeu|ven|sam|dim|\(weekday)))[ \\t]*[:.]?)[ \\t]*(?:/|[xX]|✗|✕|∅)[ \\t]*$", "$1 repos"),
+            // « Matin repos, après-midi 14h-18h » : la moitié de repos n'enlève pas l'autre.
+            ("(?i)\\b(?:matin|apr[eè]s[- ]midi|aprem|soir)\\s*:?\\s*(?:repos|off|libre)\\b[\\s,/;.&-]*(?:et\\s+)?(?=(?:l['’]\\s*)?(?:matin|apr[eè]s[- ]midi|aprem|soir)\\s*:?\\s*(?:de\\s+)?\\d)", " "),
+            // « Lundi 9h », puis « à 13h » sur la ligne d'après.
+            ("(?i)(\\d\\s?(?:h|:)\\s?\\d{0,2})[ \\t]*\\n[ \\t]*(?=(?:à|jusqu['’]à)\\s+\\d)", "$1 "),
             // « 0900-1700 » : l'heure sans séparateur. « 2026-2030 » reste des années.
             ("(?<![\\d/.:,-])(?!20[2-9]\\d\\s?[-–]\\s?20[2-9]\\d)([01]\\d|2[0-3])([0-5][05])\\s?[-–]\\s?([01]\\d|2[0-3])([0-5][05])(?![\\d/:-])", "$1h$2-$3h$4"),
             // « Elle fait ton vendredi », « Tom prend ton samedi 10h-18h » : c'est le sien maintenant.
