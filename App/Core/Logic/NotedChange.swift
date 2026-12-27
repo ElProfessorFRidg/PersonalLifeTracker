@@ -12,12 +12,18 @@ struct NotedThings: Equatable {
     var classes: [CourseOccurrence] = []
     /// Celles que tu coches toi-même : sport, lire.
     var resolutions: [Resolution] = []
+    /// Ta liste de courses.
+    var groceries: [GroceryItem] = []
 }
 
 /// « J'ai rendu les clés », « le dm de maths c'est fait », « annule la conduite de mardi » : une chose déjà notée est cochée ou enlevée. Pur.
 enum NotedChange: Equatable {
     case done(Todo)
     case doneHomework(Homework)
+    /// « Le contrôle de maths est reporté à mardi ».
+    case moveHomework(Homework, to: Date)
+    /// « J'ai acheté le lait », « j'ai fait les courses ».
+    case took([GroceryItem])
     case dropTodo(Todo)
     case dropBigDay(BigDay)
     case dropLesson(DrivingLesson)
@@ -44,6 +50,7 @@ enum NotedChange: Equatable {
         let words: [String] = DonneesText.words(line)
         guard words.count >= 2 else { return nil }
         let text: String = " " + words.joined(separator: " ") + " "
+        if let moved = postponed(words, in: noted, now: now, calendar: calendar) { return moved }
         if PlanChange.isCancel(line) || text.hasPrefix(" oublie ") { return dropped(words, in: noted, now: now, calendar: calendar) }
         let isTold: Bool = text.hasPrefix(" j ai ") || text.hasPrefix(" je suis alle ")
         let isTicked: Bool = text.contains(" c est fait ") || text.contains(" c est bon ") || text.hasPrefix(" fait ") || text.hasPrefix(" coche ") || text.hasSuffix(" fait ") || text.hasSuffix(" faite ")
@@ -52,6 +59,7 @@ enum NotedChange: Equatable {
         let verb: String? = isTold && !isTicked ? words.dropFirst(2).first { !["bien", "deja", "enfin", "tout"].contains($0) } : nil
         let open: [Todo] = noted.todos.filter { $0.doneAt == nil }
         if let found = best(open, words: words, verb: verb, name: { $0.text }) { return .done(found) }
+        if let bought = taken(words, in: noted) { return .took(bought) }
         // « J'ai un dm de maths » n'est pas fini.
         let isFinished: Bool = isTicked || ["fini", "termine", "fait", "rendu", "appris", "revise", "lu"].contains(verb ?? "")
         let left: [Homework] = noted.homework.filter { $0.doneAt == nil }.sorted { $0.due < $1.due }
@@ -59,6 +67,32 @@ enum NotedChange: Equatable {
         // « J'ai fait du sport hier » n'est pas d'aujourd'hui.
         if words.contains("pas") || words.contains("hier") { return nil }
         return best(noted.resolutions.filter { $0.kind == .own && $0.start <= now }, words: words, verb: nil, name: { $0.name }).map { .tick($0) }
+    }
+
+    /// « Reporté », « décalé » : le nouveau jour d'un devoir déjà noté.
+    private static func postponed(_ words: [String], in noted: NotedThings, now: Date, calendar: Calendar) -> NotedChange? {
+        guard let deed = words.firstIndex(where: { ["reporte", "reportee", "decale", "decalee", "repousse", "repoussee", "deplace", "deplacee", "avance", "avancee"].contains($0) }),
+              let next = AskContext.nextDay(Array(words[(deed + 1)...]), now: now, calendar: calendar) else { return nil }
+        // « Reporté à mardi », dit un mardi : celui d'après.
+        let isNamed: Bool = words[(deed + 1)...].contains { DonneesText.weekdays.contains($0) }
+        let day: Date = isNamed && calendar.isDate(next, inSameDayAs: now) ? calendar.date(byAdding: .day, value: 7, to: next) ?? next : next
+        let left: [Homework] = noted.homework.filter { $0.doneAt == nil && $0.due >= calendar.startOfDay(for: now) }.sorted { $0.due < $1.due }
+        guard let found = best(left, words: Array(words[..<deed]), verb: nil, name: { $0.title }), !calendar.isDate(found.due, inSameDayAs: day) else { return nil }
+        return .moveHomework(found, to: calendar.startOfDay(for: day))
+    }
+
+    /// « J'ai acheté le lait et du pain » : seulement ce qui est sur ta liste.
+    private static func taken(_ words: [String], in noted: NotedThings) -> [GroceryItem]? {
+        let left: [GroceryItem] = noted.groceries.filter { !$0.isTaken }
+        guard !left.isEmpty, words.prefix(2) == ["j", "ai"], !words.contains("pas") else { return nil }
+        if words == ["j", "ai", "fait", "les", "courses"] || words == ["j", "ai", "fait", "mes", "courses"] || words == ["j", "ai", "tout", "achete"] || words == ["j", "ai", "tout", "pris"] { return left }
+        guard words.count > 3, ["achete", "pris", "trouve"].contains(words[2]) else { return nil }
+        let said: Set<String> = Set(words.dropFirst(3).map { Groceries.key($0) })
+        let found: [GroceryItem] = left.filter { (one: GroceryItem) -> Bool in
+            let own: [String] = Groceries.key(one.name).split(separator: " ").map { String($0) }.filter { $0.count > 2 }
+            return !own.isEmpty && own.allSatisfy { said.contains($0) }
+        }
+        return found.isEmpty ? nil : found
     }
 
     /// « Mon prof d'anglais est absent jeudi », « pas de maths demain », « pas cours lundi ». Le jour manque : le prochain cours de cette matière.
@@ -133,6 +167,8 @@ enum NotedChange: Equatable {
     var symbol: String {
         switch self {
         case .done, .doneHomework: return "circle"
+        case .moveHomework: return "calendar"
+        case .took: return "cart"
         case .dropTodo, .dropBigDay, .dropLesson: return "trash"
         case .skipClasses: return "graduationcap"
         case .code: return "circle.grid.3x3.fill"
@@ -144,7 +180,8 @@ enum NotedChange: Equatable {
     func title(calendar: Calendar) -> String {
         switch self {
         case .done(let todo), .dropTodo(let todo): return todo.text
-        case .doneHomework(let homework): return homework.title
+        case .doneHomework(let homework), .moveHomework(let homework, _): return homework.title
+        case .took(let items): return items.count > 3 ? "Courses, \(items.count) articles" : items.map { $0.name }.joined(separator: ", ")
         case .dropBigDay(let day): return day.name
         case .code(let one): return "\(one.name), \(one.code)"
         case .resolution(let one): return Resolutions.title(one)
@@ -162,6 +199,8 @@ enum NotedChange: Equatable {
     func detail(calendar: Calendar) -> String {
         switch self {
         case .done, .doneHomework, .tick: return "C'est fait"
+        case .moveHomework(let homework, let day): return "Déplacer de \(DonneesText.day(homework.due, calendar: calendar)) à \(DonneesText.day(day, calendar: calendar))"
+        case .took: return "Cocher dans tes courses"
         case .dropTodo: return "Enlever de À faire"
         case .code: return "Ajouter à tes codes de caisse"
         case .resolution(let one): return "\(DonneesText.capitalized(Resolutions.rhythm(one.kind))), dès le \(DonneesText.ordinal(Formatting.formatter("d MMMM", calendar: calendar).string(from: one.start)))"
@@ -175,7 +214,8 @@ enum NotedChange: Equatable {
 
     var doneText: String {
         switch self {
-        case .done, .doneHomework: return "Coché"
+        case .done, .doneHomework, .took: return "Coché"
+        case .moveHomework: return "Déplacé"
         case .dropTodo, .dropBigDay, .dropLesson: return "Enlevé"
         case .skipClasses(let list): return list.count > 1 ? "Cours annulés" : "Cours annulé"
         case .code: return "Code noté"
@@ -187,7 +227,8 @@ enum NotedChange: Equatable {
     /// Siri relit avant d'enlever. Cocher ne perd rien : c'est fait tout de suite.
     func question(calendar: Calendar) -> String? {
         switch self {
-        case .done, .doneHomework, .code, .resolution, .tick: return nil
+        case .done, .doneHomework, .took, .code, .resolution, .tick: return nil
+        case .moveHomework(let homework, let day): return "\(homework.title) : \(DonneesText.day(day, calendar: calendar)). Je le note ?"
         case .dropTodo, .dropBigDay, .dropLesson: return "J'enlève : \(title(calendar: calendar)) ?"
         case .skipClasses: return "\(title(calendar: calendar)). Je le note ?"
         }

@@ -36,7 +36,7 @@ enum JobSaying {
     /// « J'ai reçu 480 € », « on m'a payé 480 euros » : une grosse somme, et rien d'autre.
     private static func plainPay(_ text: String) -> Int? {
         let line: String = DonneesText.fold(text).replacingOccurrences(of: "\u{2019}", with: "'")
-        let deed: String = "j'ai recu|j'ai ete payee?|je viens d'etre payee?|on m'a (?:paye|vire|verse)|ils m'ont (?:paye|vire|verse)"
+        let deed: String = "j'ai recu|j'ai ete payee?|je viens d'etre payee?|on m'a (?:paye|vire|verse)|ils m'ont (?:paye|vire|verse)|ma (?:paie|paye) (?:est|etait) de|ma (?:paie|paye) c'est"
         guard let found = DonneesText.matches("^(?:\(deed))(?: de| a)? (\\d{1,2} \\d{3}|\\d{3,4})(?:[.,](\\d{1,2}))? ?(?:€|e|euros?|balles)(?: ce mois(?:-| )?(?:ci)?)?$", in: line).first, found.count > 1 else { return nil }
         let whole: Int = (Int(found[1].replacingOccurrences(of: " ", with: "")) ?? 0) * 100
         let decimals: String = found.count > 2 ? found[2] : ""

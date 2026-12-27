@@ -23,7 +23,7 @@ enum NotedActions {
     static func things(for line: String) -> NotedThings {
         let said: String = ModuleCatalog.normalize(line)
         let mayCancel: Bool = PlanChange.isCancel(line) || ["pas", "absent", "malade"].contains { said.contains($0) }
-        return NotedThings(todos: TodosData.load().items, homework: HomeworkData.load().items, bigDays: BigDaysData.load().days, lessons: DrivingData.load().lessons, debts: DebtsData.load(), subscriptions: SubscriptionsData.load(), classes: mayCancel ? comingClasses() : [], resolutions: ResolutionsData.load().items)
+        return NotedThings(todos: TodosData.load().items, homework: HomeworkData.load().items, bigDays: BigDaysData.load().days, lessons: DrivingData.load().lessons, debts: DebtsData.load(), subscriptions: SubscriptionsData.load(), classes: mayCancel ? comingClasses() : [], resolutions: ResolutionsData.load().items, groceries: said.contains("achete") || said.contains("pris") || said.contains("trouve") || said.contains("courses") ? GroceryData.load().items : [])
     }
 
     /// Les cours des deux semaines à venir, vacances et fériés retirés.
@@ -192,6 +192,23 @@ enum NotedActions {
                 before.save()
                 Task { await ModuleReminderSync.homework(facts: facts) }
             }
+        case .moveHomework(let homework, let day):
+            let before: HomeworkData = HomeworkData.load()
+            var data: HomeworkData = before
+            for index in data.items.indices where data.items[index].id == homework.id { data.items[index].due = day }
+            data.save()
+            await ModuleReminderSync.homework(facts: facts)
+            return {
+                before.save()
+                Task { await ModuleReminderSync.homework(facts: facts) }
+            }
+        case .took(let items):
+            let before: GroceryData = GroceryData.load()
+            var data: GroceryData = before
+            let ids: Set<String> = Set(items.map { $0.id })
+            for index in data.items.indices where ids.contains(data.items[index].id) { data.items[index].isTaken = true }
+            data.save()
+            return { before.save() }
         case .dropBigDay(let day):
             let before: BigDaysData = BigDaysData.load()
             var data: BigDaysData = before

@@ -81,4 +81,34 @@ final class NotedChangeTests: XCTestCase {
         XCTAssertNil(NotedChange.done(noted.todos[0]).question(calendar: cal))
         XCTAssertEqual(NotedChange.dropBigDay(noted.bigDays[0]).question(calendar: cal), "J'enlève : Concert de Zoé ?")
     }
+
+    /// « J'ai acheté le lait » coche la liste de courses, sans toucher au reste.
+    func testGroceriesAreTicked() {
+        noted.todos.removeAll { $0.text == "Faire les courses" }
+        noted.groceries = Groceries.read("lait, 2 baguettes, pâtes") + [GroceryItem(name: "Œufs", isTaken: true)]
+        XCTAssertEqual(title("j'ai acheté le lait"), "Lait")
+        XCTAssertEqual(title("j'ai pris du lait et des pâtes"), "Lait, Pâtes")
+        XCTAssertEqual(title("j'ai fait les courses"), "Lait, Baguettes, Pâtes")
+        XCTAssertNil(title("j'ai acheté un téléphone"))
+        XCTAssertNil(title("j'ai pas acheté le lait"))
+        XCTAssertNil(title("j'ai acheté le lait 2 €"), "Un frais")
+    }
+
+    func testAMovedHomework() {
+        let change: NotedChange? = NotedChange.read("le dm de maths est reporté à mardi", in: noted, now: now, calendar: cal)
+        XCTAssertEqual(change, .moveHomework(noted.homework[0], to: day(19)))
+        XCTAssertNil(NotedChange.read("le dm de maths est reporté", in: noted, now: now, calendar: cal))
+        XCTAssertNil(title("le contrôle de physique est reporté à lundi"))
+        let fresh: QuickWish? = QuickWish.read("le contrôle de physique est reporté à lundi", categories: [], isRunning: false, now: now, calendar: cal)
+        guard case .homework(let subject, _, let due)? = fresh else { return XCTFail("\(String(describing: fresh))") }
+        XCTAssertEqual(subject, "Physique")
+        XCTAssertEqual(due, day(18))
+    }
+
+    func testMoneySentences() {
+        func wish(_ line: String) -> QuickWish? { return QuickWish.read(line, categories: ["Repas"], isRunning: false, now: now, calendar: cal) }
+        XCTAssertEqual(wish("mets 30 € dans mon épargne"), .saving(cents: 3000, goal: ""))
+        XCTAssertEqual(wish("ma paie est de 512 €"), .paid(cents: 51_200))
+        XCTAssertNotEqual(wish("ma paie est de 12 €"), .paid(cents: 1200))
+    }
 }

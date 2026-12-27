@@ -169,6 +169,9 @@ enum AskMiss {
         if !AskReading.asks(question), let example = PersonalMoment.missingHour(question, now: now, calendar: calendar) {
             return AskAnswer(text: "À quelle heure ?", basis: nil, understood: true, moduleID: "", example: example)
         }
+        if text.hasPrefix(" j ai "), ["fini", "rendu", "termine"].contains(words.dropFirst(2).first ?? ""), DonneesText.hasStem(words, ["devoir", "expose"]) || !Set(words).isDisjoint(with: ["dm", "exo", "exos", "dissert", "dissertation"]), !AskReading.asks(question) {
+            return AskAnswer(text: "Pas trouvé dans tes devoirs.", basis: nil, understood: true, moduleID: "homework")
+        }
         if text.hasPrefix(" j ai un entretien ") || text.hasPrefix(" j ai une convocation ") || text.hasPrefix(" j ai une reunion ") || text.hasPrefix(" j ai rendez vous "), !AskReading.asks(question) {
             let name: String = text.contains("entretien") ? "entretien" : (text.contains("reunion") ? "réunion" : "rendez-vous")
             return AskAnswer(text: "C'est quand ?", basis: nil, understood: true, moduleID: "", example: "\(name) jeudi 14h")

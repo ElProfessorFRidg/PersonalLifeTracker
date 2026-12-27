@@ -136,7 +136,7 @@ enum QuickWish: Equatable {
         if let leave = LeaveWish.read(query, now: now, calendar: calendar) { return .leave(leave) }
         if let wish = flashcard(query) { return wish }
         if let items = Groceries.typed(query) ?? Groceries.typed(bare(query)) { return .groceries(items) }
-        if !query.contains("?"), let wish = homework(bare(query), subjects: subjects, now: now, calendar: calendar) { return wish }
+        if !query.contains("?"), let wish = homework(settled(bare(query)), subjects: subjects, now: now, calendar: calendar) { return wish }
         if let todo = todo {
             // « Aller chez le dentiste jeudi 15h » est un rendez-vous.
             if let moment = PersonalMoment.read(query, jobs: facts.jobNames, subjects: subjects, now: now, calendar: calendar), PersonalMoment.isSure(moment.name) { return .moment(moment) }
@@ -191,6 +191,11 @@ enum QuickWish: Equatable {
     }
 
     /// La ligne ouvre sur une matière ou une tâche, et dit quoi faire : « maths demain » seul parle du cours, pas d'un devoir.
+    /// « Le contrôle de maths est reporté à mardi » : le contrôle de maths, mardi.
+    private static func settled(_ line: String) -> String {
+        return line.replacingOccurrences(of: "(?i)^\\s*(?:le |la |l['\u{2019}]|mon |ma )?(.+?) (?:est|a été|a ete) (?:reporté|reporte|décalé|decale|repoussé|repousse|déplacé|deplace|avancé|avance)e? (?:à |a |au |pour )?(.+)$", with: "$1 $2", options: .regularExpression)
+    }
+
     private static func homework(_ typed: String, subjects: [String], now: Date, calendar: Calendar) -> QuickWish? {
         // « J'ai un contrôle de maths vendredi » : le contrôle.
         let query: String = typed.replacingOccurrences(of: "^\\s*(?:j['\u{2019} ]?ai|on a|(?:il )?y a) (?:(?:un|une|des|mon|ma) |(?=(?:dm|ds|tp|contr[ôo]le|interro|expos[ée]|oral|exam|partiel|[ée]val|devoir|exo|exercice)))", with: "", options: [.regularExpression, .caseInsensitive])
@@ -256,7 +261,7 @@ enum QuickWish: Equatable {
            let found = DonneesText.matches("(\\d{1,3}) ?(?:min|mn|minutes?)\\b", in: text).first, found.count > 1, let minutes = Int(found[1]), (1...180).contains(minutes) {
             return .late(minutes: minutes)
         }
-        if text.contains("de cote") || text.contains("sur mon livret") || text.contains("sur le livret") || text.contains("dans ma tirelire"), !words.isDisjoint(with: ["mets", "mis", "mettre", "met", "vire", "verse", "ajoute"]),
+        if text.contains("de cote") || text.contains("mon epargne") || text.contains("compte epargne") || text.contains("sur mon livret") || text.contains("sur le livret") || text.contains("dans ma tirelire"), !words.isDisjoint(with: ["mets", "mis", "mettre", "met", "vire", "verse", "ajoute"]),
            let found = DonneesText.matches("^[^\\d]*?(\\d{1,5}(?:[.,]\\d{1,2})?) ?(?:€|e|euros?|balles?)?\\b[^\\d]*$", in: text).first, found.count > 1, let cents = ArgentParse.cents(found[1]), cents > 0 {
             let goal: String = text.components(separatedBy: " pour ").dropFirst().last ?? ""
             return .saving(cents: cents, goal: goal)

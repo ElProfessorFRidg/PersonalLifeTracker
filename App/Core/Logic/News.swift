@@ -53,6 +53,7 @@ enum News {
         NewsEdition(title: "27 décembre", items: [
             NewsItem(id: "ask_how", title: "« Comment je note… ? » : la phrase, prête à écrire", symbol: "pencil.line", moduleID: "ask_assistant"),
             NewsItem(id: "ask_memos", title: "« C'est quoi le code du casier ? » : il te le donne", symbol: "lock.open.fill", moduleID: "ask_assistant"),
+            NewsItem(id: "said_bought", title: "« J'ai acheté le lait » coche ta liste", symbol: "cart.fill", moduleID: "shopping_list"),
             NewsItem(id: "line_you", title: "« Léa : lundi, toi : jeudi » : que tes jours à toi", symbol: "person.fill.checkmark", moduleID: "planning_text"),
             NewsItem(id: "first_name_sam", title: "« Bonjour Sam » n'est plus un samedi", symbol: "text.bubble.fill", moduleID: "planning_text"),
             NewsItem(id: "capital_days", title: "Un tableau « LUN MAR MER » collé : lu juste", symbol: "tablecells.fill", moduleID: "planning_text"),
