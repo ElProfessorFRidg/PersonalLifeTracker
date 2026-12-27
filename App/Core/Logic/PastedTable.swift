@@ -13,7 +13,47 @@ enum PastedTable {
             if let result = flattened(text, separator: separator) { return result }
         }
         if text.contains("  "), let tabbed = tabbed(text), let result = flattened(tabbed, separator: "\t") { return result }
+        if let tabbed = spaced(text), let result = flattened(tabbed, separator: "\t") { return result }
         return raw
+    }
+
+    /// « LUN MAR MER JEU » puis « Aubin R 9-13 14-20 R » : une seule espace entre les cases. Il en faut pile une par jour.
+    private static func spaced(_ text: String) -> String? {
+        let day: String = "(?:lun|mar|mer|jeu|ven|sam|dim)(?:di|credi|dredi|edi|anche)?\\.?"
+        let header: String = "(?i)^\\s*(?:\(day)(?: \\d{1,2}(?:/\\d{1,2})?)?\\s*){3,7}$"
+        let clock: String = "\\d{1,2}(?:[h:]\\d{0,2})?"
+        let cell: String = "(?i)^(?:\(clock)[-–/]\(clock)|r|rh|repos|off|cp|rtt|cong[ée]s?|x|-|–|—)$"
+        var count: Int = 0
+        var rows: Int = 0
+        let lines: [String] = text.components(separatedBy: "\n").map { (line: String) -> String in
+            if line.range(of: header, options: .regularExpression) != nil {
+                let days: [String] = DonneesText.matches("(?i)\(day)(?: \\d{1,2}(?:/\\d{1,2})?)?", in: line).compactMap { $0.first }.map { fullDay($0) }
+                count = days.count
+                return ([""] + days).joined(separator: "\t")
+            }
+            guard count > 0 else { return line }
+            let tight: String = line.replacingOccurrences(of: "(?<=[\\dh])\\s*[-–]\\s*(?=\\d)", with: "-", options: .regularExpression)
+            // « 9-13 - 14-18 » : le tiret seul est un jour vide, sauf s'il manque des cases sans lui.
+            let plain: [String] = line.split(separator: " ").map { String($0) }
+            let isWhole: Bool = plain.count >= count && plain.suffix(count).allSatisfy { $0.range(of: cell, options: .regularExpression) != nil }
+            let parts: [String] = isWhole ? plain : tight.split(separator: " ").map { String($0) }
+            guard parts.count >= count, parts.count <= count + 3 else { return line }
+            let cells: [String] = Array(parts.suffix(count))
+            let name: [String] = Array(parts.dropLast(count))
+            guard cells.allSatisfy({ $0.range(of: cell, options: .regularExpression) != nil }), cells.contains(where: { $0.contains(where: { $0.isNumber }) }),
+                  name.allSatisfy({ (word: String) -> Bool in word.contains(where: { $0.isLetter }) && !word.contains(where: { $0.isNumber }) }) else { return line }
+            rows += 1
+            return ([name.joined(separator: " ")] + cells).joined(separator: "\t")
+        }
+        return rows > 0 ? lines.joined(separator: "\n") : nil
+    }
+
+    /// « MAR 19 » : « mardi 19 ».
+    private static func fullDay(_ said: String) -> String {
+        let names: [String] = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+        let start: String = String(said.lowercased().prefix(3))
+        guard let name = names.first(where: { $0.hasPrefix(start) }) else { return said }
+        return name + (said.firstIndex(of: " ").map { String(said[$0...]) } ?? "")
     }
 
     /// « L 18  M 19  M 20 », « L  M  M  J  V » : les jours en une lettre, seuls sur leur ligne, remis en entier.
@@ -95,7 +135,7 @@ enum PastedTable {
             if !own.isEmpty { name = own }
             let parts: [String] = days.keys.sorted().compactMap { (index: Int) -> String? in
                 guard index < cells.count, let day = days[index] else { return nil }
-                let cell: String = cells[index]
+                let cell: String = cells[index].uppercased() == "R" ? "repos" : cells[index]
                 let isRead: Bool = cell.range(of: hour, options: .regularExpression) != nil || cell.range(of: rest, options: .regularExpression) != nil
                 return isRead ? "\(day) \(cell)" : nil
             }

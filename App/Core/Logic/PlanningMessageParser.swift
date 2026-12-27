@@ -475,7 +475,7 @@ enum PlanningMessageParser {
 
     private static let letterDay: NSRegularExpression? = try? NSRegularExpression(
         // « S2 : » est la semaine 2, pas un samedi. « M - » est un repos.
-        pattern: "(?<![\\p{L}\\d'’])(?!S\\d{1,2}\\s*:?\\s+\\p{L})(Lu|Ma|Me|Je|Ve|Sa|Di|LU|MA|ME|JE|VE|SA|DI|lu|ma|me|je|ve|sa|di|[LMJVSD])\\s*:?\\s*(?:(?=(?:\\d{1,2}(?:/\\d{1,2})?\\s+)?(?:\\d{1,2}\\s?(?:h|:|-)|(?i:repos|off|rh|cp|cong[ée]s?)\\b))|([-–—xX](?=\\s*(?:[/,;|]|$))|R(?=\\s|[/,;|]|$)))")
+        pattern: "(?<![\\p{L}\\d'’])(?!S\\d{1,2}\\s*:?\\s+\\p{L})(Lu|Ma|Me|Je|Ve|Sa|Di|LU|MA|ME|JE|VE|SA|DI|lu|ma|me|je|ve|sa|di|[LMJVSD])\\s*:?\\s*(?:(?=(?:\\d{1,2}(?:/\\d{1,2})?\\s+)?(?:\\d{1,2}\\s?(?:h|:|-)|(?i:repos|off|rh|cp|cong[ée]s?)\\b))|([-–—xX](?=\\s*(?:[/,;|]|$))|(?<!\\p{L}\\p{L})R(?=\\s|[/,;|]|$)))")
 
     /// « L 9h-12h M 9h-12h M repos J 14h-18h » sur une seule ligne : chaque lettre devient son jour. Une lettre par ligne est déjà lue.
     private static func lettersInLine(_ raw: String) -> String {

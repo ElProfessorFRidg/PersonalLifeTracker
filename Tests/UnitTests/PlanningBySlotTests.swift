@@ -120,6 +120,21 @@ final class PlanningBySlotTests: XCTestCase {
         XCTAssertEqual(read("Mardi 19/01 formation").cancelled.map { calendar.component(.day, from: $0) }, [19])
     }
 
+    /// « MAR » en majuscules se lisait « MA » puis « R » : mardi repos, et toute la semaine glissait d'un jour.
+    func testCapitalDaysStayOnTheirDay() {
+        let wanted: [String] = ["19 9-13", "20 14-20", "22 9-13", "23 10-19"]
+        for text in ["Semaine du 18/01\nLUN repos, MAR 9-13, MER 14-20, JEU repos, VEN 9-13, SAM 10-19, DIM repos",
+                     "Semaine du 18/01\nLUN\tMAR\tMER\tJEU\tVEN\tSAM\tDIM\nR\t9-13\t14-20\tR\t9-13\t10-19\tR",
+                     "SEMAINE DU 18/01 AU 24/01\nLUN MAR MER JEU VEN SAM DIM\nR 9-13 14-20 R 9-13 10-19 R",
+                     "Semaine du 18/01\nL M M J V S D\nR 9h - 13h 14h - 20h R 9h - 13h 10h - 19h R"] {
+            let result: PlanningMessageParser.Result = read(text)
+            XCTAssertEqual(days(result), wanted, text)
+            XCTAssertEqual(result.cancelled.map { calendar.component(.day, from: $0) }.sorted(), [18, 21, 24], text)
+        }
+        // Un tiret seul est un jour vide, pas la suite d'une heure.
+        XCTAssertEqual(days(read("Semaine du 18/01\nLun Mar Mer Jeu Ven\n9-13 - 14-18 - 9-13")), ["18 9-13", "20 14-18", "22 9-13"])
+    }
+
     /// « Du 15 au 22 février », reçu en janvier : une semaine, pas cinq.
     func testAMonthSaidOnceCountsForBothEnds() {
         func off(_ text: String) -> [Date] { return read(text).cancelled.sorted() }
