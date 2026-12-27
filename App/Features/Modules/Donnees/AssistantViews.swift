@@ -25,6 +25,7 @@ enum AskSource {
                                leave: LeaveIdeasReader.ask(facts: facts, now: now, calendar: calendar),
                                bigDays: bigDays,
                                homework: ModuleStore.isActive("homework", in: UserDefaults.standard) ? Homeworks.open(HomeworkData.load()) : nil, driving: driving, todos: TodosData.load(), marks: GradesData.load(), debts: DebtsData.load(), cards: WalletCardsData.load(), codes: TillCodesData.load(), resolutions: ResolutionsData.load(), letters: ClassDayReader.letters(calendar: calendar), school: DonneesText.hasStem(DonneesText.words(text), ["vacance", "rentree"]) ? SchoolCalendarRules.nextBreak(from: now, in: SchoolCalendarStore().allBreaks(), zone: SchoolCalendarStore().zone, calendar: calendar) : nil, subscriptions: SubscriptionsData.load(), budget: NotedActions.untilPayday(facts: facts, now: now, calendar: calendar), purse: Purse(travel: ArgentTravelData.load(), goals: ArgentSavingsData.load().goals, expenses: ArgentExpensesData.load().expenses, tips: TipsData.load().tips), birth: CTPrefs.birthDate(),
+                               goals: ArgentSavingsData.load().goals, contacts: CTContactsView.store.load(defaultValue: []),
                                pay: { (facts: AppFacts, interval: DateInterval, withPlanning: Bool) -> ArgentEstimate? in
                                    let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
                                    if !job.hasRate { return nil }
@@ -57,6 +58,9 @@ struct AskFollowUp: View {
             }
         } else if let module = module {
             PLTListGroup {
+                if let phone = answer.phone, let url = URL(string: "tel:\(phone)") {
+                    Link(destination: url) { PLTRow(symbol: "phone.fill", title: "Appeler") }.buttonStyle(.pltRow)
+                }
                 NavigationLink { screen(module) } label: {
                     row(ModuleIcons.symbol(for: module.id), answer.message == nil ? ModuleIcons.shortTitle(for: module) : "Le message")
                 }

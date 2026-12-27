@@ -19,6 +19,8 @@ struct AskAnswer: Equatable {
     var feast: FeastKind? = nil
     /// Ce qui arrive, dessiné au-dessus de la réponse.
     var scene: LifeScene? = nil
+    /// Un numéro à appeler, chiffres seuls.
+    var phone: String? = nil
 }
 
 struct AskPeriod: Equatable {
@@ -53,7 +55,7 @@ enum AskRules {
     static func answer(_ typed: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
                        classes: [ClassSlot] = [], team: [EchMember]? = nil, wake: WakeAlarmSettings = WakeAlarmSettings(),
                        travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0, grades: BacGrades? = nil, exam: ExamPeriod? = nil,
-                       leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, driving: DrivingData = DrivingData(), todos: TodosData = TodosData(), marks: GradesData = GradesData(), debts: DebtsData = DebtsData(), cards: WalletCardsData = WalletCardsData(), codes: TillCodesData = TillCodesData(), resolutions: ResolutionsData = ResolutionsData(), letters: WeekLetters = WeekLetters(), school: SchoolBreak? = nil, subscriptions: SubscriptionsData = SubscriptionsData(), budget: UntilPayday.Plan? = nil, purse: Purse = Purse(), birth: Date? = nil,
+                       leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, driving: DrivingData = DrivingData(), todos: TodosData = TodosData(), marks: GradesData = GradesData(), debts: DebtsData = DebtsData(), cards: WalletCardsData = WalletCardsData(), codes: TillCodesData = TillCodesData(), resolutions: ResolutionsData = ResolutionsData(), letters: WeekLetters = WeekLetters(), school: SchoolBreak? = nil, subscriptions: SubscriptionsData = SubscriptionsData(), budget: UntilPayday.Plan? = nil, purse: Purse = Purse(), birth: Date? = nil, goals: [ArgentGoal] = [], contacts: [CTContact] = [],
                        pay: ((AppFacts, DateInterval, Bool) -> ArgentEstimate?)? = nil, money: @escaping (Double) -> String) -> AskAnswer {
         let question: String = QuickTyping.fixed(typed)
         // « Il me reste combien de CP ? »
@@ -72,7 +74,7 @@ enum AskRules {
                 return answer(text, facts: one.facts, now: now, calendar: calendar, netRatio: netRatio, payday: payday, classes: classes, team: team, wake: wake, travel: travel,
                               marginMinutes: marginMinutes, grades: grades, exam: exam, leave: leave, bigDays: bigDays, homework: homework, driving: driving, todos: todos, marks: marks,
                               debts: debts, cards: cards, codes: codes, resolutions: resolutions, letters: letters, school: school, subscriptions: subscriptions, budget: budget,
-                              purse: purse, birth: birth, pay: pay, money: money)
+                              purse: purse, birth: birth, goals: goals, contacts: contacts, pay: pay, money: money)
             }
             if let one = AskJobs.named(words, in: jobs) {
                 var found: AskAnswer = again(typed, one)
@@ -95,6 +97,9 @@ enum AskRules {
         if words.contains("solde"), DonneesText.hasStem(words, ["conge"]), !folded.contains("sans solde"), !folded.contains("tout compte") {
             return leave?.answer(words, calendar: calendar) ?? AskAnswer(text: "Ton solde est dans Congés.", basis: nil, understood: true, moduleID: "leave")
         }
+        if let own = withoutActuallyEscaping(money, do: { (money: @escaping (Double) -> String) -> AskAnswer? in
+            AskOwn(words: words, folded: folded, question: question, goals: goals, contacts: contacts, now: now, calendar: calendar, money: { money(Double($0) / 100) }).answer()
+        }) { return own }
         if let outside = AskOutside(words: words, folded: folded, facts: facts, now: now, calendar: calendar, birth: birth).answer() { return outside }
         if let straight = AskStraight(words: words, folded: folded, facts: facts, classes: classes, now: now, calendar: calendar).answer() { return straight }
         if let plain = withoutActuallyEscaping(money, do: { (money: @escaping (Double) -> String) -> AskAnswer? in

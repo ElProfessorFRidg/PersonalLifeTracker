@@ -53,6 +53,8 @@ enum AskMiss {
         if says("pas pris de pause", "pas eu de pause", "pas fait de pause", "sans pause") { return reply("Tes pauses se corrigent ici.", "breaks") }
         if says("j ai rendu", "j ai rembourse"), words.contains(where: { Int($0) != nil }) { return reply("Je n'ai aucune dette notée avec cette personne.", Debts.moduleID) }
         if words.first == "objectif", words.contains(where: { Int($0) != nil }) { return reply("Pose-le dans Épargne, je te donne la date.", "savings") }
+        if says("qui est mon chef", "qui est ma cheffe", "qui est mon manager", "qui est ma manager", "qui est mon responsable", "qui est ma responsable", "qui est mon patron") { return reply("Dis « mon chef s'appelle Karim », je m'en souviens.", "work_contacts") }
+        if words.count <= 5, says("numero de", "numero du", "tel de"), !has("secu", "fiscal", "siret", "serie", "compte", "caisse", "casier", "urgence") { return reply("Pas encore noté. Dis « Karim 06 12 34 56 78 ».", "work_contacts") }
         let isBoss: Bool = has("chef", "patron", "manager", "responsable", "gerant")
         if isBoss, words.first == "appelle" || words.first == "appeler" || words.first == "telephone" { return reply("Son numéro est ici.", "work_contacts") }
         if isBoss || says("au taf", "au boulot"), says("un message", "un sms", "un mail", "ecris"), has("envoi", "envoy", "ecri", "prepar") { return reply("Choisis ce que tu veux dire, il est déjà écrit.", "work_messages") }

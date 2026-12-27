@@ -178,6 +178,7 @@ enum Subscriptions {
         if line.contains("?") || line.contains("=") || line.count > 120 { return nil }
         let words: [String] = DonneesText.words(line)
         let folded: String = " " + words.joined(separator: " ") + " "
+        if words.contains("combien") { return nil }
         if let stop = stops.first(where: { folded.hasPrefix(" \($0) ") }) {
             let rest: String = String(folded.dropFirst(stop.count + 2))
             let asked: [String] = trimmed(rest.split(separator: " ").map { String($0) }, starters)
@@ -355,6 +356,12 @@ enum Subscriptions {
         // « Je peux résilier ma salle ? » : la règle, même sans rien avoir noté.
         if !all.isDisjoint(with: ["resilier", "desabonner"]), !all.contains("bail"), !all.contains("contrat") {
             return "Pris en ligne, ça s'arrête en ligne : cherche « résilier votre contrat » sur leur site. Regarde s'il y a un engagement. À vérifier"
+        }
+        // « Prochain prélèvement ? » : le plus proche.
+        if !all.isDisjoint(with: ["prelevement", "prelevements"]), !all.isDisjoint(with: ["prochain", "prochains", "quand", "quel"]), all.isDisjoint(with: ["source", "impot"]) {
+            let coming: [(item: Subscription, date: Date)] = list.compactMap { (item: Subscription) -> (item: Subscription, date: Date)? in Subscriptions.next(item, now: now, calendar: calendar).map { (item: item, date: $0) } }
+            guard let first = coming.min(by: { $0.date < $1.date })?.item else { return "Aucun noté. Dis-moi « Spotify 5,99 par mois »." }
+            return "\(first.name)\(first.cents > 0 ? ", \(money(first.cents))" : ""). \(when(first, now: now, calendar: calendar) ?? "")."
         }
         let isAbout: Bool = !all.isDisjoint(with: ["abonnement", "abonnements", "abo", "abos"])
         guard isAbout || named != nil && !all.isDisjoint(with: ["combien", "quand", "coute", "essai", "paie", "paye"]) else { return nil }
