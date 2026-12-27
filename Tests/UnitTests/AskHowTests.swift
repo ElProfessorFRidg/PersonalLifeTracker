@@ -49,4 +49,15 @@ final class AskHowTests: XCTestCase {
             XCTAssertEqual(ask(line).example, "mon chef s'appelle Karim", line)
         }
     }
+
+    func testWhereIsIt() {
+        for (line, id) in [("où je note mes pourboires ?", "tips"), ("où est l'emploi du temps ?", "school_timetable"), ("montre-moi mon récap", "recaps"), ("où je vois les stats ?", "recaps"), ("où sont mes notes ?", "notes"),
+                           ("où je peux noter une dépense", "expenses")] {
+            XCTAssertEqual(ask(line).moduleID, id, line)
+        }
+        XCTAssertEqual(ask("où je change mon adresse ?").page, .places)
+        XCTAssertEqual(ask("où je mets mon contrat ?").page, .employment)
+        XCTAssertTrue(ask("où je bosse demain ?").text.hasPrefix("Rien de prévu en taf"))
+        for line in ["où est mon téléphone", "ouvre la porte", "où est ma mère"] { XCTAssertFalse(ask(line).understood, line) }
+    }
 }

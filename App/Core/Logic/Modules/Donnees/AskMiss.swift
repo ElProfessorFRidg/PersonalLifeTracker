@@ -166,9 +166,21 @@ enum AskMiss {
         if text.contains(" m a rendu ") || text.contains(" m a rembourse ") || text.contains(" j ai rembourse ") { return reply("Rien de noté à ce nom.", Debts.moduleID) }
         if let name = words.last, words.count == 2, ["annule", "resilie", "supprime"].contains(words[0]), ["netflix", "spotify", "deezer", "disney", "youtube", "prime", "canal", "basicfit", "icloud", "forfait"].contains(name) { return reply("Pas trouvé dans tes abonnements.", Subscriptions.moduleID) }
         if text.contains(" j arrete ") || DonneesText.hasStem(words, ["resili"]), !DonneesText.hasStem(words, ["taf", "boulot", "job", "travail", "cours"]) { return reply("Pas trouvé dans tes abonnements.", Subscriptions.moduleID) }
+        // « Où est mon téléphone », « ouvre la porte » : pas dans l'app.
+        if ["telephone", "portable", "porte", "fenetre", "chaussures", "veste"].contains(words.last ?? "") { return nil }
         // « Mémos de lieu » : le nom d'un écran.
         if words.count <= 3, !AskReading.asks(question), !question.contains(where: { $0.isNumber }), let screen = ModuleCatalog.ranked(query: words.drop(while: { ["mes", "mon", "ma", "les", "le", "la", "ouvre", "montre", "voir"].contains($0) }).joined(separator: " ")).first(where: { $0.isAvailable }) {
             return reply("\(screen.title), c'est ici.", screen.id)
+        }
+        // « Où je note mes pourboires ? », « montre-moi mon récap » : l'écran cherché.
+        let opening: Set<String> = ["ou", "c", "est", "sont", "je", "j", "on", "se", "trouve", "trouver", "trouvent", "voir", "vois", "peux", "note", "mets", "met", "change", "regle", "ajoute", "retrouve", "retrouver",
+                                    "ouvre", "montre", "affiche", "va", "aller", "dans", "sur", "moi", "veux", "mes", "mon", "ma", "les", "le", "la", "l", "un", "une", "des", "de", "du", "d", "ce", "cette"]
+        if words.count <= 9, ["ou", "montre", "ouvre", "affiche", "va"].contains(words[0]) || text.hasPrefix(" c est ou ") {
+            if DonneesText.hasStem(words, ["adresse", "domicile", "maison"]) || words.contains("carte") || words.contains("lieux") { return AskAnswer(text: "Dans Lieux.", basis: nil, understood: true, moduleID: "", page: .places) }
+            if DonneesText.hasStem(words, ["contrat", "employeur"]) { return AskAnswer(text: "Il est dans Emploi.", basis: nil, understood: true, moduleID: "", page: .employment) }
+            if DonneesText.hasStem(words, ["stat", "recap", "wrapped"]) { return reply("Récaps, c'est ici.", "recaps") }
+            let wanted: String = words.filter { !opening.contains($0) }.joined(separator: " ")
+            if wanted.count >= 3, let screen = ModuleCatalog.ranked(query: wanted).first(where: { $0.isAvailable }) { return reply("\(screen.title), c'est ici.", screen.id) }
         }
         return nil
     }

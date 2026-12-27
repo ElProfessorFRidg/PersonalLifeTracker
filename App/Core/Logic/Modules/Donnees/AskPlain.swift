@@ -58,7 +58,7 @@ struct AskPlain {
 
     /// « Où est mon contrat », « prouve mes heures », « exporte tout en excel ».
     private func papers() -> AskAnswer? {
-        if says("ou est mon contrat", "ou se trouve mon contrat", "voir mon contrat", "montre mon contrat", "montre moi mon contrat", "ouvre mon contrat") { return reply("Il est dans Emploi.", nil, "", page: .employment) }
+        if says("ou est mon contrat", "ou se trouve mon contrat", "ou je mets mon contrat", "ou je vois mon contrat", "ou je change mon contrat", "voir mon contrat", "montre mon contrat", "montre moi mon contrat", "ouvre mon contrat") { return reply("Il est dans Emploi.", nil, "", page: .employment) }
         if words.contains("heures"), !has("sup", "combien"), has("prouv", "preuve", "justif") { return reply("Un dossier avec tes heures, prêt à envoyer.", nil, "proof_pack") }
         if has("export", "sauvegard"), words.contains("tout") || says("mes donnees"), !words.contains("excel") && !words.contains("csv") {
             return reply("Un fichier avec tout dedans, à garder où tu veux.", nil, "", page: .backup)
