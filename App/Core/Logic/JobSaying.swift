@@ -50,6 +50,41 @@ enum JobSaying {
         return nil
     }
 
+    // MARK: Le terme du contrat
+
+    /// « Mon contrat finit le 28 février », « mon CDD est prolongé jusqu'au 31 mars » : la date, si ton contrat peut en avoir une. Un CDI n'a pas de terme.
+    static func contractEnd(_ text: String, contract: ContractFact?, now: Date, calendar: Calendar) -> Date? {
+        guard let contract = contract, contract.kind != .cdi, !text.contains("?") else { return nil }
+        let job: String = "(?:mon |le |ce )?(?:contrat|cdd|stage|interim|mission|alternance|saison)"
+        let ends: String = "(?:(?:se |s')?(?:finit|fini|termine|arrete|finira|terminera|arretera)|prend fin|va jusqu|court jusqu|est jusqu|dure jusqu|jusqu)"
+        let longer: String = "(?:a ete |est |va etre )?(?:prolongee?|renouvelee?|reconduite?|rallongee?)(?: jusqu)?"
+        let patterns: [String] = ["^\(job) (?:\(ends)|\(longer))\\b ?'?(?:a |au |le |du |l')*(.{3,20})$",
+                                  "^(?:on m'a |ils m'ont |j'ai ete |je suis )?(?:prolongee?|renouvelee?|prolonge mon contrat|renouvele mon contrat|prolonge mon cdd|renouvele mon cdd)(?: jusqu)?'?(?:a |au |le )*(.{3,20})$"]
+        let folded: String = DonneesText.fold(text).replacingOccurrences(of: "\u{2019}", with: "'")
+        for pattern in patterns {
+            guard let found = DonneesText.matches(pattern, in: folded).first, found.count > 1 else { continue }
+            let said: String = found[1].trimmingCharacters(in: .whitespaces)
+            // Un jour et son mois, rien d'autre : « finit vendredi » ou « finit le 28 » restent à préciser.
+            let month: String = "(?:" + DonneesText.months.map { DonneesText.fold($0) }.joined(separator: "|") + ")"
+            guard let date = DonneesText.matches("^(\\d{1,2})(?:er)?(?:/(\\d{1,2})| (\(month)))(?:[/ ](\\d{2,4}))?$", in: said).first, let day = Int(date[1]) else { return nil }
+            let number: Int? = Int(date[2]) ?? DonneesText.months.firstIndex { DonneesText.fold($0) == date[3] }.map { $0 + 1 }
+            guard let number = number, (1...12).contains(number), (1...31).contains(day) else { return nil }
+            let today: Date = calendar.startOfDay(for: now)
+            var year: Int = Int(date[4]).map { $0 < 100 ? 2000 + $0 : $0 } ?? calendar.component(.year, from: now)
+            var end: Date? = calendar.date(from: DateComponents(year: year, month: number, day: day))
+            // Sans année, la prochaine : « finit le 28 février », dit en juin, est l'an prochain.
+            if date[4].isEmpty, let early = end, early < today {
+                // Fini il y a peu : c'est du passé, pas l'an prochain.
+                if today.timeIntervalSince(early) < 60 * 86_400 { return nil }
+                year += 1
+                end = calendar.date(from: DateComponents(year: year, month: number, day: day))
+            }
+            guard let end = end, calendar.component(.day, from: end) == day, end >= today, end > contract.start, year <= calendar.component(.year, from: now) + 3 else { return nil }
+            return end
+        }
+        return nil
+    }
+
     // MARK: Un code
 
     /// « Code du casier 4512 » : un mémo du taf.

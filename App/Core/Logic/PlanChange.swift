@@ -38,6 +38,7 @@ struct PlanChange: Equatable {
         guard words.count >= 2, excluded.isDisjoint(with: words) else { return nil }
         let said: String = " " + words.joined(separator: " ") + " "
         // « Samedi 14h 18h au lieu de 13h 17h » : ce qui suit est l'ancien horaire.
+        if let off = daysOff(line, said: said, facts: facts, now: now, calendar: calendar) { return off }
         let old: [String]? = DonneesText.matches(" au lieu de (?:de )?(\\d{1,2})h(\\d{2})?(?: (?:a |et )?(\\d{1,2})h(\\d{2})?)? ", in: said).first
         let text: String = old.map { said.replacingOccurrences(of: $0[0], with: " ") } ?? said
 
@@ -84,6 +85,18 @@ struct PlanChange: Equatable {
         guard let new = interval(one, text: rest, newDay: newDay, isSlide: isSlide, setsStart: setsStart, setsEnd: setsEnd, calendar: calendar) else { return nil }
         if new == DateInterval(start: one.start, end: one.end) || new.end <= now { return nil }
         return PlanChange(shifts: [one], moved: new)
+    }
+
+    /// « Je bosse pas la semaine prochaine », « le resto est fermé demain » : lu comme un message du chef, tous les créneaux de ces jours.
+    private static func daysOff(_ line: String, said: String, facts: AppFacts, now: Date, calendar: Calendar) -> PlanChange? {
+        let isWeek: Bool = said.contains(" semaine prochaine ") && !DonneesText.matches("^ (?:je suis |on est |je serai )?(?:en )?(?:repos|off) | (?:bosse|travaille|taffe) pas |^ pas de (?:taf|boulot|travail) |(?:repos|off) $", in: said).isEmpty
+        let isClosed: Bool = line.range(of: "\\bferm(?:é|É)", options: .regularExpression) != nil || said.contains(" ouvre pas ") || said.contains(" fermeture exceptionnelle ")
+        guard isWeek || isClosed else { return nil }
+        let read: PlanningMessageParser.Result = PlanningMessageParser.read(line, week: now, calendar: calendar, now: now, guessesWeek: true)
+        guard read.entries.isEmpty, !read.cancelled.isEmpty else { return nil }
+        let days: Set<Date> = Set(read.cancelled.map { calendar.startOfDay(for: $0) })
+        let found: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.end > now && days.contains(calendar.startOfDay(for: $0.start)) }.sorted { $0.start < $1.start }
+        return found.isEmpty ? nil : PlanChange(shifts: found, moved: nil)
     }
 
     private static func series(_ words: [String], facts: AppFacts, now: Date) -> [ShiftFact] {

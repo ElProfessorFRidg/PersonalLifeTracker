@@ -16,7 +16,13 @@ enum AskMiss {
         if has("chef", "patron", "manager", "responsable", "gerant"), says("s appelle") || has("numero") { return reply("Garde son nom et son numéro ici.", "work_contacts") }
         if has("salaire", "taux"), says("a augmente", "a change", "a monte", "a ete augmente") { return reply("Dis-moi le nouveau, « je gagne 12,80 de l'heure ».", page: .employment) }
         let isDated: Bool = words.contains { (word: String) -> Bool in Int(word) != nil || DonneesText.months.contains { DonneesText.fold($0) == word } }
-        if words.contains("contrat"), isDated, has("termine", "fini", "arrete", "prolong", "renouvel") { return reply("Mets la date dans ton contrat.", page: .employment) }
+        // Un contrat à terme se met à jour d'un toucher (`JobSaying.contractEnd`). Ici, c'est un CDI, ou une date incomplète.
+        let isJob: Bool = words.contains("contrat") || words.contains("cdd") || words.contains("stage") || words.contains("interim") || says("j ai ete prolonge", "j ai ete prolongee", "j ai ete renouvele", "j ai ete renouvelee", "je suis prolonge", "je suis prolongee")
+        if isJob, isDated, has("termine", "fini", "arrete", "prolong", "renouvel") { return reply("Mets la date dans ton contrat.", page: .employment) }
+        if says("j arrive dans", "je serai la dans", "je suis la dans"), isDated { return AskAnswer(text: "Préviens-les, le message est prêt.", basis: nil, understood: true, moduleID: "work_messages", message: .late) }
+        if says("je pars dans", "je decolle dans", "je bouge dans"), isDated { return reply("Ton heure de départ est ici.", "leave_now") }
+        if words.contains("ferme") || words.contains("fermee"), words.contains("est") || words.contains("sera"), has("magasin", "resto", "restaurant", "boutique", "bar"), words.contains("demain") || words.contains(where: { DonneesText.weekdays.contains($0) }) { return reply("Rien de prévu ce jour-là, donc rien à enlever.") }
+        if has("releve"), !has("bancaire", "note"), words.contains("heures") || words.contains("mois") || words.contains(where: { word in DonneesText.months.contains { DonneesText.fold($0) == word } }) { return reply("Tes heures, jour par jour, prêtes à partir.", "share_summary") }
         if says("pas pris de pause", "pas eu de pause", "pas fait de pause", "sans pause") { return reply("Tes pauses se corrigent ici.", "breaks") }
         if says("j ai rendu", "j ai rembourse"), words.contains(where: { Int($0) != nil }) { return reply("Je n'ai aucune dette notée avec cette personne.", Debts.moduleID) }
         if words.first == "objectif", words.contains(where: { Int($0) != nil }) { return reply("Pose-le dans Épargne, je te donne la date.", "savings") }

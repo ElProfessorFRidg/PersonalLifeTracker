@@ -262,6 +262,8 @@ struct AskEveryday {
     /// « C'est quoi mon prochain jour de repos ? », « mon dernier jour de repos ? »
     private func rest() -> AskAnswer? {
         if says("jours off", "jours libres", "jours de repos"), !has("prochain") { return restDays() }
+        // « Mes repos la semaine prochaine » parle de cette semaine-là, pas du prochain jour libre.
+        if says("semaine prochaine"), words.contains("repos") || says("jours off", "jours libres", "jour libre", "jour off"), !has("combien", "demand", "poser", "droit") { return restDays() }
         if words.contains("dispo"), words.contains("semaine") && has("quel") || words.contains("quand") { return restDays() }
         guard says("jour de repos", "jour libre", "jour off", "repos", "jour de conge") || has("repose"), !has("combien") else { return nil }
         if says("dernier jour", "dernier repos") {
@@ -296,6 +298,8 @@ struct AskEveryday {
             if !worked.contains(cursor) && !isBusy(cursor) { free.append(cursor) }
             cursor = calendar.date(byAdding: .day, value: 1, to: cursor) ?? period.interval.end
         }
+        // Une semaine à venir sans rien de noté n'est pas sept jours libres : le planning manque.
+        if first > today, !facts.shifts.contains(where: { $0.activity == .work && $0.start >= first }) { return reply("Pas encore de planning \(period.label).", nil, "rest_alert") }
         if free.isEmpty { return reply("Aucun jour libre \(period.label).", nil, "rest_alert") }
         let names: String = free.map { DonneesText.weekdays[calendar.component(.weekday, from: $0) - 1] }.joined(separator: ", ")
         return reply("\(DonneesText.plural(free.count, "jour libre", "jours libres")) \(period.label) : \(names).", "D'après tes heures et ton planning.", "rest_alert")

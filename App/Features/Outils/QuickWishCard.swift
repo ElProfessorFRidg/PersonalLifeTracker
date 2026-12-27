@@ -123,6 +123,11 @@ struct QuickWishCard: View {
             noting(known == day ? "checkmark" : "calendar.badge.clock", title: HoursToSend.closingTitle(day), detail: known == day ? "Déjà réglé" : "Régler ma période", done: "Réglé") {
                 if known != day { close(on: day) }
             }
+        case .contractEnd(let end):
+            let isSame: Bool = facts.contract(on: Date(), calendar: Calendar.current)?.end.map { Calendar.current.isDate($0, inSameDayAs: end) } ?? false
+            noting(isSame ? "checkmark" : "calendar.badge.checkmark", title: "Fin de contrat, \(DonneesText.day(end, calendar: Calendar.current))", detail: isSame ? "Déjà noté" : "Mettre à jour mon contrat", done: "Contrat à jour") {
+                if !isSame { finish(on: end) }
+            }
         case .memo(let text):
             if let place = JobSaying.memoPlace(facts) {
                 noting("note.text", title: text, detail: facts.place(place).map { "Mémo, \($0.name)" } ?? "Mémo", done: "Collé") { keep(text) }
@@ -274,6 +279,22 @@ struct QuickWishCard: View {
         data.closingDays[payer] = day
         store.save(data)
         ModuleStore.turnOn("pay_period")
+    }
+
+    private func finish(on end: Date) {
+        guard let uid = facts.contract(on: Date(), calendar: Calendar.current)?.id else { return }
+        let store: ModelContext = context
+        func apply(_ date: Date?) {
+            let all: [Contract] = (try? store.fetch(FetchDescriptor<Contract>())) ?? []
+            all.first { $0.uid == uid }?.endDate = date
+            store.saveOrReport()
+        }
+        let before: Date? = facts.contract(on: Date(), calendar: Calendar.current)?.end
+        apply(end)
+        undoCenter?.register(message: "Contrat à jour") {
+            apply(before)
+            noted = nil
+        }
     }
 
     /// Le taux du contrat suivi : depuis son début s'il n'en avait pas, sinon à partir d'aujourd'hui.

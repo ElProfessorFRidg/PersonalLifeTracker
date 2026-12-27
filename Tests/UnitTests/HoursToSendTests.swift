@@ -62,4 +62,34 @@ final class HoursToSendTests: XCTestCase {
         XCTAssertEqual(BilansStats.opening(isYear: false, facts: facts, now: at(2026, 12, 20), calendar: calendar), 0)
         XCTAssertEqual(BilansStats.opening(isYear: false, facts: facts, now: at(2027, 3, 1), calendar: calendar), 0)
     }
+
+    /// La fin d'un contrat se note d'une phrase, si elle est complète.
+    func testTheEndOfAContractIsSaid() {
+        let now: Date = at(2027, 1, 13)
+        let cdd: ContractFact = ContractFact(kind: .cdd, start: at(2026, 9, 1), end: at(2027, 1, 31), weeklyHours: 13, hourlyGross: nil)
+        func end(_ text: String, _ contract: ContractFact? = nil) -> Date? { return JobSaying.contractEnd(text, contract: contract ?? cdd, now: now, calendar: calendar) }
+        for text in ["Mon contrat finit le 28 février", "mon contrat se termine le 28/02", "Mon CDD est prolongé jusqu'au 28 février 2027", "J'ai été prolongé jusqu'au 28 février", "Mon contrat va jusqu'au 28 février"] {
+            XCTAssertEqual(end(text), makeDate(calendar, 2027, 2, 28, 0, 0), text)
+        }
+        XCTAssertEqual(end("Mon contrat est renouvelé jusqu'au 1er juin"), makeDate(calendar, 2027, 6, 1, 0, 0))
+        XCTAssertNil(end("Mon contrat finit le 5 janvier"))
+        XCTAssertEqual(end("Mon contrat finit le 5 juillet"), makeDate(calendar, 2027, 7, 5, 0, 0))
+        for text in ["Mon contrat finit quand ?", "Mon contrat finit vendredi", "Mon contrat finit le 30 février", "Mon contrat finit dans 3 mois", "Mon contrat finit à 18h"] { XCTAssertNil(end(text), text) }
+        XCTAssertNil(end("Mon contrat finit le 28 février", ContractFact(kind: .cdi, start: at(2026, 9, 1), end: nil, weeklyHours: 13, hourlyGross: nil)))
+    }
+
+    /// « Je bosse pas la semaine prochaine » enlève tous les créneaux de cette semaine, et d'elle seule.
+    func testAWholeWeekLeavesThePlanning() {
+        let now: Date = at(2027, 1, 13)
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [14, 18, 20, 26].map { ShiftFact(id: UUID(), start: makeDate(calendar, 2027, 1, $0, 14, 0), end: makeDate(calendar, 2027, 1, $0, 18, 0), activity: .work) }
+        func removed(_ text: String) -> [Int]? {
+            return PlanChange.read(text, facts: facts, now: now, calendar: calendar)?.shifts.map { calendar.component(.day, from: $0.start) }
+        }
+        XCTAssertEqual(removed("Je bosse pas la semaine prochaine"), [18, 20])
+        XCTAssertEqual(removed("Repos la semaine prochaine"), [18, 20])
+        XCTAssertEqual(removed("Le resto est fermé demain"), [14])
+        XCTAssertNil(removed("Repos la semaine prochaine ?"))
+        XCTAssertNil(removed("Le resto est fermé samedi"))
+    }
 }
