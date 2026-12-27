@@ -75,7 +75,7 @@ private struct TodosBody: View {
     private static let moments: [String] = ["Aujourd'hui", "Demain", "Samedi", "En arrivant au taf", "En sortant du taf"]
 
     private func entry(now: Date, isEmpty: Bool) -> some View {
-        let read: Todo? = Todos.read(line, now: now, calendar: calendar)
+        let read: Todo? = Todos.read(SpokenNumbers.digits(line), now: now, calendar: calendar)
         let isDated: Bool = read.map { $0.day != nil || $0.cue != nil } ?? false
         return PLTCard {
             HStack(spacing: Theme.Spacing.s) {

@@ -334,7 +334,7 @@ struct VoiceCorrectionsView: View {
     private func read(_ facts: AppFacts) {
         message = nil
         isFocused = false
-        result = VoiceRules.parse(phrase, facts: facts, now: Date(), calendar: Calendar.current)
+        result = VoiceRules.parse(SpokenNumbers.digits(phrase), facts: facts, now: Date(), calendar: Calendar.current)
     }
 
     private func apply(_ change: VoiceChange) {

@@ -141,6 +141,8 @@ struct PersonalMoment: Equatable {
         let text: String = query.replacingOccurrences(of: "\u{2019}", with: "'")
             .replacingOccurrences(of: "\\bapr[eè]s[ -]demain\\b", with: "après-demain", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: "\\bapr[eè]s[ -]midi\\b", with: "après-midi", options: [.regularExpression, .caseInsensitive])
+            // « À midi » est une heure. « Jeudi midi » reste le repas.
+            .replacingOccurrences(of: "(?<![\\p{L}\\d])(?:à|a) midi\\b", with: "à 12h", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: "(\\d{1,2}) (?:h|heures?)\\b", with: "$1h", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: "\\b(\\d{1,2}h) ([0-5]\\d)\\b(?!\\s*h|h|:|/)", with: "$1$2", options: .regularExpression)
             .replacingOccurrences(of: "([\\dh])\\s*[-–]\\s*(\\d)", with: "$1 $2", options: .regularExpression)

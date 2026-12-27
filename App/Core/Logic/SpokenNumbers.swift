@@ -14,6 +14,28 @@ enum SpokenNumbers {
     }
 
     static func digits(_ text: String) -> String {
+        return quarters(numbers(text))
+    }
+
+    /// « 9 h et demie », « midi et quart », « 21 h moins le quart » : 9h30, 12h15, 20h45.
+    private static func quarters(_ text: String) -> String {
+        let folded: String = DonneesText.fold(text)
+        guard folded.contains(" et demi") || folded.contains(" et quart") || folded.contains(" moins ") else { return text }
+        let pattern: String = "(?i)(?<![\\p{L}\\d])(?:(\\d{1,2}) ?h(?:eures?)?|(midi)|(minuit)) (et demie?|et quart|moins (?:le |un )?quart|moins cinq|moins dix|moins vingt)(?![\\p{L}-]| ?(?:min|euro|€))"
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
+        var read: String = text
+        for found in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            guard let whole = Range(found.range, in: text), let kind = Range(found.range(at: 4), in: text).map({ DonneesText.fold(String(text[$0])) }) else { continue }
+            let hour: Int = Range(found.range(at: 1), in: text).flatMap { Int(text[$0]) } ?? (found.range(at: 2).location != NSNotFound ? 12 : 0)
+            let shifts: [(end: String, minutes: Int)] = [("demi", 30), ("demie", 30), ("et quart", 15), ("quart", -15), ("cinq", -5), ("dix", -10), ("vingt", -20)]
+            guard hour <= 24, let shift = shifts.first(where: { kind.hasSuffix($0.end) }) else { continue }
+            let total: Int = (hour * 60 + shift.minutes + 1440) % 1440
+            read.replaceSubrange(whole, with: "\(total / 60)h" + String(format: "%02d", total % 60))
+        }
+        return read
+    }
+
+    private static func numbers(_ text: String) -> String {
         let folded: String = DonneesText.fold(text)
         guard ["heure", "minute", "min", "euro", "balles", "€", " sur "].contains(where: { folded.contains($0) }) else { return text }
         // « 12 euros 50 » : les centimes rejoignent leur montant, sinon « 50 de l'heure » se lit seul.

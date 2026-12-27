@@ -38,6 +38,16 @@ final class SpokenNumbersTests: XCTestCase {
         }
     }
 
+    func testHalvesAndQuarters() {
+        let said: [(String, String)] = [
+            ("samedi de neuf heures et demie à midi et demi", "samedi de 9h30 à 12h30"), ("à 21h moins le quart", "à 20h45"), ("à 18 h et quart", "à 18h15"),
+            ("minuit et demie", "0h30"), ("à dix heures moins dix", "à 9h50"), ("fini à minuit moins le quart", "fini à 23h45"),
+            ("9h-17h moins 30 min de pause", "9h-17h moins 30 min de pause"), ("8h moins vingt minutes de pause", "8h moins 20 minutes de pause"),
+            ("une heure et demie de pause", "une heure et demie de pause"), ("un quart d'heure", "un quart d'heure")
+        ]
+        for (line, read) in said { XCTAssertEqual(SpokenNumbers.digits(line), read, line) }
+    }
+
     func testClockHoursGetShort() {
         XCTAssertEqual(SpokenNumbers.short("de 10 heures à 19 heures 30"), "de 10h à 19h30")
         XCTAssertEqual(SpokenNumbers.short("à 9 heures"), "à 9h")
