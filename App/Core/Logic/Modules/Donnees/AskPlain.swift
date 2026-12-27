@@ -17,7 +17,7 @@ struct AskPlain {
     private var isWork: Bool { return has("shift", "taf", "boulot", "job", "travail", "service", "creneau", "boss") }
 
     func answer() -> AskAnswer? {
-        for one in [missedShift, shortPay, slipHours, twoMonths, planReceived, addedHours, clockedWrong, bus, nightWalk, whyGo, aboutMe, newRate, told] {
+        for one in [missedShift, shortPay, whereSlips, slipHours, twoMonths, planReceived, addedHours, clockedWrong, bus, nightWalk, whyGo, aboutMe, newRate, told] {
             if let found = one() { return found }
         }
         return nil
@@ -47,6 +47,12 @@ struct AskPlain {
     private func shortPay() -> AskAnswer? {
         guard has("manqu"), !has("heure"), says("sur ma paie", "sur ma paye", "sur mon salaire", "sur ma fiche", "sur ma fiche de paie", "dans ma paie", "a ma paie", "sur mon virement") else { return nil }
         return reply("Compare ta fiche à tes heures, puis réclame par écrit.", "T'as 3 ans pour le faire. À vérifier", "payslip_check", message: .pay)
+    }
+
+    private func whereSlips() -> AskAnswer? {
+        guard says("fiche de paie", "fiches de paie", "bulletin de paie", "bulletins de paie"), words.contains("ou"),
+              words.contains("sont") || words.contains("est") || words.contains("trouve") || words.contains("trouver") else { return nil }
+        return reply("Ton employeur te l'envoie. Prends-la en photo, je la compare à tes heures.", nil, "payslip_check")
     }
 
     /// « Ma fiche de paie dit 82 heures, c'est normal ? » : contre les heures notées du mois payé.

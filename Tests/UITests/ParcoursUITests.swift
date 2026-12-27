@@ -155,6 +155,20 @@ final class ParcoursUITests: XCTestCase {
     }
 
     /// Vrai si un autre bouton ou un champ passe au milieu de ce cadre, sans être dedans ni autour.
+    /// Un bouton sans effet est-il resté coincé sous une barre ? Sa hauteur avant, après un glissé au milieu, puis au bord.
+    private func moves(_ element: XCUIElement, in app: XCUIApplication) -> String {
+        guard element.exists else { return "absent" }
+        var found: [Int] = [Int(element.frame.midY)]
+        app.swipeUp(velocity: .slow)
+        Thread.sleep(forTimeInterval: 1)
+        found.append(Int(element.frame.midY))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.6))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.25)))
+        Thread.sleep(forTimeInterval: 1)
+        found.append(Int(element.frame.midY))
+        return found.map { String($0) }.joined(separator: " puis ") + " sur \(Int(app.windows.firstMatch.frame.height))"
+    }
+
     private func isCovered(_ frame: CGRect, in app: XCUIApplication) -> Bool {
         guard let root = try? app.snapshot() else { return false }
         return crosses(frame, root)
@@ -310,6 +324,9 @@ final class ParcoursUITests: XCTestCase {
             if after == baseline {
                 note("MORT|\(screen)|\(label)")
                 picture(app, "mort-\(screen)-\(label)")
+                note("OÙ|\(screen)|\(label)|\(moves(app.buttons.element(boundBy: button.index), in: app))")
+                app = launch(options)
+                baseline = fingerprint(app)
                 dead.append("\(screen) : \(label)")
                 continue
             }

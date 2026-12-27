@@ -298,4 +298,10 @@ final class AskEverydayTests: XCTestCase {
         let reading: AskReading = AskReading.read("je peux accepter samedi matin 9h-13h", facts: facts, categories: [], subjects: [], now: now, calendar: cal)
         XCTAssertEqual(reading, .question)
     }
+
+    func testLeaveTakenPaydayAndPayslips() {
+        XCTAssertEqual(ask("j'ai pris combien de jours de congé ?").text, "Aucun jour de congé noté cette année.")
+        XCTAssertFalse(ask("ma paie arrive dans combien de jours ?").text.contains("€"))
+        XCTAssertEqual(ask("où sont mes fiches de paie ?").moduleID, "payslip_check")
+    }
 }

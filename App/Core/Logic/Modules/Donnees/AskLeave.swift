@@ -9,7 +9,7 @@ struct AskLeave {
 
     /// Nil : la question porte sur les congés déjà notés.
     func answer(_ words: [String], calendar: Calendar) -> AskAnswer? {
-        guard let remaining = remaining else { return nil }
+        guard let remaining = remaining, !words.contains("pris") else { return nil }
         let isBest: Bool = DonneesText.hasStem(words, ["pose", "prendre", "prends"])
             && (words.contains("quand") || DonneesText.hasStem(words, ["meilleur", "moment", "conseil", "date"]))
         if isBest {

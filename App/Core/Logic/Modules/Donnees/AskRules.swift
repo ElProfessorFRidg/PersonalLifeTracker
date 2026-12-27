@@ -201,7 +201,7 @@ enum AskRules {
         if isMoney {
             // « Je suis payé le 25 ? » demande la date, pas un montant.
             let namesPeriod: Bool = words.contains("combien") && !words.contains("quand") && (words.contains("semaine") || words.contains("mois"))
-            if asksWhen && !namesPeriod || words.contains("bientot") && !words.contains("combien") || folded.contains("combien de jours avant") || folded.contains("combien de jours jusqu") || folded.contains("combien de temps avant") || folded.hasPrefix("je suis paye le ") || folded.hasPrefix("on est paye le ") { return ask.payday(payday) }
+            if asksWhen && !namesPeriod || words.contains("bientot") && !words.contains("combien") || folded.contains("combien de jours avant") || folded.contains("combien de jours jusqu") || folded.contains("combien de temps avant") || folded.contains("dans combien de") || folded.hasPrefix("je suis paye le ") || folded.hasPrefix("on est paye le ") { return ask.payday(payday) }
             return earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, jobs: jobs, whole: whole, money: money)
         }
         if words.contains("combien"), let index = DonneesText.weekdays.firstIndex(where: { words.contains($0) || words.contains($0 + "s") }),
@@ -501,6 +501,16 @@ enum AskRules {
     private static func leaves(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar, remaining: String?) -> AskAnswer {
         let basis: String = remaining.map { "Il te reste \($0) à poser." } ?? "Pour ton solde, ouvre l'outil Congés."
         let today: Date = calendar.startOfDay(for: now)
+        // « J'ai pris combien de jours de congé ? » : ceux de l'année, jusqu'à aujourd'hui.
+        if words.contains("pris"), words.contains("combien") {
+            let year: DateInterval = FactPeriods.year(now, calendar: calendar)
+            let taken: Int = facts.leaves.filter { $0.isVacation && $0.startDay <= now && $0.endDay >= year.start }.reduce(0) { (sum: Int, one: LeaveFact) -> Int in
+                let first: Date = calendar.startOfDay(for: max(one.startDay, year.start))
+                let last: Date = calendar.startOfDay(for: min(one.endDay, now))
+                return sum + (calendar.dateComponents([.day], from: first, to: last).day ?? 0) + 1
+            }
+            return AskAnswer(text: taken == 0 ? "Aucun jour de congé noté cette année." : "\(DonneesText.plural(taken, "jour", "jours")) de congé cette année.", basis: remaining.map { "Il te reste \($0) à poser." }, understood: true, moduleID: "leave")
+        }
         if let next = facts.leaves.filter({ $0.endDay >= today }).min(by: { $0.startDay < $1.startDay }) {
             let span: String = "du \(DonneesText.day(next.startDay, calendar: calendar)) au \(DonneesText.day(next.endDay, calendar: calendar))"
             let wait: Int = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: next.startDay)).day ?? 0
