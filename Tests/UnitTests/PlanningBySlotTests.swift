@@ -370,4 +370,31 @@ final class PlanningBySlotTests: XCTestCase {
         XCTAssertEqual(next.name, "Dentiste")
         XCTAssertEqual(next.start, makeDate(calendar, 2027, 1, 19, 15, 0))
     }
+
+    /// Un tableau copié, des heures l'une sous l'autre.
+    func testCopiedTables() {
+        XCTAssertEqual(days(read("| Jour | Début | Fin | Pause |\n|---|---|---|---|\n| Lundi 18 | 9h | 17h | 1h |\n| Mardi 19 | 9h | 12h | 13h | 17h | 7h |\n| Mercredi 20 | - | - | - |")), ["18 9-17", "19 9-12 13-17"])
+        XCTAssertEqual(days(read("LUN 18\n09:00\n13:00\n4h00\nMAR 19\nRepos\nMER 20\n14:00\n18:00\n4h00")), ["18 9-13", "20 14-18"])
+        XCTAssertEqual(days(read("Lundi 18\n9h\n13h\n14h\n18h")), ["18 9-13 14-18"])
+        XCTAssertEqual(days(read("Lun 18/01 | 09:00 | 13:00 | 14:00 | 18:00\nMar 19/01 | RH")), ["18 9-13 14-18"])
+    }
+
+    /// « Du 18 au 23, repos jeudi » : jeudi n'est pas travaillé.
+    func testADayOffInsideARange() {
+        for text in ["Lundi 18 au samedi 23 : 14h-21h, repos jeudi", "Du 18 au 23/01 : 14h-21h (repos le 21)", "Lundi 18 au samedi 23 : 14h-21h, jeudi repos"] {
+            XCTAssertEqual(days(read(text)), ["18 14-21", "19 14-21", "20 14-21", "22 14-21", "23 14-21"], text)
+            XCTAssertEqual(read(text).cancelled.map { calendar.component(.day, from: $0) }, [21], text)
+        }
+        let week = self.read("Du lundi au vendredi 9h-17h. Samedi repos")
+        XCTAssertEqual(days(week).count, 5)
+        XCTAssertEqual(week.cancelled.map { calendar.component(.day, from: $0) }, [16])
+    }
+
+    /// Deux équipes : laquelle est la tienne ? Une seule : la tienne.
+    func testTwoTeams() {
+        let two = self.read("Équipe A : lundi mardi 6h-14h\nÉquipe B : lundi mardi 14h-22h")
+        XCTAssertEqual(days(two), [])
+        XCTAssertEqual(two.people, ["Équipe-A", "Équipe-B"])
+        XCTAssertEqual(days(read("Équipe A\nlundi 18 6h-14h")), ["18 6-14"])
+    }
 }

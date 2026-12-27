@@ -54,6 +54,7 @@ enum News {
             NewsItem(id: "ask_how", title: "« Comment je note… ? » : la phrase, prête à écrire", symbol: "pencil.line", moduleID: "ask_assistant"),
             NewsItem(id: "ask_memos", title: "« C'est quoi le code du casier ? » : il te le donne", symbol: "lock.open.fill", moduleID: "ask_assistant"),
             NewsItem(id: "said_bought", title: "« J'ai acheté le lait » coche ta liste", symbol: "cart.fill", moduleID: "shopping_list"),
+            NewsItem(id: "copied_table", title: "Un tableau copié se lit comme un planning", symbol: "tablecells", moduleID: "planning_text"),
             NewsItem(id: "ask_if", title: "« Si je fais 25 h, je touche combien ? »", symbol: "questionmark.bubble", moduleID: "ask_assistant"),
             NewsItem(id: "in_eight", title: "« Lundi en 8 », « samedi de la semaine pro »", symbol: "calendar.badge.clock", moduleID: "planning_text"),
             NewsItem(id: "line_you", title: "« Léa : lundi, toi : jeudi » : que tes jours à toi", symbol: "person.fill.checkmark", moduleID: "planning_text"),

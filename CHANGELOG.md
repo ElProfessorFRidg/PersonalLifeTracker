@@ -43,6 +43,7 @@
 - Demande-moi : « si je fais 25 h cette semaine je touche combien ? » compte ces 25 h, pas celles du planning. « Combien de samedis pour 500 € ? » donne des samedis. « Je dors combien si je me lève à 6h ? » donne l'heure de se coucher.
 - Demande-moi : « j'ai reçu ma paie, il manque 50 € » ne note plus une paie de 50 €, il propose le message. « Mes heures en tout » compte depuis le premier jour.
 - École : « combien de contrôles cette semaine ? », « quelles matières demain ? », « rapport de stage à rendre le 5 mars », « lire les chapitres 3 et 4 pour mardi ».
+- Planning collé : tableaux copiés (« | Lundi | 9h | 17h | »), heures l'une sous l'autre, « Équipe A » et « Équipe B ». « Du 18 au 23 14h-21h, repos jeudi » enlève bien le jeudi.
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
 - Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.

@@ -438,6 +438,10 @@ enum PlanningMessageParser {
             ("(?i)\\b(?:\\p{L}+|on)\\s+(?:te|vous)\\s+remplace(?:ra|ront|nt)?\\s+(?:le\\s+)?(\(weekday)|demain)(?:\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à)\\s?\(hour))?(?<!\\s)(?!\\s+(?:\\d|de\\s+\\d))", "repos $1"),
             // « Repos dimanche et tu viens lundi 9h-17h » : des heures, donc pas un repos.
             ("(?i)\\b(repos|off|cong[ée]|(?:viens|viendras|bosses|travailles|taffes)\\s+pas|pas\\s+(?:de\\s+taf|besoin\\s+de\\s+toi))\\s+((?:le\\s+)?\(weekday)(?:\\s*,\\s*\(weekday))*)\\s+et\\s+(?:toi\\s*,?\\s+)?(?:(?:tu\\s+\\p{L}+|viens)\\s+)?(\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH/-]))?)\\s*:?\\s+(?=(?:de\\s+)?\\d{1,2}\\s?(?:h|:|-))", "$1 $2, tu viens $3 "),
+            // « Du 18 au 23 : 14h-21h, repos jeudi », « (repos le 21) » : ce jour-là sort du lot.
+            ("(?im)^(?![^\\n]*\\bau\\s+vendredi\\b[^\\n]*\\b(?:samedi|dimanche)\\b)([^\\n]*\\bau\\s+(?:\(weekday)(?:\\s+\\d{1,2})?|\\d{1,2}(?:/\\d{1,2}|\\s+\\p{L}{3,9})?)\\b[^\\n]*\\d\\s?h?\\s?(?:\\d{2})?)\\s*[,(;.]\\s*(?:avec\\s+|et\\s+|mais\\s+)?(?:repos|off)\\s+(?:l[ea]s?\\s+)?(\(weekday)[^\\n)]{0,30}?)\\)?\\s*$", "$1 sauf $2"),
+            ("(?im)^([^\\n]*\\bau\\s+(?:\(weekday)(?:\\s+\\d{1,2})?|\\d{1,2}(?:/\\d{1,2}|\\s+\\p{L}{3,9})?)\\b[^\\n]*\\d\\s?h?\\s?(?:\\d{2})?)\\s*[,(;.]\\s*(?:avec\\s+|et\\s+|mais\\s+)?(?:repos|off)\\s+(?:l[ea]s?\\s+)?(\\d{1,2}\\b[^\\n)]{0,20}?)\\)?\\s*$", "$1 sauf le $2"),
+            ("(?im)^(?![^\\n]*\\bau\\s+vendredi\\b[^\\n]*\\b(?:samedi|dimanche)\\b)([^\\n]*\\bau\\s+(?:\(weekday)(?:\\s+\\d{1,2})?|\\d{1,2}(?:/\\d{1,2}|\\s+\\p{L}{3,9})?)\\b[^\\n]*\\d\\s?h?\\s?(?:\\d{2})?)\\s*[,(;.]\\s*(?:le\\s+)?(\(weekday)(?:\\s+(?:et\\s+)?\(weekday))*(?:\\s+\\d{1,2})?)\\s+(?:repos|off)\\)?\\s*$", "$1 sauf $2"),
             // « En repos mercredi et jeudi, sinon 10h-18h » : tous les jours sauf ceux-là.
             ("(?im)^[^\\n\\d]{0,20}?\\b(?:repos|off)\\s+(\(weekday)(?:\\s*(?:,|et)\\s*\(weekday))*)\\s*,?\\s*(?:et\\s+)?sinon\\s+([^\\n]+)$", "$2 sauf $1"),
             ("(?i)(?<!\\d)(\(hour)\\s?(?:-|–|/|à|a)\\s?\(hour))\\s+toute\\s+la\\s+semaine(\\s+(?:prochaine|pro|suivante))?\\b", "semaine$2 du lundi au vendredi $1"),

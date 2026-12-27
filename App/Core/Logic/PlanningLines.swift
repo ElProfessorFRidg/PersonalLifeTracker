@@ -2,17 +2,78 @@ import Foundation
 
 /// Ce qu'une copie découpe en plusieurs lignes : le mois en titre, le début et la fin l'un sous l'autre. Remis sur une ligne avant la lecture. Pur.
 enum PlanningLines {
-    static func joined(_ text: String) -> String {
-        if !text.contains("\n") { return text }
+    static func joined(_ raw: String) -> String {
+        if !raw.contains("\n") { return raw }
+        let whole: String = teams(stacked(cells(raw)))
         // « Heure de début : 18:00 », puis « Heure de fin : 23:30 ».
         let time: String = "(\\d{1,2}\\s?(?:h|:)\\s?(?:[0-5]\\d)?)"
         // « 18 L 9-13 », « 19 M R » : une colonne de mois, la date d'abord.
         let column: String = "(?m)^([^\\p{L}\\d\\n]*)(\\d{1,2})[ \\t]+([LMJVSD])(?=[ \\t:]+(?:\\d|R\\b|RH\\b|CP\\b|(?i:repos|off)\\b))"
-        let text: String = text.replacingOccurrences(of: column, with: "$1$3 $2", options: .regularExpression)
+        let text: String = whole.replacingOccurrences(of: column, with: "$1$3 $2", options: .regularExpression)
             .replacingOccurrences(of: "(?m)^([LMJVSD] \\d{1,2})[ \\t:]+R[ \\t]*$", with: "$1 repos", options: .regularExpression).replacingOccurrences(
             of: "(?im)^[^\\p{L}\\d\\n]*(?:heure\\s+(?:de\\s+)?)?(?:d[ée]but|arriv[ée]e|prise\\s+de\\s+(?:poste|service))\\s*:?\\s*\(time)[^\\S\\n]*\\n[^\\p{L}\\d\\n]*(?:heure\\s+(?:de\\s+)?)?(?:fin|d[ée]part|fin\\s+de\\s+(?:poste|service))\\s*:?\\s*\(time)[^\\S\\n]*$",
             with: "$1-$2", options: .regularExpression)
         return clocks(months(dated(text).components(separatedBy: "\n"))).joined(separator: "\n")
+    }
+
+    /// « Équipe A : lundi 6h-14h », « Équipe B : lundi 14h-22h » : deux équipes, comme deux prénoms. Une seule, c'est la tienne.
+    private static func teams(_ text: String) -> String {
+        guard let regex = try? NSRegularExpression(pattern: "(?im)^([ \\t]*)(équipe|equipe|groupe)[ \\t]+([A-F]|[1-5])[ \\t]*(?::|$)") else { return text }
+        let found: [NSTextCheckingResult] = regex.matches(in: text, range: NSRange(text.startIndex..., in: text))
+        let labels: Set<String> = Set(found.compactMap { Range($0.range(at: 3), in: text).map { text[$0].uppercased() } })
+        guard labels.count > 1 else { return text }
+        let numbers: [String: String] = ["1": "Un", "2": "Deux", "3": "Trois", "4": "Quatre", "5": "Cinq"]
+        var result: String = text
+        for match in found.reversed() {
+            guard let whole = Range(match.range, in: text), let word = Range(match.range(at: 2), in: text), let label = Range(match.range(at: 3), in: text) else { continue }
+            let key: String = text[label].uppercased()
+            result.replaceSubrange(whole, with: "\(text[word].lowercased().hasPrefix("g") ? "Groupe" : "Équipe")-\(numbers[key] ?? key) :")
+        }
+        return result
+    }
+
+    /// « | Lundi 18 | 9h | 17h | 1h | » : un tableau copié. Le début et la fin dans deux cases, la pause dans la troisième.
+    private static func cells(_ text: String) -> String {
+        guard text.contains("|") else { return text }
+        return text.components(separatedBy: "\n").map { (line: String) -> String in
+            let parts: [String] = line.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            guard parts.count >= 3, let first = parts.first, first.contains(where: { $0.isLetter }) || first.contains("/") else { return line }
+            let times: [Int?] = parts.dropFirst().map { minutes($0) }
+            // Que des heures après le jour : deux, puis au plus une pause et un total. Quatre qui se suivent font deux créneaux.
+            guard times.count <= 5, !times.contains(nil), let start = times[0], let end = times[1], start != end else { return line }
+            var hours: String = "\(parts[1])-\(parts[2])"
+            if times.count >= 4, let again = times[2], let last = times[3], again >= end, last > again { hours += ", \(parts[3])-\(parts[4])" }
+            return "\(first) \(hours)"
+        }.joined(separator: "\n")
+    }
+
+    /// « 9h », « 09:00 », « 30 min » : des minutes. Nil : autre chose.
+    private static func minutes(_ cell: String) -> Int? {
+        if let short = DonneesText.matches("^(\\d{1,2}) ?min$", in: cell).first { return Int(short[1]) }
+        guard let found = DonneesText.matches("^(\\d{1,2}) ?[hH:] ?([0-5]\\d)?$", in: cell).first, let hour = Int(found[1]), hour <= 24 else { return cell == "0" ? 0 : nil }
+        return hour * 60 + (found.count > 2 ? Int(found[2]) ?? 0 : 0)
+    }
+
+    /// « LUN 18 », « 09:00 », « 13:00 », « 4h00 », chacun sur sa ligne : le début, la fin, la durée. Le jour juste au-dessus.
+    private static func stacked(_ text: String) -> String {
+        let hour: String = "([01]?\\d|2[0-4])\\s?[h:]\\s?([0-5]\\d)?"
+        guard let regex = try? NSRegularExpression(pattern: "(?im)^([ \\t]*(?:lun|mar|mer|jeu|ven|sam|dim)\\p{L}*\\.?[^\\n]*?)[ \\t]*\\n[ \\t]*\(hour)[ \\t]*\\n[ \\t]*\(hour)[ \\t]*(?:\\n[ \\t]*(\\d{1,2})[ \\t]?[h:][ \\t]?([0-5]\\d)?[ \\t]*)?$") else { return text }
+        var result: String = text
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            func number(_ index: Int) -> Int { return Range(match.range(at: index), in: text).flatMap { Int(text[$0]) } ?? 0 }
+            guard let whole = Range(match.range, in: text), let day = Range(match.range(at: 1), in: text), ScheduleTextParser.parseRanges(in: String(text[day])).isEmpty else { continue }
+            let start: Int = number(2) * 60 + number(3)
+            let end: Int = number(4) * 60 + number(5)
+            let length: Int = ((end - start) % 1440 + 1440) % 1440
+            if match.range(at: 6).location != NSNotFound {
+                // Une durée plus courte que le créneau, à une pause près. Sinon, une troisième heure : on ne touche à rien.
+                let said: Int = number(6) * 60 + number(7)
+                if !(0...120).contains(length - said) || said == 0 { continue }
+            }
+            guard length > 0 else { continue }
+            result.replaceSubrange(whole, with: "\(text[day]) \(String(format: "%d:%02d-%d:%02d", number(2), number(3), number(4), number(5)))")
+        }
+        return result
     }
 
     /// « L 18 6h-13h », « M20 : repos » : la lettre et sa date font le jour. Deux lignes au moins, sinon « L 9 14h » serait une date.
