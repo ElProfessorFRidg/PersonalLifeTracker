@@ -86,7 +86,7 @@ struct AskLife {
 
     /// « Il manque un dimanche sur ma paie ».
     private func missingPay() -> AskAnswer? {
-        guard words.contains("manque"), has("paie", "paye", "fiche", "bulletin", "salaire"), has("heure", "jour", "prime", "major", "ferie", "nuit") || words.contains(where: { DonneesText.weekdays.contains($0) }) else { return nil }
+        guard words.contains("manque") || words.contains("manquent"), has("paie", "paye", "fiche", "bulletin", "salaire"), (!words.contains("combien") && !words.contains("pour") && words.contains { $0.first?.isNumber ?? false }) || has("heure", "jour", "prime", "major", "ferie", "nuit") || words.contains(where: { DonneesText.weekdays.contains($0) }) else { return nil }
         return reply("Compare avec les heures que t'as notées. Le message est prêt.", "T'as 3 ans pour réclamer. À vérifier", "work_messages", message: .pay)
     }
 

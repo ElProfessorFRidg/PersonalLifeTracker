@@ -24,7 +24,7 @@ enum JobSaying {
         // « Paie 620 € » : le mot et le montant, rien d'autre. « Paie 2027 » parle d'une année.
         let isLabel: Bool = words.count <= 4 && payWords.contains(words.first ?? "") && words.dropFirst().allSatisfy { (word: String) -> Bool in ["de", "euros", "euro", "e", "balles"].contains(word) || Int(word) != nil }
             && DonneesText.matches("\\b20[2-3]\\d\\b(?! ?(?:€|e))", in: text).isEmpty
-        guard words.count <= 12, isLabel || !set.isDisjoint(with: payDeeds), set.isDisjoint(with: ["pourboire", "pourboires", "tips", "tip", "heure", "avance", "acompte", "pas", "prime"]) else { return nil }
+        guard words.count <= 12, isLabel || !set.isDisjoint(with: payDeeds), set.isDisjoint(with: ["pourboire", "pourboires", "tips", "tip", "heure", "avance", "acompte", "pas", "prime", "manque", "manquent", "manquait", "moins"]) else { return nil }
         // « J'ai touché 612 euros », et rien d'autre.
         let isBareTouch: Bool = words.allSatisfy { (word: String) -> Bool in ["j", "ai", "touche", "euros", "euro", "balles", "€"].contains(word) || word.contains { $0.isNumber } }
         guard !set.isDisjoint(with: payWords) || set.contains("touche") && (set.contains("mois") || set.contains("taf") || isBareTouch) else { return nil }

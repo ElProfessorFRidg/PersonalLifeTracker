@@ -125,7 +125,9 @@ enum AskRules {
         if let night = AskNight(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer(money: money) { return night }
         if let sum = AskSums(words: words, folded: folded, question: question, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money).answer() { return sum }
         let isLeftover: Bool = DonneesText.hasStem(words, ["rest"]) && DonneesText.hasStem(words, ["loyer", "apres"])
-        if !isLeftover, !words.contains("caisse"), let price = AskPrice.cents(in: question) ?? AskPrice.bare(folded), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) || !Set(words).isDisjoint(with: ["payer", "acheter", "offrir"]) || folded.contains("assez pour") || AskPrice.isGoal(words) {
+        // « J'ai reçu ma paie, il manque 50 € » : à réclamer, pas à gagner.
+        let isUnderpaid: Bool = folded.contains("il manque") && DonneesText.hasStem(words, ["paie", "paye", "fiche", "salaire", "bulletin"])
+        if !isLeftover, !isUnderpaid, !words.contains("caisse"), let price = AskPrice.cents(in: question) ?? AskPrice.bare(folded), DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"]) || !Set(words).isDisjoint(with: ["payer", "acheter", "offrir"]) || folded.contains("assez pour") || AskPrice.isGoal(words) {
             let asksCan: Bool = (words.contains("peux") || folded.contains("assez pour")) && !DonneesText.hasStem(words, ["combien", "quand", "faut", "dois", "faudra"])
             if asksCan, let text = UntilPayday.afford(price, plan: budget, money: { money(Double($0) / 100) }) { return AskAnswer(text: text, basis: "Estimation, d'après ton solde noté.", understood: true, moduleID: UntilPayday.moduleID) }
             return AskPrice.answer(cents: price, isExtra: folded.contains("de plus") || folded.contains("en plus"), isMonthly: folded.contains("par mois") && AskPrice.isGoal(words), facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money)

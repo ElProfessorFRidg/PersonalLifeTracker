@@ -297,7 +297,8 @@ struct AskNumbers {
 
     /// « Combien d'heures j'ai fait en tout ? »
     private func everything() -> AskAnswer? {
-        guard words.contains("combien"), words.contains("ai"), says("en tout", "au total", "depuis le debut", "depuis que je bosse", "depuis que je travaille", "depuis que je suis ici", "depuis que j ai commence", "depuis mon arrivee", "depuis mon premier jour", "depuis que je suis la"), !words.contains("cours"),
+        let isBare: Bool = ["total depuis le debut", "mes heures en tout", "total de mes heures", "toutes mes heures", "mes heures depuis le debut", "mon total", "heures en tout", "total en tout", "combien en tout"].contains(folded)
+        guard isBare || words.contains("combien") && (words.contains("ai") || words.contains("heures")), isBare || says("en tout", "au total", "depuis le debut", "depuis que je bosse", "depuis que je travaille", "depuis que je suis ici", "depuis que j ai commence", "depuis mon arrivee", "depuis mon premier jour", "depuis que je suis la"), !words.contains("cours"),
               AskRules.period(words, now: now, calendar: calendar) == nil, let first = worked.map({ $0.start }).min() else { return nil }
         let since: String = "depuis le \(DonneesText.day(first, calendar: calendar)) \(calendar.component(.year, from: first))"
         if has("gagn", "touch") {

@@ -135,7 +135,7 @@ struct AskRights {
         if says("sans prevenir", "sans me prevenir", "sans me le dire", "sans mon accord"), has("chang", "modifi") {
             return reply("Pas normal : 7 jours ouvrés avant, 3 au moins si un accord le prévoit.", "Temps partiel. À vérifier", "notice_check", source: "F876")
         }
-        if says("pas eu mon", "pas eu le", "pas recu mon", "pas recu le", "toujours pas mon", "toujours pas le", "j ai pas mon", "pas encore mon"), !words.contains("ou") {
+        if says("pas eu mon", "pas eu le", "pas recu mon", "pas recu le", "toujours pas mon", "toujours pas le", "j ai pas mon", "pas encore mon", "pas donne mon", "pas donne le", "pas envoye mon", "pas envoye le", "doivent mon planning", "doit mon planning"), !words.contains("ou") {
             return reply("Demande-le, le message est prêt.", "Une fois reçu, prends-le en photo.", "work_messages", message: .schedule)
         }
         return nil
@@ -218,7 +218,7 @@ struct AskRights {
 
     /// « 13e mois », « prime de fin d'année » : jamais dans la loi, souvent dans la convention.
     private func yearBonus() -> AskAnswer? {
-        guard says("13e mois", "13eme mois", "treizieme mois", "13 e mois", "prime de fin d annee", "prime de noel", "prime d ete", "prime annuelle"), !has("recu", "touche", "eu") || asksRight else { return nil }
+        guard ["j ai une prime", "est ce que j ai une prime", "j ai droit a une prime", "y a une prime", "j aurai une prime", "les primes"].contains(folded) || says("13e mois", "13eme mois", "treizieme mois", "13 e mois", "prime de fin d annee", "prime de noel", "prime d ete", "prime annuelle"), !has("recu", "touche", "eu") || asksRight else { return nil }
         return reply("Pas obligatoire, sauf si ton contrat, ta convention ou l'habitude de ta boîte le prévoit.", "À vérifier", source: "F2301")
     }
 
@@ -425,7 +425,7 @@ struct AskRights {
     }
 
     private func twoJobs() -> AskAnswer? {
-        let isTwo: Bool = says("deux jobs", "2 jobs", "deux tafs", "2 tafs", "deux boulots", "2 boulots", "deux emplois", "2 emplois", "deux contrats", "2 contrats", "deuxieme job", "deuxieme taf", "second job", "autre job en meme temps", "deux employeurs", "deux patrons", "2 patrons", "deuxieme boulot", "deuxieme travail", "second taf", "second boulot", "2e job", "2eme job", "2e taf", "2eme taf", "autre job a cote", "autre taf a cote") || has("cumul")
+        let isTwo: Bool = says("deux jobs", "2 jobs", "deux tafs", "2 tafs", "deux boulots", "2 boulots", "deux emplois", "2 emplois", "deux contrats", "2 contrats", "deuxieme job", "deuxieme taf", "second job", "autre job en meme temps", "deux employeurs", "deux patrons", "2 patrons", "deuxieme boulot", "deuxieme travail", "second taf", "second boulot", "2e job", "2eme job", "2e taf", "2eme taf", "autre job a cote", "autre taf a cote", "dans deux endroits", "a deux endroits", "dans 2 endroits", "a 2 endroits", "deux endroits differents") || has("cumul")
         guard isTwo, asksRight else { return nil }
         if let years = age, years < 18 { return reply("Oui, mais 8 h par jour et 35 h par semaine en tout.", "Avant 18 ans. À vérifier", "age_rules", source: "F1945") }
         return reply("Oui, mais 10 h par jour et 48 h par semaine en tout.", "44 h en moyenne sur 12 semaines. Regarde si ton contrat a une clause d'exclusivité. À vérifier", "age_rules", source: "F1945")
@@ -513,7 +513,7 @@ struct AskRights {
 
     private func badBoss() -> AskAnswer? {
         let isPerson: Bool = has("patron", "chef", "manager", "responsable", "collegue", "gerant")
-        guard has("harcel", "humili", "insult") || says("me parle mal", "me parlent mal", "me manque de respect") || (isPerson && has("crie", "hurle", "engueul", "menace", "rabaiss")) else { return nil }
+        guard has("harcel", "humili", "insult") || says("me met la pression", "me mettent la pression", "me parle mal", "me parlent mal", "me manque de respect") || (isPerson && has("crie", "hurle", "engueul", "menace", "rabaiss")) else { return nil }
         return reply("C'est pas normal. Note ce qui se passe, avec les dates, et parles-en à quelqu'un de confiance.",
                      "Si ça se répète, c'est interdit : médecin du travail ou inspection du travail. À vérifier", "notes", source: "F2354")
     }

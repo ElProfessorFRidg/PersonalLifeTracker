@@ -169,4 +169,12 @@ final class AskHowTests: XCTestCase {
         XCTAssertEqual(ask("les fériés de juillet").text, "Fête nationale, mercredi 14 juillet")
         XCTAssertEqual(ask("y a un férié en février ?").text, "Aucun férié en février 2027.")
     }
+
+    func testAShortPayIsNotAPay() {
+        XCTAssertNil(JobSaying.paid("j'ai reçu ma paie il manque 50€"))
+        XCTAssertEqual(JobSaying.paid("j'ai reçu 450€"), 45_000)
+        XCTAssertEqual(ask("j'ai reçu ma paie il manque 50€").text, "Compare avec les heures que t'as notées. Le message est prêt.")
+        XCTAssertEqual(ask("ils m'ont pas donné mon planning").text, "Demande-le, le message est prêt.")
+        XCTAssertEqual(ask("ils changent mon planning tout le temps").moduleID, "notice_check")
+    }
 }
