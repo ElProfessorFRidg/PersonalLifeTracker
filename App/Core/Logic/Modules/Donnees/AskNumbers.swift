@@ -155,7 +155,7 @@ struct AskNumbers {
 
     /// « Ça fait combien de temps que je bosse là ? », « mon premier jour ? »
     private func seniority() -> AskAnswer? {
-        let isStart: Bool = ["j ai commence quand", "quand j ai commence", "quand est ce que j ai commence", "j ai commence a bosser quand", "j ai commence ce taf quand"].contains(folded)
+        let isStart: Bool = ["j ai commence quand", "quand j ai commence", "quand est ce que j ai commence", "j ai commence a bosser quand", "j ai commence ce taf quand"].contains(folded) || folded.hasPrefix("j ai commence quand chez") || folded.hasPrefix("quand j ai commence chez") || folded.hasPrefix("je bosse depuis quand")
         guard isStart || says("premier jour", "combien de temps que", "depuis combien de temps", "depuis quand") || has("anciennete"), isStart || has("boss", "travail", "taf", "jour", "anciennete", "job", "la") else { return nil }
         guard let start = facts.job(on: now, calendar: calendar)?.start ?? worked.map({ $0.start }).min() else { return nil }
         // « Mon premier jour de taf en 2027 » : celui de l'année demandée, fait ou prévu.

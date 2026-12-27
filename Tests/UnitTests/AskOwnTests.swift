@@ -75,4 +75,24 @@ final class AskOwnTests: XCTestCase {
         XCTAssertEqual(todo.text, "Prendre la clé")
         XCTAssertEqual(todo.day, makeDate(cal, 2027, 1, 16, 0, 0))
     }
+
+    func testHoursOnADayAreCountedInMoney() {
+        var facts: AppFacts = AppFacts()
+        let job: UUID = UUID()
+        facts.contracts = [ContractFact(id: UUID(), kind: .cdi, start: makeDate(cal, 2026, 9, 1, 0, 0), end: nil, weeklyHours: 12, hourlyGross: 12, trialEnd: nil, employerID: job, employerName: "Supérette", placeIDs: [])]
+        for line in ["si je fais 5h samedi ça fait combien", "combien pour 5h dimanche", "5h samedi ça fait combien"] {
+            XCTAssertEqual(AskReading.read(line, facts: facts, categories: [], subjects: [], noted: NotedThings(), now: now, calendar: cal), .question, line)
+            let answer: AskAnswer = AskRules.answer(line, facts: facts, now: now, calendar: cal, money: { "\(Int($0)) €" })
+            XCTAssertTrue(answer.text.hasPrefix("5 h, environ 60 €"), "\(line) : \(answer.text)")
+        }
+    }
+
+    func testWhatIsMissing() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: makeDate(cal, 2027, 1, 9, 14, 0), end: makeDate(cal, 2027, 1, 9, 18, 0), activity: .work), ShiftFact(start: makeDate(cal, 2027, 1, 16, 14, 0), end: makeDate(cal, 2027, 1, 16, 18, 0), activity: .work)]
+        func answer() -> AskAnswer { return AskRules.answer("Qu'est-ce que j'ai oublié de noter ?", facts: facts, now: now, calendar: cal, money: { "\($0)" }) }
+        XCTAssertEqual(answer().text, "Samedi 9 janvier : prévu au planning, aucune session.")
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(cal, 2027, 1, 9, 14, 5), end: makeDate(cal, 2027, 1, 9, 18, 0))]
+        XCTAssertEqual(answer().text, "Rien, tout est noté depuis deux semaines.")
+    }
 }

@@ -17,7 +17,7 @@ struct AskPlain {
     private var isWork: Bool { return has("shift", "taf", "boulot", "job", "travail", "service", "creneau", "boss") }
 
     func answer() -> AskAnswer? {
-        for one in [missedShift, shortPay, whereSlips, pauseRule, papers, slipHours, twoMonths, planReceived, addedHours, clockedWrong, bus, nightWalk, whyGo, aboutMe, newRate, told] {
+        for one in [missedShift, forgotten, road, shortPay, whereSlips, pauseRule, papers, slipHours, twoMonths, planReceived, addedHours, clockedWrong, bus, nightWalk, whyGo, aboutMe, newRate, told] {
             if let found = one() { return found }
         }
         return nil
@@ -60,11 +60,34 @@ struct AskPlain {
     private func papers() -> AskAnswer? {
         if says("ou est mon contrat", "ou se trouve mon contrat", "voir mon contrat", "montre mon contrat", "montre moi mon contrat", "ouvre mon contrat") { return reply("Il est dans Emploi.", nil, "", page: .employment) }
         if words.contains("heures"), !has("sup", "combien"), has("prouv", "preuve", "justif") { return reply("Un dossier avec tes heures, prêt à envoyer.", nil, "proof_pack") }
+        if has("export", "sauvegard"), words.contains("tout") || says("mes donnees"), !words.contains("excel") && !words.contains("csv") {
+            return reply("Un fichier avec tout dedans, à garder où tu veux.", nil, "", page: .backup)
+        }
         if words.contains("excel") || words.contains("csv") || words.contains("tableur") || (has("export") && !words.contains("agenda") && !words.contains("calendrier") && !words.contains("planning") && !words.contains("heures")) {
             return reply("Ton relevé s'exporte en tableau depuis Paie.", "Pour tout garder : la sauvegarde, dans les Réglages.", "pay")
         }
         if has("notif"), words.contains("pourquoi"), says("pas de", "plus de", "aucune") { return reply("Vérifie qu'iOS les autorise.", nil, "smart_notifications") }
         return nil
+    }
+
+    /// « Qu'est-ce que j'ai oublié de noter ? » : tes créneaux passés sans session, sur deux semaines.
+    private func forgotten() -> AskAnswer? {
+        guard has("oubli"), says("oublie de noter", "oublie de pointer", "oublie de confirmer", "rien oublie", "oublie quelque chose", "oublie un truc"),
+              words.first == "qu" || words.first == "quoi" || says("j ai rien oublie", "ai je", "est ce que", "oublie quoi", "quoi que j ai") else { return nil }
+        guard let since = calendar.date(byAdding: .day, value: -14, to: now) else { return nil }
+        let gaps: [ShiftFact] = facts.shifts.filter { (one: ShiftFact) -> Bool in
+            one.activity == .work && one.end <= now && one.start >= since && !facts.sessions.contains { $0.activity == .work && $0.start < one.end && ($0.end ?? now) > one.start }
+                && !facts.leaves.contains { PlanningRules.leaveCovers(day: one.start, startDay: $0.startDay, endDay: $0.endDay, calendar: calendar) }
+        }.sorted { $0.start < $1.start }
+        if gaps.isEmpty { return reply("Rien, tout est noté depuis deux semaines.", nil, "missing_hours") }
+        let days: [String] = gaps.suffix(3).map { DonneesText.day($0.start, calendar: calendar) }
+        return reply("\(DonneesText.capitalized(days.joined(separator: ", "))) : prévu au planning, aucune session.", gaps.count > 3 ? "Et \(gaps.count - 3) avant." : nil, "missing_hours")
+    }
+
+    /// « Y a combien de route jusqu'au taf ? »
+    private func road() -> AskAnswer? {
+        guard says("combien de route", "combien de trajet", "temps de route", "minutes de route", "heure de route"), !has("coute", "prix", "essence") else { return nil }
+        return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration")
     }
 
     private func whereSlips() -> AskAnswer? {

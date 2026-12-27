@@ -20,7 +20,7 @@ struct TimeWish: Equatable {
         let folded: String = ModuleCatalog.normalize(line)
         // « Quand est-ce que je peux caler 2h de sport ? »
         let asksWhen: Bool = folded.contains("quand") && (folded.contains("je peux") || folded.contains("je pourrais") || folded.contains("caler") || folded.contains("caser"))
-        if line.contains("?") && !asksWhen || line.contains("€") || line.contains("=") || line.contains("\n") || line.count > 80 { return nil }
+        if line.contains("?") && !asksWhen || line.contains("€") || line.contains("=") || line.contains("\n") || line.count > 80 || (folded.contains("combien") && !asksWhen) { return nil }
         let text: String = (" " + folded.replacingOccurrences(of: "\u{2019}", with: "'").replacingOccurrences(of: "?", with: " ") + " ")
             .replacingOccurrences(of: "\\bapres[ -]midi\\b", with: "apresmidi", options: .regularExpression)
             .replacingOccurrences(of: " deux heures", with: " 2 heures").replacingOccurrences(of: " trois heures", with: " 3 heures").replacingOccurrences(of: " une demi-heure", with: " 30 min").replacingOccurrences(of: " une demi heure", with: " 30 min")
