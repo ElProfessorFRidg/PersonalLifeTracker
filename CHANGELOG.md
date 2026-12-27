@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 27 décembre
+- Enlever des créneaux d'une phrase vise exactement les bons jours : « sauf samedi » garde samedi, « demain ni samedi » enlève les deux, « mercredi prochain » n'est pas aujourd'hui, et « ma banque est fermée » ne touche plus à ton taf.
 - Demande-moi : « désactive les rappels » ouvre les notifications, « ajoute un deuxième boulot » ouvre Emploi.
 - Planning collé : « matin repos, après-midi 14h-18h » garde l'après-midi, « M / » compte bien pour mardi, « lundi 9h » puis « à 13h » sur la ligne d'après se lisent ensemble, et « Ouverture 7h-14h : Aubin lundi mardi, Léa mercredi » ne garde que tes jours.
 - « Mon contrat finit le 28 février », « mon CDD est prolongé jusqu'au 31 mars » : la date se met dans ton contrat d'un toucher. « Je bosse pas la semaine prochaine » enlève tous les créneaux de cette semaine. « Mes jours de repos la semaine prochaine » parle bien de cette semaine-là.

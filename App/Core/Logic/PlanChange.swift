@@ -39,6 +39,8 @@ struct PlanChange: Equatable {
         let said: String = " " + words.joined(separator: " ") + " "
         // « Samedi 14h 18h au lieu de 13h 17h » : ce qui suit est l'ancien horaire.
         if let off = daysOff(line, said: said, facts: facts, now: now, calendar: calendar) { return off }
+        // « Sauf samedi », « mais je bosse mardi » : le jour nommé est justement celui qui reste.
+        if cancels.contains(where: { said.contains($0) }), [" sauf ", " mais ", " excepte ", " a part ", " hormis "].contains(where: { said.contains($0) }) { return nil }
         let old: [String]? = DonneesText.matches(" au lieu de (?:de )?(\\d{1,2})h(\\d{2})?(?: (?:a |et )?(\\d{1,2})h(\\d{2})?)? ", in: said).first
         let text: String = old.map { said.replacingOccurrences(of: $0[0], with: " ") } ?? said
 
@@ -48,7 +50,7 @@ struct PlanChange: Equatable {
                 let all: [ShiftFact] = series(words, facts: facts, now: now)
                 if !all.isEmpty { return PlanChange(shifts: all, moved: nil) }
             }
-            let found: [ShiftFact] = targets(text, facts: facts, now: now, calendar: calendar)
+            let found: [ShiftFact] = inPart(text, targets(text, facts: facts, now: now, calendar: calendar), calendar: calendar)
             return found.isEmpty ? nil : PlanChange(shifts: found, moved: nil)
         }
         // « J'arrête le foot », « plus de guitare » : ce qui revient s'arrête.
@@ -89,14 +91,39 @@ struct PlanChange: Equatable {
 
     /// « Je bosse pas la semaine prochaine », « le resto est fermé demain » : lu comme un message du chef, tous les créneaux de ces jours.
     private static func daysOff(_ line: String, said: String, facts: AppFacts, now: Date, calendar: Calendar) -> PlanChange? {
+        let but: [String] = DonneesText.matches(" (?:sauf|mais je bosse|mais je travaille|excepte|a part|hormis) (?:le )?(.+) $", in: said).first ?? []
+        let days: [String] = DonneesText.weekdays.filter { said.contains(" \($0) ") }
         let isWeek: Bool = said.contains(" semaine prochaine ") && !DonneesText.matches("^ (?:je suis |on est |je serai )?(?:en )?(?:repos|off) | (?:bosse|travaille|taffe) pas |^ pas de (?:taf|boulot|travail) |(?:repos|off) $", in: said).isEmpty
-        let isClosed: Bool = line.range(of: "\\bferm(?:é|É)", options: .regularExpression) != nil || said.contains(" ouvre pas ") || said.contains(" fermeture exceptionnelle ")
-        guard isWeek || isClosed else { return nil }
+        // « Ma banque est fermée », « j'ai fermé samedi » : pas ton taf, ou pas une fermeture.
+        let place: String = "(?:resto|restaurant|magasin|boutique|bar|cafe|boulangerie|taf|taff|boulot|entreprise|boite|on)"
+        let isClosed: Bool = !DonneesText.matches(" \(place) (?:est|sera|reste) fermee? | \(place) (?:n )?ouvre pas | fermeture exceptionnelle ", in: said).isEmpty
+        // « Je travaille pas demain ni samedi » : les deux jours.
+        let isList: Bool = cancels.contains { said.contains($0) } && days.count + (said.contains(" demain ") ? 1 : 0) > 1
+        guard isWeek || isClosed || isList else { return nil }
+        if isWeek, !but.isEmpty {
+            let kept: [String] = but[1].split(separator: " ").map { String($0) }.filter { DonneesText.weekdays.contains($0) }
+            let week: DateInterval = FactPeriods.week(calendar.date(byAdding: .day, value: 7, to: now) ?? now, calendar: calendar)
+            guard !kept.isEmpty, days.allSatisfy({ kept.contains($0) }) else { return nil }
+            let gone: [ShiftFact] = facts.shifts.filter { (one: ShiftFact) -> Bool in
+                one.activity == .work && one.start >= week.start && one.start < week.end && !kept.contains(DonneesText.weekdays[calendar.component(.weekday, from: one.start) - 1])
+            }.sorted { $0.start < $1.start }
+            return gone.isEmpty ? nil : PlanChange(shifts: gone, moved: nil)
+        }
+        guard but.isEmpty else { return nil }
         let read: PlanningMessageParser.Result = PlanningMessageParser.read(line, week: now, calendar: calendar, now: now, guessesWeek: true)
         guard read.entries.isEmpty, !read.cancelled.isEmpty else { return nil }
-        let days: Set<Date> = Set(read.cancelled.map { calendar.startOfDay(for: $0) })
-        let found: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.end > now && days.contains(calendar.startOfDay(for: $0.start)) }.sorted { $0.start < $1.start }
+        let off: Set<Date> = Set(read.cancelled.map { calendar.startOfDay(for: $0) })
+        let found: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.end > now && off.contains(calendar.startOfDay(for: $0.start)) }.sorted { $0.start < $1.start }
         return found.isEmpty ? nil : PlanChange(shifts: found, moved: nil)
+    }
+
+    /// « Je bosse pas samedi matin » : un créneau de l'après-midi n'est pas concerné.
+    private static func inPart(_ text: String, _ list: [ShiftFact], calendar: Calendar) -> [ShiftFact] {
+        func hour(_ date: Date) -> Int { return calendar.component(.hour, from: date) }
+        if text.contains(" matin ") { return list.filter { hour($0.start) < 12 } }
+        if text.contains(" apres midi ") || text.contains(" aprem ") { return list.filter { hour($0.start) >= 11 && hour($0.start) < 18 } }
+        if text.contains(" soir ") { return list.filter { hour($0.start) >= 15 || hour($0.end) >= 19 || hour($0.end) < 6 } }
+        return list
     }
 
     private static func series(_ words: [String], facts: AppFacts, now: Date) -> [ShiftFact] {

@@ -92,4 +92,25 @@ final class HoursToSendTests: XCTestCase {
         XCTAssertNil(removed("Repos la semaine prochaine ?"))
         XCTAssertNil(removed("Le resto est fermé samedi"))
     }
+
+    /// Enlever un créneau de trop coûte cher : chaque phrase vise exactement ses jours, ou rien.
+    func testOnlyTheNamedDaysLeave() {
+        let now: Date = at(2027, 1, 13)
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [13, 14, 16, 18, 19, 20, 23, 26].map { ShiftFact(id: UUID(), start: makeDate(calendar, 2027, 1, $0, 14, 0), end: makeDate(calendar, 2027, 1, $0, 18, 0), activity: .work) }
+        let wanted: [(String, [Int])] = [
+            ("Je bosse pas la semaine prochaine sauf samedi", [18, 19, 20]),
+            ("Je bosse pas la semaine prochaine mais je bosse samedi", [18, 19, 20]),
+            ("Je bosse pas mardi la semaine prochaine", [19]),
+            ("Je travaille pas demain ni samedi", [14, 16]),
+            ("Le resto est fermé mercredi prochain", [20]),
+            ("Le magasin sera fermé du 18 au 20 janvier", [18, 19, 20])
+        ]
+        for one in wanted {
+            XCTAssertEqual(PlanChange.read(one.0, facts: facts, now: now, calendar: calendar)?.shifts.map { calendar.component(.day, from: $0.start) }, one.1, one.0)
+        }
+        for text in ["Ma banque est fermée samedi", "Le lycée est fermé demain", "J'ai fermé samedi", "Je bosse pas samedi matin", "Je bosse pas beaucoup la semaine prochaine", "On ouvre pas avant 10h samedi"] {
+            XCTAssertNil(PlanChange.read(text, facts: facts, now: now, calendar: calendar), text)
+        }
+    }
 }

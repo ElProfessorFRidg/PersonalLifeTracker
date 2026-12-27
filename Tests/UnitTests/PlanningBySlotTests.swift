@@ -226,4 +226,13 @@ final class PlanningBySlotTests: XCTestCase {
         let mine: PlanningMessageParser.Result = PlanningMessageParser.read(text, week: makeDate(calendar, 2027, 1, 13, 0, 0), calendar: calendar, now: makeDate(calendar, 2027, 1, 13, 11, 0), names: ["Aubin"])
         XCTAssertEqual(days(mine), ["11 7-14", "12 7-14", "13 14-21"])
     }
+
+    /// Dit un mercredi, « mercredi prochain » n'est pas aujourd'hui, même pour un repos.
+    func testNextWednesdayOffIsNotToday() {
+        for text in ["repos mercredi prochain", "mercredi prochain repos", "tu bosses pas mercredi prochain", "le magasin est fermé mercredi prochain"] {
+            let result: PlanningMessageParser.Result = read(text)
+            XCTAssertTrue(result.entries.isEmpty, text)
+            XCTAssertEqual(result.cancelled.map { calendar.component(.day, from: $0) }, [20], text)
+        }
+    }
 }

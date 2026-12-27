@@ -821,7 +821,7 @@ struct MessageReader {
             add(calendar.date(byAdding: .day, value: offset, to: today) ?? today, &state, line)
         case .everyDay:
             for offset in 0..<7 { add(calendar.date(byAdding: .day, value: offset, to: monday) ?? monday, &state, line) }
-        case .nextOne: nextOne()
+        case .nextOne: nextOne(state)
         case .rest where !state.waiting.isEmpty:
             // « 9h-17h samedi, dimanche repos » et « 9h-17h samedi, off dimanche » : les heures restent au samedi.
             state.restLeads = state.waiting.count < 2 || state.waitingChunk != state.chunk
@@ -933,6 +933,7 @@ struct MessageReader {
             state.excludes = false
             state.replaced = []
         }
+        state.lastOff = state.excludes || state.restLeads ? day : nil
         if state.excludes || state.restLeads {
             // « Repos du 18 au 20 » : tous les jours entre les deux.
             var off: [Date] = [day]
@@ -981,10 +982,16 @@ struct MessageReader {
     }
 
     /// « samedi prochain » : le premier samedi après aujourd'hui.
-    private mutating func nextOne() {
-        guard let last = days.last, let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)),
+    private mutating func nextOne(_ state: LineState) {
+        guard let last = state.lastOff ?? days.last, let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)),
               let date = ScheduleTextParser.firstDate(onOrAfter: tomorrow, weekday: ScheduleTextParser.weekdayIndex(last, calendar),
                                                       calendar: calendar) else { return }
+        // « Fermé mercredi prochain », dit un mercredi : le repos aussi change de semaine.
+        if let off = state.lastOff {
+            if cancelled.remove(off) != nil { cancelled.insert(date) }
+            if days.last == off { days[days.count - 1] = date }
+            return
+        }
         days[days.count - 1] = date
         guessed = true
     }
@@ -1072,6 +1079,8 @@ struct MessageReader {
         /// Jours retirés après coup, qui peuvent recevoir leurs propres heures.
         var replaced: [Date] = []
         var restLeads: Bool = false
+        /// Le dernier jour lu comme un repos : « prochain » peut encore le déplacer.
+        var lastOff: Date? = nil
         let isRangeFirst: Bool
         /// « tu », « toi » : la ligne te parle, le prénom est celui d'un collègue.
         let isAddressed: Bool
