@@ -468,6 +468,20 @@ final class DetectionEngineTests: XCTestCase {
         XCTAssertTrue(blurry.isSessionRunning)
     }
 
+    /// Deux tafs qui se touchent : entré dans le second avant d'être sorti du premier, l'arrivée attend, et commence quand l'autre finit.
+    func testTheNextJobIsNotLostWhileThePreviousOneEnds() {
+        let next: DetectionPlace = DetectionPlace(uid: UUID(), name: "Taf d'à côté", type: .taf)
+        var engine = workingEngine(since: nov16(9, 0, 0), touching: [next.uid])
+        _ = engine.handle(.entered(place: next, date: nov16(12, 0, 0), accuracy: 20))
+        _ = engine.handle(.exited(place: taf, date: nov16(12, 4, 0)))
+        XCTAssertEqual(engine.handle(.tick(date: nov16(12, 5, 0))), [])
+        XCTAssertEqual(engine.nextDeadline(), nov16(12, 4, 0).addingTimeInterval(DetectionEngine.departureGraceSeconds))
+        let decisions: [DetectionDecision] = engine.handle(.tick(date: nov16(12, 10, 0)))
+        XCTAssertEqual(decisions, [.stopSession(place: taf, date: nov16(12, 4, 0)), .askConfirmation(place: taf, bound: .departure, date: nov16(12, 4, 0)),
+                                   .startSession(place: next, date: nov16(12, 4, 0), isUncertain: false),
+                                   .askConfirmation(place: next, bound: .arrival, date: nov16(12, 4, 0))])
+    }
+
     func testSeenFarAwayClosesOnlyADetectedSession() {
         var engine = workingEngine(since: nov16(9, 0, 0))
         XCTAssertEqual(engine.handle(.seenAway(place: taf, date: nov16(22, 0, 0))), [

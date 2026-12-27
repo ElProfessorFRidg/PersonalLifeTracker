@@ -84,11 +84,11 @@ final class PlaceCalibrationTests: XCTestCase {
     }
 
     func testRadiusIsNinetiethPercentilePlusMarginRounded() throws {
-        // 40 m (90e centile) + 10 m de marge = 50 m, déjà multiple de 10, dans les bornes.
+        // 40 m (90e centile) + 10 m de marge = 50 m, relevé à 80 : plus petit, iOS rate des arrivées.
         let suggestion: CalibrationSuggestion = try XCTUnwrap(
             PlaceCalibrator.suggest(current: zone(radius: 100), samples: cluster(north: 100, east: 0)))
         XCTAssertEqual(suggestion.observedRadiusMeters, 40, accuracy: 1.0)
-        XCTAssertEqual(suggestion.proposed.radius, 50, accuracy: 0.001)
+        XCTAssertEqual(suggestion.proposed.radius, 80, accuracy: 0.001)
         XCTAssertTrue(suggestion.changesRadius)
     }
 
@@ -175,16 +175,24 @@ final class PlaceCalibrationTests: XCTestCase {
         XCTAssertEqual(suggestion.proposed.longitude, 2.0, accuracy: 0.000001)
     }
 
-    func testRadiusIsClampedToMinimum() throws {
-        // Mesures toutes au centre : 0 + 10 = 10, ramené à 50. Rayon actuel 200, écart 150.
+    func testRadiusIsNeverProposedTooSmall() throws {
+        // Mesures toutes au centre : 0 + 10 = 10, relevé à 80. Rayon actuel 200, écart 120.
         var samples: [CalibrationSample] = []
         for i in 0..<6 {
             samples.append(sample(north: 0, east: 0, day: 1 + i))
         }
         let suggestion: CalibrationSuggestion = try XCTUnwrap(
             PlaceCalibrator.suggest(current: zone(radius: 200), samples: samples))
-        XCTAssertEqual(suggestion.proposed.radius, PlaceRules.minRadius, accuracy: 0.001)
-        XCTAssertEqual(suggestion.proposed.radius, 50, accuracy: 0.001)
+        XCTAssertEqual(suggestion.proposed.radius, 80, accuracy: 0.001)
+        XCTAssertNil(PlaceCalibrator.suggest(current: zone(radius: 80), samples: samples))
+    }
+
+    /// Le magasin a déménagé en août : les mesures d'avant ne tirent plus le centre.
+    func testOldSamplesAreForgotten() {
+        var old: CalibrationSample = sample(north: 0, east: 0)
+        old.date = makeDate(TestCalendar.utc, 2026, 7, 1, 9, 0)
+        XCTAssertEqual(PlaceCalibrator.usableSamples([old, sample(north: 100, east: 0)]).count, 1)
+        XCTAssertEqual(PlaceCalibrator.usableSamples([old]).count, 1)
     }
 
     func testNoSuggestionWhenChangeIsBelowThresholds() {
@@ -252,7 +260,7 @@ final class PlaceCalibrationTests: XCTestCase {
         XCTAssertTrue(suggestion.explanation.contains("9 dernières arrivées"), suggestion.explanation)
         XCTAssertTrue(suggestion.explanation.contains("100 m"), suggestion.explanation)
         XCTAssertTrue(suggestion.explanation.contains("vers le nord"), suggestion.explanation)
-        XCTAssertTrue(suggestion.explanation.contains("50 m au lieu de 100 m"), suggestion.explanation)
+        XCTAssertTrue(suggestion.explanation.contains("80 m au lieu de 100 m"), suggestion.explanation)
         XCTAssertFalse(suggestion.explanation.contains("\u{2014}"))
     }
 

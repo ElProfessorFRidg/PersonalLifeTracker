@@ -57,3 +57,23 @@ final class HabitStore {
         return model.exportedValues
     }
 }
+
+/// Ce que l'app savait avant ta réponse. « Annuler » lui fait aussi oublier ce qu'elle vient d'apprendre.
+struct LearnedState {
+    private static let keys: [String] = [HabitStore.defaultsKey, PlaceKindStore.defaultsKey]
+    private let saved: [String: Data]
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = UserDefaults.standard) {
+        self.defaults = defaults
+        var found: [String: Data] = [:]
+        for key in LearnedState.keys { found[key] = defaults.data(forKey: key) }
+        self.saved = found
+    }
+
+    func putBack() {
+        for key in LearnedState.keys {
+            if let data = saved[key] { defaults.set(data, forKey: key) } else { defaults.removeObject(forKey: key) }
+        }
+    }
+}

@@ -174,7 +174,8 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         case DetectionNotifier.confirmActionID, DetectionNotificationRules.hourBeforeActionID, DetectionNotificationRules.hourAfterActionID:
             answer(uid, actionID: actionID, kind: kind)
         case DetectionNotificationRules.passedActionID:
-            guard let visit = session(with: uid), !visit.isConfirmed else { return }
+            // La question du départ, même après un « Oui » à l'arrivée : c'est la dernière réponse qui vaut.
+            guard let visit = session(with: uid), kind == .departure || !visit.isConfirmed else { return }
             SessionControls.passedBy(visit, context: container.mainContext, undo: nil)
         case DetectionNotifier.correctActionID:
             askCorrection(uid)
@@ -189,19 +190,27 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         guard let s = session(with: uid) else { return }
         let bound: Date? = kind == .departure ? s.endDate : s.startDate
         var hour: Date? = bound.flatMap { DetectionNotificationRules.chosenHour(actionID: actionID, bound: $0, calendar: s.calendar) }
-        // En base exacte, « Oui » retient l'heure exacte : la zone de doute ne pose plus de question.
-        if actionID == DetectionNotifier.confirmActionID, let exact = bound, AppSettings(defaults: defaults).calculationBase == .exact,
+        // « Oui » retient l'heure exacte : la zone de doute ne pose plus de question. En heures pleines, il n'est proposé que pour une visite courte.
+        if actionID == DetectionNotifier.confirmActionID, let exact = bound,
            DetectionNotificationRules.isInDoubtZone(exact, calendar: s.calendar) {
             hour = exact
         }
         if let kept = hour {
             if kind == .departure { s.chosenEnd = kept } else { s.chosenStart = kept }
         }
-        s.isConfirmed = true
+        // Réponse à l'arrivée alors que t'es déjà reparti, avec une fin encore floue : la question du départ reste.
+        let isPartial: Bool = kind == .arrival && s.endDate != nil && s.hasUnresolvedDoubt && !s.isConfirmed
+        if !isPartial { s.isConfirmed = true }
         let context: ModelContext = container.mainContext
         context.insert(DetectionEvent(kind: .arrivalConfirmed, placeName: s.place?.name, placeUID: s.place?.uid,
                                       detail: "Confirmé depuis la notification (session \(uid.uuidString))"))
         context.saveOrReport()
+        if isPartial {
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["plt.arrival.\(uid.uuidString)"])
+            LiveActivityService.sessionDidChange()
+            return
+        }
+        PlannedConfirmation(defaults: defaults).noteAnswer(uid, isRunning: s.endDate == nil)
         HabitLearning.recordFeedback(for: s, store: HabitStore.shared)
         NotificationCoordinator.sessionAnswered(uid, defaults: defaults)
         NowPostponeStore(defaults: defaults).clear(uid)
@@ -210,11 +219,6 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
 
     private func askCorrection(_ uid: UUID) {
         pendingCorrection.set(uid)
-        let context: ModelContext = container.mainContext
-        let place: Place? = session(with: uid)?.place
-        context.insert(DetectionEvent(kind: .userCorrected, placeName: place?.name, placeUID: place?.uid,
-                                      detail: "Correction demandée depuis la notification (session \(uid.uuidString))"))
-        context.saveOrReport()
     }
 
     // MARK: UNUserNotificationCenterDelegate

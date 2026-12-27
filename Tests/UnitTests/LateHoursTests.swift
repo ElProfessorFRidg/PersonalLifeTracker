@@ -53,4 +53,51 @@ final class LateHoursTests: XCTestCase {
         XCTAssertNil(start(nov16(18, 6, 0), starts: [nov16(14, 2, 0)]))
         XCTAssertEqual(start(nov16(18, 6, 0), sessions: [(nov16(8, 0, 0), nov16(12, 0, 0))]), nov16(14, 0, 0))
     }
+
+    /// Arrivé en avance puis supprimée à la main : la sortie ne la ramène pas. Venu du taf d'à côté : les minutes communes ne comptent qu'une fois.
+    func testADeletedDayStaysDeleted() {
+        let plan: [ShiftFact] = [shift(nov16(9, 0, 0), nov16(17, 0, 0))]
+        XCTAssertNil(DetectionPlanning.recoveredStart(left: nov16(17, 5, 0), observed: nil, shifts: plan, sessions: [], starts: [nov16(8, 50, 0)]))
+        XCTAssertEqual(DetectionPlanning.recoveredStart(left: nov16(17, 5, 0), observed: nil, shifts: plan, sessions: [(nov16(6, 0, 0), nov16(9, 10, 0))], starts: []),
+                       nov16(9, 10, 0))
+        XCTAssertNil(DetectionPlanning.recoveredStart(left: nov16(17, 5, 0), observed: nil, shifts: plan, sessions: [(nov16(6, 0, 0), nov16(9, 20, 0))], starts: []))
+    }
+
+    /// Le GPS saute dix minutes après la suppression : rien ne revient. Vraiment parti, ou un autre créneau commence : ça repart.
+    func testAGPSJumpDoesNotBringADeletedSessionBack() {
+        func removed(exit: Date, stops: [Date] = [], next: Date? = nil, at now: Date) -> Bool {
+            return DetectionPlanning.wasRemovedOnSite(deletedStart: nov16(9, 0, 0), stops: stops, lastExit: exit, nextShift: next, now: now)
+        }
+        XCTAssertTrue(removed(exit: nov16(11, 0, 0), at: nov16(11, 10, 0)))
+        XCTAssertFalse(removed(exit: nov16(11, 0, 0), at: nov16(11, 20, 0)))
+        XCTAssertFalse(removed(exit: nov16(11, 0, 0), stops: [nov16(11, 0, 0)], at: nov16(11, 10, 0)))
+        XCTAssertFalse(removed(exit: nov16(11, 0, 0), next: nov16(11, 15, 0), at: nov16(11, 10, 0)))
+        XCTAssertFalse(DetectionPlanning.wasRemovedOnSite(deletedStart: nil, stops: [], lastExit: nov16(11, 0, 0), nextShift: nil, now: nov16(11, 10, 0)))
+    }
+
+    /// Une heure pour manger : le matin et l'après-midi suivent ensemble le créneau. Trois heures : c'est autre chose.
+    func testALongLunchStillFollowsThePlanning() {
+        let day: ShiftFact = shift(nov16(9, 0, 0), nov16(17, 0, 0))
+        func follows(_ out: Date, _ back: Date, end: Date) -> Bool {
+            return DetectionPlanning.followsTogether([DateInterval(start: back, end: end), DateInterval(start: nov16(8, 58, 0), end: out)], slot: day)
+        }
+        XCTAssertTrue(follows(nov16(12, 0, 0), nov16(13, 2, 0), end: nov16(17, 5, 0)))
+        XCTAssertFalse(follows(nov16(12, 0, 0), nov16(15, 0, 0), end: nov16(17, 5, 0)))
+        XCTAssertFalse(follows(nov16(12, 0, 0), nov16(13, 2, 0), end: nov16(16, 0, 0)))
+        XCTAssertFalse(DetectionPlanning.followsTogether([DateInterval(start: nov16(8, 58, 0), end: nov16(17, 5, 0))], slot: day))
+    }
+
+    /// « Oui » à l'arrivée ne ferme que l'arrivée. Une réponse après la fin vaut pour toute la session.
+    func testAnsweringTheArrivalLeavesTheEndOpen() {
+        let isolated: (defaults: UserDefaults, name: String) = makeIsolatedDefaults()
+        defer { isolated.defaults.removePersistentDomain(forName: isolated.name) }
+        let memory: PlannedConfirmation = PlannedConfirmation(defaults: isolated.defaults)
+        let id: UUID = UUID()
+        memory.noteAnswer(id, isRunning: true)
+        XCTAssertEqual(memory.answeredArrivalID, id)
+        memory.noteAnswer(UUID(), isRunning: false)
+        XCTAssertEqual(memory.answeredArrivalID, id)
+        memory.noteAnswer(id, isRunning: false)
+        XCTAssertNil(memory.answeredArrivalID)
+    }
 }

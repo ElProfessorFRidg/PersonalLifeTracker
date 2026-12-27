@@ -112,6 +112,7 @@ enum PlaceFixActions {
         let before: [UUID: [UUID]] = Dictionary(contracts.map { ($0.uid, $0.placeUIDs) }, uniquingKeysWith: { (a: [UUID], _: [UUID]) in a })
         for contract in contracts { contract.placeUIDs = contract.placeUIDs.filter { $0 != uid } }
         let shifts: [UUID: UUID] = moveShifts(from: [uid], to: nil, context: context)
+        PlaceSampleRecorder.removeSamples(placeUID: uid, in: context)
         context.delete(place)
         context.saveOrReport()
         undo?.register(message: "Lieu supprimé : \(name)") {

@@ -498,7 +498,7 @@ enum MissAnalysis {
             add(.poorAccuracy, base: .medium, capabilityBased: false,
                 title: "Le GPS était imprécis",
                 explanation: text,
-                fix: widenFix(radius: input.placeRadius))
+                fix: q == .createdForNothing ? MissFix(kind: .correctSession, title: "Corriger la session") : widenFix(radius: input.placeRadius))
         }
 
         // Position exacte.
@@ -654,7 +654,8 @@ enum MissAnalysis {
             if isPoorAccuracy(worst: worst, radius: input.placeRadius) {
                 accStatus = .warning
                 accDetail = "Précision jusqu'à \(meters) m, c'est flou."
-                accFix = widenFix(radius: input.placeRadius)
+                // Une zone plus grande ferait encore plus de sessions pour rien.
+                accFix = q == .createdForNothing ? nil : widenFix(radius: input.placeRadius)
             } else {
                 accStatus = .ok
                 accDetail = "Précision jusqu'à \(meters) m, c'est correct."

@@ -121,6 +121,8 @@ enum SessionControls {
         let copy: ExportedSession = UndoSnapshots.exportedSession(session)
         let uid: UUID = session.uid
         let pauses: [BreakRecord] = BreakStore.shared.breaks(for: uid)
+        // Le créneau a eu sa réponse : l'app ne remet pas ces heures toute seule.
+        if session.activity == .work, let slot = session.plannedSlot(in: context) { SeenShifts.markHandled([slot.id]) }
         context.delete(session)
         context.saveOrReport()
         if !pauses.isEmpty { BreakStore.shared.deleteAll(sessionUID: uid) }
@@ -223,10 +225,12 @@ enum SessionControls {
             return
         }
         report(nil)
+        let taught: LearnedState = LearnedState()
         HabitLearning.recordFeedback(for: session, store: HabitStore.shared)
         LiveActivityService.sessionDidChange()
         let uid: UUID = session.uid
         undo?.register(message: message) {
+            taught.putBack()
             guard let changed = find(uid, in: context) else { return }
             revert(changed)
             context.saveOrReport()
@@ -269,9 +273,11 @@ enum SessionControls {
             return
         }
         report(nil)
+        let taught: LearnedState = LearnedState()
         for session in changed { didAnswer(session) }
         LiveActivityService.sessionDidChange()
         undo?.register(message: message) {
+            taught.putBack()
             restore(before, in: context)
             context.saveOrReport()
             LiveActivityService.sessionDidChange()
@@ -294,6 +300,7 @@ enum SessionControls {
 
     /// Section 11 : une réponse apprend à l'app, et la question ne revient plus.
     private static func didAnswer(_ session: WorkSession) {
+        PlannedConfirmation().noteAnswer(session.uid, isRunning: session.endDate == nil)
         HabitLearning.recordFeedback(for: session, store: HabitStore.shared)
         NotificationCoordinator.sessionAnswered(session.uid)
         NowPostponeStore().clear(session.uid)
@@ -378,7 +385,7 @@ extension WorkSession {
         let from: Date = to.addingTimeInterval(-62 * 24 * 3600)
         let query = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.isConfirmed && $0.startDate > from && $0.startDate < to })
         return ((try? context.fetch(query)) ?? []).compactMap { (s: WorkSession) -> PastHours? in
-            guard let end = s.endDate, s.place?.uid == place, s.activity == activity else { return nil }
+            guard s.source == .gps, let end = s.endDate, s.place?.uid == place, s.activity == activity else { return nil }
             return PastHours(start: s.startDate, end: end, chosenStart: s.chosenStart, chosenEnd: s.chosenEnd)
         }
     }

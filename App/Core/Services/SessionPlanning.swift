@@ -17,7 +17,17 @@ extension WorkSession {
         let found: [PlannedShift] = (try? context.fetch(query)) ?? []
         if found.isEmpty { return nil }
         let own: Set<UUID>? = activity == .work ? place.map { SchedulePlaceSessions.shiftIDs(at: $0, context: context, now: startDate) } : nil
-        let shifts: [ShiftFact] = found.filter { own?.contains($0.uid) ?? true }.map { (s: PlannedShift) -> ShiftFact in
+        // Un jour de congé, ou un « Pas venu » déjà dit : ce créneau ne confirme rien.
+        let refused: Set<String> = Set(PlannedWorkDismissals.decode(UserDefaults.standard.data(forKey: PlannedWorkDismissals.key) ?? Data()).keys)
+        let leaves: [LeaveFact] = ((try? context.fetch(FetchDescriptor<LeaveEntry>())) ?? []).map { (l: LeaveEntry) -> LeaveFact in
+            LeaveFact(id: l.uid, startDay: l.startDay, endDay: l.endDay, kind: l.kindRaw, employerID: l.employerUID, note: l.note)
+        }
+        let kept: [PlannedShift] = found.filter { (s: PlannedShift) -> Bool in
+            if refused.contains(PlannedWorkDismissals.id(shift: s.uid, start: s.start, end: s.end)) { return false }
+            let fact: ShiftFact = ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: s.placeUID, employerID: s.employerUID)
+            return !PlanningWeekRules.isOnLeave(fact, leaves: leaves, calendar: calendar)
+        }
+        let shifts: [ShiftFact] = kept.filter { own?.contains($0.uid) ?? true }.map { (s: PlannedShift) -> ShiftFact in
             ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, placeID: own == nil ? s.placeUID : nil)
         }
         return DetectionPlanning.slot(arrival: startDate, activity: activity, placeID: place?.uid, shifts: shifts, leaving: leaving ?? endDate)
@@ -47,7 +57,21 @@ extension PlannedConfirmation {
         })
         let guessed: Set<String> = Set(guessedIDs)
         var count: Int = 0
-        for session in (try? context.fetch(query)) ?? [] where !guessed.contains(session.uid.uuidString) {
+        let waiting: [WorkSession] = (try? context.fetch(query)) ?? []
+        for group in Dictionary(grouping: waiting.filter { !guessed.contains($0.uid.uuidString) && $0.endDate != nil }, by: { $0.plannedSlot(in: context)?.id }) {
+            guard group.key != nil, group.value.count > 1, let slot = group.value.min(by: { $0.startDate < $1.startDate })?.plannedSlot(in: context),
+                  Set(group.value.map { $0.place?.uid }).count == 1 else { continue }
+            let spans: [DateInterval] = group.value.compactMap { (s: WorkSession) -> DateInterval? in
+                s.endDate.map { DateInterval(start: s.startDate, end: max($0, s.startDate)) }
+            }
+            guard DetectionPlanning.followsTogether(spans, slot: slot) else { continue }
+            for session in group.value {
+                session.confirm(asPlanned: slot, base: base)
+                NotificationCoordinator.sessionAnswered(session.uid)
+                count += 1
+            }
+        }
+        for session in waiting where !session.isConfirmed && !guessed.contains(session.uid.uuidString) {
             guard let end = session.endDate, let slot = session.plannedSlot(in: context),
                   DetectionPlanning.follows(start: session.startDate, end: end, slot: slot) else { continue }
             session.confirm(asPlanned: slot, base: base)

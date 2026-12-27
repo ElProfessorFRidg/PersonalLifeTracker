@@ -66,17 +66,21 @@ enum DetectionPlanning {
     /// Seule la sortie a été vue : le début à proposer, d'après l'arrivée livrée par iOS, sinon le créneau que cette sortie termine.
     /// `sessions` : ce qui est déjà noté. `starts` : sessions démarrées ici, même effacées depuis. Nil : rien de sûr.
     static func recoveredStart(left: Date, observed: Date?, shifts: [ShiftFact], sessions: [(start: Date, end: Date?)], starts: [Date]) -> Date? {
-        func isStay(_ start: Date) -> Bool {
-            let stay: TimeInterval = left.timeIntervalSince(start)
-            guard stay >= recoverableStay, stay <= stoppedOnSiteMemory else { return false }
-            if starts.contains(where: { $0 >= start.addingTimeInterval(-60) && $0 <= left }) { return false }
-            return !sessions.contains { (one: (start: Date, end: Date?)) -> Bool in one.start < left && (one.end ?? .distantFuture) > start }
+        func stay(_ wanted: Date) -> Date? {
+            // Venu d'un autre taf juste à côté : quelques minutes se chevauchent, celle-ci commence où l'autre finit.
+            let start: Date = sessions.compactMap { $0.end }.filter { $0 > wanted && $0.timeIntervalSince(wanted) < followTolerance }.max() ?? wanted
+            let length: TimeInterval = left.timeIntervalSince(start)
+            guard length >= recoverableStay, length <= stoppedOnSiteMemory else { return nil }
+            // Arrivé en avance, puis supprimée par toi sur place : la sortie ne la ramène pas.
+            if starts.contains(where: { $0 >= wanted.addingTimeInterval(-earlyArrival) && $0 <= left }) { return nil }
+            let isTaken: Bool = sessions.contains { (one: (start: Date, end: Date?)) -> Bool in one.start < left && (one.end ?? .distantFuture) > start }
+            return isTaken ? nil : start
         }
-        if let came = observed { return isStay(came) ? came : nil }
+        if let came = observed { return stay(came) }
         let slot: ShiftFact? = ShiftChain.merged(shifts)
             .filter { (s: ShiftFact) -> Bool in left > s.start && left <= s.end.addingTimeInterval(stayLimit) }
             .max(by: { $0.start < $1.start })
-        return slot.flatMap { isStay($0.start) ? $0.start : nil }
+        return slot.flatMap { stay($0.start) }
     }
 
     /// iOS livre une heure des heures plus tard : celle déjà proposée se corrige, tant que tu n'y as pas touché.
@@ -102,6 +106,26 @@ enum DetectionPlanning {
         guard back > left, back.timeIntervalSince(left) <= TimeInterval(limitMinutes * 60) else { return false }
         if let end = plannedEnd, left >= end.addingTimeInterval(-followTolerance) { return false }
         return true
+    }
+
+    /// Le même créneau en plusieurs morceaux : parti manger une heure, revenu finir. Au-delà de 2 h 30, c'est autre chose.
+    static let longestLunch: TimeInterval = 150 * 60
+
+    /// Arrivée à l'heure du premier morceau, fin à l'heure du dernier, trous raisonnables : tout suit le planning, rien à demander.
+    static func followsTogether(_ parts: [DateInterval], slot: ShiftFact) -> Bool {
+        let sorted: [DateInterval] = parts.sorted { $0.start < $1.start }
+        guard sorted.count > 1, let first = sorted.first, let last = sorted.last, follows(start: first.start, end: last.end, slot: slot) else { return false }
+        return zip(sorted, sorted.dropFirst()).allSatisfy { (a: DateInterval, b: DateInterval) -> Bool in
+            b.start >= a.end && b.start.timeIntervalSince(a.end) <= longestLunch
+        }
+    }
+
+    /// Session supprimée à la main sur place : une sortie de quelques minutes, souvent le GPS qui saute, n'en recrée pas une.
+    /// `deletedStart` : début de la dernière session effacée ici. `stops` : départs détectés ici.
+    static func wasRemovedOnSite(deletedStart: Date?, stops: [Date], lastExit: Date?, nextShift: Date?, now: Date) -> Bool {
+        guard let start = deletedStart, let exit = lastExit, exit >= start, now.timeIntervalSince(exit) < newVisitAbsence,
+              !stops.contains(where: { $0 >= start }) else { return false }
+        return wasStoppedOnSite(lastSession: start, lastExit: nil, nextShift: nextShift, now: now)
     }
 
     /// Session arrêtée ou supprimée à la main sans avoir quitté le lieu : rouvrir l'app n'en relance pas une.
@@ -176,6 +200,7 @@ struct GuessedHour: Codable, Equatable {
 struct PlannedConfirmation {
     static let enabledKey: String = "plt.detection.confirmsPlanned"
     private static let arrivalKey: String = "plt.detection.confirmedArrival"
+    private static let answeredKey: String = "plt.detection.answeredArrival"
     private static let guessedKey: String = "plt.detection.guessed"
     private static let openKey: String = "plt.detection.openGuess"
     let defaults: UserDefaults
@@ -208,6 +233,20 @@ struct PlannedConfirmation {
             defaults.set(data, forKey: PlannedConfirmation.openKey)
         } else {
             defaults.removeObject(forKey: PlannedConfirmation.openKey)
+        }
+    }
+
+    /// Session dont tu as confirmé l'arrivée pendant qu'elle tournait : « Oui » ne dit rien du départ, une pause reste une pause.
+    var answeredArrivalID: UUID? {
+        return defaults.string(forKey: PlannedConfirmation.answeredKey).flatMap { UUID(uuidString: $0) }
+    }
+
+    /// Une réponse sur une session finie vaut pour toute la session.
+    func noteAnswer(_ id: UUID, isRunning: Bool) {
+        if isRunning {
+            defaults.set(id.uuidString, forKey: PlannedConfirmation.answeredKey)
+        } else if answeredArrivalID == id {
+            defaults.removeObject(forKey: PlannedConfirmation.answeredKey)
         }
     }
 

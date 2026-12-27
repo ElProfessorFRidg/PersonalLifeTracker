@@ -51,6 +51,9 @@ enum PlaceCalibrator {
     static let maxAccuracy: Double = 50
     /// Nombre maximal de mesures récentes utilisées. MON CHOIX.
     static let maxSamplesUsed: Int = 30
+    static let maxAge: TimeInterval = 90 * 86_400
+    /// Sous ce rayon, iOS rate des arrivées : jamais proposé plus petit. MON CHOIX.
+    static let smallestProposed: Double = 80
     /// Le centre ne bouge que si l'écart atteint ce seuil (mètres). MON CHOIX.
     static let centerThreshold: Double = 30
     /// Le rayon ne change que si l'écart atteint ce seuil (mètres). MON CHOIX.
@@ -77,7 +80,9 @@ enum PlaceCalibrator {
         let recentFirst: [CalibrationSample] = good.sorted { (a: CalibrationSample, b: CalibrationSample) -> Bool in
             return a.date > b.date
         }
-        return Array(recentFirst.prefix(maxSamplesUsed))
+        // Un déménagement ou un nouveau téléphone : les mesures d'il y a trois mois ne parlent plus du même endroit.
+        let oldest: Date = (recentFirst.first?.date ?? Date.distantPast).addingTimeInterval(-maxAge)
+        return Array(recentFirst.filter { $0.date >= oldest }.prefix(maxSamplesUsed))
     }
 
     static func median(_ values: [Double]) -> Double {
@@ -129,8 +134,8 @@ enum PlaceCalibrator {
         let observed: Double = percentile(distances, fraction: coverage)
         let rawRadius: Double = observed + radiusMargin
         let stepped: Double = (rawRadius / radiusStep).rounded() * radiusStep
-        let candidateRadius: Double = PlaceRules.clampRadius(stepped)
         let currentRadius: Double = PlaceRules.clampRadius(current.radius)
+        let candidateRadius: Double = max(PlaceRules.clampRadius(stepped), min(currentRadius, smallestProposed))
         let changesRadius: Bool = abs(candidateRadius - currentRadius) >= radiusThreshold
 
         if !movesCenter && !changesRadius { return nil }

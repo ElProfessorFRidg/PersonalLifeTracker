@@ -105,7 +105,7 @@ struct DetectionEngine {
 
     private struct PendingArrival {
         let place: DetectionPlace
-        let entered: Date
+        var entered: Date
         let accuracy: Double?
         /// Arrivée restaurée après la fin de son délai : un simple tick ne suffit pas, il faut une preuve de présence.
         var needsPresence: Bool = false
@@ -224,9 +224,14 @@ struct DetectionEngine {
     var placesAwaitingDeparture: [DetectionPlace] { pendingDepartures.values.map(\.place) }
 
     /// Prochaine date où un tick changerait quelque chose, nil s'il n'y a rien à attendre.
+    private func waitsForDeparture(_ arrival: PendingArrival) -> Bool {
+        guard isSessionRunning, let left = runningPlace?.uid, left != arrival.place.uid else { return false }
+        return pendingDepartures[left] != nil
+    }
+
     func nextDeadline() -> Date? {
         var dates: [Date] = []
-        for pending in pendingArrivals.values where !pending.needsPresence {
+        for pending in pendingArrivals.values where !pending.needsPresence && !waitsForDeparture(pending) {
             dates.append(pending.entered.addingTimeInterval(DetectionEngine.minimumDwellSeconds))
         }
         for pending in pendingDepartures.values {
@@ -361,8 +366,12 @@ struct DetectionEngine {
         let arrivals: [PendingArrival] = pendingArrivals.values
             .filter { !$0.needsPresence && now.timeIntervalSince($0.entered) >= DetectionEngine.minimumDwellSeconds }
             .sorted { $0.entered < $1.entered }
-        for arrival in arrivals {
-            pendingArrivals[arrival.place.uid] = nil
+        for pending in arrivals {
+            // Deux tafs voisins : tu as déjà quitté le premier, l'arrivée au second attend que ce départ soit compté.
+            if waitsForDeparture(pending) { continue }
+            pendingArrivals[pending.place.uid] = nil
+            var arrival: PendingArrival = pending
+            if let end = departures.map({ $0.exited }).filter({ $0 < now }).max(), end > arrival.entered { arrival.entered = end }
             decisions.append(contentsOf: promote(arrival))
         }
         return decisions

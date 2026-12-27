@@ -570,9 +570,18 @@ struct SessionDetailView: View {
         let isSame: Bool = session.startDate == before.start && session.endDate == before.end
             && session.chosenStart == before.chosenStart && session.chosenEnd == before.chosenEnd
         if isSame { return }
+        let uid: UUID = session.uid
+        // Une vraie correction de l'heure vue : la fiabilité en tient compte.
+        let gap: TimeInterval = max(abs(session.startDate.timeIntervalSince(before.start)), abs((session.endDate ?? Date.distantPast).timeIntervalSince(before.end ?? Date.distantPast)))
+        var fixedID: UUID? = nil
+        if session.source == .gps && gap >= 300 {
+            let event: DetectionEvent = DetectionEvent(kind: .userCorrected, placeName: session.place?.name, placeUID: session.place?.uid,
+                                                       detail: "Heure corrigée dans l'app (session \(uid.uuidString))")
+            context.insert(event)
+            fixedID = event.uid
+        }
         persist()
         LiveActivityService.sessionDidChange()
-        let uid: UUID = session.uid
         let ctx: ModelContext = context
         undoCenter?.register(message: "Heure corrigée") {
             guard let edited = SessionControls.find(uid, in: ctx) else { return }
@@ -581,6 +590,9 @@ struct SessionDetailView: View {
             if before.end != nil { edited.endDate = before.end }
             edited.chosenStart = before.chosenStart
             edited.chosenEnd = before.chosenEnd
+            if let id = fixedID {
+                for old in (try? ctx.fetch(FetchDescriptor<DetectionEvent>(predicate: #Predicate<DetectionEvent> { $0.uid == id }))) ?? [] { ctx.delete(old) }
+            }
             ctx.saveOrReport()
             LiveActivityService.sessionDidChange()
         }

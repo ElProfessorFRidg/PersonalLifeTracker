@@ -90,7 +90,13 @@ final class SessionControlsTests: XCTestCase {
         }
         XCTAssertEqual(PassageMemory.limit(at: shop.uid, context: context, now: nov17(20, 0)), 13 * 60)
         XCTAssertNil(PassageMemory.limit(at: UUID(), context: context, now: nov17(20, 0)))
-        XCTAssertFalse(PassageMemory.hasPlanning(around: nov17(20, 0), context: context))
+        XCTAssertFalse(PassageMemory.hasPlanning(at: shop.uid, around: nov17(20, 0), context: context))
+        // Des courses gardées au même endroit ne font pas oublier. Le planning d'un autre taf ne compte pas.
+        context.insert(WorkSession(activity: .shopping, start: nov17(12, 0), end: nov17(12, 10), place: shop, source: .gps, isConfirmed: true))
+        context.insert(PlannedShift(start: nov17(9, 0), end: nov17(12, 0), activity: .work, placeUID: UUID()))
+        try context.save()
+        XCTAssertEqual(PassageMemory.limit(at: shop.uid, context: context, now: nov17(20, 0)), 13 * 60)
+        XCTAssertFalse(PassageMemory.hasPlanning(at: shop.uid, around: nov17(20, 0), context: context))
     }
 
     func testConfirmAllIsUndoneInOneGo() throws {

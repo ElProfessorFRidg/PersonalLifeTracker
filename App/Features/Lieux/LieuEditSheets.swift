@@ -117,6 +117,10 @@ private struct PlacePosition {
     func write(to uid: UUID, context: ModelContext, geofence: GeofenceService?) {
         let all: [Place] = (try? context.fetch(FetchDescriptor<Place>())) ?? []
         guard let place = all.first(where: { (p: Place) -> Bool in return p.uid == uid }) else { return }
+        // Le lieu a changé de place : les mesures d'avant parlent de l'ancien endroit.
+        if PlaceRules.distanceMeters(latitude1: place.latitude, longitude1: place.longitude, latitude2: latitude, longitude2: longitude) > 50 {
+            PlaceSampleRecorder.removeSamples(placeUID: uid, in: context)
+        }
         place.latitude = latitude
         place.longitude = longitude
         place.radius = PlaceRules.clampRadius(radius)

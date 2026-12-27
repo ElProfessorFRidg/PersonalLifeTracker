@@ -41,6 +41,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
     private static let watchedKey = "plt.geofence.lastWatched"
     /// Vrai pendant le mode vacances : les zones restent enregistrées (reprise automatique), mais leurs événements sont ignorés.
     private var isPaused: Bool { return VacationPauseStore().isPaused(now: Date()) }
+    private var lastRecheck: [String: Date] = [:]
     private var hasRunningSession: Bool {
         let running: WorkSession? = (try? SessionService(context: container.mainContext).runningSession()) ?? nil
         return running != nil
@@ -279,8 +280,10 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         if let fix, rejectsEntry(for: place, fix: fix) {
             log(.entryRejected, place: dp, detail: "La position récente est en dehors du lieu ou indique un domicile enregistré.",
                 date: date, accuracy: fix.accuracy)
+            checkAgain(identifier: identifier, date: date)
             return
         }
+        if !fromState && wasRemovedOnSite(uid, now: date) { return }
         if fromState {
             if wasStoppedOnSite(uid, isSchool: dp.type == .cours, now: date) { return }
             if !hasRunningSession && GeofenceService.isStillThere(dp, in: container.mainContext) { return }
@@ -289,6 +292,36 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
             log(.regionEntered, place: dp, detail: "Entrée dans la zone", date: date, accuracy: fix?.accuracy)
         }
         feed(.entered(place: dp, date: date, accuracy: fix?.accuracy))
+    }
+
+    /// La position gardée par iOS était peut-être vieille : une minute après, on redemande une fois si tu y es.
+    private func checkAgain(identifier: String, date: Date) {
+        if let last = lastRecheck[identifier], date.timeIntervalSince(last) < 15 * 60 { return }
+        lastRecheck[identifier] = date
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            guard let self, let region = self.manager.monitoredRegions.first(where: { $0.identifier == identifier }) else { return }
+            self.manager.requestState(for: region)
+        }
+    }
+
+    private func wasRemovedOnSite(_ uid: UUID, now: Date) -> Bool {
+        if hasRunningSession { return false }
+        let context: ModelContext = container.mainContext
+        let from: Date = now.addingTimeInterval(-DetectionPlanning.stoppedOnSiteMemory)
+        let place: UUID? = uid
+        let happened = FetchDescriptor<DetectionEvent>(predicate: #Predicate<DetectionEvent> { $0.date > from && $0.placeUID == place })
+        let events: [DetectionEvent] = (try? context.fetch(happened)) ?? []
+        guard let start = events.filter({ $0.kind == .sessionStarted }).map({ $0.date }).max() else { return false }
+        let since: Date = start.addingTimeInterval(-60)
+        let kept = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate >= since })
+        guard let sessions = try? context.fetch(kept), !sessions.contains(where: { $0.place?.uid == uid }) else { return false }
+        let soon: Date = now.addingTimeInterval(DetectionPlanning.followTolerance)
+        let next = FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.start > start && $0.start <= soon })
+        let upcoming: [Date] = ((try? context.fetch(next)) ?? []).filter { $0.placeUID == nil || $0.placeUID == uid }.map { $0.start }
+        return DetectionPlanning.wasRemovedOnSite(deletedStart: start, stops: events.filter { $0.kind == .sessionStopped }.map { $0.date },
+                                                  lastExit: events.filter { $0.kind == .regionExited && $0.date < now }.map { $0.date }.max(),
+                                                  nextShift: upcoming.min(), now: now)
     }
 
     /// Passage déjà noté dans un lieu sans session (domicile, courses) et pas de sortie depuis : rouvrir l'app n'en est pas un autre.
@@ -541,8 +574,8 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         var query = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate > from && $0.startDate < back },
                                                  sortBy: [SortDescriptor(\WorkSession.startDate, order: .reverse)])
         query.fetchLimit = 1
-        guard limit > 0, let last = try? context.fetch(query).first, let left = last.endDate, last.source == .gps, !last.isConfirmed,
-              last.chosenEnd == nil, last.place?.uid == place.uid, last.activity == activity,
+        guard limit > 0, let last = try? context.fetch(query).first, let left = last.endDate, last.source == .gps,
+              !last.isConfirmed || PlannedConfirmation().answeredArrivalID == last.uid, last.chosenEnd == nil, last.place?.uid == place.uid, last.activity == activity,
               !PlannedConfirmation().guessedIDs.contains(last.uid.uuidString) else { return nil }
         let planned: Date? = last.plannedSlot(in: context, leaving: activity == .education ? nil : left)?.end
         return DetectionPlanning.isBreak(left: left, back: back, plannedEnd: planned, limitMinutes: limit) ? last : nil
@@ -670,6 +703,10 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
                 log(.ignoredShortVisit, place: place, detail: "Visite non comptée : une autre session couvre déjà tout ou partie de ce créneau. \(result.reason)", date: exited)
                 return
             }
+            if result.needsConfirmation, let limit = PassageMemory.limit(at: model.uid, context: context, now: exited), seconds <= limit {
+                log(.ignoredShortVisit, place: place, detail: "Passage de \(Int(seconds) / 60) min, pas compté, comme les autres fois", date: exited)
+                return
+            }
             let session = WorkSession(activity: result.activity, start: entered, end: exited, place: model,
                                       source: .gps, isConfirmed: result.level == .automatic)
             context.insert(session)
@@ -679,6 +716,8 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
                 throw error
             }
             log(.sessionStarted, place: place, detail: "Visite classée \(result.activity.title), score \(result.confidence). \(result.reason)", date: exited)
+            LiveActivityService.sessionDidChange()
+            if !session.isConfirmed { notify(.departure, place: place, session: session, bound: exited, notice: .question(planned: nil), isPast: true) }
         } catch {
             log(.monitoringFailed, place: place, detail: "Session de visite impossible à enregistrer : \(error)", date: exited)
         }
@@ -757,8 +796,10 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
             let follows: Bool = memory.isEnabled && !isUncertain && slot.map { DetectionPlanning.arrives(date, for: $0) } ?? false
             memory.setArrival(follows ? session.uid : nil)
             guard follows, let planned = slot else {
+                // Revenu du midi : le départ dira si la journée suit le planning.
+                if let day = slot, memory.isEnabled, !isUncertain, !morning(of: session, slot: day).isEmpty { return }
                 // Tu passes souvent ici hors planning : la question attend ton départ.
-                if slot == nil && !isUncertain && PassageMemory.hasPlanning(around: date, context: container.mainContext)
+                if slot == nil && !isUncertain && PassageMemory.hasPlanning(at: place.uid, around: date, context: container.mainContext)
                     && PassageMemory.limit(at: place.uid, context: container.mainContext, now: date) != nil { return }
                 notify(.arrival, place: place, session: session, bound: date, notice: .question(planned: slot?.start))
                 return
@@ -769,6 +810,12 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
             let wasPlanned: Bool = memory.arrivalID == session.uid
             memory.setArrival(nil)
             let follows: Bool = memory.isEnabled && !isOpenGuess && slot.map { DetectionPlanning.follows(start: session.startDate, end: date, slot: $0) } ?? false
+            // Dix minutes dans ton magasin un jour sans créneau : des courses, pas une question.
+            if !isOpenGuess, !session.isConfirmed, SchedulePlaceSessions.sortErrands(context: container.mainContext, defaults: UserDefaults.standard, now: date).contains(session.uid) {
+                LiveActivityService.sessionDidChange()
+                return
+            }
+            if let day = slot, memory.isEnabled, !isOpenGuess, confirmDay(session, slot: day, place: place, left: date) { return }
             guard follows, let planned = slot else {
                 if slot == nil && !isOpenGuess && dropPassage(session, place: place, left: date) { return }
                 // L'arrivée s'était confirmée toute seule : le départ ne suit pas, la session redevient une question.
@@ -785,10 +832,37 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// Les morceaux d'avant du même créneau, au même endroit : ce matin, avant une longue pause.
+    private func morning(of session: WorkSession, slot: ShiftFact) -> [WorkSession] {
+        guard let place = session.place?.uid else { return [] }
+        let from: Date = slot.start.addingTimeInterval(-DetectionPlanning.earlyLimit)
+        let to: Date = session.startDate
+        let uid: UUID = session.uid
+        let query = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.startDate >= from && $0.startDate < to && $0.uid != uid },
+                                                 sortBy: [SortDescriptor(\WorkSession.startDate)])
+        let guessed: [String] = PlannedConfirmation().guessedIDs
+        let parts: [WorkSession] = ((try? container.mainContext.fetch(query)) ?? []).filter { (s: WorkSession) -> Bool in
+            s.place?.uid == place && s.activity == session.activity && s.source == .gps && s.endDate != nil && !guessed.contains(s.uid.uuidString)
+        }
+        guard let last = parts.last?.endDate, to.timeIntervalSince(last) <= DetectionPlanning.longestLunch else { return [] }
+        return parts
+    }
+
+    /// Parti manger plus longtemps que d'habitude : le matin et l'après-midi suivent ensemble le créneau, les deux se confirment.
+    private func confirmDay(_ session: WorkSession, slot: ShiftFact, place: DetectionPlace, left: Date) -> Bool {
+        let parts: [WorkSession] = morning(of: session, slot: slot) + [session]
+        let spans: [DateInterval] = parts.compactMap { (s: WorkSession) -> DateInterval? in s.endDate.map { DateInterval(start: s.startDate, end: max($0, s.startDate)) } }
+        guard spans.count == parts.count, DetectionPlanning.followsTogether(spans, slot: slot), let first = parts.first else { return false }
+        for part in parts where !part.isConfirmed { confirmAsPlanned(part, slot: slot, place: place, date: left) }
+        notify(.departure, place: place, session: session, bound: left, notice: .asPlanned(start: first.startDate, end: left, planned: slot.end))
+        return true
+    }
+
     /// Un passage comme ceux que tu as déjà retirés : rien n'est compté ni demandé, le journal le garde.
     private func dropPassage(_ session: WorkSession, place: DetectionPlace, left: Date) -> Bool {
         let seconds: TimeInterval = left.timeIntervalSince(session.startDate)
-        guard !session.isConfirmed, let limit = PassageMemory.limit(at: place.uid, context: container.mainContext, now: left), seconds <= limit else { return false }
+        guard !session.isConfirmed, PassageMemory.hasPlanning(at: place.uid, around: left, context: container.mainContext),
+              let limit = PassageMemory.limit(at: place.uid, context: container.mainContext, now: left), seconds <= limit else { return false }
         SessionControls.delete(session, context: container.mainContext, undo: nil)
         log(.ignoredShortVisit, place: place, detail: "Passage de \(Int(seconds) / 60) min, pas compté, comme les autres fois", date: left)
         return true
