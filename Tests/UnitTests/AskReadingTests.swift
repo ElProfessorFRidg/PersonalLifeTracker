@@ -177,6 +177,7 @@ final class AskReadingTests: XCTestCase {
             XCTAssertEqual(turned(text), "mes jours libres la semaine prochaine", text)
         }
         XCTAssertEqual(turned("je suis libre quels jours en février ?"), "combien de jours libres en fevrier")
+        XCTAssertEqual(turned("colle mon planning"), "importer mon planning")
         XCTAssertEqual(turned("on se voit samedi ?"), "t es dispo samedi")
         XCTAssertEqual(turned("j'ai combien de pause samedi ?"), "j ai droit a une pause samedi")
         // Un soir garde sa réponse à lui.

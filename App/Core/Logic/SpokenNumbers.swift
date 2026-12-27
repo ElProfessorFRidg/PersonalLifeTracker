@@ -16,7 +16,11 @@ enum SpokenNumbers {
     static func digits(_ text: String) -> String {
         let folded: String = DonneesText.fold(text)
         guard ["heure", "minute", "min", "euro", "balles", "€"].contains(where: { folded.contains($0) }) else { return text }
-        return text.components(separatedBy: "\n").map { line($0) }.joined(separator: "\n")
+        let read: String = text.components(separatedBy: "\n").map { line($0) }.joined(separator: "\n")
+        guard folded.contains("une heure") else { return read }
+        // « De 19 heures à une heure », « une heure du matin » : l'horloge. « Une heure de pause » reste une durée.
+        return read.replacingOccurrences(of: "(?i)(\\d ?h(?:eures?)?(?: ?\\d{2})? (?:à|a|jusqu['\u{2019}]à) )une heure\\b", with: "$11 heure", options: .regularExpression)
+            .replacingOccurrences(of: "(?i)\\bune heure (?=du mat)", with: "1 heure ", options: .regularExpression)
     }
 
     /// « De 10 heures à 19 heures 30 » : « de 10h à 19h30 », la forme que tout le reste lit.

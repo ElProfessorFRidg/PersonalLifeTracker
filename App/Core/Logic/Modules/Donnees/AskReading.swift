@@ -91,6 +91,7 @@ enum AskReading: Equatable {
         let text: String = words.joined(separator: " ")
         if let days = freeDays(text, words: words) { return days }
         if ["combien par semaine", "combien par mois", "combien par an", "combien par jour"].contains(text) { return DonneesText.words("combien je gagne") + words.dropFirst() }
+        if ["colle mon planning", "coller mon planning", "coller un planning", "colle un planning", "prends une photo", "prendre une photo", "prends mon planning en photo", "lis mon planning"].contains(text) { return DonneesText.words("importer mon planning") }
         // « On se voit samedi ? » : c'est toi qu'on cherche.
         if text.hasPrefix("on se voit "), words.count <= 6, !words.contains("avec") { return DonneesText.words("t es dispo") + words.dropFirst(3) }
         if ["j ai combien de conges payes", "combien de conges payes", "j ai combien de conges", "j ai combien de conge"].contains(text) { return DonneesText.words("c est quoi mon solde de conges") }

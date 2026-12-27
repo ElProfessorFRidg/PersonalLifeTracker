@@ -12,7 +12,9 @@ final class SpokenNumbersTests: XCTestCase {
             ("vingt-et-une heures quarante-cinq.", "21 heures 45."),
             ("à neuf heures cinq", "à 9 heures 05"),
             ("lundi neuf heures, mardi dix heures", "lundi 9 heures, mardi 10 heures"),
-            ("à 9 heures trente", "à 9 heures 30")
+            ("à 9 heures trente", "à 9 heures 30"),
+            ("de dix-neuf heures à une heure", "de 19 heures à 1 heure"),
+            ("fini à une heure du matin", "fini à 1 heure du matin")
         ]
         for (line, read) in said { XCTAssertEqual(SpokenNumbers.digits(line), read, line) }
     }
