@@ -112,7 +112,13 @@ enum Todos {
         if item.day == nil, item.minutes == nil, folded.hasPrefix(" je dois "), [" moi meme ", " aux impots ", " c est normal ", " c est legal ", " ou pas "].contains(where: { folded.contains($0) }) { return nil }
         // « Je dois 20 € à Paul » n'est pas un ordre.
         guard let first = words.first, verbs.contains(first) || (first.count > 3 && ["er", "ir", "re"].contains { first.hasSuffix($0) }) || line.lowercased().contains("rappelle") || line.lowercased().contains("que je ") else { return nil }
-        return isAsked(line, hasMoment: item.day != nil || item.minutes != nil || item.cue != nil) ? item : nil
+        if isAsked(line, hasMoment: item.day != nil || item.minutes != nil || item.cue != nil) { return item }
+        // « Demain appeler la banque » : le jour d'abord. « Samedi finir à 18h » parle du taf.
+        let opens: String = DonneesText.words(line).first ?? ""
+        let isDayFirst: Bool = item.day != nil && (DonneesText.weekdays.contains(opens) || ["demain", "apres", "ce", "le"].contains(opens))
+        let isWork: Bool = first == "finir" || DonneesText.hasStem(words, ["conge", "repos", "fermetur", "ouvertur", "creneau", "shift", "service", "inventaire", "horaire"])
+        let hours: Int = DonneesText.matches("\\d{1,2} ?(?:h|-|:)", in: line.lowercased()).count
+        return isDayFirst && verbs.contains(first) && !isWork && hours < 2 ? item : nil
     }
 
     static func read(_ line: String, now: Date, calendar: Calendar) -> Todo? {

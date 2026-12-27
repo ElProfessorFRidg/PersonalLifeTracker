@@ -60,4 +60,29 @@ final class AskHowTests: XCTestCase {
         XCTAssertTrue(ask("où je bosse demain ?").text.hasPrefix("Rien de prévu en taf"))
         for line in ["où est mon téléphone", "ouvre la porte", "où est ma mère"] { XCTAssertFalse(ask(line).understood, line) }
     }
+
+    private func read(_ line: String) -> AskReading {
+        return AskReading.read(line, facts: facts, categories: [], subjects: ["Maths"], noted: NotedThings(), now: now, calendar: cal)
+    }
+
+    /// « Demain appeler la banque » : le jour d'abord. Le taf garde son planning.
+    func testTheDayCanComeFirst() {
+        for (line, text) in [("demain appeler la banque", "Appeler la banque"), ("samedi prendre la clé", "Prendre la clé"), ("le 20 rendre les livres", "Rendre les livres"), ("ce soir sortir les poubelles", "Sortir les poubelles")] {
+            guard case .wish(.todo(let item)) = read(line) else { XCTFail(line); continue }
+            XCTAssertEqual(item.text, text, line)
+            XCTAssertNotNil(item.day, line)
+        }
+        for line in ["samedi finir à 18h", "samedi soir faire la fermeture", "demain faire 14h 18h", "samedi changer mon créneau avec Léa", "lundi demander un congé"] {
+            if case .wish(.todo) = read(line) { XCTFail(line) }
+        }
+    }
+
+    func testAMomentWithoutItsHour() {
+        for (line, example) in [("dentiste mardi", "dentiste mardi 14h"), ("j'ai une réunion demain", "réunion demain 14h"), ("il y a une réunion le 20 janvier", "réunion le 20 janvier 14h"), ("ciné samedi", "ciné samedi 14h")] {
+            XCTAssertEqual(ask(line).example, example, line)
+            guard case .wish(.moment) = read(example) else { XCTFail(example); continue }
+        }
+        XCTAssertNil(ask("combien d'heures samedi ?").example)
+        XCTAssertNil(ask("je bosse samedi ?").example)
+    }
 }

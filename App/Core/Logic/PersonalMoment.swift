@@ -60,6 +60,17 @@ struct PersonalMoment: Equatable {
         (["famille", "demenag", "messe", "jeux", "balade", "rando", "shopping"], 120, "star.fill"),
         (["rdv", "rendez", "banque", "visite", "reunion", "entretien"], 60, "calendar")
     ]
+    /// Un moment daté sans heure, « dentiste mardi » : la même phrase avec une heure, à corriger. Nil : autre chose.
+    static func missingHour(_ query: String, now: Date, calendar: Calendar) -> String? {
+        let words: [String] = DonneesText.words(query)
+        guard words.count <= 8, !query.contains("?"), !words.contains(where: { asking.contains($0) && $0 != "j" }), !DonneesText.hasStem(words, excluded) else { return nil }
+        guard words.contains(where: { (word: String) -> Bool in kinds.contains { $0.stems.contains { word.hasPrefix($0) } } }), QuickTyping.day(words, now: now, calendar: calendar) != nil else { return nil }
+        if !DonneesText.matches("\\d{1,2} ?(?:h|:)", in: query.lowercased()).isEmpty { return nil }
+        let kept: String = query.trimmingCharacters(in: CharacterSet(charactersIn: " .!,"))
+            .replacingOccurrences(of: "^(?:j['\u{2019}]ai|il y a|y a) (?:une? |le |la |l['\u{2019}])?", with: "", options: [.regularExpression, .caseInsensitive])
+        return kept + " 14h"
+    }
+
     /// La phrase parle du taf, ou demande quelque chose.
     private static let excluded: [String] = ["boss", "travail", "taf", "boulot", "shift", "service", "creneau", "planning", "horaire", "fini", "commenc", "embauch", "debauch", "pointe", "badge", "session",
                                              "conge", "malade", "repos", "absen", "retard", "ouvertur", "fermetur", "caisse", "inventaire", "rayon", "reveil", "pause", "heure", "corrige", "supprime", "change",

@@ -166,6 +166,9 @@ enum AskMiss {
         if text.contains(" m a rendu ") || text.contains(" m a rembourse ") || text.contains(" j ai rembourse ") { return reply("Rien de noté à ce nom.", Debts.moduleID) }
         if let name = words.last, words.count == 2, ["annule", "resilie", "supprime"].contains(words[0]), ["netflix", "spotify", "deezer", "disney", "youtube", "prime", "canal", "basicfit", "icloud", "forfait"].contains(name) { return reply("Pas trouvé dans tes abonnements.", Subscriptions.moduleID) }
         if text.contains(" j arrete ") || DonneesText.hasStem(words, ["resili"]), !DonneesText.hasStem(words, ["taf", "boulot", "job", "travail", "cours"]) { return reply("Pas trouvé dans tes abonnements.", Subscriptions.moduleID) }
+        if !AskReading.asks(question), let example = PersonalMoment.missingHour(question, now: now, calendar: calendar) {
+            return AskAnswer(text: "À quelle heure ?", basis: nil, understood: true, moduleID: "", example: example)
+        }
         // « Où est mon téléphone », « ouvre la porte » : pas dans l'app.
         if ["telephone", "portable", "porte", "fenetre", "chaussures", "veste"].contains(words.last ?? "") { return nil }
         // « Mémos de lieu » : le nom d'un écran.
