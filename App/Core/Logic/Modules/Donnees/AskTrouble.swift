@@ -134,7 +134,7 @@ struct AskTrouble {
         if has("preavis"), says("plus tot", "pas faire", "sans faire", "eviter", "refuser", "sauter", "raccourcir", "dispense") {
             return reply("Demande-le par écrit. S'il dit oui, tu pars, et les jours pas faits sont pas payés.", "S'il dit non, tu vas au bout. À vérifier", "leaving_job", source: source)
         }
-        if has("preavis"), says("combien de temps", "combien de jours", "quelle duree", "dure combien", "c est combien", "combien de semaines", "duree") {
+        if has("preavis"), says("combien de temps", "combien de jours", "quelle duree", "dure combien", "c est combien", "combien de semaines", "duree", "preavis combien") {
             return reply("C'est dans ta convention ou ton contrat, souvent un mois.", "La loi fixe pas de durée. À vérifier", "leaving_job", source: source)
         }
         return nil

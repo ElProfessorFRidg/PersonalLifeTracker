@@ -235,4 +235,17 @@ final class AskHowTests: XCTestCase {
         XCTAssertEqual(ask("vacances de février").moduleID, "school_calendar")
         XCTAssertFalse(ask("inscription bac c'est quand").text.contains("Philosophie"))
     }
+
+    /// Contrat de 12 h : un dixième fait 1 h 12, un tiers 4 h.
+    func testHowManyExtraHours() {
+        for line in ["je peux faire combien d'heures en plus", "combien d'heures complémentaires au max", "ils peuvent me faire faire combien d'heures en plus ?"] {
+            let answer: AskAnswer = ask(line)
+            XCTAssertTrue(answer.text.contains("un dixième de ton contrat"), line)
+            XCTAssertTrue(answer.basis?.contains("À vérifier") ?? false, line)
+            XCTAssertEqual(answer.source, ask("je peux refuser des heures en plus").source, line)
+        }
+        XCTAssertFalse(ask("combien d'heures en plus j'ai fait").text.contains("un dixième"))
+        XCTAssertTrue(ask("préavis combien").text.contains("un mois"))
+        XCTAssertEqual(ask("je suis en avance sur mon contrat").text, ask("j'ai fait plus que mon contrat").text)
+    }
 }

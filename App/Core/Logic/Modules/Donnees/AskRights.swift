@@ -37,7 +37,7 @@ struct AskRights {
     }
 
     func answer() -> AskAnswer? {
-        for one in [distress, partialWork, income, lostPayslip, water, payslip, accused, bagSearch, youngWorker, noNotice, examAndWork, endBonus, shortChecks, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, lateFinish, nightRights, betweenSites, latePaid, leaveDeadline, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, restDays, mutualEnd, remote, retirement, withholding, contributions, aboutTheApp] {
+        for one in [distress, partialWork, income, lostPayslip, water, payslip, accused, bagSearch, youngWorker, noNotice, examAndWork, endBonus, shortChecks, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, lateFinish, nightRights, betweenSites, latePaid, leaveDeadline, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, extraLimit, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, restDays, mutualEnd, remote, retirement, withholding, contributions, aboutTheApp] {
             if let found = one() { return found }
         }
         return nil
@@ -405,6 +405,16 @@ struct AskRights {
     private func yearlyLeave() -> AskAnswer? {
         guard has("conge"), words.contains("combien"), says("par an", "par annee", "par mois", "droit a combien", "droit de conges"), !words.contains("reste") else { return nil }
         return reply("2,5 jours par mois de taf, 30 pour un an complet.", "Du lundi au samedi, même à temps partiel. À vérifier", "leave", source: "F2258")
+    }
+
+    /// « Je peux faire combien d'heures en plus ? » : la limite du temps partiel, sur tes heures à toi.
+    private func extraLimit() -> AskAnswer? {
+        let isExtra: Bool = has("complementaire") || says("heures en plus", "heure en plus", "heures de plus")
+        let asksMost: Bool = words.contains("max") || has("maximum", "limite") || words.contains("combien") && says("je peux", "peuvent me", "peut me", "on peut", "il peut", "j ai le droit")
+        guard isExtra, asksMost, weekly > 0, weekly < HorNoticeLaw.fullTimeWeeklyHours, !has("gagn", "touch", "paye", "major"), !says("j ai fait") else { return nil }
+        let tenth: String = ContractHoursText.hours(Int((weekly * 6).rounded()))
+        let third: String = ContractHoursText.hours(Int((weekly * 20).rounded()))
+        return reply("\(tenth) par semaine, un dixième de ton contrat.", "Un accord peut monter à un tiers, \(third), et toujours moins de 35 h en tout. À vérifier", source: "F32428")
     }
 
     private func refusal() -> AskAnswer? {
