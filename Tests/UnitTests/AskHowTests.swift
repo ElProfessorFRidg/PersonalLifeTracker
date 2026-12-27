@@ -177,4 +177,26 @@ final class AskHowTests: XCTestCase {
         XCTAssertEqual(ask("ils m'ont pas donné mon planning").text, "Demande-le, le message est prêt.")
         XCTAssertEqual(ask("ils changent mon planning tout le temps").moduleID, "notice_check")
     }
+
+    func testSchoolWords() {
+        XCTAssertEqual(ask("j'ai fini mon dm de maths").text, "Pas trouvé dans tes devoirs.")
+        XCTAssertEqual(ask("mon exposé est fini").text, "Pas trouvé dans tes devoirs.")
+        XCTAssertEqual(ask("quelles matières demain").text, "Aucun cours jeudi 14 janvier.")
+        let now: Date = makeDate(cal, 2027, 1, 13, 11, 0)
+        let items: [Homework] = [Homework(id: "a", subject: "Maths", text: "contrôle de maths", due: makeDate(cal, 2027, 1, 15, 0, 0)),
+                                 Homework(id: "b", subject: "Anglais", text: "interro d'anglais", due: makeDate(cal, 2027, 1, 19, 0, 0))]
+        func count(_ text: String) -> String? { return Homeworks.test(DonneesText.words(text), items: items, now: now, calendar: cal)?.text }
+        XCTAssertEqual(count("combien de contrôles cette semaine"), "1 cette semaine.\nContrôle de maths : vendredi 15 janvier.")
+        XCTAssertEqual(count("combien de contrôles demain"), "Aucun jeudi 14 janvier.")
+        XCTAssertEqual(count("combien de jours avant mon contrôle"), "Contrôle de maths : vendredi 15 janvier, dans 2 jours.")
+    }
+
+    func testAnOrderWithoutASubject() {
+        let now: Date = makeDate(cal, 2027, 1, 13, 11, 0)
+        for (text, title, day) in [("lire les chapitres 3 et 4 pour mardi", "Lire les chapitres 3 et 4", 19), ("rapport de stage à rendre lundi", "Rapport de stage à rendre", 18)] {
+            guard case .todo(let todo)? = QuickWish.read(text, categories: [], isRunning: false, now: now, calendar: cal) else { XCTFail(text); continue }
+            XCTAssertEqual(todo.text, title)
+            XCTAssertEqual(todo.day.map { cal.component(.day, from: $0) }, day)
+        }
+    }
 }

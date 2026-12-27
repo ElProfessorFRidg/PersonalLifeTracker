@@ -139,6 +139,12 @@ enum QuickWish: Equatable {
         if let wish = flashcard(query) { return wish }
         if let items = Groceries.typed(query) ?? Groceries.typed(bare(query)) { return .groceries(items) }
         if !query.contains("?"), let wish = homework(settled(bare(query)), subjects: subjects, now: now, calendar: calendar) { return wish }
+        // « Rapport de stage à rendre le 5 mars » : à rendre, ce jour-là.
+        if todo == nil, !query.contains("?"), let found = DonneesText.matches("(?i)^(?:le |la |mon |ma |un |une )?(.{3,40}?) à rendre (?:pour |avant )?(.{3,24})$", in: query).first, found.count > 2,
+           var due = Todos.typed("rendre \(found[1]) \(found[2])", now: now, calendar: calendar) {
+            due.text = DonneesText.capitalized(found[1]) + " à rendre"
+            return .todo(due)
+        }
         if let todo = todo {
             // « Aller chez le dentiste jeudi 15h » est un rendez-vous.
             if let moment = PersonalMoment.read(query, jobs: facts.jobNames, subjects: subjects, now: now, calendar: calendar), PersonalMoment.isSure(moment.name) { return .moment(moment) }

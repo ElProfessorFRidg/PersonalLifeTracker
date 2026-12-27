@@ -35,12 +35,15 @@ struct AskClasses {
             guard let next = upcoming.first(where: { $0.start > now || $0.room != nil }) else { return none }
             return one(next, asksRoom: true)
         }
-        let isAboutClasses: Bool = words.contains("cours")
+        let text: String = " " + words.joined(separator: " ") + " "
+        // « Emploi du temps de lundi », « quelles matières demain ».
+        let asksTimetable: Bool = text.contains(" emploi du temps ") || text.contains(" edt ") || words.contains("matieres")
+        let isAboutClasses: Bool = words.contains("cours") || asksTimetable
         if isAboutClasses, words.contains("prochain"), let next = upcoming.first(where: { $0.start > now }) { return one(next, asksRoom: false) }
         // Aucun emploi du temps : le dire, plutôt que « j'ai pas compris ».
         if classes.isEmpty, !facts.shifts.contains(where: { $0.activity == .education && $0.end > now }), words.contains("ai") || words.contains("prochain"), !DonneesText.hasStem(words, ["note", "interro", "controle", "devoir", "exam"]),
            isAboutClasses && words.contains("prochain") || (day != nil || words.contains("quand")) && words.contains(where: { $0.count >= 4 && Homeworks.subject($0, among: QuickWish.usualSubjects) != nil }) { return none }
-        if let day = day, words.contains("quoi") || (isAboutClasses && (words.contains("quels") || words.contains("programme"))) {
+        if let day = day, asksTimetable || words.contains("quoi") || (isAboutClasses && (words.contains("quels") || words.contains("programme"))) {
             return program(day, onlyClasses: isAboutClasses)
         }
         if day == nil, !isAboutClasses, asksForAll, let p = AskRules.period(words, now: now, calendar: calendar) ?? later { return program(p) }

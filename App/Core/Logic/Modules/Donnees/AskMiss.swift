@@ -14,6 +14,11 @@ enum AskMiss {
         func says(_ parts: String...) -> Bool { return parts.contains { text.contains(" \($0) ") } }
         func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
         func reply(_ text: String, _ moduleID: String = "", page: AppPage? = nil) -> AskAnswer { return AskAnswer(text: text, basis: nil, understood: true, moduleID: moduleID, page: page) }
+        // « J'ai fini mon dm » : du travail d'école, pas la fin du taf.
+        let isDone: Bool = text.hasPrefix(" j ai ") && ["fini", "rendu", "termine"].contains(words.dropFirst(2).first ?? "") || text.hasPrefix(" mon ") && (text.hasSuffix(" est fini ") || text.hasSuffix(" est rendu ") || text.hasSuffix(" est termine "))
+        if isDone, has("devoir", "expose", "exercice", "redaction", "rapport") || !Set(words).isDisjoint(with: ["dm", "exo", "exos", "dissert", "dissertation"]) {
+            return reply("Pas trouvé dans tes devoirs.", "homework")
+        }
         if says("j ai change de taf", "j ai change de job", "j ai change de boulot", "j ai change de travail", "j ai un nouvel employeur", "je commence un nouveau taf", "je commence un nouveau job", "je commence un nouveau boulot", "j ai un nouveau taf", "j ai un nouveau job", "j ai trouve un taf", "j ai trouve un job", "j ai change d employeur") {
             return reply("Une photo du nouveau contrat le remplit.", page: .employment)
         }
@@ -147,7 +152,7 @@ enum AskMiss {
         if has("epreuve"), !words.contains("quand") { return reply("Tes épreuves et leurs dates sont là.", "exam_mode") }
         if has("loyer", "forfait", "abonnement", "preleve", "prelevement"), words.contains("quand") { return reply("Pas noté. Dis « forfait 12 par mois ».", Subscriptions.moduleID) }
         if text.hasPrefix(" ma note en ") || text.hasPrefix(" mes notes en ") || text == " mes notes " || text == " mes notes en cours " { return reply("Dis-moi « 14 en maths », je compte la suite.", Grades.moduleID) }
-        if has("stage"), words.contains(where: { $0.contains(where: { $0.isNumber }) }) || DonneesText.months.contains(where: { words.contains(DonneesText.fold($0)) }) { return reply("Tes dates de stage vont dans son carnet.", "internship_log") }
+        if has("stage"), !words.contains("rapport"), words.contains(where: { $0.contains(where: { $0.isNumber }) }) || DonneesText.months.contains(where: { words.contains(DonneesText.fold($0)) }) { return reply("Tes dates de stage vont dans son carnet.", "internship_log") }
         if [" je suis en pause ", " je pars en pause ", " je prends ma pause ", " fin de pause ", " j ai fini ma pause "].contains(text) || !DonneesText.matches("^ \\d{1,2} ?(?:min|mn|minutes?) de pause $", in: text).isEmpty { return reply("Aucune session en cours.", "breaks") }
         // Il manque la matière : la phrase à finir, pas « j'ai pas compris ».
         if !AskReading.asks(question), !words.contains(where: { $0.count >= 4 && Homeworks.subject($0, among: QuickWish.usualSubjects) != nil }) {
@@ -158,6 +163,8 @@ enum AskMiss {
         if isClassOff, !AskReading.asks(question), words.contains(where: { $0.count >= 4 && Homeworks.subject($0, among: QuickWish.usualSubjects) != nil }) {
             return reply("Ce cours n'est pas dans ton emploi du temps.", "school_timetable")
         }
+        if words.contains("quand"), text.contains(" grand oral ") { return reply("Sur ta convocation. Écris « grand oral le 23 juin », je te le rappelle.", "exam_mode") }
+        if words.contains("quand"), words.contains("bulletin") || words.contains("bulletins"), !has("paie", "paye", "salaire") { return reply("Après le conseil de classe. Écris « conseil de classe mardi 17h ».", "big_day") }
         if has("exam", "epreuve", "partiel"), words.contains("quand") { return reply("Pas noté. Écris « exam de philo le 17 juin ».", "homework") }
         if !DonneesText.matches(" (?:j arrete|je me casse|je finis|je termine) (?:a|vers) \\d", in: text).isEmpty { return reply("Aucun créneau de taf aujourd'hui.", "") }
         // Déplacer un truc que le planning n'a pas.
@@ -170,9 +177,6 @@ enum AskMiss {
         if text.contains(" j arrete ") || DonneesText.hasStem(words, ["resili"]), !DonneesText.hasStem(words, ["taf", "boulot", "job", "travail", "cours"]) { return reply("Pas trouvé dans tes abonnements.", Subscriptions.moduleID) }
         if !AskReading.asks(question), let example = PersonalMoment.missingHour(question, now: now, calendar: calendar) {
             return AskAnswer(text: "À quelle heure ?", basis: nil, understood: true, moduleID: "", example: example)
-        }
-        if text.hasPrefix(" j ai "), ["fini", "rendu", "termine"].contains(words.dropFirst(2).first ?? ""), DonneesText.hasStem(words, ["devoir", "expose"]) || !Set(words).isDisjoint(with: ["dm", "exo", "exos", "dissert", "dissertation"]), !AskReading.asks(question) {
-            return AskAnswer(text: "Pas trouvé dans tes devoirs.", basis: nil, understood: true, moduleID: "homework")
         }
         if text.hasPrefix(" j ai un entretien ") || text.hasPrefix(" j ai une convocation ") || text.hasPrefix(" j ai une reunion ") || text.hasPrefix(" j ai rendez vous "), !AskReading.asks(question) {
             let name: String = text.contains("entretien") ? "entretien" : (text.contains("reunion") ? "réunion" : "rendez-vous")

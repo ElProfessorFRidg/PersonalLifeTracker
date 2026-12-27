@@ -61,7 +61,7 @@ enum Todos {
 
     private static let opening: String = "^\\s*(?:(?:note|ajoute)\\s*:?\\s+)?(?:rappelle[- ]moi|rappelle|(?:n')?oublie(?:r)? pas|ne pas oublier|pense[rz]?|(?:il )?faut que je|(?:il )?faut|je dois|faut pas que j'oublie|à faire|a faire|todo)\\s*:?\\s+(?:de\\s+(?=\\S)|d'|à\\s+|a\\s+|que je dois\\s+|qu'il faut\\s+)?"
     /// Un ordre simple avec un jour suffit : « payer le loyer le 5 ».
-    private static let verbs: Set<String> = ["payer", "appeler", "rappeler", "rendre", "envoyer", "recuperer", "reserver", "repondre", "imprimer", "signer", "laver", "ranger", "renouveler", "declarer", "deposer", "poster",
+    private static let verbs: Set<String> = ["lire", "relire", "apprendre", "terminer", "rediger", "payer", "appeler", "rappeler", "rendre", "envoyer", "recuperer", "reserver", "repondre", "imprimer", "signer", "laver", "ranger", "renouveler", "declarer", "deposer", "poster",
                                              "demander", "prendre", "ramener", "rapporter", "apporter", "amener", "faire", "acheter", "chercher", "sortir", "nettoyer", "remplir", "annuler", "resilier", "regler", "virer", "rembourser", "prevenir",
                                              "ecrire", "finir", "preparer", "charger", "changer", "vider", "arroser", "commander", "retirer", "donner", "passer", "aller", "inscrire", "telecharger", "scanner"]
     /// Le taf et les cours ont leur planning.

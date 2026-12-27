@@ -265,6 +265,20 @@ enum Homeworks {
     /// « C'est quand mon contrôle de maths ? » : noté avec les devoirs, retrouvé par son nom.
     static func test(_ words: [String], items: [Homework], now: Date, calendar: Calendar) -> AskAnswer? {
         let names: [String] = ["exam", "controle", "partiel", "epreuve", "interro", "oral", "ds", "eval"]
+        // « Combien de contrôles cette semaine ? »
+        if words.contains("combien"), DonneesText.hasStem(words, names), !DonneesText.hasStem(words, ["note", "moyenne", "coef", "jour", "avant", "temps", "gagn", "dans"]) {
+            let named: AskPeriod? = AskContext.nextDay(words, now: now, calendar: calendar).map { AskPeriod(interval: FactPeriods.day($0, calendar: calendar), label: DonneesText.day($0, calendar: calendar)) }
+            let period: AskPeriod? = named ?? AskRules.period(words, now: now, calendar: calendar)
+            let today: Date = calendar.startOfDay(for: now)
+            let found: [Homework] = open(HomeworkData(items: items)).filter { (one: Homework) -> Bool in
+                if one.due < today || !DonneesText.hasStem(DonneesText.words(one.text), names) { return false }
+                guard let span = period?.interval else { return true }
+                return one.due >= span.start && one.due < span.end
+            }.sorted { $0.due < $1.due }
+            let label: String = period.map { " \($0.label)" } ?? ""
+            if found.isEmpty { return AskAnswer(text: "Aucun\(label).", basis: "D'après tes devoirs notés.", understood: true, moduleID: "homework") }
+            return AskAnswer(text: (["\(found.count)\(label)."] + found.prefix(5).map { "\(DonneesText.capitalized($0.text)) : \(DonneesText.day($0.due, calendar: calendar))." }).joined(separator: "\n"), basis: nil, understood: true, moduleID: "homework")
+        }
         guard words.contains("quand") || words.contains("date") || words.contains("jours"), DonneesText.hasStem(words, names) else { return nil }
         let ahead: [Homework] = open(HomeworkData(items: items)).filter { $0.due >= calendar.startOfDay(for: now) && DonneesText.hasStem(DonneesText.words($0.text), names) }
         let asked: String? = words.lazy.compactMap { (word: String) -> String? in word.count >= 3 && !DonneesText.hasStem([word], names) ? subject(word, among: ahead.map { $0.subject } + QuickWish.usualSubjects) : nil }.first
