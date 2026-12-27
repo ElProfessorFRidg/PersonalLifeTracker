@@ -380,4 +380,27 @@ final class PlanningMessageParserTests: XCTestCase {
         XCTAssertEqual(reading("M 20  J 21  V 22\n9h-13h  14h-18h  OFF"), "20 9-13, 21 14-18, 22 off")
         XCTAssertEqual(reading("| L 18 | M 19 | M 20 | J 21 |\n| 9h-13h | OFF | 14h-18h | OFF |"), "18 9-13, 20 14-18, 19 off, 21 off")
     }
+
+    func testTheWholeWeekEnd() {
+        XCTAssertEqual(reading("Ce week-end 10h-18h"), "16 10-18, 17 10-18")
+        XCTAssertEqual(reading("Tu es prévu ce week-end de 10h à 18h les deux jours"), "16 10-18, 17 10-18")
+        XCTAssertEqual(reading("Ce week-end samedi 10h-18h"), "16 10-18")
+        XCTAssertEqual(reading("Tu peux venir ce week-end 10h-18h ?"), "16 10-18, 17 10-18")
+    }
+
+    func testTheShopHoursAreNotYours() {
+        XCTAssertEqual(reading("Horaires d'ouverture du magasin : lundi au samedi 9h-19h30"), "")
+        XCTAssertEqual(reading("Le magasin est ouvert samedi de 9h à 20h, tu viens 10h-18h"), "16 10-18")
+    }
+
+    func testAnOpenEndAsksTheUsualClosing() {
+        let cal: Calendar = TestCalendar.paris
+        let known: [DateInterval] = [5, 6, 8, 9].flatMap { (day: Int) -> [DateInterval] in
+            [DateInterval(start: makeDate(cal, 2027, 1, day, 9, 0), end: makeDate(cal, 2027, 1, day, 13, 0)), DateInterval(start: makeDate(cal, 2027, 1, day, 17, 0), end: makeDate(cal, 2027, 1, day, 22, 30))]
+        }
+        XCTAssertEqual(ClosingHours.filled("Vendredi 14h -> fin de service", known: known, calendar: cal).text, "Vendredi 14h-22h30")
+        XCTAssertEqual(ClosingHours.filled("Samedi de l'ouverture à 14h", known: known, calendar: cal).text, "Samedi 9h00-14h")
+        XCTAssertTrue(ClosingHours.isOpenEnded("Vendredi 18h jusqu'à la fermeture"))
+        XCTAssertFalse(ClosingHours.isOpenEnded("Vendredi 18h-22h"))
+    }
 }

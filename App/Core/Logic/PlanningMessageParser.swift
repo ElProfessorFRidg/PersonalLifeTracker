@@ -43,10 +43,13 @@ enum PlanningMessageParser {
         for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui"),
                                 // « Lun. 18/01 » : le point ne coupe pas le jour de sa date.
                                 ("(?i)(?<![\\d\\p{L}] |\\p{L}|\\d)\\b(lun|mar|mer|jeu|ven|sam|dim)\\.\\s*(?=\\d{1,2}\\s?/)", "$1 "),
+                                // « Horaires d'ouverture : lundi au samedi 9h-19h30 », « le magasin est ouvert de 9h à 20h » : ceux du magasin, pas les tiens.
+                                ("(?i)(\\b(?:horaires?\\s+d['’]ouverture|(?:magasin|resto|restaurant|boutique|bar)\\s+(?:est\\s+|sera\\s+)?ouver(?:t|te)|(?:magasin|resto|restaurant|boutique|bar)\\s+ouvre)\\b[^\\n\\d.;]{0,40}?)(?:de\\s+|à\\s+)?\\d{1,2}\\s?(?:h|:)\\s?(?:[0-5]\\d)?(?:\\s?(?:-|–|→|/|à|a)\\s?\\d{1,2}\\s?(?:h|:)?\\s?(?:[0-5]\\d)?)?", "$1"),
                                 // « Jeudi 24/12 » seul sur sa ligne : personne ne bosse de 24 h à 12 h.
                                 ("(?im)^(\\W*(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\\.?)\\s+(?=(?:1[3-9]|2\\d|3[01])\\s?/\\s?1[0-2]\\s*:?\\s*$)", "$1 le ")] {
             text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
         }
+        text = bothDays(text)
         text = wholeWeek(withoutLengths(numberedDays(text)))
         text = nextDays(text.replacingOccurrences(of: "(?i)\\b(repos|off)\\s+le\\s+lendemain\\b", with: "le lendemain $1", options: .regularExpression))
         return rangesInWords(dayList(spans(halfDays(lengths(early(lengthsInBrackets(columns(weekEnds(legend(englishMonths(text)))))))))))
@@ -82,6 +85,17 @@ enum PlanningMessageParser {
         guard let index = names.firstIndex(of: found[3]), let last = DonneesText.matches(" au (\\d{1,2}) ", in: folded).first.flatMap({ Int($0[1]) }) else { return nil }
         // « Du 28 au 3 février » commence en janvier.
         return (day, last < day ? (index + 11) % 12 + 1 : index + 1)
+    }
+
+    /// « Ce week-end 10h-18h » : samedi et dimanche. Avec un des deux jours écrit, ou un repos, la phrase dit déjà lequel.
+    private static func bothDays(_ text: String) -> String {
+        return text.components(separatedBy: "\n").map { (line: String) -> String in
+            let folded: String = DonneesText.fold(line)
+            guard ScheduleTextParser.parseRanges(in: line).count == 1,
+                  folded.range(of: "\\b(?:lun|mar|mer|jeu|ven|sam|dim)(?:di|credi|dredi|edi|anche)?s?\\b|\\b(?:demain|repos|off|sauf|prochain|sur deux|tous|chaque|week[- ]?ends|\\d{1,2} (?:janv|fevr|mars|avr|mai|juin|juil|aout|sept|oct|nov|dec)|(?:du|le) \\d)", options: .regularExpression) == nil,
+                  let range = line.range(of: "(?i)\\b(?:tout\\s+)?(?:(?:ce|le)\\s+)?(?:week[- ]?end|we)\\b", options: .regularExpression) else { return line }
+            return line.replacingCharacters(in: range, with: "samedi et dimanche")
+        }.joined(separator: "\n")
     }
 
     /// « La semaine prochaine tu es du matin 6h-14h » : sans jour nommé, du lundi au vendredi.
@@ -643,7 +657,7 @@ enum PlanningMessageParser {
         var result: Result = read
         result.skippedLines = []
         for line in read.skippedLines + moves {
-            guard let found = PlanningAdjust.read(line, known: known, now: now, calendar: calendar),
+            guard !ClosingHours.isOpenEnded(line), let found = PlanningAdjust.read(line, known: known, now: now, calendar: calendar),
                   !result.entries.contains(where: { $0.day == found.day }) else {
                 if !moves.contains(line) { result.skippedLines.append(line) }
                 continue

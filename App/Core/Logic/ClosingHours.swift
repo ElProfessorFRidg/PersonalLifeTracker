@@ -11,11 +11,11 @@ enum ClosingHours {
     }
 
     private static let time: String = "\\d{1,2}\\s?(?:h|:)\\s?(?:[0-5]\\d)?"
-    private static let link: String = "\\s*(?:-|–|—|/|>|→|à|a|jusqu['’]\\s?(?:à|a))?\\s*(?:la\\s+|l['’])?"
-    private static let closing: String = "(?:fermeture|ferm\\.?|close)\\b(?!\\s*\\(?\\s*(?:à\\s+)?\\d)"
-    private static let opening: String = "\\b(?:ouverture|ouv\\.?)"
+    private static let link: String = "\\s*(?:-+>?|–|—|/|>|→|à|a|jusqu['’]\\s?(?:à|a))?\\s*(?:la\\s+|l['’])?"
+    private static let closing: String = "(?:fermeture|ferm\\.?|close|fin\\s+d[ue]\\s+service)\\b(?!\\s*\\(?\\s*(?:à\\s+)?\\d)"
+    private static let opening: String = "(?:\\bde\\s+)?(?:\\bl['’]\\s?)?\\b(?:ouverture|ouv\\.?)"
     private static let pattern: NSRegularExpression? = try? NSRegularExpression(
-        pattern: "(?i)(?<![\\d:/-])(\(time))\(link)\(closing)|(\(opening))\\s*(?:-|–|—|/|>|→|à|a|jusqu['’]\\s?(?:à|a))\\s*(?:la\\s+)?(?:(\(time))|\(closing))")
+        pattern: "(?i)(?<![\\d:/-])(\(time))\(link)\(closing)|(\(opening))\\s*(?:-+>?|–|—|/|>|→|à|a|jusqu['’]\\s?(?:à|a))\\s*(?:la\\s+)?(?:(\(time))|\(closing))")
 
     /// L'heure la plus fréquente. Deux fois au moins, sinon c'est un hasard.
     private static func usual(_ minutes: [Int], prefersLate: Bool) -> Int? {
@@ -45,6 +45,11 @@ enum ClosingHours {
         }
         let same: [DateInterval] = weekday.map { (day: Int) in known.filter { ScheduleTextParser.weekdayIndex($0.start, calendar) == day } } ?? []
         return usual(starts(same), prefersLate: false) ?? usual(starts(known), prefersLate: false)
+    }
+
+    /// « 18h jusqu'à la fermeture » : 18 h est un début, même si l'heure de fermeture n'est pas connue.
+    static func isOpenEnded(_ line: String) -> Bool {
+        return pattern?.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil
     }
 
     static func filled(_ text: String, known: [DateInterval], calendar: Calendar) -> Filled {
