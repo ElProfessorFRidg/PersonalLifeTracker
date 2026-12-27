@@ -62,6 +62,8 @@
 - Plannings : « 18-19-21 janvier 9h-17h » et « les 18, 19 et 21 9h-17h » notent les trois jours. Avant, il en manquait un ou deux.
 - Plannings : « le 30, 9h-17h » reçu le 13 janvier part au 30 janvier. Avant, il partait au 30 décembre.
 - « Les samedis 16, 23 et 30 », « le week-end du 16 », « 18/01-19/01-21/01 » : chaque jour est noté, et rien de plus.
+- Congés : un soleil par jour acquis, plein s'il te reste, en pointillés s'il est prévu, couché s'il est pris.
+- Mode vacances : « Poser ces congés » ouvre la feuille avec tes dates déjà remplies, et ne s'affiche plus quand ces jours sont déjà en congé.
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
 - Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.

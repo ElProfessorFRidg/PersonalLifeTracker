@@ -12,7 +12,6 @@ private struct CongesRoute: Identifiable {
 /// Congés payés (section 23). Poussé depuis un autre écran. Tout est une estimation à comparer à ta fiche de paie.
 struct CongesView: View {
     @Environment(ModuleStore.self) private var modules
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.modelContext) private var context
     @Query(sort: \Employer.createdAt) private var employers: [Employer]
     @Query(sort: \LeaveEntry.startDay, order: .reverse) private var entries: [LeaveEntry]
@@ -128,7 +127,7 @@ struct CongesView: View {
                           title: "\(CongesFormat.days(balance.risk.daysAtRisk)) à poser avant le \(CongesFormat.longDate(balance.risk.expiryDate))",
                           message: "Report possible ou non selon ton entreprise, à vérifier.")
             }
-            tiles(balance)
+            LeaveSunsCard(balance: balance)
             LeaveIdeasSection(remaining: balance.remaining, unit: params.unit) { (idea: LeaveIdea) in
                 route = CongesRoute(entry: nil, idea: idea, employerUID: employer.uid)
             }
@@ -149,17 +148,6 @@ struct CongesView: View {
             PLTHeroCaption(CongesFormat.range(start: balance.period.start, end: balance.period.end, calendar: calendar))
             DOMention(text: "Estimation en \(unit)",
                       detail: (params.skipsHolidays ? "Ton taf ferme les fériés : ils ne comptent pas. " : "Fériés comptés, sauf le 1er mai. ") + "Absences assimilées à du travail non gérées. Ta fiche de paie et ta convention collective font foi.")
-        }
-    }
-
-    private func tiles(_ balance: LeaveBalance) -> some View {
-        let layout: AnyLayout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: Theme.Spacing.s))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: Theme.Spacing.s))
-        return layout {
-            StatTile(label: "Acquis", value: CongesFormat.number(balance.acquired), tone: .neutral)
-            StatTile(label: "Pris", value: CongesFormat.number(balance.taken), tone: .neutral)
-            StatTile(label: "Prévus", value: CongesFormat.number(balance.planned), tone: .neutral)
         }
     }
 

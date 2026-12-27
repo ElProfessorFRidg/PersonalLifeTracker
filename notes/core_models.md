@@ -59,7 +59,7 @@ Dans les `#Preview`, il faut `.environment(AppSettings())` avant `.pltTheme()`..
 - `PLTChip("Taf", kind: .work|.study|.errand|.doubt|.neutral)`, `PLTTone` (`color(palette)`, `soft(palette)`).
 - Styles : `.buttonStyle(.pltPrimary)`, `.pltSecondary`, `.pltDestructive` (44 pt, pleine largeur).
 - `PLTEmptyState(symbol:title:message:actionTitle:action:)`, `PLTBanner(kind: .error|.warning|.info, title:message:actionTitle:action:)`, `ReliabilityBadge(.high|.mid|.low)`.
-- `HourRibbon(segments:range:nowHour:summary:)`, `StatTile(label:value:note:tone:)`.
+- `HourRibbon(segments:range:nowHour:summary:)`.
 - Chiffres, heures, durées, montants : `.font(.body.monospacedDigit())`. Textes en styles système (Dynamic Type), jamais de taille fixe.
 
 ## Ajouter un écran

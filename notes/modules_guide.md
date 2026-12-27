@@ -21,7 +21,7 @@ l'onglet Outils, la fiche du module, l'Accueil (« À savoir ») et le routage s
 - Le résultat utile en premier (un chiffre, une phrase, une action), les réglages après. Un écran = une question de l'utilisateur.
 - Pré-remplis avec ce que l'app sait déjà. Aucune saisie obligatoire pour voir quelque chose. État vide = explication en une phrase + un bouton qui règle le problème.
 - Textes courts, tutoiement, ton détendu mais sérieux sur l'argent et le droit. Pas de tiret cadratin, pas d'emoji. Cibles 44 pt, étiquettes VoiceOver.
-- Composants : PLTCard, PLTListGroup + PLTRow, StatTile, PLTChip, PLTBanner, PLTEmptyState, PLTSectionHeader, HourRibbon, `.buttonStyle(.pltPrimary)`.
+- Composants : PLTCard, PLTListGroup + PLTRow, PLTChip, PLTBanner, PLTEmptyState, PLTSectionHeader, HourRibbon, `.buttonStyle(.pltPrimary)`.
   Couleurs par `palette` ou `PLTTone`. Montants par `settings.formatMoney(_:)`, durées par `Formatting.duration(minutes:)`, heures par `Formatting.clock`.
 - Toute suppression passe par `UndoCenter` (`@Environment(UndoCenter.self) private var undoCenter: UndoCenter?`) ou une confirmation.
 

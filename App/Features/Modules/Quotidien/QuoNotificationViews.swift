@@ -103,6 +103,7 @@ struct VacationModeView: View {
     @State private var lastDay: Date = Date().addingTimeInterval(7 * 86_400)
     @State private var hasEnd: Bool = true
     @State private var isPrefilled: Bool = false
+    @State private var showsLeave: Bool = false
 
     private var current: VacationPause? {
         guard let p = pause, !p.isOver(Date()) else { return nil }
@@ -127,20 +128,16 @@ struct VacationModeView: View {
                                   message: "Arrête-la, sinon elle compte jusqu'à ton départ du lieu.")
                     }
                     if current == nil { formCard }
+                    if canAskLeave(facts.leaves) {
+                        PLTListGroup {
+                            PLTRow(symbol: "calendar.badge.plus", title: "Poser ces congés", showsChevron: true, showsSeparator: false,
+                                   action: { showsLeave = true })
+                        }
+                    }
                 }
                 .task { prefill(facts.leaves) }
             }
             DOMention(text: "En pause : aucune arrivée détectée, aucun rappel.")
-            if modules.isActive("leave") {
-                PLTListGroup {
-                    NavigationLink {
-                        CongesView()
-                    } label: {
-                        PLTRow(symbol: "calendar", title: "Poser des congés sur ces dates", showsChevron: true, showsSeparator: false)
-                    }
-                    .buttonStyle(.pltRow)
-                }
-            }
         } bar: {
             if current != nil {
                 Button(isScheduled ? "Annuler la pause" : "Reprendre maintenant") { apply(nil) }
@@ -151,6 +148,9 @@ struct VacationModeView: View {
                 }
                 .buttonStyle(.pltPrimary)
             }
+        }
+        .sheet(isPresented: $showsLeave) {
+            CongesEditSheet(entry: nil, defaultDay: firstDay, defaultEnd: lastDay)
         }
     }
 
@@ -165,6 +165,12 @@ struct VacationModeView: View {
         let dates = QuoVacationRules.suggestion(leaves: leaves, breaks: breaks, now: Date(), calendar: calendar)
         firstDay = dates.first
         lastDay = dates.last
+    }
+
+    /// Une période sans fin, ou déjà en congé : rien à poser.
+    private func canAskLeave(_ leaves: [LeaveFact]) -> Bool {
+        guard modules.isActive("leave"), current == nil, hasEnd, lastDay >= firstDay else { return false }
+        return !QuoVacationRules.isCovered(first: firstDay, last: lastDay, leaves: leaves, calendar: Calendar.current)
     }
 
     private var formCard: some View {

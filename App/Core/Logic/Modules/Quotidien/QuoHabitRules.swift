@@ -249,6 +249,18 @@ enum QuoVacationRules {
         return (today, calendar.date(byAdding: .day, value: 7, to: today) ?? today)
     }
 
+    /// Vrai si chaque jour de la période est déjà dans un congé noté : rien à poser.
+    static func isCovered(first: Date, last: Date, leaves: [LeaveFact], calendar: Calendar) -> Bool {
+        let end: Date = calendar.startOfDay(for: last)
+        var day: Date = calendar.startOfDay(for: first)
+        while day <= end {
+            let isOff: Bool = leaves.contains { PlanningRules.leaveCovers(day: day, startDay: $0.startDay, endDay: $0.endDay, calendar: calendar) }
+            guard isOff, let next = calendar.date(byAdding: .day, value: 1, to: day) else { return false }
+            day = next
+        }
+        return true
+    }
+
     /// Dernier jour de vacances choisi, inclus : la reprise est le minuit suivant.
     static func pause(firstDay: Date, lastDay: Date?, calendar: Calendar) -> VacationPause {
         let start: Date = calendar.startOfDay(for: firstDay)
