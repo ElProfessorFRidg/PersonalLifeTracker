@@ -1977,13 +1977,14 @@ final class ScreenSnapshotTests: XCTestCase {
         let feast: SessionFact = session(25, 13, 5)
         var facts: AppFacts = AppFacts()
         facts.sessions = [session(14, 9, 6), session(15, 9, 3), usual, feast]
-        let tickets: [ShiftTicket] = [usual, feast].compactMap { (s: SessionFact) -> ShiftTicket? in
-            ShiftTicket(session: s, facts: facts, netCents: 2844, week: (done: 649, quota: 780), next: s.end?.addingTimeInterval(75_600), calendar: calendar)
-        }
+        // Chaque jour a sa paie et son total de semaine, comme dans l'app : 2 h 50, puis 5 h de plus.
+        let ordinary: ShiftTicket? = ShiftTicket(session: usual, facts: facts, netCents: 2844, week: (done: 170, quota: 780), next: usual.end?.addingTimeInterval(75_600), calendar: calendar)
+        let holiday: ShiftTicket? = ShiftTicket(session: feast, facts: facts, netCents: 5019, week: (done: 470, quota: 780), next: feast.end?.addingTimeInterval(75_600), calendar: calendar)
+        let tickets: [ShiftTicket] = [ordinary, holiday].compactMap { $0 }
         XCTAssertEqual(tickets.count, 2)
         let results: [ShotResult] = shoot("35-ticket", height: 1500, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(VStack(spacing: 28) {
-                ForEach(tickets) { (ticket: ShiftTicket) in ShiftTicketPrinter(ticket: ticket, money: "≈ 28,44 €", isPrinted: true) }
+                ForEach(tickets) { (ticket: ShiftTicket) in ShiftTicketPrinter(ticket: ticket, money: ticket.id == ordinary?.id ? "≈ 28,44 €" : "≈ 50,19 €", isPrinted: true) }
                 ForEach(tickets.prefix(1)) { (ticket: ShiftTicket) in
                     ShiftTicketPaper(ticket: ticket, money: "≈ 28,44 €").environment(\.dynamicTypeSize, .accessibility3).padding(.horizontal, 16)
                 }

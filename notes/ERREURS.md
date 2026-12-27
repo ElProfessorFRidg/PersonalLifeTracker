@@ -213,3 +213,4 @@ Jours en rangées et gens en colonnes : le lecteur mélangeait les colonnes sans
 - 27/12 : « les 18, 19 et 21 9h-17h » perdait le 21 sans le dire (collé à l'heure). Pour chaque liste de jours, compter les jours lus et essayer sans deux-points.
 - 27/12 : un jour sans mois prenait la date la plus proche, passée ou non : « le 30 » dit un 13 partait au mois d'avant. Vérifier le mois lu, pas seulement le jour. La sonde l'affiche maintenant.
 - 27/12 : le premier lancement échouait (« le domicile n'est pas proposé ») alors que l'écran était affiché : le robot l'avait cherché pendant la transition, puis touchait « Plus tard » 8 s après sans regarder à nouveau. Dans un robot, relire l'écran juste avant chaque toucher.
+- 27/12 : la capture du ticket montrait 28,44 € pour 2 h 50 et pour 5 h, valeur écrite en dur dans l'exemple. Dans une capture d'exemple, refaire chaque calcul affiché : une page de présentation avec un chiffre faux fait douter de l'app.
