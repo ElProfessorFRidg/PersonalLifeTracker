@@ -19,7 +19,7 @@ enum QuickTyping {
                                                   "novanbre": "novembre", "desambre": "décembre", "fevrie": "février", "orair": "horaire", "oraire": "horaire", "oraires": "horaires", "salair": "salaire", "argen": "argent"]
 
     static func fixed(_ line: String) -> String {
-        let parts: [String] = line.components(separatedBy: " ")
+        let parts: [String] = asked(SpokenNumbers.short(SpokenNumbers.digits(line))).components(separatedBy: " ")
         var out: [String] = []
         for (index, part) in parts.enumerated() {
             let word: String = DonneesText.fold(part)
@@ -79,6 +79,21 @@ enum QuickTyping {
             }
         }
         return alike(out.joined(separator: " "))
+    }
+
+    /// « Tu peux noter que j'ai dépensé 15 € », « mets-moi en congé du 8 au 12 » : la demande sans sa politesse.
+    private static let polite: [(said: String, read: String)] = [
+        ("^(?:est[- ]ce que )?tu (?:peux|pourrais) (?:me |m['\u{2019}])?noter que (?=j['\u{2019}]ai )", ""),
+        ("^(?:est[- ]ce que )?tu (?:peux|pourrais) (?:me |m['\u{2019}])?noter que ", "note que "),
+        ("^(?:mets|pose|note)[- ]moi en (?=cong[ée]|vacances)", "en "),
+        ("^je suis bien (?=arriv[ée])", "je suis ")
+    ]
+
+    private static func asked(_ line: String) -> String {
+        for one in polite where line.range(of: "(?i)" + one.said, options: .regularExpression) != nil {
+            return line.replacingOccurrences(of: "(?i)" + one.said, with: one.read, options: .regularExpression)
+        }
+        return line
     }
 
     /// La même chose dite autrement : ramenée à la phrase que l'app sait déjà lire.

@@ -143,4 +143,21 @@ final class AskReadingTests: XCTestCase {
         some.sessions[0].isConfirmed = false
         XCTAssertEqual(AskRules.answer("sessions à confirmer", facts: some, now: nov17(20, 0), calendar: calendar, money: { "\(Int($0)) €" }).text, "1 session à confirmer.")
     }
+
+    /// « J'ai commencé à 9h » le lendemain, rien ne tourne : une session qui part de 9 h, pas celle d'hier.
+    func testAStartNobodyClocked() {
+        let morning: Date = makeDate(calendar, 2026, 11, 18, 11, 0)
+        func change(_ text: String, now: Date) -> VoiceChange? {
+            guard case .correction(.change(let one)) = AskReading.read(text, facts: facts(), categories: [], subjects: [], now: now, calendar: calendar) else { return nil }
+            return one
+        }
+        let nine: Date = makeDate(calendar, 2026, 11, 18, 9, 0)
+        for text in ["j'ai commencé à 9h", "ce matin j'ai commencé à neuf heures", "j'ai commencé à travailler à 9 heures"] {
+            XCTAssertEqual(change(text, now: morning)?.action, .begin(start: nine, activity: .work), text)
+        }
+        // Une heure pas encore passée, un jour nommé, une session déjà faite aujourd'hui : l'ancienne lecture.
+        for (text, now) in [("j'ai commencé à 14h", morning), ("hier j'ai commencé à 9h", morning), ("j'ai commencé à 13h", nov17(20, 0))] {
+            if case .begin? = change(text, now: now)?.action { XCTFail(text) }
+        }
+    }
 }

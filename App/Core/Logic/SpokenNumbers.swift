@@ -1,0 +1,133 @@
+import Foundation
+
+/// « Neuf heures trente », « vingt et une heures », « quinze euros » : les nombres dits en lettres deviennent des chiffres. Pur.
+/// Seulement devant une unité : « un de ces quatre » et « deux trois heures » ne bougent pas.
+enum SpokenNumbers {
+    private static let small: [String: Int] = ["deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "neuf": 9, "dix": 10, "onze": 11, "douze": 12, "treize": 13,
+                                               "quatorze": 14, "quinze": 15, "seize": 16]
+    private static let tens: [String: Int] = ["vingt": 20, "trente": 30, "quarante": 40, "cinquante": 50, "soixante": 60]
+    private static let units: Set<String> = ["heure", "heures", "minute", "minutes", "min", "euro", "euros", "balles", "€"]
+
+    private struct Run {
+        let range: Range<Int>
+        let value: Int
+    }
+
+    static func digits(_ text: String) -> String {
+        let folded: String = DonneesText.fold(text)
+        guard ["heure", "minute", "min", "euro", "balles", "€"].contains(where: { folded.contains($0) }) else { return text }
+        return text.components(separatedBy: "\n").map { line($0) }.joined(separator: "\n")
+    }
+
+    /// « De 10 heures à 19 heures 30 » : « de 10h à 19h30 », la forme que tout le reste lit.
+    static func short(_ text: String) -> String {
+        guard text.range(of: "\\d heure", options: [.regularExpression, .caseInsensitive]) != nil else { return text }
+        // « Il manque 3 heures » reste une durée dite en mots : seules les heures d'horloge raccourcissent.
+        let minutes: String = " ([0-5]\\d)(?![\\d,.€]| ?(?:min|euro|h\\b|heure))"
+        return text.replacingOccurrences(of: "(?i)\\b(\\d{1,2}) heures?\(minutes)\\b", with: "$1h$2", options: .regularExpression)
+            .replacingOccurrences(of: "(?i)(?<=\\b(?:à|a|de|dès|vers|entre|et) )(\\d{1,2}) heures?\\b", with: "$1h", options: .regularExpression)
+    }
+
+    private static func line(_ text: String) -> String {
+        var parts: [String] = text.components(separatedBy: " ")
+        let plain: [String] = parts.map { DonneesText.fold($0) }
+        let runs: [Run] = self.runs(plain)
+        if runs.isEmpty { return text }
+        // De la fin vers le début : « de dix à dix-huit heures » prend son unité à droite.
+        var taken: Set<Int> = []
+        for run in runs.reversed() {
+            let next: Int = run.range.upperBound
+            guard !ends(plain[next - 1]) else {
+                if isMinutes(run, after: plain) { taken.insert(run.range.lowerBound) }
+                continue
+            }
+            // « Deux trois heures » : à peu près, pas trois.
+            let start: Int = run.range.lowerBound
+            if start > 0, !ends(plain[start - 1]), runs.contains(where: { $0.range.upperBound == start }) { continue }
+            let isCounted: Bool = next < plain.count && units.contains(bare(plain[next]))
+            let isOpening: Bool = next + 1 < plain.count && ["a", "et"].contains(plain[next]) && taken.contains(next + 1)
+            if isCounted || isOpening || isMinutes(run, after: plain) { taken.insert(run.range.lowerBound) }
+        }
+        for run in runs.reversed() where taken.contains(run.range.lowerBound) {
+            let last: String = parts[run.range.upperBound - 1]
+            let tail: String = String(last.reversed().prefix { ",.;:!?)".contains($0) }.reversed())
+            let isLate: Bool = isMinutes(run, after: plain) && run.value < 10
+            parts.replaceSubrange(run.range, with: [(isLate ? "0" : "") + String(run.value) + tail])
+        }
+        return parts.joined(separator: " ")
+    }
+
+    /// « Neuf heures trente », « trois euros cinquante » : ce qui suit l'unité.
+    private static func isMinutes(_ run: Run, after plain: [String]) -> Bool {
+        let start: Int = run.range.lowerBound
+        guard start >= 2, ["heure", "heures", "euro", "euros"].contains(plain[start - 1]), (5...59).contains(run.value) else { return false }
+        let before: String = plain[start - 2]
+        return before.last?.isNumber ?? false || before == "une" || value([before[...]]) != nil || before.contains("-") && value(before.split(separator: "-")) != nil
+    }
+
+    private static func bare(_ word: String) -> String { return word.trimmingCharacters(in: CharacterSet(charactersIn: ",.;:!?()")) }
+    private static func ends(_ word: String) -> Bool { return word.last.map { ",.;:!?)".contains($0) } ?? false }
+
+    /// Les suites de mots qui font un nombre, les plus longues d'abord.
+    private static func runs(_ plain: [String]) -> [Run] {
+        var found: [Run] = []
+        var index: Int = 0
+        while index < plain.count {
+            var best: Run? = nil
+            for end in stride(from: min(plain.count, index + 6), to: index, by: -1) {
+                let words: [String] = Array(plain[index..<end])
+                if words.dropLast().contains(where: { ends($0) }) { continue }
+                let pieces: [Substring] = words.flatMap { bare($0).split(separator: "-") }
+                if let number = value(pieces) { best = Run(range: index..<end, value: number); break }
+            }
+            if let run = best { found.append(run); index = run.range.upperBound } else { index += 1 }
+        }
+        return found
+    }
+
+    /// Nil dès que la suite ne se dit pas : « deux trois », « et », « une » seule.
+    private static func value(_ words: [Substring]) -> Int? {
+        guard let first = words.first, first != "et", words.last != "et" else { return nil }
+        var total: Int = 0
+        var hundred: Int = 0
+        var room: Int = 1000
+        for (index, piece) in words.enumerated() {
+            let word: String = String(piece)
+            let before: String = index > 0 ? String(words[index - 1]) : ""
+            if word == "et" {
+                guard tens[before] != nil, ["un", "une", "onze"].contains(String(words[index + 1])) else { return nil }
+            } else if word == "un" || word == "une" {
+                // « Vingt et une », « quatre-vingt-un ».
+                guard index > 0, room == 10 || room == 20, before == "et" || hundred % 100 == 80 else { return nil }
+                hundred += 1
+                room = 0
+            } else if word == "vingt" || word == "vingts", before == "quatre", hundred % 100 == 4 {
+                hundred += 76
+                room = 20
+            } else if word == "cent" || word == "cents" {
+                guard hundred <= 9, index == 0 || hundred > 1 else { return nil }
+                hundred = max(hundred, 1) * 100
+                room = 100
+            } else if word == "mille" {
+                guard total == 0 else { return nil }
+                total = max(hundred, 1) * 1000
+                hundred = 0
+                room = 1000
+            } else if let ten = tens[word] {
+                guard room >= 100 else { return nil }
+                hundred += ten
+                room = ten == 60 ? 20 : 10
+            } else if let unit = small[word] {
+                // « Dix-sept » : sept se pose encore sur dix.
+                let isAfterTen: Bool = before == "dix" && (7...9).contains(unit)
+                guard isAfterTen || room > unit || room >= 100 else { return nil }
+                hundred += unit
+                room = 0
+            } else {
+                return nil
+            }
+        }
+        let all: Int = total + hundred
+        return all > 0 ? all : nil
+    }
+}

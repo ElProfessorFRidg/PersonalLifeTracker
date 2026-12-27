@@ -568,7 +568,7 @@ enum PlanningMessageParser {
 
     static func read(_ raw: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
                      names: [String] = [], known: [DateInterval] = []) -> Result {
-        let raw: String = PlanningLines.inEight(PlanningLines.datedLetters(PlanningChatLog.recent(raw, calendar: calendar), now: now, calendar: calendar), now: now, calendar: calendar)
+        let raw: String = PlanningLines.inEight(PlanningLines.datedLetters(PlanningChatLog.recent(SpokenNumbers.digits(raw), calendar: calendar), now: now, calendar: calendar), now: now, calendar: calendar)
         if let move = PlanningDayMove.find(raw, known: known, now: now, calendar: calendar) {
             var output: Result = move.rest.contains(where: { $0.isLetter }) ? read(move.rest, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known) : Result()
             for one in move.to where !output.entries.contains(where: { $0.day == one.day }) {

@@ -7,6 +7,8 @@ struct VoiceChange: Equatable, Identifiable {
         case setEnd(Date)
         case setRange(start: Date, end: Date)
         case create(start: Date, end: Date, activity: ActivityType)
+        /// Une session qui tourne encore, démarrée plus tôt.
+        case begin(start: Date, activity: ActivityType)
         case note(String)
         case pause(start: Date, end: Date)
         case activity(ActivityType)
@@ -89,6 +91,7 @@ enum VoiceRules {
         let isRange: Bool = clocks.count >= 2 && (isStart == isEnd)
         if isRange { return create(from: first, to: clocks[1], words: words, facts: facts, now: now, calendar: calendar, pause: pause) }
         if isEnd == isStart { return .failure(help) }
+        if isStart, let begun = begin(first, words: words, facts: facts, now: now, calendar: calendar) { return .change(begun) }
         guard let session = target(words, facts: facts, now: now, calendar: calendar) else {
             return .failure("Je trouve aucune session à corriger ce jour-là. Tu peux en créer une : « J'ai bossé de 9 h à 17 h ».")
         }
@@ -306,6 +309,18 @@ enum VoiceRules {
     }
 
     // MARK: Propositions
+
+    /// « J'ai commencé à 9h », et rien ne tourne : la session d'hier n'y est pour rien, celle de maintenant part de 9 h.
+    private static func begin(_ clock: Clock, words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceChange? {
+        let today: Date = calendar.startOfDay(for: now)
+        if let named = namedDay(words, now: now, calendar: calendar), named != today { return nil }
+        guard facts.running == nil, !facts.sessions.contains(where: { $0.start >= today || ($0.end ?? now) > today }) else { return nil }
+        let starts: [Date] = readings(clock, words: words).map { at($0, on: today, calendar: calendar) }
+        guard let start = starts.last(where: { $0 < now }), now.timeIntervalSince(start) <= 12 * 3600 else { return nil }
+        let kind: ActivityType = AskRules.activity(words)
+        return VoiceChange(sessionID: nil, action: .begin(start: start, activity: kind),
+                           summary: "Je démarre ta session de \(kind.title.lowercased()) à \(Formatting.clock(start, calendar: calendar)) ?")
+    }
 
     private static func moveEnd(_ s: SessionFact, to clock: Clock, words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {
         var changes: [VoiceChange] = []

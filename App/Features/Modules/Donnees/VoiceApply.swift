@@ -24,6 +24,12 @@ enum VoiceApply {
                 onUndo()
             }
         }
+        if case .begin(let start, let activity) = change.action {
+            var refusal: String? = nil
+            let places: [Place] = ((try? ctx.fetch(FetchDescriptor<Place>())) ?? []).filter { $0.type.defaultActivity == activity }
+            SessionControls.start(activity: activity, place: places.count == 1 ? places.first : nil, at: start, context: ctx, undo: undoCenter) { refusal = $0 }
+            return Outcome(text: refusal ?? "C'est parti, depuis \(Formatting.clock(start, calendar: Calendar.current))", failed: refusal != nil)
+        }
         let all: [WorkSession] = (try? ctx.fetch(FetchDescriptor<WorkSession>())) ?? []
         guard let session = all.first(where: { $0.uid == change.sessionID }) else {
             return Outcome(text: "Je ne retrouve plus cette session.", failed: true)
@@ -57,7 +63,7 @@ enum VoiceApply {
             session.note = session.note.isEmpty ? text : session.note + "\n" + text
         case .activity(let kind):
             session.activity = kind
-        case .create, .delete:
+        case .create, .begin, .delete:
             break
         }
         return finish("Correction faite", in: ctx, undo: undoCenter) {

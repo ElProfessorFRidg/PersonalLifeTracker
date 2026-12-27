@@ -17,6 +17,10 @@ enum AskMiss {
         if ["j ai recu mon salaire", "j ai touche mon salaire", "mon salaire est tombe", "ma paie est tombee", "ma paye est tombee", "j ai recu ma paye", "la paie est tombee", "la paye est tombee"].contains(words.joined(separator: " ")) {
             return AskAnswer(text: "Combien ?", basis: nil, understood: true, moduleID: "pay_reconciliation", example: "paie 480 €")
         }
+        // Rien ne tourne : le bouton Arrêter ou Pause n'existe pas.
+        if [" arrete la session ", " stoppe la session ", " stop la session ", " arrete ma session ", " termine la session ", " arrete le chrono "].contains(text) || (words.first == "lance" || words.first == "mets") && has("pause") && !says("en pause") && !has("creneau", "samedi", "dimanche") {
+            return reply("Aucune session en cours.", "breaks")
+        }
         // « J'ai dit non pour samedi » : rien ne part tout seul.
         if says("j ai dit non", "j ai refuse", "j ai decline"), words.count <= 8, words.contains(where: { DonneesText.weekdays.contains($0) || $0 == "demain" || $0 == "ce" }), !has("conge", "contrat", "augment") {
             return reply("Rien n'est ajouté à ton planning. S'il y est déjà, dis « annule samedi ».", "last_minute_offer")
