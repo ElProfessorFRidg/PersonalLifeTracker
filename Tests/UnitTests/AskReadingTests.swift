@@ -169,4 +169,17 @@ final class AskReadingTests: XCTestCase {
         ]
         for (typed, read) in fixed { XCTAssertEqual(QuickTyping.fixed(typed), read, typed) }
     }
+
+    /// « La semaine prochaine » parle de cette semaine-là, pas des trois jours qui viennent.
+    func testFreeDaysOfThatWeek() {
+        func turned(_ text: String) -> String { return AskReading.turned(DonneesText.words(text)).joined(separator: " ") }
+        for text in ["quel jour je suis libre la semaine prochaine ?", "je suis libre quand la semaine prochaine ?", "quels jours je bosse pas la semaine prochaine ?"] {
+            XCTAssertEqual(turned(text), "mes jours libres la semaine prochaine", text)
+        }
+        XCTAssertEqual(turned("je suis libre quels jours en février ?"), "combien de jours libres en fevrier")
+        XCTAssertEqual(turned("on se voit samedi ?"), "t es dispo samedi")
+        XCTAssertEqual(turned("j'ai combien de pause samedi ?"), "j ai droit a une pause samedi")
+        // Un soir garde sa réponse à lui.
+        XCTAssertEqual(turned("quels soirs je suis libre la semaine prochaine ?"), "quels soirs je suis libre la semaine prochaine")
+    }
 }

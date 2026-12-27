@@ -74,8 +74,30 @@ enum AskReading: Equatable {
     private static let targets: Set<String> = ["minute", "minutes", "min", "mn", "session", "pause", "note", "hier", "matin", "heure", "demi"]
 
     /// « Qu'est-ce que j'ai demain », « j'ai rien samedi ? » : la même question que « j'ai quoi demain ».
+    /// « Quel jour je suis libre la semaine prochaine ? », « je bosse pas quels jours cette semaine ? » : les libres de cette période-là.
+    private static func freeDays(_ text: String, words: [String]) -> [String]? {
+        let isFree: Bool = words.contains("libre") || words.contains("libres") || text.contains("bosse pas") || text.contains("travaille pas") || text.contains("taffe pas")
+        guard isFree, !words.contains("combien"), !words.contains("pourquoi"), !words.contains("soir"), !words.contains("soirs"), !DonneesText.hasStem(words, ["soiree"]) else { return nil }
+        if ["quel weekend", "quel week end", "quels weekends", "quels week ends"].contains(where: { text.hasPrefix($0) }) { return DonneesText.words("mon prochain week-end libre") }
+        guard words.contains("quel") || words.contains("quels") || words.contains("quand") else { return nil }
+        if text.hasSuffix("cette semaine") { return DonneesText.words(words.contains("quand") ? "je suis dispo quand cette semaine" : "mes jours libres cette semaine") }
+        for period in ["la semaine prochaine", "semaine prochaine"] where text.hasSuffix(period) { return DonneesText.words("mes jours libres " + (period == "semaine prochaine" ? "la " : "") + period) }
+        for period in ["ce mois ci", "ce mois", "le mois prochain"] where text.hasSuffix(period) { return DonneesText.words("combien de jours libres " + period) }
+        guard words.count > 2, words[words.count - 2] == "en", DonneesText.months.contains(where: { DonneesText.fold($0) == words[words.count - 1] }) else { return nil }
+        return DonneesText.words("combien de jours libres en " + words[words.count - 1])
+    }
+
     static func turned(_ words: [String]) -> [String] {
         let text: String = words.joined(separator: " ")
+        if let days = freeDays(text, words: words) { return days }
+        // « On se voit samedi ? » : c'est toi qu'on cherche.
+        if text.hasPrefix("on se voit "), words.count <= 6, !words.contains("avec") { return DonneesText.words("t es dispo") + words.dropFirst(3) }
+        if ["j ai combien de conges payes", "combien de conges payes", "j ai combien de conges", "j ai combien de conge"].contains(text) { return DonneesText.words("c est quoi mon solde de conges") }
+        // « J'ai combien de pause samedi ? » : celle qui vient, pas celle de la semaine passée.
+        for opening in ["j ai combien de pause ", "combien de pause "] where text.hasPrefix(opening) {
+            let rest: [String] = DonneesText.words(String(text.dropFirst(opening.count)))
+            if rest == ["demain"] || rest.count == 1 && DonneesText.weekdays.contains(rest[0]) { return DonneesText.words("j ai droit a une pause") + rest }
+        }
         // « Combien j'aurai en juin ? » : ce que ce mois rapporte.
         if text.hasPrefix("combien j aurai en ") { return DonneesText.words("combien je vais gagner en") + words.dropFirst(4) }
         if text.hasPrefix("combien j aurai fin ") || text.hasPrefix("combien j aurai a la fin ") { return DonneesText.words("combien je vais gagner") + words.dropFirst(3) }

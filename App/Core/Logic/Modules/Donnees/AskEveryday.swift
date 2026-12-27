@@ -261,6 +261,7 @@ struct AskEveryday {
 
     /// « C'est quoi mon prochain jour de repos ? », « mon dernier jour de repos ? »
     private func rest() -> AskAnswer? {
+        if let evenings = freeEvenings() { return evenings }
         if says("jours off", "jours libres", "jours de repos"), !has("prochain") { return restDays() }
         // « Mes repos la semaine prochaine » parle de cette semaine-là, pas du prochain jour libre.
         if says("semaine prochaine"), words.contains("repos") || says("jours off", "jours libres", "jour libre", "jour off"), !has("combien", "demand", "poser", "droit") { return restDays() }
@@ -283,6 +284,27 @@ struct AskEveryday {
             return reply("\(DonneesText.capitalized(day(next))), \(left == 1 ? "demain" : "dans \(left) jours").", "D'après ton planning dans l'app.", "rest_alert")
         }
         return nil
+    }
+
+    /// « Quels soirs je suis libre la semaine prochaine ? » : rien après 19 h.
+    private func freeEvenings() -> AskAnswer? {
+        guard words.contains("libre") || words.contains("libres"), words.contains("soirs") || words.contains("soir") || has("soiree"), !words.contains("combien"), !words.contains(where: { DonneesText.weekdays.contains($0) }),
+              words.contains("quel") || words.contains("quels") || words.contains("quelles") || words.contains("mes") || words.contains("quand") || words.contains("quoi") else { return nil }
+        let period: AskPeriod = AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.week(now, calendar: calendar), label: "cette semaine")
+        guard period.interval.duration < 8 * 86_400, period.interval.end > now else { return nil }
+        let first: Date = max(calendar.startOfDay(for: period.interval.start), today)
+        if first > today, !facts.shifts.contains(where: { $0.activity == .work && $0.start >= first }) { return reply("Pas encore de planning \(period.label).", nil, "rest_alert") }
+        var names: [String] = []
+        var cursor: Date = first
+        while cursor < period.interval.end {
+            let next: Date = calendar.date(byAdding: .day, value: 1, to: cursor) ?? period.interval.end
+            let evening: Date = calendar.date(bySettingHour: 19, minute: 0, second: 0, of: cursor) ?? cursor
+            if !facts.shifts.contains(where: { $0.start < next && $0.end > evening }) { names.append(DonneesText.weekdays[calendar.component(.weekday, from: cursor) - 1]) }
+            cursor = next
+        }
+        if names.count == 7 { return reply("Tous tes soirs sont libres \(period.label).", "Rien après 19 h dans ton planning.", "rest_alert") }
+        if names.isEmpty { return reply("Aucun soir libre \(period.label).", nil, "rest_alert") }
+        return reply("\(DonneesText.plural(names.count, "soir libre", "soirs libres")) \(period.label) : \(names.joined(separator: ", ")).", "Rien après 19 h dans ton planning.", "rest_alert")
     }
 
     /// « Combien de jours de repos cette semaine ? » : les jours de la semaine sans taf ni cours.
