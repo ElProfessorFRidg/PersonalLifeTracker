@@ -246,6 +246,16 @@ enum PlanningMessageParser {
             // « Ton shift de samedi de 10h à 18h a été annulé » : rien à ajouter.
             ("(?i)(?:\\bde\\s+)?(?<!\\d)\(hour)\\s?(?:-|–|→|/|à|a)\\s?\(hour)(?=[^\\n\\d.,;]{0,25}?(?<!pas )\\b(?:annul[ée]|supprim[ée])e?s?(?!\\p{L}))", " "),
             ("(?im)(?:\\bannulation|^\\W*annul[ée]e?s?)(?!\\p{L})([^\\n\\d.,;]{0,40}\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH]|\\s?[-–])(?:/\\d{1,2}|\\s+\(month))?)?)\\s*:?\\s*(?:de\\s+)?\(hour)\\s?(?:-|–|→|/|à|a)\\s?\(hour)", "annulé$1"),
+            // « Toute la semaine prochaine repos », « tu travailles pas la semaine prochaine » : les sept jours de la suivante, pas de celle-ci.
+            ("(?im)^[^\\n\\d]{0,30}?\\b(?:toute\\s+)?(?:la\\s+)?semaine\\s+(prochaine|pro|suivante|d['’]apr[èe]s)(?!\\p{L})[^\\n\\d]{0,18}?\\b(?:repos|off|cong[ée]s?|vacances|(?:n['’e]\\s*)?(?:bosses?|travailles?|taffes?|viens|viendras|bosseras|travailleras)\\s+(?:pas|rien)|pas\\s+de\\s+(?:taf|boulot|travail|shift|service))(?!\\p{L})[^\\n\\p{L}\\d]*$", "semaine prochaine du lundi au dimanche repos"),
+            ("(?im)^[^\\n\\d]{0,30}?\\b(?:repos|off|cong[ée]s?|vacances|(?:n['’e]\\s*)?(?:bosses?|travailles?|taffes?|viens|viendras|bosseras|travailleras)\\s+(?:pas|rien)|pas\\s+de\\s+(?:taf|boulot|travail|shift|service))\\s+(?:pour\\s+)?(?:toute\\s+)?(?:la\\s+)?semaine\\s+(prochaine|pro|suivante|d['’]apr[èe]s)[^\\n\\p{L}\\d]*$", "semaine prochaine du lundi au dimanche repos"),
+            // « Le resto est fermé demain », « fermeture exceptionnelle samedi », « on n'ouvre pas demain ». « Fermeture samedi » seul est un service.
+            ("(?i)[^\\n.,;!?\\d]*?(?:(?<!\\p{L})ferm(?:é|É)e?s?(?!\\p{L})|\\b(?:est|sera|magasin|resto|restaurant|bar|boutique)\\s+ferm[ée]e?(?!\\p{L})|\\bfermeture\\s+(?:exceptionnelle|annuelle|du\\s+(?:magasin|resto|restaurant|bar))|\\bouvr(?:e|ira|ons)\\s+pas)\\s*:?\\s*(?:le\\s+)?(?=(?:\(weekday)|demain|du\\s+\\d)(?!\\p{L}))(?![^\\n]*\\d\\s?h)", "repos "),
+            ("(?i)\\b(demain|\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH/-]))?)\\s*:?\\s*(?:c['’]est\\s+|on\\s+est\\s+)?ferm(?:é|É)e?s?(?!\\p{L})(?!\\s+(?:à|de)\\b)", "$1 repos"),
+            // « Oublie samedi ». « Au lieu de samedi, tu viens dimanche 10h-18h ». « Samedi non, dimanche oui ».
+            ("(?i)(?<!['’])\\boublie[zs]?\\s+(?:pour\\s+)?(?:le\\s+|ton\\s+)?(\(weekday)|demain)(?:\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à)\\s?\(hour))?", "repos $1"),
+            ("(?i)\\bau\\s+lieu\\s+d[eu]\\s+(?:ton\\s+)?(\(weekday))\\s*,?\\s+(?=[^\\n]*\(weekday))", "repos $1, "),
+            ("(?i)\\b(\(weekday)|demain)\\s*:?\\s+non(?=\\s*[,;.]|\\s+(?:mais|et)\\b)", "$1 repos"),
             // « 0900-1700 » : l'heure sans séparateur. « 2026-2030 » reste des années.
             ("(?<![\\d/.:,-])(?!20[2-9]\\d\\s?[-–]\\s?20[2-9]\\d)([01]\\d|2[0-3])([0-5][05])\\s?[-–]\\s?([01]\\d|2[0-3])([0-5][05])(?![\\d/:-])", "$1h$2-$3h$4"),
             // « Elle fait ton vendredi », « Tom prend ton samedi 10h-18h » : c'est le sien maintenant.

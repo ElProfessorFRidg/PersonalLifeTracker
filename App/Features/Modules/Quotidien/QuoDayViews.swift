@@ -149,6 +149,7 @@ struct DayAssistantView: View {
             ForEach(odd) { fact in
                 factCard(fact, day: day)
             }
+            if rows.isEmpty && odd.isEmpty { BLAddSessionButton() }
             if !rows.isEmpty {
                 PLTListGroup {
                     ForEach(rows) { (row: QuoDayRow) in

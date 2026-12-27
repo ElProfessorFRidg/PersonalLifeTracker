@@ -389,7 +389,7 @@ struct MessageScanner {
     private static let withWords: Set<String> = ["avec", "remplace", "remplaces", "remplacer", "remplacement", "chez", "par", "pour", "que", "a", "de", "d'"]
     private static let greetings: Set<String> = ["salut", "bonjour", "coucou", "hello", "bonsoir", "hey", "cc", "slt", "bjr", "merci", "bisous", "yo", "bon", "bonne",
                                                   // « Finalement samedi repos » : personne ne s'appelle Finalement.
-                                                  "finalement", "exceptionnellement", "desole", "desolee", "normalement", "apparemment", "malheureusement", "donc", "alors", "super", "nickel",
+                                                  "finalement", "greve", "neige", "intemperies", "canicule", "exceptionnellement", "desole", "desolee", "normalement", "apparemment", "malheureusement", "donc", "alors", "super", "nickel",
                                                   "imprevu", "correction", "erreur", "modif", "modification", "tiens", "ecoute", "bref", "parfait", "cool", "top", "dommage"]
     private static let known: Set<String> = [
         "caisse", "drive", "rayon", "accueil", "reserve", "salle", "cuisine", "bar", "plonge", "ouverture", "fermeture", "livraison",

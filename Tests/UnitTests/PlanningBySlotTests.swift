@@ -179,4 +179,37 @@ final class PlanningBySlotTests: XCTestCase {
         XCTAssertEqual(hours("On ferme plus tôt samedi, fin 17h"), "10-17")
         XCTAssertEqual(hours("RDV 9h samedi"), "9-18")
     }
+
+    /// « Toute la semaine prochaine repos » effaçait la semaine en cours.
+    func testAWeekOffIsTheRightWeek() {
+        for text in ["Toute la semaine prochaine repos", "Semaine prochaine : repos", "Tu ne travailles pas la semaine prochaine", "Congés semaine prochaine"] {
+            XCTAssertEqual(read(text).cancelled.map { calendar.component(.day, from: $0) }.sorted(), [18, 19, 20, 21, 22, 23, 24], text)
+        }
+        XCTAssertEqual(read("Semaine prochaine lundi repos, mardi 9h-17h").cancelled.count, 1)
+    }
+
+    func testAClosedShopIsADayOff() {
+        for text in ["Fermeture exceptionnelle samedi", "On ouvre pas samedi", "Le resto est fermé samedi", "Samedi fermé", "Oublie samedi", "Oublie samedi 10h-18h", "Grève samedi, reste chez toi"] {
+            XCTAssertEqual(read(text).cancelled.map { calendar.component(.day, from: $0) }, [16], text)
+            XCTAssertTrue(read(text).entries.isEmpty, text)
+        }
+        XCTAssertEqual(read("Magasin fermé du 1er au 7 février").cancelled.count, 7)
+        // La fermeture est aussi un service.
+        for text in ["Fermeture samedi", "Tu fermes samedi", "N'oublie pas samedi 10h-18h", "Samedi fermeture 14h-20h"] {
+            XCTAssertTrue(read(text).cancelled.isEmpty, text)
+        }
+        let moved: PlanningMessageParser.Result = read("Au lieu de samedi tu viens dimanche 10h-18h")
+        XCTAssertEqual(days(moved), ["17 10-18"])
+        XCTAssertEqual(moved.cancelled.map { calendar.component(.day, from: $0) }, [16])
+    }
+
+    func testTwoDaysSwapWhenOneIsKnown() {
+        let now: Date = makeDate(calendar, 2027, 1, 13, 11, 0)
+        let known: [DateInterval] = [DateInterval(start: makeDate(calendar, 2027, 1, 16, 10, 0), end: makeDate(calendar, 2027, 1, 16, 18, 0))]
+        for text in ["On inverse samedi et dimanche", "On inverse dimanche et samedi"] {
+            let move: PlanningDayMove? = PlanningDayMove.find(text, known: known, now: now, calendar: calendar)
+            XCTAssertEqual(move?.from.map { calendar.component(.day, from: $0) }, [16], text)
+            XCTAssertEqual(move?.to.map { calendar.component(.day, from: $0.day) }, [17], text)
+        }
+    }
 }

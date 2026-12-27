@@ -22,6 +22,9 @@ struct PlanningDayMove {
             ("\\b(?:decal\\w*|deplac\\w*|report\\w*|repouss\\w*|avanc\\w*|bascul\\w*|echang\\w*|pass\\w*)\\b[^\\d]{0,30}?\\b\(day)\\s+(?:a|au|sur|avec|contre|pour)\\s+(?:le |ton )?\(day)\\b", false),
             // « Tu viens pas vendredi, viens dimanche à la place », « vendredi annulé, dimanche mêmes horaires ».
             ("\\b(?:pas|plus|annul\\w*)\\s+(?:le )?\(day)\\b[^\\d]{0,40}?\\b\(day)\\b[^\\d]{0,20}?\\b(?:a la place|memes? (?:horaires?|heures?))\\b", false),
+            // « On inverse samedi et dimanche » : un seul des deux est noté, l'autre sens est essayé aussi.
+            ("\\b(?:invers\\w*|interverti\\w*|permut\\w*)\\s+(?:le |ton )?\(day)\\s+et\\s+(?:le |ton )?\(day)\\b", false),
+            ("\\b(?:invers\\w*|interverti\\w*|permut\\w*)\\s+(?:le |ton )?\(day)\\s+et\\s+(?:le |ton )?\(day)\\b", true),
             ("\\b\(day)\\b[^\\d]{0,20}?\\bannul\\w*[^\\d]{0,30}?\\b\(day)\\b[^\\d]{0,20}?\\b(?:a la place|memes? (?:horaires?|heures?))\\b", false)
         ]
         return list.compactMap { (one: (pattern: String, isReversed: Bool)) -> (regex: NSRegularExpression, isReversed: Bool)? in
@@ -60,6 +63,7 @@ struct PlanningDayMove {
             let new: String = String(folded[isReversed ? first : second])
             guard let oldDay = date(old, now: now, calendar: calendar), let newDay = date(new, now: now, calendar: calendar), oldDay != newDay else { return nil }
             let slots: [DateInterval] = known.filter { calendar.isDate($0.start, inSameDayAs: oldDay) && $0.end > now }
+            if slots.isEmpty { continue }
             // Le nouveau jour doit être libre : sinon c'est un échange, à relire.
             guard slots.count == 1, !known.contains(where: { calendar.isDate($0.start, inSameDayAs: newDay) }) else { return nil }
             let c: DateComponents = calendar.dateComponents([.hour, .minute], from: slots[0].start)

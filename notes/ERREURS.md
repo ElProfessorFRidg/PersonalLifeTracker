@@ -193,3 +193,5 @@ Jours en rangées et gens en colonnes : le lecteur mélangeait les colonnes sans
 - La réponse « Ton solde est dans Congés » a cassé `LeaveIdeasTests`, qui n'a pas « Ask » dans son nom. Le build Mac était parti avec un test rouge.
 - Règle : avant chaque envoi, lancer tous les tests du banc, pas seulement ceux du sujet.
 - 26/12 : commit local lancé en même temps que les tests, donc avec un test rouge (« Tom te remplace samedi 14h-18h et toi… », une espace avalée par le motif d'heure). Règle : lire le résultat des tests d'abord, enregistrer ensuite, jamais dans le même envoi.
+
+- 27/12 : « Toute la semaine prochaine repos » enlevait la semaine en cours (« toute la semaine » était lu avant « prochaine »). Pour chaque phrase qui retire des jours, vérifier la date exacte, pas seulement qu'il y a sept jours.
