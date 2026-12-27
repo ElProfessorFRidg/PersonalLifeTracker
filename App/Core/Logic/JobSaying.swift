@@ -96,6 +96,13 @@ enum JobSaying {
 
     // MARK: Un code
 
+    /// « Note que Karim me doit 2h » : ce qui suit « note que ».
+    static func afterNote(_ query: String) -> String? {
+        let text: String = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.contains("?"), let found = DonneesText.matches("(?i)^(?:note|noter|retiens|souviens-toi) (?:bien )?(?:que |qu['’])(.{6,80})$", in: text).first, found.count > 1 else { return nil }
+        return found[1].trimmingCharacters(in: .whitespaces)
+    }
+
     /// « Code du casier 4512 » : un mémo du taf.
     static func memo(_ query: String) -> String? {
         let text: String = query.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "^(?:note|noter|ajoute)\\s*:?\\s+(?:le\\s+|la\\s+|que\\s+)?", with: "", options: [.regularExpression, .caseInsensitive])

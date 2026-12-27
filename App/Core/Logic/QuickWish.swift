@@ -62,6 +62,8 @@ enum QuickWish: Equatable {
     case payDay(Int)
     /// « Je m'appelle Sam ».
     case firstName(String)
+    /// « Mon chef s'appelle Karim », « j'ai postulé chez Fnac ».
+    case person(PersonWish)
     /// « Code du casier 4512 ».
     case memo(String)
     case theme(ThemeChoice)
@@ -77,6 +79,12 @@ enum QuickWish: Equatable {
     /// `categories` : celles des frais, dans l'ordre de l'app. `isRunning` : une session tourne.
     /// `subjects` : les matières de l'emploi du temps, en plus des plus courantes.
     static func read(_ typed: String, categories: [String], subjects: [String] = [], facts: AppFacts = AppFacts(), noted: NotedThings = NotedThings(), isRunning: Bool, now: Date, calendar: Calendar) -> QuickWish? {
+        // « Note que je bosse pas samedi » dit la même chose sans « note que ». Le reste devient un mémo, mot pour mot.
+        if let said = JobSaying.afterNote(typed) {
+            // « Note que j'ai oublié ma pause » : Demande-moi sait quoi en faire.
+            let isDeed: Bool = DonneesText.words(said).prefix(2) == ["j", "ai"]
+            return read(said, categories: categories, subjects: subjects, facts: facts, noted: noted, isRunning: isRunning, now: now, calendar: calendar) ?? (isDeed ? nil : .memo(DonneesText.capitalized(said)))
+        }
         let query: String = QuickTyping.fixed(typed)
         let clean: String = ModuleCatalog.normalize(query).replacingOccurrences(of: "\u{2019}", with: "'")
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?.")))
@@ -88,6 +96,7 @@ enum QuickWish: Equatable {
             let habit: ClosingHours.Filled = ClosingHours.filled(query, known: known, calendar: calendar)
             if !habit.isEmpty, let wish = slots(habit.text, now: now, calendar: calendar) { return wish }
         }
+        if let person = PersonWish.read(typed) { return .person(person) }
         if let code = TillCodes.typed(query) { return .noted(.code(code)) }
         if let one = Resolutions.read(query, now: now, calendar: calendar) { return .noted(.resolution(one)) }
         // Un cours d'abord : « annule maths jeudi » ne touche pas au taf de jeudi.
@@ -344,6 +353,10 @@ enum QuickWish: Equatable {
         let known: Set<String> = category.map { Set(ModuleCatalog.normalize($0).split(separator: " ").map { String($0) }) } ?? []
         words.removeAll { expenseWords.contains($0) || linkWords.contains($0) || known.contains($0) }
         if words.isEmpty && (isNamed || category != nil) { return .expense(cents: cents, category: category) }
+        // « J'ai payé 12 € de parking ».
+        if category != nil, Set(words).isSubset(of: ["j", "ai", "paye", "depense", "mis", "claque", "lache", "aujourd", "hui"]), spaced.contains("€") || spaced.contains("euro") || words.contains("paye") {
+            return .expense(cents: cents, category: category)
+        }
         // « J'ai dépensé 12 euros » : la catégorie se choisit après.
         if isNamed, category == nil, Set(words).isSubset(of: ["j", "ai", "aujourd", "hui"]) { return .expense(cents: cents, category: nil) }
         let isMoney: Bool = spaced.contains("€") || spaced.contains("euro")

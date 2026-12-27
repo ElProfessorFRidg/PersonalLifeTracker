@@ -11,6 +11,9 @@
 - Messages du chef : « lundi 18 repos, vendredi 9h-13h » met le vendredi 22 et plus celui de cette semaine, « vendredi 14h-22h et le lendemain 10h-16h » met aussi le samedi, « tu finis à 18h, pas 21h » et « pas de taf cette semaine » se lisent.
 - Plannings collés : « Lun. 18/01 » avec les heures en dessous, un tableau aligné par des espaces, « 18 L 9-13 », la durée « 5h00 » sous le créneau, et « Service du midi : mardi, jeudi » avec les heures données plus bas. Avant, « Lun. 18/01 » ajoutait un créneau de 18 h à 1 h.
 - Messages du chef : « Du lundi au vendredi 8h30-12h30 jusqu'au 5 février » remplit chaque semaine, « La semaine prochaine tu es du matin 6h-14h » remplit du lundi au vendredi.
+- Une phrase suffit pour noter quelqu'un : « Mon chef s'appelle Karim », « Le numéro de mon chef c'est 06… », « Ajoute Tom à l'équipe », « J'ai postulé chez Fnac ». Un toucher, avec « Annuler ».
+- « Note que… » garde le sens de la suite : une correction corrige, une note scolaire se note, le reste devient un mémo.
+- « J'ai payé 12 € de parking » se note en frais au lieu de répondre ta paie.
 - Demande-moi : « J'ai pris combien de jours de congé ? », « Ma paie arrive dans combien de jours ? », « Où sont mes fiches de paie ? ».
 - Demande-moi : « combien pour ce week-end ? », « combien pour 20h ? », « je peux dormir jusqu'à quelle heure samedi ? », « quels devoirs j'ai ? » ont leur vraie réponse. « Je peux accepter samedi 9h-13h ? » n'écrit plus rien.
 - « Ma paie tombe le 5 » règle ton jour de paie, « je m'appelle Sam » ton prénom, « révise 25 min » lance la concentration, « je suis arrivé au taf » démarre. « Resto 18 € avec Tom » et « j'ai contrôle de maths jeudi » se notent.

@@ -134,6 +134,8 @@ struct QuickWishCard: View {
             noting(isSame ? "checkmark" : "hand.wave", title: name, detail: isSame ? "Déjà noté" : "C'est mon prénom", done: "Salut \(name)") {
                 if !isSame { call(name) }
             }
+        case .person(let person):
+            personCard(person)
         case .contractEnd(let end):
             let isSame: Bool = facts.contract(on: Date(), calendar: Calendar.current)?.end.map { Calendar.current.isDate($0, inSameDayAs: end) } ?? false
             noting(isSame ? "checkmark" : "calendar.badge.checkmark", title: "Fin de contrat, \(DonneesText.day(end, calendar: Calendar.current))", detail: isSame ? "Déjà noté" : "Mettre à jour mon contrat", done: "Contrat à jour") {
@@ -305,6 +307,71 @@ struct QuickWishCard: View {
         undoCenter?.register(message: "Prénom noté") {
             firstName = before
             noted = nil
+        }
+    }
+
+    @ViewBuilder
+    private func personCard(_ person: PersonWish) -> some View {
+        let isDone: Bool = noted == current
+        switch person {
+        case .contact(let name, let phone, let role):
+            let known: [CTContact] = CTContactsView.store.load(defaultValue: [])
+            let isSame: Bool = !isDone && known == PersonWish.adding(known, name: name, phone: phone, role: role, employerID: nil)
+            noting(isSame ? "checkmark" : "person.crop.circle.badge.plus", title: name.isEmpty ? role : name, detail: isSame ? "Déjà noté" : (phone.isEmpty ? role : phone), done: "Dans tes contacts du taf") {
+                if !isSame { keepContact(name: name, phone: phone, role: role) }
+            }
+        case .teammate(let name):
+            let isSame: Bool = !isDone && EchStores.team.load(defaultValue: []).contains { FieldHints.isSame($0.name, name) }
+            noting(isSame ? "checkmark" : "person.2.fill", title: name, detail: isSame ? "Déjà dans ton équipe" : "Ajouter à ton équipe", done: "Dans ton équipe") {
+                if !isSame { welcome(name) }
+            }
+        case .applied(let name, let daysAgo):
+            let isSame: Bool = !isDone && JobHuntData.load().applications.contains { FieldHints.isSame($0.name, name) && JobHunt.isWaiting($0) }
+            noting(isSame ? "checkmark" : "paperplane.fill", title: "Candidature, \(name)", detail: isSame ? "Déjà notée" : "Relance dans une semaine", done: "Bonne chance") {
+                if !isSame { follow(name, daysAgo: daysAgo) }
+            }
+        }
+    }
+
+    private func keepContact(name: String, phone: String, role: String) {
+        let before: [CTContact] = CTContactsView.store.load(defaultValue: [])
+        let after: [CTContact] = PersonWish.adding(before, name: name, phone: phone, role: role, employerID: facts.employers.count == 1 ? facts.employers.first?.id : nil)
+        CTContactsView.store.save(after)
+        turnOn("work_contacts")
+        undoCenter?.register(message: "Contact noté") {
+            // Seul ce contact revient comme avant : un autre ajouté depuis reste.
+            let changed: [CTContact] = after.filter { !before.contains($0) }
+            CTContactsView.store.save(CTContactsView.store.load(defaultValue: []).compactMap { (one: CTContact) -> CTContact? in
+                changed.contains { $0.id == one.id } ? before.first { $0.id == one.id } : one
+            })
+            noted = nil
+        }
+    }
+
+    private func welcome(_ name: String) {
+        let member: EchMember = EchMember(name: name)
+        EchStores.team.save(EchStores.team.load(defaultValue: []) + [member])
+        turnOn("team_swaps")
+        undoCenter?.register(message: "\(name) dans l'équipe") {
+            EchStores.team.save(EchStores.team.load(defaultValue: []).filter { $0.id != member.id })
+            noted = nil
+        }
+    }
+
+    private func follow(_ name: String, daysAgo: Int) {
+        let sent: Date = Calendar.current.date(byAdding: .day, value: -daysAgo, to: Date()) ?? Date()
+        let one: JobHuntData.Application = JobHuntData.Application(name: name, sent: sent)
+        var data: JobHuntData = JobHuntData.load()
+        data.applications.append(one)
+        data.save()
+        turnOn("job_hunt")
+        Task { await ModuleReminderSync.jobHunt() }
+        undoCenter?.register(message: "Candidature notée") {
+            var back: JobHuntData = JobHuntData.load()
+            back.applications.removeAll { $0.id == one.id }
+            back.save()
+            noted = nil
+            Task { await ModuleReminderSync.jobHunt() }
         }
     }
 

@@ -14,6 +14,22 @@ enum AskMiss {
             return reply("Une photo du nouveau contrat le remplit.", page: .employment)
         }
         if has("chef", "patron", "manager", "responsable", "gerant"), says("s appelle") || has("numero") { return reply("Garde son nom et son numéro ici.", "work_contacts") }
+        if says("j ai eu une reponse de", "j ai recu une reponse de", "ils m ont repondu", "ils m ont rappele", "j ai decroche un entretien", "j ai eu un refus") { return reply("Mets ta candidature à jour.", "job_hunt") }
+        if text == " mode avion " || says("j ai pas de reseau", "pas de reseau au taf") { return reply("Sans réseau, vérifie tes heures après.", "reliability_center") }
+        if [" reprends ", " reprendre ", " on reprend "].contains(text) { return reply("Aucune pause en cours.", "breaks") }
+        if says("je suis dans le bus jusqu", "je suis dans le train jusqu") { return reply("Bonne route.", "going_home") }
+        if [" j ai postule ", " j ai candidate ", " j ai envoye mon cv ", " j ai depose mon cv "].contains(text) { return reply("Où ça ? Dis « j'ai postulé chez Fnac ».", "job_hunt") }
+        if says("j ai change de numero") { return reply("Préviens ton taf, pour qu'ils puissent te joindre.", "work_messages") }
+        if has("rembours"), says("les frais", "par le taf", "par mon taf", "par le boulot", "par mon patron", "par mon chef", "mes frais", "par l employeur") { return reply("Coche-le dans tes frais.", "expenses") }
+        if words.first == "alarme", words.count <= 4, words.contains(where: { $0.first?.isNumber == true }) { return reply("Ton réveil se règle ici.", "wake_alarm") }
+        if has("coute"), words.contains(where: { QuickWish.category(naming: $0) == "Transport" }) || has("trajet") { return reply("Note ton trajet et son prix, je compte.", "travel_cost") }
+        if says("j ai rate mon", "j ai foire mon", "j ai loupe mon", "j ai plante mon", "je me suis plante"), has("controle", "interro", "ds", "bac", "exam", "partiel", "oral") {
+            return reply("Ça se rattrape. Écris ta note, « 8 en maths », je te dis combien viser au prochain.", Grades.moduleID)
+        }
+        if [" je suis en vacances ", " en vacances ", " enfin en vacances ", " je suis en conge "].contains(text) { return reply("Profite. Écris « en congé jusqu'au 28 », je le note.", "leave") }
+        if [" vacances finies ", " fin des vacances ", " les vacances sont finies ", " retour de vacances ", " je rentre de vacances "].contains(text) { return reply("Bon retour. Ce qui t'attend est là.", "return_recap") }
+        if words.first == "je", says("dans le bus", "dans le train", "dans le metro", "dans le tram", "en route"), words.count <= 6, !has("bloqu", "coinc") { return reply("Bonne route.", "going_home") }
+        if says("batterie faible", "plus de batterie", "presque plus de batterie", "telephone va s eteindre") { return reply("Si ton iPhone s'éteint, je retrouve ton heure ensuite.", "battery_recovery") }
         if has("salaire", "taux"), says("a augmente", "a change", "a monte", "a ete augmente") { return reply("Dis-moi le nouveau, « je gagne 12,80 de l'heure ».", page: .employment) }
         let isDated: Bool = words.contains { (word: String) -> Bool in Int(word) != nil || DonneesText.months.contains { DonneesText.fold($0) == word } }
         // Un contrat à terme se met à jour d'un toucher (`JobSaying.contractEnd`). Ici, c'est un CDI, ou une date incomplète.
