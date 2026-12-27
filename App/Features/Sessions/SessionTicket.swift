@@ -31,6 +31,7 @@ struct ShiftTicketPaper: View {
     static let paper: Color = Color(hex: 0xFBF8EF)
     static let red: Color = Color(hex: 0xB3261E)
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     let ticket: ShiftTicket
     /// « ≈ 28,44 € », déjà masqué si tu caches tes montants.
     let money: String?
@@ -47,7 +48,12 @@ struct ShiftTicketPaper: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 4)
             rule
-            ForEach(ticket.times, id: \.label) { (line: ShiftTicket.Line) in row(line.label, line.value) }
+            // Le tampon tombe entre les libellés et les heures. En grand texte, il n'y a plus de place : il a sa ligne.
+            if typeSize > .xLarge { stamp }
+            VStack(spacing: 10) {
+                ForEach(ticket.times, id: \.label) { (line: ShiftTicket.Line) in row(line.label, line.value) }
+            }
+            .overlay { if typeSize <= .xLarge { stamp } }
             rule
             row("Taf", ticket.worked, isStrong: true)
             if let money = money { row("Net estimé", money) }
@@ -68,7 +74,6 @@ struct ShiftTicketPaper: View {
         .padding(.top, 16)
         .padding(.bottom, 26)
         .background { TicketEdge().fill(ShiftTicketPaper.paper) }
-        .overlay(alignment: .topTrailing) { stamp }
         .accessibilityElement(children: .combine)
     }
 
@@ -107,10 +112,9 @@ struct ShiftTicketPaper: View {
                 .padding(.vertical, 5)
                 .overlay { RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(lineWidth: 2.5) }
                 .foregroundStyle(ShiftTicketPaper.red)
-                .rotationEffect(.degrees(13))
+                .rotationEffect(.degrees(-9))
                 .scaleEffect(2.2 - 1.2 * stamped)
                 .opacity(stamped * 0.85)
-                .offset(x: 6, y: 58)
         }
     }
 
