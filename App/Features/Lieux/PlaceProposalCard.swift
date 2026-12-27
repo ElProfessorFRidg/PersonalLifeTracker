@@ -23,13 +23,12 @@ struct PlaceProposalCard: View {
                     .font(.subheadline.weight(.semibold).monospacedDigit())
                     .foregroundStyle(palette.accent)
             }
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+            HStack(alignment: .center, spacing: Theme.Spacing.s) {
                 Text(proposal.question)
                     .font(.system(.title3, design: .rounded).weight(.bold))
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                Button("Ignorer", action: onIgnore)
-                    .accessibilityLabel("Ignorer ce lieu")
+                PLTIconButton(systemName: "xmark", label: "Ignorer ce lieu", action: onIgnore)
             }
             details
             answers

@@ -268,6 +268,7 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
 
         var result: PlaceReading = PlaceReading()
         result.hint = PlaceHereRules.guess(schedule: input.schedule, now: now, calendar: calendar)
+        if result.hint == .domicile && PlaceTripRules.refusedHome(input.memory.lessons, now: now) { result.hint = nil }
         result.plan = PlaceSuggestionMerge.plan(candidates: input.candidates, places: input.places, now: now, calendar: calendar,
                                                 learnedDistance: input.memory.learnedMergeDistance, leaning: leaning, isSure: isSure)
         let presence: [UUID: PlaceIdentityOther] = PlaceIdentityRules.presence(candidates: input.candidates, places: input.places,
@@ -285,6 +286,12 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         result.problems = PlaceSuggestionAudit.audit(places: input.places, candidates: input.candidates, now: now, calendar: calendar,
                                                      learnedDistance: input.memory.learnedMergeDistance, leaning: leaning, isSure: isSure,
                                                      schedule: input.schedule, chosenTypes: input.memory.chosenTypes(for: input.places))
+        // Les arrêts d'un voyage ne demandent rien, sauf si ton planning ou tes cours y sont.
+        result.plan.suggestions.removeAll { (i: PlaceSuggestionItem) -> Bool in
+            let decision: PlaceKindDecision? = result.decisions[i.suggestion.id]
+            let isProven: Bool = decision?.isProven == true && decision?.leaning != .domicile
+            return !isProven && PlaceTripRules.isTripStop(i.suggestion, places: input.places, now: now)
+        }
         // L'agrandissement a déjà sa carte : pas deux fois la même question.
         let enlarging: Set<UUID> = Set(result.plan.enlargements.map { (p: PlaceEnlargeProposal) -> UUID in return p.shape.placeID })
         result.problems.removeAll { (p: PlaceAuditProblem) -> Bool in
@@ -330,7 +337,8 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
     }
 
     /// Refus d'une suggestion : tous ses arrêts sont ignorés, et l'app retient ce qu'elle proposait.
-    func dismissSuggestion(_ suggestion: DiscoveredPlace) {
+    /// `shownType` : type demandé par la carte quand il venait de l'heure, pas des passages.
+    func dismissSuggestion(_ suggestion: DiscoveredPlace, shownType: PlaceType? = nil) {
         let ids: Set<UUID> = Set(suggestion.mergedIDs ?? [suggestion.id])
         // Ce qui était affiché, jugé avec tes autres lieux : c'est ça que tu refuses.
         let shown: PlaceKindDecision? = lastReading.decisions[suggestion.id]
@@ -346,8 +354,8 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
                                                                                 memory: kindStore.memory, now: now, calendar: calendar,
                                                                                 schedule: schedule(now: now))
         kindStore.recordRefusal(key: Self.lessonKey(suggestion), latitude: suggestion.latitude,
-                                longitude: suggestion.longitude, suggested: decision.leaning,
-                                patternKey: Self.lessonPattern(suggestion, decision), now: now)
+                                longitude: suggestion.longitude, suggested: decision.leaning ?? shownType,
+                                patternKey: decision.leaning == nil ? nil : Self.lessonPattern(suggestion, decision), now: now)
     }
 
     /// Annule un refus ou une confirmation : les arrêts reviennent, la réponse n'apprend plus rien.

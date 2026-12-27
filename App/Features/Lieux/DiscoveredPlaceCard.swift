@@ -45,12 +45,9 @@ struct DiscoveredPlaceCard: View {
                 PLTBanner(kind: .error, title: "Lieu non enregistré",
                           message: discovery.confirmationError ?? "Vérifie le nom et réessaie.")
             }
-            Button("Ignorer ce lieu", role: .destructive) {
-                PlaceFixActions.ignore(current, discovery: discovery, undo: undoCenter)
-                dismiss()
-            }
-            .buttonStyle(.pltText)
-            .frame(maxWidth: .infinity)
+            Button("Ignorer ce lieu", role: .destructive) { ignore(current) }
+                .buttonStyle(.pltText)
+                .frame(maxWidth: .infinity)
         }
         .onAppear {
             guard type == nil else { return }
@@ -152,6 +149,7 @@ struct DiscoveredPlaceCard: View {
                         answerButton("Mon école", isOn: type == .cours) { type = .cours; alsoWorksHere = false }
                         answerButton("Domicile", isOn: type == .domicile) { type = .domicile; alsoWorksHere = false }
                     }
+                    answerButton("Aucun, juste un endroit", isOn: false) { ignore(current) }
                 }
             }
         }
@@ -250,6 +248,11 @@ struct DiscoveredPlaceCard: View {
                 }
             }
         }
+    }
+
+    private func ignore(_ current: DiscoveredPlace) {
+        PlaceFixActions.ignore(current, discovery: discovery, undo: undoCenter)
+        dismiss()
     }
 
     private func save(_ current: DiscoveredPlace) {

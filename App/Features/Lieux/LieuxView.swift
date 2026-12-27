@@ -143,6 +143,11 @@ struct LieuxView: View {
             result.spot = result.here.map { (h: PlaceHere) -> PlaceHereSpot in
                 return PlaceHereRules.spot(h, places: zones, suggestions: suggestions, stops: discovery.candidates)
             }
+            // En vacances, l'endroit où tu es ne demande rien. « Ajouter » reste là si tu veux le garder.
+            if let away = result.here, result.spot == .new, reading.hint != .taf, reading.hint != .cours,
+               PlaceTripRules.isAway(latitude: away.latitude, longitude: away.longitude, places: zones) {
+                result.spot = .away
+            }
             result.herePlace = result.here.flatMap { (h: PlaceHere) -> UUID? in
                 return h.isSeenNow ? PlaceHereRules.savedPlace(h, places: zones) : nil
             }
@@ -289,7 +294,7 @@ struct LieuxView: View {
 
     private func ignore(_ proposal: PlaceProposal) {
         guard let found = stop(of: proposal) else { return }
-        PlaceFixActions.ignore(found, discovery: geofence.discovery, undo: undoCenter)
+        PlaceFixActions.ignore(found, shownType: proposal.guess?.type, discovery: geofence.discovery, undo: undoCenter)
     }
 
     // MARK: Localisation

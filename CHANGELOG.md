@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 27 décembre
+- Lieux : une croix sur chaque endroit repéré, « Aucun, juste un endroit » dans sa fiche. En voyage loin de chez toi, l'app ne demande plus rien, et « Tu habites ici ? » refusé ne revient pas pendant un mois.
 - « Juste passé » compte dans le rodage. Dit deux fois au même endroit, l'app arrête de compter et de demander tes passages courts hors planning ; le journal du Diagnostic les garde.
 - « Juste passé » se touche aussi depuis la notification de départ, quand t'es resté moins d'une heure.
 - Rodage montre les sessions déjà validées, et si c'était toi ou ton planning.

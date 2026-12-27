@@ -69,6 +69,8 @@ enum PlaceHereSpot: Equatable {
     case ignored
     /// Déjà dans les suggestions : une seule fiche pour les deux.
     case suggested(UUID)
+    /// Loin de tes lieux : un voyage, rien à demander.
+    case away
     case new
 }
 

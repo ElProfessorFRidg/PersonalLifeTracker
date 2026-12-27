@@ -157,9 +157,9 @@ enum PlaceFixActions {
     }
 
     /// Ignore une suggestion. « Annuler » la fait revenir.
-    static func ignore(_ candidate: DiscoveredPlace, discovery: PlaceDiscovery, undo: UndoCenter?) {
+    static func ignore(_ candidate: DiscoveredPlace, shownType: PlaceType? = nil, discovery: PlaceDiscovery, undo: UndoCenter?) {
         let previous: PlaceKindLesson? = discovery.kindStore.lesson(PlaceDiscovery.lessonKey(candidate))
-        discovery.dismissSuggestion(candidate)
+        discovery.dismissSuggestion(candidate, shownType: shownType)
         undo?.register(message: "Lieu ignoré") {
             Task { @MainActor in discovery.restore(candidate, previousLesson: previous) }
         }
