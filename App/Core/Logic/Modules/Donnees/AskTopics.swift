@@ -64,7 +64,7 @@ struct AskTopics {
             return sick
         }
         if says("en retard", "a la bourre"), !asksPast { return reply("Préviens-les, le message est prêt.", nil, "work_messages", message: .late) }
-        if has("patron", "patronne", "chef", "cheffe", "responsable", "manager"), words.contains("veut") || words.contains("demande") || words.contains("appelle") {
+        if has("patron", "patronne", "chef", "cheffe", "responsable", "manager"), words.contains("veut") || words.contains("demande") || words.contains("appelle"), !says("comment s appelle") {
             return reply("Regarde ce que ça te rapporte avant de répondre.", nil, "last_minute_offer")
         }
         return nil

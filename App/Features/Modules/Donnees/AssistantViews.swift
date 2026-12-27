@@ -96,6 +96,7 @@ struct AskView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
     @State private var question: String = ""
+    @FocusState private var isTyping: Bool
     @State private var exchanges: [Exchange] = []
     @State private var history: AskHistory = AskHistory()
 
@@ -137,6 +138,7 @@ struct AskView: View {
             PLTTextField("Combien j'ai bossé en octobre ?", text: $question)
                 .textFieldStyle(.plt)
                 .submitLabel(.send)
+                .focused($isTyping)
                 .onSubmit { ask(question, facts: facts) }
             Button("Demander") { ask(question, facts: facts) }
                 .buttonStyle(.pltPrimary)
@@ -165,6 +167,13 @@ struct AskView: View {
                     Text(answer.text).font(.body)
                 }
                 if let basis = answer.basis { PLTHeroCaption(basis) }
+                if let example = answer.example {
+                    Button("L'écrire", systemImage: "pencil") {
+                        question = example
+                        isTyping = true
+                    }
+                    .buttonStyle(.pltSecondary)
+                }
                 if let source = answer.source { CTSourceLink(source: source) }
             }
         }

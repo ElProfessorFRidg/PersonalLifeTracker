@@ -21,6 +21,8 @@ struct AskAnswer: Equatable {
     var scene: LifeScene? = nil
     /// Un numéro à appeler, chiffres seuls.
     var phone: String? = nil
+    /// Une phrase à écrire telle quelle : d'un toucher, elle remplit le champ.
+    var example: String? = nil
 }
 
 struct AskPeriod: Equatable {
@@ -64,6 +66,7 @@ enum AskRules {
         let words: [String] = AskReading.turned(AskShort.full(asked, now: now, calendar: calendar).map { DonneesText.words($0) } ?? asked)
         let folded: String = words.joined(separator: " ")
         if let help = AskRights.grave(folded) { return help }
+        if let how = AskHow.answer(words, folded: folded) { return how }
         var facts: AppFacts = facts
         let given: AppFacts = facts
         facts.shifts = (facts.shifts + Driving.shifts(driving)).sorted { $0.start < $1.start }

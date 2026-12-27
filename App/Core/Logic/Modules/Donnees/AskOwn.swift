@@ -80,6 +80,9 @@ struct AskOwn {
 
     /// « Le numéro de Karim », « qui est mon chef », « appelle Léa ».
     private func person() -> AskAnswer? {
+        if contacts.isEmpty, words.count <= 8, says("qui est mon", "qui est ma", "c est qui mon", "c est qui ma", "comment s appelle mon", "comment s appelle ma"), has("chef", "patron", "manager", "responsable", "gerant", "directeur", "directrice") {
+            return AskAnswer(text: "Dis « mon chef s'appelle Karim », je m'en souviens.", basis: nil, understood: true, moduleID: "work_contacts", example: "mon chef s'appelle Karim")
+        }
         if contacts.isEmpty || words.count > 8 { return nil }
         let asksNumber: Bool = has("numero", "telephone") || words.contains("tel") || words.contains("num") || ["appelle", "appeler", "joindre", "contacte", "contacter"].contains(words.first ?? "")
         let asksName: Bool = says("qui est mon", "qui est ma", "c est qui mon", "c est qui ma", "comment s appelle mon", "comment s appelle ma", "s appelle comment", "comment il s appelle", "comment elle s appelle")

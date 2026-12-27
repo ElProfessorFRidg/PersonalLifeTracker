@@ -77,8 +77,9 @@ final class AskReadingTests: XCTestCase {
         XCTAssertEqual(said("J'ai eu un accident au taf").message, .accident)
         XCTAssertEqual(said("J'ai droit à une pause ?", birth: makeDate(calendar, 2009, 5, 1, 0, 0)).text, "30 minutes au moins, dès 4 h 30 de taf.")
         // Pas compris, mais un écran en parle.
-        XCTAssertEqual(said("Comment j'échange mon créneau ?").moduleID, "shift_swaps")
-        XCTAssertFalse(said("Comment j'échange mon créneau ?").understood)
+        XCTAssertEqual(said("Un échange de créneaux, t'en penses quoi ?").moduleID, "shift_swaps")
+        XCTAssertFalse(said("Un échange de créneaux, t'en penses quoi ?").understood)
+        XCTAssertEqual(said("Comment j'échange mon créneau ?").example, "j'échange samedi contre dimanche")
         // Ce que tu as fait se compte toujours.
         XCTAssertNil(said("Combien j'ai bossé ce mois-ci ?").moduleID)
         XCTAssertEqual(said("Il fait beau ?").text, "J'ai pas la météo.")
