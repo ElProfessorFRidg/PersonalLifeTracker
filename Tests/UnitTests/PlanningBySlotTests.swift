@@ -347,4 +347,27 @@ final class PlanningBySlotTests: XCTestCase {
         XCTAssertEqual(days(sheet), ["18 8-12 13-17"])
         XCTAssertEqual(days(read("Total semaine 35h : samedi 9-17")), ["16 9-17"])
     }
+
+    /// « Lundi de la semaine pro », « lundi en 8 », « tu bosses plus demain ».
+    func testWhichWeek() {
+        for text in ["Lundi de la semaine pro 9h-13h", "lundi semaine prochaine 9h-13h", "la semaine pro lundi 9h-13h"] { XCTAssertEqual(days(read(text)), ["18 9-13"], text) }
+        XCTAssertEqual(days(read("Tu commences lundi en 8 à 9h jusqu'à 17h")), ["25 9-17"])
+        XCTAssertEqual(days(read("mercredi en huit 10h-18h")), ["20 10-18"])
+        func off(_ text: String) -> [Int] { return read(text).cancelled.map { calendar.component(.day, from: $0) } }
+        XCTAssertEqual(off("Vendredi de la semaine pro repos"), [22])
+        XCTAssertEqual(off("la semaine prochaine jeudi et vendredi off"), [21, 22])
+        XCTAssertEqual(off("repos vendredi la semaine prochaine"), [22])
+        XCTAssertEqual(off("la semaine prochaine tu bosses pas").count, 7)
+        XCTAssertEqual(off("demain tu bosses plus"), [14])
+        XCTAssertEqual(days(read("tu bosses plus de 8h samedi, 9h-18h")), ["16 9-18"])
+    }
+
+    func testAWishFindsItsWeek() {
+        let now: Date = makeDate(calendar, 2027, 1, 13, 11, 0)
+        guard case .moment(let moment)? = QuickWish.read("dentiste lundi en 8 à 15h", categories: [], isRunning: false, now: now, calendar: calendar) else { return XCTFail("rien") }
+        XCTAssertEqual(moment.start, makeDate(calendar, 2027, 1, 25, 15, 0))
+        guard case .moment(let next)? = QuickWish.read("dentiste mardi de la semaine pro 15h", categories: [], isRunning: false, now: now, calendar: calendar) else { return XCTFail("rien") }
+        XCTAssertEqual(next.name, "Dentiste")
+        XCTAssertEqual(next.start, makeDate(calendar, 2027, 1, 19, 15, 0))
+    }
 }

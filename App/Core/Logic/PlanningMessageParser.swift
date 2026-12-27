@@ -39,7 +39,7 @@ enum PlanningMessageParser {
     /// `known` : créneaux déjà notés, pour « mêmes horaires que la semaine dernière ».
     /// « 2main », « dmain », « ajd » : le jour écrit en SMS.
     static func spelled(_ raw: String) -> String {
-        var text: String = sameDays(withoutThanks(withoutNamedSam(withoutStreetDates(raw))))
+        var text: String = sameDays(weekFirst(withoutThanks(withoutNamedSam(withoutStreetDates(raw)))))
         for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui"),
                                 // « Lun. 18/01 » : le point ne coupe pas le jour de sa date.
                                 ("(?i)(?<![\\d\\p{L}] |\\p{L}|\\d)\\b(lun|mar|mer|jeu|ven|sam|dim)\\.\\s*(?=\\d{1,2}\\s?/)", "$1 "),
@@ -141,6 +141,11 @@ enum PlanningMessageParser {
                   let range = line.range(of: "(?i)\\b(?:tout\\s+)?(?:(?:ce|le)\\s+)?(?:week[- ]?end|we)\\b", options: .regularExpression) else { return line }
             return line.replacingCharacters(in: range, with: "samedi et dimanche")
         }.joined(separator: "\n")
+    }
+
+    /// « Lundi de la semaine pro 9h-13h » : la semaine d'abord, puis son jour.
+    private static func weekFirst(_ text: String) -> String {
+        return text.replacingOccurrences(of: "(?i)\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) (?:de |dans )?(?:la )?(?:semaine (?:prochaine|pro|suivante)\\b|semaine d['\u{2019}]apr[eè]s)", with: "la semaine prochaine $1", options: .regularExpression)
     }
 
     /// « La semaine prochaine tu es du matin 6h-14h » : sans jour nommé, du lundi au vendredi.
@@ -370,8 +375,8 @@ enum PlanningMessageParser {
         return [
             ("❌|✖️?|🚫|⛔️?", " repos "),
             // « Pas de taf cette semaine », « cette semaine tu bosses pas », tout seul : les jours qui restent.
-            ("(?im)^[^\\n\\d]{0,20}?\\b(?:repos|off|pas\\s+de\\s+(?:taf|boulot|travail|shift|service|cr[ée]neau)|(?:bosses?|travailles?|taffes?|viens)\\s+pas)\\s+(?:cette|(?:pour\\s+)?le\\s+reste\\s+de\\s+la|pour\\s+la)\\s+semaine\\W*$", "repos toute la semaine"),
-            ("(?im)^\\W*(?:cette|le\\s+reste\\s+de\\s+la)\\s+semaine[^\\n\\d]{0,15}?\\b(?:repos|off|pas\\s+de\\s+(?:taf|boulot|travail|shift|service|cr[ée]neau)|(?:bosses?|travailles?|taffes?|viens)\\s+pas)\\W*$", "repos toute la semaine"),
+            ("(?im)^(?![^\\n]*\\b\(weekday)s?\\b)[^\\n\\d]{0,20}?\\b(?:repos|off|pas\\s+de\\s+(?:taf|boulot|travail|shift|service|cr[ée]neau)|(?:bosses?|travailles?|taffes?|viens)\\s+pas)\\s+(?:cette|(?:pour\\s+)?le\\s+reste\\s+de\\s+la|pour\\s+la)\\s+semaine\\W*$", "repos toute la semaine"),
+            ("(?im)^(?![^\\n]*\\b\(weekday)s?\\b)\\W*(?:cette|le\\s+reste\\s+de\\s+la)\\s+semaine[^\\n\\d]{0,15}?\\b(?:repos|off|pas\\s+de\\s+(?:taf|boulot|travail|shift|service|cr[ée]neau)|(?:bosses?|travailles?|taffes?|viens)\\s+pas)\\W*$", "repos toute la semaine"),
             // « Pas de taf cette semaine sauf samedi 9h-13h » : samedi, tu bosses.
             ("(?i)\\b(?:repos|off|pas\\s+de\\s+(?:taf|boulot|travail|shift|service|cr[ée]neau))\\s+(?:pour\\s+)?(?:toute\\s+)?(?:cette|la)\\s+semaine\\s*,?\\s*(?:sauf|[àa]\\s+part|hormis)\\s+(?:le\\s+)?(?=\(weekday)[^\\n]{0,8}?\\s\(hour)\\s?(?:-|–|/|à|a)\\s?\\d)", ""),
             // « Dimanche 6h !!! jusqu'à 11h » : la ponctuation ne sépare pas le début de la fin.
@@ -394,8 +399,8 @@ enum PlanningMessageParser {
             ("(?i)(?:\\bde\\s+)?(?<!\\d)\(hour)\\s?(?:-|–|→|/|à|a)\\s?\(hour)(?=[^\\n\\d.,;]{0,25}?(?<!pas )\\b(?:annul[ée]|supprim[ée])e?s?(?!\\p{L}))", " "),
             ("(?im)(?:\\bannulation|^\\W*annul[ée]e?s?)(?!\\p{L})([^\\n\\d.,;]{0,40}\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH]|\\s?[-–])(?:/\\d{1,2}|\\s+\(month))?)?)\\s*:?\\s*(?:de\\s+)?\(hour)\\s?(?:-|–|→|/|à|a)\\s?\(hour)", "annulé$1"),
             // « Toute la semaine prochaine repos », « tu travailles pas la semaine prochaine » : les sept jours de la suivante, pas de celle-ci.
-            ("(?im)^[^\\n\\d]{0,30}?\\b(?:toute\\s+)?(?:la\\s+)?semaine\\s+(prochaine|pro|suivante|d['’]apr[èe]s)(?!\\p{L})[^\\n\\d]{0,18}?\\b(?:repos|off|cong[ée]s?|vacances|(?:n['’e]\\s*)?(?:bosses?|travailles?|taffes?|viens|viendras|bosseras|travailleras)\\s+(?:pas|rien)|pas\\s+de\\s+(?:taf|boulot|travail|shift|service))(?!\\p{L})[^\\n\\p{L}\\d]*$", "semaine prochaine du lundi au dimanche repos"),
-            ("(?im)^[^\\n\\d]{0,30}?\\b(?:repos|off|cong[ée]s?|vacances|(?:n['’e]\\s*)?(?:bosses?|travailles?|taffes?|viens|viendras|bosseras|travailleras)\\s+(?:pas|rien)|pas\\s+de\\s+(?:taf|boulot|travail|shift|service))\\s+(?:pour\\s+)?(?:toute\\s+)?(?:la\\s+)?semaine\\s+(prochaine|pro|suivante|d['’]apr[èe]s)[^\\n\\p{L}\\d]*$", "semaine prochaine du lundi au dimanche repos"),
+            ("(?im)^(?![^\\n]*\\b\(weekday)s?\\b)[^\\n\\d]{0,30}?\\b(?:toute\\s+)?(?:la\\s+)?semaine\\s+(prochaine|pro|suivante|d['’]apr[èe]s)(?!\\p{L})[^\\n\\d]{0,18}?\\b(?:repos|off|cong[ée]s?|vacances|(?:n['’e]\\s*)?(?:bosses?|travailles?|taffes?|viens|viendras|bosseras|travailleras)\\s+(?:pas|rien)|pas\\s+de\\s+(?:taf|boulot|travail|shift|service))(?!\\p{L})[^\\n\\p{L}\\d]*$", "semaine prochaine du lundi au dimanche repos"),
+            ("(?im)^(?![^\\n]*\\b\(weekday)s?\\b)[^\\n\\d]{0,30}?\\b(?:repos|off|cong[ée]s?|vacances|(?:n['’e]\\s*)?(?:bosses?|travailles?|taffes?|viens|viendras|bosseras|travailleras)\\s+(?:pas|rien)|pas\\s+de\\s+(?:taf|boulot|travail|shift|service))\\s+(?:pour\\s+)?(?:toute\\s+)?(?:la\\s+)?semaine\\s+(prochaine|pro|suivante|d['’]apr[èe]s)[^\\n\\p{L}\\d]*$", "semaine prochaine du lundi au dimanche repos"),
             // « Le resto est fermé demain », « fermeture exceptionnelle samedi », « on n'ouvre pas demain ». « Fermeture samedi » seul est un service.
             ("(?i)[^\\n.,;!?\\d]*?(?:(?<!\\p{L})ferm(?:é|É)e?s?(?!\\p{L})|\\b(?:est|sera|magasin|resto|restaurant|bar|boutique)\\s+ferm[ée]e?(?!\\p{L})|\\bfermeture\\s+(?:exceptionnelle|annuelle|du\\s+(?:magasin|resto|restaurant|bar))|\\bouvr(?:e|ira|ons)\\s+pas)\\s*:?\\s*(?:le\\s+)?(?=(?:\(weekday)|demain|du\\s+\\d)(?!\\p{L}))(?![^\\n]*\\d\\s?h)", "repos "),
             ("(?i)\\b(demain|\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH/-]))?)\\s*:?\\s*(?:c['’]est\\s+|on\\s+est\\s+)?ferm(?:é|É)e?s?(?!\\p{L})(?!\\s+(?:à|de)\\b)", "$1 repos"),
@@ -556,7 +561,7 @@ enum PlanningMessageParser {
 
     static func read(_ raw: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
                      names: [String] = [], known: [DateInterval] = []) -> Result {
-        let raw: String = PlanningLines.datedLetters(PlanningChatLog.recent(raw, calendar: calendar), now: now, calendar: calendar)
+        let raw: String = PlanningLines.inEight(PlanningLines.datedLetters(PlanningChatLog.recent(raw, calendar: calendar), now: now, calendar: calendar), now: now, calendar: calendar)
         if let move = PlanningDayMove.find(raw, known: known, now: now, calendar: calendar) {
             var output: Result = move.rest.contains(where: { $0.isLetter }) ? read(move.rest, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known) : Result()
             for one in move.to where !output.entries.contains(where: { $0.day == one.day }) {

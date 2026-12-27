@@ -53,6 +53,35 @@ enum PlanningLines {
         return result
     }
 
+    /// « Dentiste lundi de la semaine pro 15h » : la date de ce lundi-là.
+    static func nextWeekDay(_ text: String, now: Date, calendar: Calendar) -> String {
+        guard let regex = try? NSRegularExpression(pattern: "(?i)\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) (?:de |dans )?(?:la )?semaine (?:prochaine|pro|suivante)\\b") else { return text }
+        let monday: Date = PlanningRules.shiftWeek(PlanningRules.weekStart(for: now, calendar: calendar), by: 1, calendar: calendar)
+        var result: String = text
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            guard let whole = Range(match.range, in: text), let word = Range(match.range(at: 1), in: text), let weekday = DonneesText.weekdays.firstIndex(of: text[word].lowercased()),
+                  let date = calendar.date(byAdding: .day, value: (weekday + 6) % 7, to: monday) else { continue }
+            result.replaceSubrange(whole, with: "\(text[word]) \(String(format: "%02d/%02d", calendar.component(.day, from: date), calendar.component(.month, from: date)))")
+        }
+        return result
+    }
+
+    /// « Lundi en 8 », « mardi en quinze » : le jour qui vient, plus une ou deux semaines.
+    static func inEight(_ text: String, now: Date, calendar: Calendar) -> String {
+        guard text.range(of: " en (?:8|huit|15|quinze)\\b", options: [.regularExpression, .caseInsensitive]) != nil,
+              let regex = try? NSRegularExpression(pattern: "(?i)\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) en (8|huit|15|quinze)\\b(?!\\s?(?:h|:|min|jours?))") else { return text }
+        var result: String = text
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            guard let whole = Range(match.range, in: text), let word = Range(match.range(at: 1), in: text), let count = Range(match.range(at: 2), in: text),
+                  let weekday = DonneesText.weekdays.firstIndex(of: text[word].lowercased()) else { continue }
+            let next: Int = (weekday + 1 - calendar.component(.weekday, from: now) + 7) % 7
+            let far: Int = ["8", "huit"].contains(text[count].lowercased()) ? 7 : 14
+            guard let date = calendar.date(byAdding: .day, value: next + far, to: now) else { continue }
+            result.replaceSubrange(whole, with: "\(text[word]) \(String(format: "%02d/%02d", calendar.component(.day, from: date), calendar.component(.month, from: date)))")
+        }
+        return result
+    }
+
     private static let dayThenHour: NSRegularExpression? = try? NSRegularExpression(
         pattern: "(?i)\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|(?:lun|mar|mer|jeu|ven|sam|dim)\\.?)\\s+(\\d{1,2})\\s+(?:à|a)\\s+(?=(\\d{1,2})\\s?(?:h|:)\\s?(?:[0-5]\\d)?(\\s?(?:-|–|/|à|jusqu['’]?[àa]?|,|\\()\\s?\\d)?)")
 

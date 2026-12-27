@@ -81,6 +81,8 @@ enum QuickWish: Equatable {
     /// `categories` : celles des frais, dans l'ordre de l'app. `isRunning` : une session tourne.
     /// `subjects` : les matières de l'emploi du temps, en plus des plus courantes.
     static func read(_ typed: String, categories: [String], subjects: [String] = [], facts: AppFacts = AppFacts(), noted: NotedThings = NotedThings(), isRunning: Bool, now: Date, calendar: Calendar) -> QuickWish? {
+        // « Dentiste lundi en 8 à 15h » : la date de ce lundi-là.
+        let typed: String = PlanningLines.nextWeekDay(PlanningLines.inEight(typed, now: now, calendar: calendar), now: now, calendar: calendar)
         // « Note que je bosse pas samedi » dit la même chose sans « note que ». Le reste devient un mémo, mot pour mot.
         if let said = JobSaying.afterNote(typed) {
             // « Note que j'ai oublié ma pause » : Demande-moi sait quoi en faire.
