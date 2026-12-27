@@ -28,6 +28,14 @@ enum ContratWork {
         return facts.sessions.filter { $0.activity == .work }
     }
 
+    /// « dont 8 h à confirmer » : comptées ici, pas encore dans la paie. nil quand tout est confirmé.
+    static func waitingNote(_ facts: AppFacts, in interval: DateInterval, now: Date, calendar: Calendar) -> String? {
+        let minutes: Int = workSessions(facts)
+            .filter { !$0.isConfirmed && $0.start >= interval.start && $0.start < interval.end }
+            .reduce(0) { $0 + $1.countedMinutes(base: facts.base, now: now, calendar: calendar) }
+        return minutes > 0 ? "dont \(Formatting.duration(minutes: minutes)) à confirmer" : nil
+    }
+
     /// Le temps fait après l'heure prévue, à cinq minutes près. nil sous dix minutes ou sans créneau.
     static func overrunMinutes(_ s: SessionFact, shifts: [ShiftFact]) -> Int? {
         guard s.activity == .work, let end = s.end,

@@ -146,6 +146,11 @@ final class ContratModulesTests: XCTestCase {
         XCTAssertEqual(rows.first?.minutes, 180)
         XCTAssertEqual(rows.first?.gross ?? 0, 39, accuracy: 0.001)
         XCTAssertNil(rows.last?.id)
+        let month: DateInterval = FactPeriods.month(day(16, 0), calendar: cal)
+        XCTAssertNil(ContratWork.waitingNote(facts, in: month, now: day(20, 0), calendar: cal))
+        var waiting: AppFacts = facts
+        waiting.sessions[1].isConfirmed = false
+        XCTAssertEqual(ContratWork.waitingNote(waiting, in: month, now: day(20, 0), calendar: cal), "dont \(Formatting.duration(minutes: 120)) à confirmer")
         let overlaps = ContratWork.overlaps(facts: facts, since: day(1, 0), now: day(20, 0))
         XCTAssertEqual(overlaps.count, 1)
         XCTAssertEqual(overlaps.first?.minutes, 60)

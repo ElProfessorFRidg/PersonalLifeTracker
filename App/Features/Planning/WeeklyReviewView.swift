@@ -80,7 +80,7 @@ struct WeeklyReviewView: View {
 
     private func subtitle(for session: WorkSession) -> String {
         let calendar = session.calendar
-        let date = DonneesText.capitalized(DonneesText.nearDay(session.startDate, calendar: calendar))
+        let date = AccueilRules.dayName(session.startDate, now: Date(), calendar: calendar)
         let start = Formatting.clock(session.startDate, calendar: calendar)
         let times = session.endDate.map { end in
             let clock = Formatting.clock(end, calendar: calendar)

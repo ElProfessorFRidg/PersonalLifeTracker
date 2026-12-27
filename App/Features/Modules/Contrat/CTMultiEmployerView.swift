@@ -38,7 +38,8 @@ struct CTMultiEmployerView: View {
             let rows: [CTEmployerTotal] = ContratWork.totals(facts: facts, placeMemory: mapped, in: month, now: now, calendar: Calendar.current)
             FonctionPage(title: "Plusieurs employeurs", hero: {
                 if rows.filter({ $0.minutes > 0 }).count > 1 { CTEmployerSplit(rows: rows) }
-                ReponseHero(label: "Tout cumulé", value: Formatting.duration(minutes: rows.reduce(0) { $0 + $1.minutes }))
+                ReponseHero(label: "Tout cumulé", value: Formatting.duration(minutes: rows.reduce(0) { $0 + $1.minutes }),
+                            note: ContratWork.waitingNote(facts, in: month, now: now, calendar: Calendar.current))
                 Picker("Mois", selection: $monthOffset) {
                     Text("Ce mois-ci").tag(0)
                     Text("Mois dernier").tag(-1)
