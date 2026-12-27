@@ -321,6 +321,26 @@ final class ParcoursUITests: XCTestCase {
                     }
                 }
             }
+            // Sous une barre fixe en bas, le doigt tombe sur la barre : on fait défiler, puis on retouche.
+            if after == baseline {
+                let hidden: XCUIElement = app.buttons.element(boundBy: button.index)
+                if hidden.exists && hidden.frame.midY > app.frame.height * 0.7 {
+                    let place: CGFloat = hidden.frame.midY
+                    app.swipeUp()
+                    Thread.sleep(forTimeInterval: 1)
+                    let moved: String = fingerprint(app)
+                    if hidden.exists && hidden.isHittable && abs(hidden.frame.midY - place) > 40 {
+                        hidden.tap()
+                        Thread.sleep(forTimeInterval: 1.5)
+                        if fingerprint(app) != moved {
+                            note("SOUS LA BARRE|\(screen)|\(label)")
+                            app = launch(options)
+                            baseline = fingerprint(app)
+                            continue
+                        }
+                    }
+                }
+            }
             if after == baseline {
                 note("MORT|\(screen)|\(label)")
                 picture(app, "mort-\(screen)-\(label)")
