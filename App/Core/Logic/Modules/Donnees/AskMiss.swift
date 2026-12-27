@@ -3,6 +3,10 @@ import Foundation
 /// Ce qu'on demande sur une chose que l'app n'a pas : dire laquelle, plutôt que « j'ai pas compris ». Pur.
 enum AskMiss {
     /// « J'ai changé de taf », « mon chef s'appelle Karim » : une nouvelle, pas une question. L'endroit où la noter.
+    private static func isDatedDay(_ words: [String]) -> Bool {
+        return words.contains { (word: String) -> Bool in Int(word) != nil || word == "1er" }
+    }
+
     static func telling(_ words: [String], question: String) -> AskAnswer? {
         let asking: Set<String> = ["combien", "quand", "quel", "quelle", "pourquoi", "comment", "si", "faire"]
         if question.contains("?") || !asking.isDisjoint(with: words) { return nil }
@@ -15,6 +19,13 @@ enum AskMiss {
         }
         if has("chef", "patron", "manager", "responsable", "gerant"), says("s appelle") || has("numero") { return reply("Garde son nom et son numéro ici.", "work_contacts") }
         if says("j ai eu une reponse de", "j ai recu une reponse de", "ils m ont repondu", "ils m ont rappele", "j ai decroche un entretien", "j ai eu un refus") { return reply("Mets ta candidature à jour.", "job_hunt") }
+        if words.count <= 6, says("nouveau taf chez", "nouveau taff chez", "nouveau job chez", "nouveau boulot chez", "nouveau travail chez", "embauche chez", "prise chez", "pris chez") {
+            return reply("Bien joué ! Une photo du contrat remplit tout.", page: .employment)
+        }
+        if says("j ai deux", "j ai 2"), has("employeur", "patron", "boulot", "taf", "job", "contrat"), words.count <= 6 { return reply("Un contrat par taf, tes heures et ta paie se séparent.", page: .employment) }
+        if says("le taf me doit", "mon taf me doit", "mon patron me doit", "mon chef me doit", "ils me doivent"), DonneesText.matches("\\d ?h", in: question).count == 1 { return reply("Compare les heures faites et payées ici.", "pay_reconciliation") }
+        if says("mon dernier jour c est le", "mon dernier jour est le", "mon dernier jour sera le", "mon dernier jour le"), isDatedDay(words) { return reply("Ta lettre et ta dernière paie se préparent ici.", "leaving_job") }
+        if words.count <= 6, says("besoin d economiser", "faut que j economise", "je veux economiser", "je voudrais economiser") { return reply("Dis ton but, « objectif 500 € pour le permis ».", "savings") }
         if text == " mode avion " || says("j ai pas de reseau", "pas de reseau au taf") { return reply("Sans réseau, vérifie tes heures après.", "reliability_center") }
         if [" reprends ", " reprendre ", " on reprend "].contains(text) { return reply("Aucune pause en cours.", "breaks") }
         if says("je suis dans le bus jusqu", "je suis dans le train jusqu") { return reply("Bonne route.", "going_home") }

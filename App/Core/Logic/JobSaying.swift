@@ -68,6 +68,7 @@ enum JobSaying {
         let ends: String = "(?:(?:se |s')?(?:finit|fini|termine|arrete|finira|terminera|arretera)|prend fin|va jusqu|court jusqu|est jusqu|dure jusqu|jusqu)"
         let longer: String = "(?:a ete |est |va etre )?(?:prolongee?|renouvelee?|reconduite?|rallongee?)(?: jusqu)?"
         let patterns: [String] = ["^\(job) (?:\(ends)|\(longer))\\b ?'?(?:a |au |le |du |l')*(.{3,20})$",
+                                  "^(?:c'est )?mon dernier jour(?: de taf| de boulot| au taf| de contrat)?(?: c'est| est| sera| tombe)? ?(?:le |l')?(.{3,20})$",
                                   "^(?:on m'a |ils m'ont |j'ai ete |je suis )?(?:prolongee?|renouvelee?|prolonge mon contrat|renouvele mon contrat|prolonge mon cdd|renouvele mon cdd)(?: jusqu)?'?(?:a |au |le )*(.{3,20})$"]
         let folded: String = DonneesText.fold(text).replacingOccurrences(of: "\u{2019}", with: "'")
         for pattern in patterns {

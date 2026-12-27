@@ -1226,12 +1226,12 @@ final class ScreenSnapshotTests: XCTestCase {
         let calendar: Calendar = Calendar.current
         var facts: AppFacts = AppFacts()
         facts.contracts = [ContractFact(id: UUID(), kind: .cdi, start: now.addingTimeInterval(-20 * 86_400), end: nil, weeklyHours: 15, hourlyGross: 12.5, trialEnd: nil, employerID: UUID(), employerName: "Supérette", placeIDs: [])]
-        let lines: [String] = ["mon contrat passe à 20h à partir de lundi", "j'ai deux mois d'essai", "ma paie tombe le 5", "je suis payé en fin de mois", "je m'appelle Sam", "on m'a filé 15 balles de pourboire", "resto 18€ avec Tom", "mon chef s'appelle Karim", "j'ai postulé chez Fnac", "ajoute Léa à l'équipe"]
+        let lines: [String] = ["mon contrat passe à 20h à partir de lundi", "j'ai deux mois d'essai", "ma paie tombe le 5", "je suis payé en fin de mois", "je m'appelle Sam", "on m'a filé 15 balles de pourboire", "resto 18€ avec Tom", "mon chef s'appelle Karim", "j'ai postulé chez Fnac", "ajoute Léa à l'équipe", "je veux économiser 1000€ d'ici juin"]
         let wishes: [(line: String, wish: QuickWish)] = lines.compactMap { (line: String) in
             QuickWish.read(line, categories: ["Repas"], facts: facts, isRunning: false, now: now, calendar: calendar).map { (line, $0) }
         }
         XCTAssertEqual(wishes.count, lines.count)
-        let shots: [ShotResult] = shoot("101b-reglages-phrase", height: 1150, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+        let shots: [ShotResult] = shoot("101b-reglages-phrase", height: 1240, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(ScrollView { VStack(spacing: 12) { ForEach(wishes.indices, id: \.self) { (index: Int) in QuickWishCard(wish: wishes[index].wish, query: wishes[index].line, facts: facts) } }.padding() })
         }
         XCTAssertEqual(shots.count, 2)

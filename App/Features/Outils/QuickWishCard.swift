@@ -134,6 +134,8 @@ struct QuickWishCard: View {
             noting(isSame ? "checkmark" : "hand.wave", title: name, detail: isSame ? "Déjà noté" : "C'est mon prénom", done: "Salut \(name)") {
                 if !isSame { call(name) }
             }
+        case .goal(let goal):
+            goalCard(goal)
         case .person(let person):
             personCard(person)
         case .contractEnd(let end):
@@ -307,6 +309,25 @@ struct QuickWishCard: View {
         undoCenter?.register(message: "Prénom noté") {
             firstName = before
             noted = nil
+        }
+    }
+
+    private func goalCard(_ wish: GoalWish) -> some View {
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        let isSame: Bool = noted != current && ArgentSavingsData.load().goals.contains { FieldHints.isSame($0.name, wish.name) && $0.targetCents == wish.cents }
+        let monthly: Int? = GoalWish.perMonth(wish.cents, by: wish.by, now: now, calendar: calendar)
+        let detail: String = monthly.map { "\(amount($0)) par mois et t'y es" } ?? "Un nouvel objectif d'épargne"
+        return noting(isSame ? "checkmark" : "target", title: "\(wish.name), \(amount(wish.cents))", detail: isSame ? "Déjà noté" : detail, done: "Objectif posé") {
+            if isSame { return }
+            let goal: ArgentGoal = wish.goal
+            let store: JSONFileStore<ArgentSavingsData> = ArgentStore.file("savings")
+            store.save(ArgentSavingsData(goals: ArgentSavingsData.load().goals + [goal]))
+            turnOn("savings")
+            undoCenter?.register(message: "Objectif posé") {
+                store.save(ArgentSavingsData(goals: ArgentSavingsData.load().goals.filter { $0.id != goal.id }))
+                noted = nil
+            }
         }
     }
 

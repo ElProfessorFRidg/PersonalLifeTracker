@@ -62,6 +62,8 @@ enum QuickWish: Equatable {
     case payDay(Int)
     /// « Je m'appelle Sam ».
     case firstName(String)
+    /// « Objectif 500 € pour le permis ».
+    case goal(GoalWish)
     /// « Mon chef s'appelle Karim », « j'ai postulé chez Fnac ».
     case person(PersonWish)
     /// « Code du casier 4512 ».
@@ -97,6 +99,7 @@ enum QuickWish: Equatable {
             if !habit.isEmpty, let wish = slots(habit.text, now: now, calendar: calendar) { return wish }
         }
         if let person = PersonWish.read(typed) { return .person(person) }
+        if let goal = GoalWish.read(typed, now: now, calendar: calendar) { return .goal(goal) }
         if let code = TillCodes.typed(query) { return .noted(.code(code)) }
         if let one = Resolutions.read(query, now: now, calendar: calendar) { return .noted(.resolution(one)) }
         // Un cours d'abord : « annule maths jeudi » ne touche pas au taf de jeudi.

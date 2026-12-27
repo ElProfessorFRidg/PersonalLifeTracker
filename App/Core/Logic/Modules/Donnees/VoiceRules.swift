@@ -51,6 +51,11 @@ enum VoiceRules {
         text = text.replacingOccurrences(of: "midi", with: "12 h").replacingOccurrences(of: "minuit", with: "0 h")
         // « J'ai oublié ma pause hier, 30 min » : la durée se remet avec le mot.
         text = text.replacingOccurrences(of: "\\boublie (?:de noter |de mettre )?(?:ma |la |une )?pause( [a-z' ]{0,20}?)?,? ?(?:de )?(\\d{1,3} ?(?:min(?:utes?)?|mn)|une heure|1 ?h)$", with: "pris une pause de $2$1", options: .regularExpression)
+        // « Ma pause a duré 45 min », « deux pauses de 15 min » : une seule durée.
+        text = text.replacingOccurrences(of: "\\b(?:ma|la) pause( [a-z' ]{0,20}?)? (?:a dure|a fait|etait de|faisait) (?=\\d{1,3} ?(?:min|mn)|une (?:heure|demi)|1 ?h)(.{2,16}?)( (?:hier|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|aujourd'hui))?$", with: "pris une pause de $2$1$3", options: .regularExpression)
+        if let two = DonneesText.matches("\\b(2|deux|3|trois) pauses? (?:de |d')(\\d{1,2}) ?(?:min(?:utes?)?|mn)\\b", in: text).first, let each = Int(two[2]) {
+            text = text.replacingOccurrences(of: two[0], with: "une pause de \(each * (two[1] == "2" || two[1] == "deux" ? 2 : 3)) min")
+        }
         let pause: Int? = pauseMinutes(text)
         if pause != nil {
             for form in [pausePattern, pauseFirstPattern] { text = text.replacingOccurrences(of: form, with: " ", options: .regularExpression) }

@@ -12,6 +12,8 @@
 - Plannings collés : « Lun. 18/01 » avec les heures en dessous, un tableau aligné par des espaces, « 18 L 9-13 », la durée « 5h00 » sous le créneau, et « Service du midi : mardi, jeudi » avec les heures données plus bas. Avant, « Lun. 18/01 » ajoutait un créneau de 18 h à 1 h.
 - Messages du chef : « Du lundi au vendredi 8h30-12h30 jusqu'au 5 février » remplit chaque semaine, « La semaine prochaine tu es du matin 6h-14h » remplit du lundi au vendredi.
 - Une phrase suffit pour noter quelqu'un : « Mon chef s'appelle Karim », « Le numéro de mon chef c'est 06… », « Ajoute Tom à l'équipe », « J'ai postulé chez Fnac ». Un toucher, avec « Annuler ».
+- « Objectif 500 € pour le permis », « je veux économiser 1000 € d'ici juin » : l'objectif d'épargne se pose d'un toucher, avec le montant à mettre chaque mois.
+- « Ma pause a duré 45 min », « j'ai pris 2 pauses de 15 min » corrigent la session ; « mon dernier jour est le 28 février » note la fin d'un CDD.
 - « Note que… » garde le sens de la suite : une correction corrige, une note scolaire se note, le reste devient un mémo.
 - « J'ai payé 12 € de parking » se note en frais au lieu de répondre ta paie.
 - Demande-moi : « J'ai pris combien de jours de congé ? », « Ma paie arrive dans combien de jours ? », « Où sont mes fiches de paie ? ».

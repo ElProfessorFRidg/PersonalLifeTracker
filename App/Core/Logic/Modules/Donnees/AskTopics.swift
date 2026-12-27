@@ -199,6 +199,9 @@ struct AskTopics {
         // « Ajoute un deuxième boulot », « j'ai un nouvel employeur ».
         let isNewJob: Bool = !DonneesText.matches(" (?:deuxieme|2e|2eme|second|nouveau|nouvel|autre) (?:taf|taff|boulot|job|travail|emploi|employeur|patron) $", in: " " + words.joined(separator: " ") + " ").isEmpty
         if isNewJob, has("ajout") || says("j ai un nouveau", "j ai un nouvel", "j ai un deuxieme", "j ai un autre"), !words.contains("peux"), !words.contains("puis"), !words.contains("droit") { return reply("Ajoute-le dans Emploi, une photo du contrat suffit.", nil, nil, page: .employment) }
+        if has("agenda", "calendrier"), has("mets", "mettre", "ajout", "export", "synchro", "envoi", "envoy", "copi"), words.contains("planning") || words.contains("horaires") || words.contains("creneaux") || words.contains("semaine") || has("export", "synchro") {
+            return reply("Partage ta semaine, puis « Ajouter à un agenda ».", nil, nil, page: .shareWeek)
+        }
         if has("envoy", "envoi", "partag"), words.contains("planning") || words.contains("horaires"), !has("recu", "mail") { return reply("Ta semaine est prête à envoyer.", nil, nil, page: .shareWeek) }
         if has("export", "envoy", "envoi", "partag"), has("heure"), !has("mail") { return reply("Ton résumé est prêt à partager.", nil, "share_summary") }
         if says("une alarme", "un reveil", "le reveil", "reveille moi", "mon reveil"), has("mets", "mettre", "regle", "reveille", "change", "active") { return reply("Ton réveil se règle ici.", nil, "wake_alarm") }

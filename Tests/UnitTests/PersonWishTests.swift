@@ -56,4 +56,29 @@ final class PersonWishTests: XCTestCase {
         XCTAssertEqual(grades.map { $0.value }, [1200])
         guard case .correction = read("note que j'ai bossé hier de 14h à 18h") else { return XCTFail("une correction reste une correction") }
     }
+
+    func testAPauseSaidAfterwards() {
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2027, 1, 13, 20, 0)
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(cal, 2027, 1, 12, 9, 0), end: makeDate(cal, 2027, 1, 12, 17, 0))]
+        func minutes(_ line: String) -> Int? {
+            guard case .change(let change) = VoiceRules.parse(line, facts: facts, now: now, calendar: cal) else { return nil }
+            let said: String = change.summary
+            return ["45 min": 45, "30 min": 30].first { said.contains($0.key) || said.contains($0.key.replacingOccurrences(of: " ", with: "\u{00A0}")) }?.value
+        }
+        XCTAssertEqual(minutes("ma pause a duré 45 min hier"), 45)
+        XCTAssertEqual(minutes("ma pause d'hier a duré 45 min"), 45)
+        XCTAssertTrue(AskReading.isTold("ma pause a duré 1h"))
+        XCTAssertEqual(minutes("j'ai pris 2 pauses de 15 min hier"), 30)
+    }
+
+    func testTheLastDayEndsAFixedContract() {
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2027, 1, 13, 11, 0)
+        let short: ContractFact = ContractFact(kind: .cdd, start: makeDate(cal, 2026, 12, 1, 0, 0), end: nil, weeklyHours: 25, hourlyGross: 12)
+        XCTAssertEqual(JobSaying.contractEnd("mon dernier jour est le 28 février", contract: short, now: now, calendar: cal), makeDate(cal, 2027, 2, 28, 0, 0))
+        XCTAssertEqual(JobSaying.contractEnd("mon dernier jour de taf c'est le 5 mars", contract: short, now: now, calendar: cal), makeDate(cal, 2027, 3, 5, 0, 0))
+        XCTAssertNil(JobSaying.contractEnd("mon dernier jour c'est quand", contract: short, now: now, calendar: cal))
+    }
 }

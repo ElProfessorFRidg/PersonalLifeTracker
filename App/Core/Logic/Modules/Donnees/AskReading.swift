@@ -92,6 +92,8 @@ enum AskReading: Equatable {
         // « Fini 21h », « pause de 20 min ce soir ».
         if ["fini", "termine", "debauche", "pause"].contains(first), text.contains(where: { $0.isNumber }) { return true }
         let folded: String = " " + words.joined(separator: " ")
+        // « Ma pause a duré 45 min ».
+        if first == "ma", words[1] == "pause", words.contains("dure"), text.contains(where: { $0.isNumber }) { return true }
         // « J'ai 16 ans, je peux finir à 23h » demande, même sans point d'interrogation.
         if !words.contains("hier"), [" je peux ", " on peut ", " j ai le droit ", " ils peuvent "].contains(where: { folded.contains($0) }) { return false }
         if folded.contains(" c etait ") { return true }
