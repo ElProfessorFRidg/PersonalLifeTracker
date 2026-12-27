@@ -101,6 +101,8 @@ enum QuickWish: Equatable {
         // « Rappelle-moi d'annuler mon abonnement » se note, « annule la conduite » s'enlève.
         if todo == nil || PlanChange.isCancel(query) && !Todos.isAsked(query, hasMoment: false),
            let change = NotedChange.read(query, in: noted, now: now, calendar: calendar) { return .noted(change) }
+        // « Je vais pas bosser demain, je suis malade » : l'arrêt passe avant.
+        if let sick = LeaveWish.read(query, now: now, calendar: calendar), sick.kind == .sick { return .leave(sick) }
         if PlanChange.isCancel(query) { return Todos.isAsked(query, hasMoment: false) ? todo.map { .todo($0) } : nil }
         if let grades = Grades.typedList(query, subjects: subjects + usualSubjects, now: now) { return .grades(grades) }
         if let lesson = Driving.read(query, now: now, calendar: calendar) { return .driving(lesson) }

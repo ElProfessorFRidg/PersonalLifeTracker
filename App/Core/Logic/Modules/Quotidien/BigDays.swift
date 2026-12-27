@@ -76,6 +76,7 @@ enum BigDays {
 
     /// « J'ai un examen » : le jour s'appelle « Examen ».
     static func title(_ name: String) -> String {
+        if name.range(of: "(?i)^(?:je (?:suis|serai|pars) en vacances|(?:les |mes )?vacances (?:commencent|d[ée]butent))$", options: .regularExpression) != nil { return "Vacances" }
         let short: String = name.replacingOccurrences(of: "(?i)^(?:(?:j['’]ai|y a|il y a|on a|je passe)\\s+)(?:(?:une?|mon|ma|mes|le|la|des)\\s+)?|\\s+(?:c['’]est|est|tombe)$", with: "", options: .regularExpression)
         return DonneesText.capitalized(short.count >= 3 ? short : name)
     }

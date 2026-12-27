@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 27 décembre
+- « J'échange samedi contre dimanche » déplace le créneau avec ses heures, « malade depuis lundi » part bien du lundi d'avant, « samedi off » ne prend plus dans tes congés payés.
 - Enlever des créneaux d'une phrase vise exactement les bons jours : « sauf samedi » garde samedi, « demain ni samedi » enlève les deux, « mercredi prochain » n'est pas aujourd'hui, et « ma banque est fermée » ne touche plus à ton taf.
 - Demande-moi : « désactive les rappels » ouvre les notifications, « ajoute un deuxième boulot » ouvre Emploi.
 - Planning collé : « matin repos, après-midi 14h-18h » garde l'après-midi, « M / » compte bien pour mardi, « lundi 9h » puis « à 13h » sur la ligne d'après se lisent ensemble, et « Ouverture 7h-14h : Aubin lundi mardi, Léa mercredi » ne garde que tes jours.

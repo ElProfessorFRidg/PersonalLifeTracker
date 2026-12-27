@@ -9,7 +9,7 @@ struct PlanChange: Equatable {
 
     // MARK: Lire
 
-    private static let cancels: [String] = [" annule ", " annulee ", " annuler ", " supprime ", " enleve ", " retire ", " bosse pas ", " bosse plus ", " y vais pas ", " y vais plus ", " y vas pas ", " travaille pas ", " travaille plus ", " tombe a l eau ", " c est mort ", " est mort ", " plus mon creneau ", " plus mon taf ", " saute ", " me remplace ", " me remplacent ", " prend mon creneau ", " prend mon shift ", " prend mon service "]
+    private static let cancels: [String] = [" annule ", " annulee ", " annuler ", " supprime ", " enleve ", " retire ", " bosse pas ", " bosse plus ", " pas bosser ", " plus bosser ", " pas de taf ", " pas de taff ", " pas de boulot ", " suis libere ", " suis liberee ", " y vais pas ", " y vais plus ", " y vas pas ", " travaille pas ", " travaille plus ", " tombe a l eau ", " c est mort ", " est mort ", " plus mon creneau ", " plus mon taf ", " saute ", " me remplace ", " me remplacent ", " prend mon creneau ", " prend mon shift ", " prend mon service "]
     private static let slides: [String] = [" decale ", " decalee ", " deplace ", " deplacee ", " repousse ", " repoussee ", " avance ", " avancee ", " recule ", " reculee ", " passe ", " change "]
     private static let earlier: [String] = [" avance ", " avancee ", " plus tot "]
     /// Une demande, une condition ou un autre sujet : rien à changer.
@@ -38,6 +38,14 @@ struct PlanChange: Equatable {
         guard words.count >= 2, excluded.isDisjoint(with: words) else { return nil }
         let said: String = " " + words.joined(separator: " ") + " "
         // « Samedi 14h 18h au lieu de 13h 17h » : ce qui suit est l'ancien horaire.
+        // « Je vais pas bosser demain, je suis malade » : un arrêt, le créneau reste noté.
+        if let sick = LeaveWish.read(line, now: now, calendar: calendar), sick.kind == .sick { return nil }
+        // « J'échange samedi contre dimanche », « je fais dimanche à la place de samedi » : mêmes heures, autre jour.
+        let known: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.end > now }
+        if let move = PlanningDayMove.find(line, known: known.map { DateInterval(start: $0.start, end: $0.end) }, now: now, calendar: calendar), let from = move.from.first, let to = move.to.first,
+           let one = known.first(where: { calendar.isDate($0.start, inSameDayAs: from) }), let start = calendar.date(byAdding: .minute, value: to.range.startMinutes, to: to.day) {
+            return PlanChange(shifts: [one], moved: DateInterval(start: start, end: start.addingTimeInterval(one.end.timeIntervalSince(one.start))))
+        }
         if let off = daysOff(line, said: said, facts: facts, now: now, calendar: calendar) { return off }
         // « Sauf samedi », « mais je bosse mardi » : le jour nommé est justement celui qui reste.
         if cancels.contains(where: { said.contains($0) }), [" sauf ", " mais ", " excepte ", " a part ", " hormis "].contains(where: { said.contains($0) }) { return nil }
@@ -99,11 +107,13 @@ struct PlanChange: Equatable {
         let isClosed: Bool = !DonneesText.matches(" \(place) (?:est|sera|reste) fermee? | \(place) (?:n )?ouvre pas | fermeture exceptionnelle ", in: said).isEmpty
         // « Je travaille pas demain ni samedi » : les deux jours.
         let isList: Bool = cancels.contains { said.contains($0) } && days.count + (said.contains(" demain ") ? 1 : 0) > 1
-        guard isWeek || isClosed || isList else { return nil }
-        if isWeek, !but.isEmpty {
-            let kept: [String] = but[1].split(separator: " ").map { String($0) }.filter { DonneesText.weekdays.contains($0) }
+        // « Supprime mon planning de la semaine prochaine ».
+        let isWipe: Bool = !DonneesText.matches("^ (?:supprime|annule|enleve|efface|vire) (?:tout |tous )?(?:mon |mes |le |les )?(?:planning|taf|taff|boulot|creneaux|shifts|services|horaires) (?:de )?la semaine prochaine $", in: said).isEmpty
+        guard isWeek || isClosed || isList || isWipe else { return nil }
+        if (isWeek && !but.isEmpty) || isWipe {
+            let kept: [String] = (but.last ?? "").split(separator: " ").map { String($0) }.filter { DonneesText.weekdays.contains($0) }
             let week: DateInterval = FactPeriods.week(calendar.date(byAdding: .day, value: 7, to: now) ?? now, calendar: calendar)
-            guard !kept.isEmpty, days.allSatisfy({ kept.contains($0) }) else { return nil }
+            guard isWipe || !kept.isEmpty, days.allSatisfy({ kept.contains($0) }) else { return nil }
             let gone: [ShiftFact] = facts.shifts.filter { (one: ShiftFact) -> Bool in
                 one.activity == .work && one.start >= week.start && one.start < week.end && !kept.contains(DonneesText.weekdays[calendar.component(.weekday, from: one.start) - 1])
             }.sorted { $0.start < $1.start }

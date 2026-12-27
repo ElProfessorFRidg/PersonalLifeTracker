@@ -113,4 +113,30 @@ final class HoursToSendTests: XCTestCase {
             XCTAssertNil(PlanChange.read(text, facts: facts, now: now, calendar: calendar), text)
         }
     }
+
+    func testASickDayAndASwappedDay() {
+        let now: Date = at(2027, 1, 13)
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [14, 16, 18, 20].map { ShiftFact(id: UUID(), start: makeDate(calendar, 2027, 1, $0, 14, 0), end: makeDate(calendar, 2027, 1, $0, 18, 0), activity: .work) }
+        func day(_ date: Date) -> Int { return calendar.component(.day, from: date) }
+        // « Depuis lundi » regarde derrière, jusqu'à aujourd'hui.
+        let since: LeaveWish? = LeaveWish.read("Je suis malade depuis lundi", now: now, calendar: calendar)
+        XCTAssertEqual(since.map { [day($0.first), day($0.last)] }, [11, 13])
+        XCTAssertEqual(LeaveWish.read("Samedi off", now: now, calendar: calendar)?.kind, .other)
+        XCTAssertNil(LeaveWish.read("Je suis pas malade demain", now: now, calendar: calendar))
+        // Un arrêt ne supprime pas le créneau.
+        let sick: QuickWish? = QuickWish.read("Je vais pas bosser demain je suis malade", categories: [], facts: facts, isRunning: false, now: now, calendar: calendar)
+        guard case .leave(let leave)? = sick else { return XCTFail("\(String(describing: sick))") }
+        XCTAssertEqual([day(leave.first), day(leave.last)], [14, 14])
+        XCTAssertEqual(leave.kind, .sick)
+        for text in ["J'échange samedi contre dimanche", "Je fais dimanche à la place de samedi"] {
+            let change: PlanChange? = PlanChange.read(text, facts: facts, now: now, calendar: calendar)
+            XCTAssertEqual(change?.shifts.map { day($0.start) }, [16], text)
+            XCTAssertEqual(change?.moved, DateInterval(start: makeDate(calendar, 2027, 1, 17, 14, 0), end: makeDate(calendar, 2027, 1, 17, 18, 0)), text)
+        }
+        XCTAssertEqual(PlanChange.read("Supprime mon planning de la semaine prochaine", facts: facts, now: now, calendar: calendar)?.shifts.map { day($0.start) }, [18, 20])
+        XCTAssertEqual(PlanChange.read("Pas de taf samedi finalement", facts: facts, now: now, calendar: calendar)?.shifts.map { day($0.start) }, [16])
+        XCTAssertNil(PlanChange.read("Supprime tout mon planning", facts: facts, now: now, calendar: calendar))
+        XCTAssertEqual(BigDays.read("Je suis en vacances dans 3 semaines", now: now, calendar: calendar)?.name, "Vacances")
+    }
 }

@@ -25,9 +25,14 @@ struct LeaveWish: Equatable {
         // « Je prends mon vendredi » : le jour est à toi, donc posé.
         let takes: Bool = said.contains("mon") && (said.prefix(2) == ["je", "prends"] || said.prefix(3) == ["j", "ai", "pris"])
         let poses: Bool = isOrder || takes || words.first == "pose" || words.prefix(2) == ["je", "pose"] || words.prefix(3) == ["j", "ai", "pose"]
-        guard poses || words.contains(where: { names.contains($0) }), words.allSatisfy({ isKnown($0) }) else { return nil }
+        // « Je vais pas bosser demain, je suis malade », jamais « je suis pas malade ».
+        let isSick: Bool = words.contains { illness.contains($0) } && DonneesText.matches(" pas (?:en )?(?:malade|arret) ", in: " " + words.joined(separator: " ") + " ").isEmpty
+        let excuse: Set<String> = isSick ? ["pas", "vais", "viens", "viendrai", "venir", "bosse", "bosser", "travailler", "y", "aller", "irai"] : []
+        guard poses || words.contains(where: { names.contains($0) }), words.allSatisfy({ isKnown($0) || excuse.contains($0) }) else { return nil }
         guard let dates = range(words, now: now, calendar: calendar) else { return nil }
-        let kind: LeaveKindChoice = words.contains(where: { illness.contains($0) }) ? .sick : (words.contains("solde") ? .unpaid : (isOrder || words.contains("rtt") || words.contains("recup") || words.contains("absent") || words.contains("absente") ? .other : .paid))
+        // « Samedi off » est un repos, il ne prend pas dans tes congés payés.
+        let isOnlyOff: Bool = words.contains("off") && !words.contains { ["conge", "conges", "cp", "paye", "payes", "vacances"].contains($0) }
+        let kind: LeaveKindChoice = words.contains(where: { illness.contains($0) }) ? .sick : (words.contains("solde") ? .unpaid : (isOrder || words.contains("rtt") || words.contains("recup") || words.contains("absent") || words.contains("absente") || isOnlyOff ? .other : .paid))
         let length: Int = calendar.dateComponents([.day], from: dates.first, to: dates.last).day ?? 0
         guard length >= 0, length < longest else { return nil }
         return LeaveWish(first: dates.first, last: dates.last, kind: kind)
@@ -103,6 +108,13 @@ struct LeaveWish: Equatable {
         if text.contains(" semaine prochaine ") || text.contains(" cette semaine ") {
             let week: DateInterval = FactPeriods.week(now, calendar: calendar, offset: text.contains(" semaine prochaine ") ? 1 : 0)
             return (max(today, week.start), day(-1, from: week.end))
+        }
+        // « Malade depuis lundi » : le lundi d'avant, jusqu'à aujourd'hui.
+        if let index = words.firstIndex(of: "depuis"), !words.contains(where: { $0.hasPrefix("jusqu") }) {
+            let after: [String] = Array(words[(index + 1)...])
+            if after.count == 2, after[1].hasPrefix("jour"), let count = Int(after[0]) { return (day(-count, from: today), today) }
+            guard let start = date(Point(after), from: today, step: -1), start <= today else { return nil }
+            return (start, today)
         }
         // « jusqu'à vendredi » : à partir d'aujourd'hui.
         if let index = words.firstIndex(where: { $0.hasPrefix("jusqu") }) {

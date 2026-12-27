@@ -52,6 +52,7 @@ enum News {
     static let editions: [NewsEdition] = [
         NewsEdition(title: "27 décembre", items: [
             NewsItem(id: "pay_span", title: "« Ma paie va du 21 au 20 » : réglé d'une phrase", symbol: "calendar.badge.clock", moduleID: "pay_period"),
+            NewsItem(id: "swap_days", title: "« J'échange samedi contre dimanche » suffit", symbol: "arrow.left.arrow.right", moduleID: "ask_assistant"),
             NewsItem(id: "contract_end", title: "« Mon contrat finit le 28 février » : c'est noté", symbol: "calendar.badge.checkmark", moduleID: "ask_assistant"),
             NewsItem(id: "not_coming", title: "« Reste chez toi samedi » : le créneau s'enlève", symbol: "house.fill", moduleID: "planning_text"),
             NewsItem(id: "two_dates", title: "« Mes heures du 1er au 15 ? » : la réponse est là", symbol: "calendar", moduleID: "ask_assistant"),
