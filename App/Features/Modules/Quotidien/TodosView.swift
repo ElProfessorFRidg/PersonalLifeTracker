@@ -20,6 +20,8 @@ private struct TodosBody: View {
     /// Cochées à l'instant : la coche se voit avant que la ligne parte.
     @State private var checked: Set<String> = []
     @State private var edited: Todo? = nil
+    /// Accès à Rappels refusé.
+    @State private var isRefused: Bool = false
     @FocusState private var isTyping: Bool
 
     private var calendar: Calendar { return Calendar.current }
@@ -49,6 +51,12 @@ private struct TodosBody: View {
                 }
             }
             finished(now: now)
+            phoneList
+        }
+        // Un rappel ajouté ou coché dans Rappels arrive pendant que l'écran est ouvert.
+        .onReceive(NotificationCenter.default.publisher(for: .pltTodosSynced)) { _ in
+            let saved: TodosData = TodosData.load()
+            if saved != data { withAnimation(.snappy) { data = saved } }
         }
         .onAppear { data = Todos.trimmed(TodosData.load(), now: now) }
         // Cochée depuis la notification pendant que l'écran était ouvert.
@@ -179,6 +187,37 @@ private struct TodosBody: View {
                     ForEach(done) { (item: Todo) in row(item, now: now, isLast: item.id == done.last?.id) }
                 }
             }
+        }
+    }
+
+    // MARK: Rappels de l'iPhone
+
+    private var phoneList: some View {
+        PLTCard {
+            Toggle("Liste « \(PhoneReminders.listName) » de Rappels", isOn: Binding<Bool>(get: { data.phone != nil }, set: { (isOn: Bool) in follow(isOn) }))
+                .frame(minHeight: 44)
+            if isRefused {
+                Button("Autoriser dans les Réglages") { PermissionRequester().openSystemSettings() }
+                    .buttonStyle(.pltText)
+            }
+        }
+    }
+
+    private func follow(_ isOn: Bool) {
+        guard isOn else {
+            data.phone = nil
+            isRefused = false
+            return
+        }
+        Task { @MainActor in
+            isRefused = await PhoneRemindersSync.connect() == false
+            if isRefused { return }
+            ModuleStore.turnOn(Todos.moduleID)
+            var saved: TodosData = TodosData.load()
+            saved.phone = saved.phone ?? [:]
+            saved.save()
+            data = saved
+            await PhoneRemindersSync.run()
         }
     }
 

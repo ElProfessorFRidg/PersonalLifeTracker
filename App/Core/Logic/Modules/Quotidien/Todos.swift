@@ -36,12 +36,17 @@ struct Todo: Codable, Equatable, Identifiable {
     var repeats: TodoRepeat = .never
     var made: Date
     var doneAt: Date? = nil
+    /// Le même rappel dans l'app Rappels de l'iPhone.
+    var phoneID: String? = nil
+    var phoneRings: Bool? = nil
 }
 
 struct TodosData: Codable, Equatable {
     var items: [Todo] = []
     /// Les moments où quelque chose a été fait : une boule de papier chacun.
     var tosses: [Date] = []
+    /// La liste « Life Tracker » de Rappels, vue la dernière fois. Nil : pas suivie. Dans ce fichier exprès : perdu, rien n'est coché par erreur.
+    var phone: [String: PhoneReminder]? = nil
 
     private static let file: JSONFileStore<TodosData> = JSONFileStore<TodosData>(fileName: "module_todos.json")
 
@@ -266,7 +271,7 @@ enum Todos {
 
     /// Ce que la notification ajoute à la chose à faire.
     static func reminders(_ data: TodosData, facts: AppFacts, now: Date, calendar: Calendar) -> [ModuleReminder] {
-        let rung: [(item: Todo, date: Date)] = open(data).compactMap { (item: Todo) in ring(item, facts: facts, now: now, calendar: calendar).map { (item, $0) } }
+        let rung: [(item: Todo, date: Date)] = open(data).filter { !PhoneReminders.ringsAlready($0, in: data) }.compactMap { (item: Todo) in ring(item, facts: facts, now: now, calendar: calendar).map { (item, $0) } }
         return rung.filter { $0.date > now }.sorted { $0.date < $1.date }.prefix(12).map { (one: (item: Todo, date: Date)) -> ModuleReminder in
             let body: String = one.item.cue == .arriving ? "Tu commences." : (one.item.cue == .leaving ? "T'as fini, pense-y." : (one.item.minutes == nil ? "T'es libre là." : "C'est l'heure."))
             // L'heure demandée passe même tard.
