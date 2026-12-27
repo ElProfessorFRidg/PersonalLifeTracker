@@ -108,6 +108,7 @@ struct AskContext {
         if meets, folded.contains("quel jour") || words.contains("peux") && !words.contains("quand") { return free() }
         if words.contains("libre") || words.contains("libres") || words.contains("repos") || words.contains("off") || words.contains("tranquille") { return free() }
         if words.contains("combien"), words.contains("jours") || words.contains("sessions") || words.contains("fois") { return count() }
+        if words.contains("combien"), words.contains("creneaux") || words.contains("shifts") || words.contains("services"), let slots = slotCount() { return slots }
         if Self.namesPlanning(words) { return AskRules.planning(words + (words.contains("planning") ? [] : ["planning"]), facts: facts, now: now, calendar: calendar) }
         return nil
     }
@@ -363,6 +364,16 @@ struct AskContext {
         let names: String = days.prefix(3).map { DonneesText.day($0, calendar: calendar) }.joined(separator: ", ")
         return AskAnswer(text: days.count == 1 ? "\(DonneesText.capitalized(DonneesText.day(first, calendar: calendar)))." : "\(DonneesText.capitalized(names)).",
                          basis: basis, understood: true)
+    }
+
+    /// « Combien de créneaux ce mois-ci ? » : les faits et ceux qui restent.
+    private func slotCount() -> AskAnswer? {
+        let p: AskPeriod = AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.month(now, calendar: calendar), label: "ce mois-ci")
+        let done: Int = facts.sessions.filter { $0.activity == .work && $0.start >= p.interval.start && $0.start < min(p.interval.end, now) }.count
+        let ahead: Int = facts.shifts.filter { $0.activity == .work && $0.start >= max(p.interval.start, now) && $0.start < p.interval.end }.count
+        let all: String = DonneesText.plural(done + ahead, "créneau", "créneaux")
+        if done + ahead == 0 { return AskAnswer(text: "Aucun créneau de taf \(p.label).", basis: nil, understood: true) }
+        return AskAnswer(text: "\(all) de taf \(p.label)" + (done > 0 && ahead > 0 ? ", dont \(ahead) à venir." : "."), basis: nil, understood: true)
     }
 
     private func count() -> AskAnswer {

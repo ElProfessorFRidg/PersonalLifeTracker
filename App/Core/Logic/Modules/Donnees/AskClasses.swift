@@ -19,6 +19,8 @@ struct AskClasses {
     /// nil si la question ne parle pas de cours, ou pas d'un cours à venir.
     func answer() -> AskAnswer? {
         if words.contains("combien") || words.contains("etais") || words.contains("hier") || DonneesText.hasStem(words, ["dernier"]) { return nil }
+        // « J'ai fait quoi le 24 ? » : un jour passé.
+        if words.contains("ai"), words.contains("fait"), words.contains("quoi"), !words.contains("demain") { return nil }
         let asksRoom: Bool = words.contains("salle") || words.contains("salles")
         let named: [ClassSlot] = upcoming.filter { isNamed($0.subject) }
         let day: Date? = self.day

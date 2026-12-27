@@ -54,6 +54,13 @@ enum AskReading: Equatable {
         // « Combien j'aurai en juin ? » : ce que ce mois rapporte.
         if text.hasPrefix("combien j aurai en ") { return DonneesText.words("combien je vais gagner en") + words.dropFirst(4) }
         if text.hasPrefix("combien j aurai fin ") || text.hasPrefix("combien j aurai a la fin ") { return DonneesText.words("combien je vais gagner") + words.dropFirst(3) }
+        if text.hasPrefix("qu est ce que j ai fait ") { return DonneesText.words("j ai fait quoi") + words.dropFirst(6) }
+        // « Combien rapporte le 1er janvier ? » : « un dimanche » a sa réponse à lui.
+        for opening in ["combien ca rapporte ", "combien me rapporte ", "combien rapporte "] where text.hasPrefix(opening) {
+            let rest: [String] = DonneesText.words(String(text.dropFirst(opening.count)))
+            if let first = rest.first, first == "le" || DonneesText.weekdays.contains(first) || first == "demain" { return DonneesText.words("combien je gagne si je bosse") + rest }
+        }
+        if ["pourquoi j ai moins ce mois ci", "pourquoi j ai moins ce mois", "pourquoi je gagne moins ce mois ci", "pourquoi j ai gagne moins ce mois ci"].contains(text) { return DonneesText.words("compare ce mois et le mois dernier gagne") }
         // « À combien je suis cette semaine ? » : les heures faites. « En moyenne, je fais combien ? » : celles d'une semaine.
         for opening in ["a combien je suis", "je suis a combien", "j en suis a combien", "a combien j en suis"] where text.hasPrefix(opening) {
             let rest: [String] = DonneesText.words(String(text.dropFirst(opening.count)))
@@ -96,7 +103,7 @@ enum AskReading: Equatable {
 
     /// « Combien je gagne samedi », dit sans point d'interrogation.
     static func asks(_ text: String) -> Bool {
-        return DonneesText.words(text).contains { questions.contains($0) } || text.lowercased().hasPrefix("est-ce")
+        return DonneesText.words(text).contains { questions.contains($0) } || ["est-ce", "qu'est-ce", "qu’est-ce"].contains { text.lowercased().hasPrefix($0) }
     }
 
     /// Raconté au passé, ou un ordre sur une session.
@@ -104,6 +111,7 @@ enum AskReading: Equatable {
         if text.contains("?") { return false }
         let words: [String] = DonneesText.words(text)
         guard let first = words.first, words.count >= 2, !words.contains(where: { questions.contains($0) }) else { return false }
+        if words.prefix(3) == ["qu", "est", "ce"] { return false }
         // « Je peux accepter samedi 9h-13h » demande un avis.
         if words.contains("accepter") || words.contains("accepte") { return false }
         if first == "note" { return text.contains(":") }

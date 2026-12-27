@@ -121,4 +121,16 @@ final class AskHowTests: XCTestCase {
         guard case .wish(.moment(let foot)) = read("foot de 18h jusqu'à 20h samedi") else { return XCTFail("foot") }
         XCTAssertEqual(foot.name, "Foot")
     }
+
+    func testThePastAndTheUsual() {
+        XCTAssertEqual(ask("j'ai fait quoi le 24 ?").text, "Rien de noté le jeudi 24 décembre.")
+        XCTAssertEqual(ask("qu'est-ce que j'ai fait le 12").text, ask("j'ai fait quoi le 12 ?").text)
+        XCTAssertTrue(ask("j'ai fait quoi hier ?").text.contains("13:00"))
+        var busy: AppFacts = facts
+        busy.shifts = [ShiftFact(id: UUID(), start: makeDate(cal, 2027, 1, 16, 14, 0), end: makeDate(cal, 2027, 1, 16, 20, 0), activity: .work)]
+        busy.sessions.append(SessionFact(activity: .work, start: makeDate(cal, 2027, 1, 6, 14, 0), end: makeDate(cal, 2027, 1, 6, 20, 0)))
+        func said(_ line: String) -> String { return AskRules.answer(line, facts: busy, now: now, calendar: cal, money: { "\(Int($0)) €" }).text }
+        XCTAssertEqual(said("combien de créneaux ce mois-ci ?"), "3 créneaux de taf ce mois-ci, dont 1 à venir.")
+        XCTAssertEqual(said("est-ce que je bosse plus que d'habitude ?"), "Plus : 10 h cette semaine, 6 h d'habitude.")
+    }
 }

@@ -30,6 +30,7 @@
 - Message collé : « Bonjour Sam » n'est plus lu comme un samedi, « merci pour vendredi » non plus. « Idem samedi et dimanche », « vendredi 9h-13h au lieu de samedi » et « tu arrives à 16h, tu finis à 22h » sont lus.
 - Message collé : une adresse (« rue du 8 mai », « 12 avenue Foch ») n'est plus prise pour une date ni pour un collègue.
 - Demande-moi : « c'est quoi le code du casier ? », « mon matricule ? » donnent ce que tu as noté. « Mon matricule c'est 88123 » et « j'ai reçu 480 € » se notent d'un toucher.
+- Demande-moi : « j'ai fait quoi le 24 ? », « combien de créneaux ce mois-ci ? » et « je bosse plus que d'habitude ? » ont leur réponse.
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
 - Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.

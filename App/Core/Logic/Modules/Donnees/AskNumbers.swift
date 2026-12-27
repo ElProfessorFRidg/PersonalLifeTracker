@@ -27,7 +27,7 @@ struct AskNumbers {
     }
 
     func answer() -> AskAnswer? {
-        for one in [rights, afterBill, lastDay, ifHours, ifIWork, worth, compare, seniority, record, lateNights, perWeek, usualHours, everything, holiday, rich] {
+        for one in [rights, afterBill, lastDay, ifHours, ifIWork, worth, usual, compare, seniority, record, lateNights, perWeek, usualHours, everything, holiday, rich] {
             if let found = one() { return found }
         }
         return nil
@@ -122,6 +122,20 @@ struct AskNumbers {
         guard let rate = rate else { return nil }
         let length: Int = whole * 60 + (Int(found[2]) ?? 0)
         return reply("\(hours(length)), environ \(pay(rate * Double(length) / 60)).", "Sans majoration ni prime.", "simulator")
+    }
+
+    /// « Je bosse plus que d'habitude ? » : cette semaine, prévu compris, face à tes semaines finies.
+    private func usual() -> AskAnswer? {
+        guard says("plus que d habitude", "moins que d habitude", "plus que la normale", "moins que la normale"), has("boss", "travail", "taf", "heure"), !words.contains("pourquoi") else { return nil }
+        func total(_ week: DateInterval) -> Int { return worked.filter { $0.start >= week.start && $0.start < week.end }.reduce(0) { $0 + minutes($1) } }
+        let weeks: [Int] = (1...8).map { total(FactPeriods.week(now, calendar: calendar, offset: -$0)) }.filter { $0 > 0 }
+        if weeks.isEmpty { return reply("Il me faut au moins une semaine complète.", nil, "regularity") }
+        let this: DateInterval = FactPeriods.week(now, calendar: calendar, offset: 0)
+        let ahead: Int = facts.shifts.filter { $0.activity == .work && $0.start > now && $0.start < this.end }.reduce(0) { $0 + $1.minutes }
+        let mine: Int = total(this) + ahead
+        let mean: Int = weeks.reduce(0, +) / weeks.count
+        let word: String = abs(mine - mean) < 30 ? "Pareil" : (mine > mean ? "Plus" : "Moins")
+        return reply("\(word) : \(hours(mine)) cette semaine, \(hours(mean)) d'habitude.", ahead > 0 ? "Avec ce qui est prévu. Moyenne sur \(weeks.count) semaines." : "Moyenne sur \(weeks.count) semaines.", "regularity")
     }
 
     /// Les deux périodes au même point : le 12 du mois se compare au 12 du mois d'avant.
