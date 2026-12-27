@@ -142,6 +142,10 @@ final class QuickWishTests: XCTestCase {
         XCTAssertEqual(read("démarrer"), .start)
         XCTAssertNil(read("démarrer", isRunning: true))
         XCTAssertEqual(read("j'ai fini", isRunning: true), .stop)
+        for line in ["je me casse", "jme casse", "je me tire", "je file"] {
+            XCTAssertEqual(read(line, isRunning: true), .stop, line)
+            XCTAssertNil(read(line, isRunning: false), line)
+        }
         XCTAssertNil(read("j\u{2019}ai fini"))
     }
 

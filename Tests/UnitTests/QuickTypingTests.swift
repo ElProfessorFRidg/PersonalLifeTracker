@@ -178,6 +178,10 @@ final class QuickTypingTests: XCTestCase {
 
     func testTextSpeak() {
         XCTAssertEqual(QuickTyping.fixed("jbosse kan"), "je bosse quand")
+        for (typed, wanted) in [("je prends ma pose", "je prends ma pause"), ("rappel moi dappeler maman", "rappelle moi d'appeler maman"), ("je veu economiser 300e", "je veux economiser 300e"),
+                                ("c koi mes horaire", "c'est quoi mes horaires"), ("met un reveil a 7h", "mets un reveil a 7h"), ("ma pose de vernis samedi", "ma pose de vernis samedi")] {
+            XCTAssertEqual(QuickTyping.fixed(typed), wanted)
+        }
         XCTAssertEqual(QuickTyping.fixed("jfini a kel heure"), "je fini a quelle heure")
         guard case .slots(let list)? = read("dem1 14h 18h") else { return XCTFail("dem1 est demain") }
         XCTAssertEqual(list.first?.start, makeDate(calendar, 2027, 1, 14, 14, 0))

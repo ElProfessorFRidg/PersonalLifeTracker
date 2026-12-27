@@ -39,6 +39,17 @@ enum QuickTyping {
             } else if word == "pose", before == "une" {
                 // « J'ai droit à une pose ».
                 out.append("pause")
+            } else if word == "pose", before == "ma", index >= 2, ["prends", "prend", "fini", "en", "pendant", "de"].contains(DonneesText.fold(parts[index - 2])) {
+                // « Je prends ma pose ».
+                out.append("pause")
+            } else if word == "rappel", after == "moi" {
+                out.append("rappelle")
+            } else if word == "veu" || word == "peu", before == "je" {
+                out.append(part + "x")
+            } else if word == "met", index == 0, ["un", "une", "mon", "moi", "le", "la"].contains(after) {
+                out.append("mets")
+            } else if ["horaire", "heure", "devoir", "conge", "note", "creneau"].contains(word), ["mes", "tes"].contains(before) {
+                out.append(part + (word == "creneau" ? "x" : "s"))
             } else if word == "oublier", ["ai", "j'ai", "jai", "g"].contains(before) {
                 out.append("oublié")
             } else if word == "pa", index > 0, !after.isEmpty {

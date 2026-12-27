@@ -102,7 +102,7 @@ enum QuickWish: Equatable {
             if !habit.isEmpty, let wish = slots(habit.text, now: now, calendar: calendar) { return wish }
         }
         if let person = PersonWish.read(typed) { return .person(person) }
-        if let goal = GoalWish.read(typed, now: now, calendar: calendar) { return .goal(goal) }
+        if let goal = GoalWish.read(typed, now: now, calendar: calendar) ?? GoalWish.read(query, now: now, calendar: calendar) { return .goal(goal) }
         if let code = TillCodes.typed(query) { return .noted(.code(code)) }
         if let one = Resolutions.read(query, now: now, calendar: calendar) { return .noted(.resolution(one)) }
         // Un cours d'abord : « annule maths jeudi » ne touche pas au taf de jeudi.
@@ -232,7 +232,7 @@ enum QuickWish: Equatable {
              "lancer une session", "demarre une session", "demarrer une session", "c'est parti", "je commence maintenant", "je viens de commencer", "je viens d'arriver", "je viens d'arriver au taf", "lance le taf", "lance la session", "demarre le taf", "je pointe",
              "je prends mon poste", "j'embauche", "je suis au boulot", "je suis au travail", "je commence le boulot", "je commence le travail": return isRunning ? nil : .start
         case "arreter", "arrete", "stop", "fin", "termine", "j'ai termine", "je finis", "j'ai fini", "je pars", "fini", "j'ai fini le taf", "j'ai fini de bosser", "je sors du taf", "je pars du taf", "arrete la session", "arreter la session", "je termine", "je viens de finir", "je viens de terminer", "je debauche", "j'ai fini le boulot", "j'ai fini le travail",
-             "je sors du boulot", "je pars du boulot", "stop le taf", "arrete le taf", "je m'en vais": return isRunning ? .stop : nil
+             "je sors du boulot", "je pars du boulot", "stop le taf", "arrete le taf", "je m'en vais", "je me casse", "je me tire", "je me barre", "je file", "je decolle", "je bouge", "je quitte le taf": return isRunning ? .stop : nil
         case "pause", "en pause", "je suis en pause", "je pars en pause", "je prends ma pause", "je vais en pause", "debut de pause", "je mange", "pause clope", "pause dej", "pause dejeuner", "je fais une pause":
             // Sans session, « pause » cherche la fonction.
             return isRunning ? .pause(isOver: false) : nil
