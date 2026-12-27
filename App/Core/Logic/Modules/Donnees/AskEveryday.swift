@@ -311,6 +311,7 @@ struct AskEveryday {
         if words.contains("dispo") || has("disponible") { return ask.free() }
         let canGo: Bool = (words.contains("peux") || words.contains("peut") || says("j ai le temps", "moyen de")) &&
             ["sortir", "aller", "salle", "venir", "voir", "manger", "boire", "jouer", "chiller", "inviter", "dormir"].contains(where: { words.contains($0) })
+            || (words.contains("peux") || says("j ai le temps")) && has("caler", "placer", "faire") && has("sport", "seance", "muscu", "foot", "piscine", "cine", "soiree", "course")
         guard canGo || says("je sors"), says("j ai le temps") || AskContext.nextDay(words, now: now, calendar: calendar) != nil || ask.weekend != nil else { return nil }
         return ask.free()
     }

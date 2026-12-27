@@ -87,6 +87,9 @@ enum QuickWish: Equatable {
             let isDeed: Bool = DonneesText.words(said).prefix(2) == ["j", "ai"]
             return read(said, categories: categories, subjects: subjects, facts: facts, noted: noted, isRunning: isRunning, now: now, calendar: calendar) ?? (isDeed ? nil : .memo(DonneesText.capitalized(said)))
         }
+        // « Mets une note samedi : prendre la clé » : un rappel ce jour-là.
+        if let found = DonneesText.matches("(?i)^(?:mets|ajoute|note)(?:[ -]moi)? (?:une? )?(?:note|rappel|m[ée]mo) (?:pour |le )?(demain|aujourd['\u{2019}]hui|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\\s*:\\s*(.{3,80})$", in: typed).first, found.count > 2,
+           let todo = Todos.read("rappelle-moi \(found[1]) de \(found[2])", now: now, calendar: calendar) { return .todo(todo) }
         let query: String = QuickTyping.fixed(typed)
         let clean: String = ModuleCatalog.normalize(query).replacingOccurrences(of: "\u{2019}", with: "'")
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "!?.")))

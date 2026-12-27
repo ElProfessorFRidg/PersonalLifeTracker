@@ -199,6 +199,8 @@ enum AskRules {
         }
         if DonneesText.hasStem(words, ["ferie"]) && (asksWhen || words.contains("arrive") || folded.contains("quel jour")) { return ask.nextHoliday() }
         if DonneesText.hasStem(words, ["conge", "vacance"]) {
+            // « Combien de congés j'ai gagné » : le solde, pas ceux notés.
+            if leave?.remaining == nil, words.contains("combien"), DonneesText.hasStem(words, ["gagn", "cumul", "acqui"]) { return AskAnswer(text: "Ton solde est dans Congés.", basis: nil, understood: true, moduleID: "leave") }
             // « Combien de jours avant mes congés » parle des congés notés.
             if let answer = leave?.answer(words, calendar: calendar) { return answer }
             return leaves(words, facts: facts, now: now, calendar: calendar, remaining: leave?.remaining)

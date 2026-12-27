@@ -54,6 +54,11 @@ enum AskReading: Equatable {
         // « Combien j'aurai en juin ? » : ce que ce mois rapporte.
         if text.hasPrefix("combien j aurai en ") { return DonneesText.words("combien je vais gagner en") + words.dropFirst(4) }
         if text.hasPrefix("combien j aurai fin ") || text.hasPrefix("combien j aurai a la fin ") { return DonneesText.words("combien je vais gagner") + words.dropFirst(3) }
+        // « Ça vaut le coup d'aller bosser samedi ? » : ce que ça rapporte. « Trajet samedi » : l'heure du départ.
+        if let day = words.firstIndex(where: { DonneesText.weekdays.contains($0) || $0 == "demain" }) {
+            if text.hasPrefix("ca vaut le coup d"), DonneesText.hasStem(words, ["boss", "travail", "taff", "taf", "venir"]) || text.contains("d y aller") { return DonneesText.words("combien je gagne") + words[day...] }
+            if words[0] == "trajet", day <= 2, words.count <= 4 { return DonneesText.words("a quelle heure je pars") + words[day...] }
+        }
         // « Combien pour ce week-end ? », « combien pour 20h ? » : la paie de ces heures-là.
         if text.hasPrefix("combien pour "), let next = words.dropFirst(2).first {
             let rest: [String] = Array(words.dropFirst(2))

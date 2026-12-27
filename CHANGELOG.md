@@ -14,6 +14,7 @@
 - Une phrase suffit pour noter quelqu'un : « Mon chef s'appelle Karim », « Le numéro de mon chef c'est 06… », « Ajoute Tom à l'équipe », « J'ai postulé chez Fnac ». Un toucher, avec « Annuler ».
 - « Objectif 500 € pour le permis », « je veux économiser 1000 € d'ici juin » : l'objectif d'épargne se pose d'un toucher, avec le montant à mettre chaque mois.
 - Demande-moi connaît tes contacts et tes objectifs : « le numéro de Karim » (avec « Appeler »), « qui est mon chef », « combien il me manque pour le permis », « combien par mois pour 1000 € en juin », « prochain prélèvement ».
+- Demande-moi : « je peux bosser 12h ? » et « pause obligatoire après 6h » donnent la règle, « quand réviser samedi » regarde bien samedi, « prouve mes heures » et « exporte tout » ouvrent le bon écran.
 - « Ma pause a duré 45 min », « j'ai pris 2 pauses de 15 min » corrigent la session ; « mon dernier jour est le 28 février » note la fin d'un CDD.
 - « Note que… » garde le sens de la suite : une correction corrige, une note scolaire se note, le reste devient un mémo.
 - « J'ai payé 12 € de parking » se note en frais au lieu de répondre ta paie.

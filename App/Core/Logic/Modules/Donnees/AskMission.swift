@@ -92,9 +92,12 @@ struct AskMission {
 
     /// « Je bosse 48 h cette semaine, c'est légal ? », « 11 h par jour, ils ont le droit ? »
     private func legalWeek() -> AskAnswer? {
-        guard has("legal", "autorise", "interdit") || says("le droit"), let hours = DonneesText.matches("\\b([0-9]{1,2}) ?(?:h|heures?)\\b", in: folded).first.flatMap({ Int($0[1]) }) else { return nil }
+        // « Je peux bosser 12h ? » : une durée collée au verbe. « Bosser 9h 18h » donne des horaires.
+        let isLength: Bool = !DonneesText.matches("\\b(?:boss|travaill|taff)[a-z]* [0-9]{1,2} ?(?:h|heures?)\\b(?! ?[0-9])", in: folded).isEmpty && !has("etudiant", "etranger", "sejour", "contrat", "apres", "avant") && !words.contains("ans")
+        let asksCan: Bool = isLength && !words.contains("si") && !words.contains("combien") && !words.contains("quand") && (words.contains("peux") || words.contains("peut") || words.contains("peuvent")) && AskContext.nextDay(words, now: now, calendar: calendar) == nil
+        guard asksCan || has("legal", "autorise", "interdit") || says("le droit"), let hours = DonneesText.matches("\\b([0-9]{1,2}) ?(?:h|heures?)\\b", in: folded).first.flatMap({ Int($0[1]) }) else { return nil }
         let isWeek: Bool = has("semaine") || hours > 24
-        guard isWeek || says("par jour", "aujourd'hui", "la journee", "de suite", "dans la journee", "une journee") else { return nil }
+        guard isWeek || isLength || says("par jour", "aujourd'hui", "la journee", "de suite", "dans la journee", "une journee") else { return nil }
         let isMinor: Bool = JobPerks.age(birth: birth, on: now, calendar: calendar).map { $0 < 18 } ?? false
         let limit: Int = isWeek ? (isMinor ? 35 : 48) : (isMinor ? 8 : 10)
         let span: String = isWeek ? "par semaine" : "par jour"

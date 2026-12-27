@@ -2,11 +2,11 @@ import Foundation
 
 /// Ce qu'on demande sur une chose que l'app n'a pas : dire laquelle, plutôt que « j'ai pas compris ». Pur.
 enum AskMiss {
-    /// « J'ai changé de taf », « mon chef s'appelle Karim » : une nouvelle, pas une question. L'endroit où la noter.
     private static func isDatedDay(_ words: [String]) -> Bool {
         return words.contains { (word: String) -> Bool in Int(word) != nil || word == "1er" }
     }
 
+    /// « J'ai changé de taf », « mon chef s'appelle Karim » : une nouvelle, pas une question. L'endroit où la noter.
     static func telling(_ words: [String], question: String) -> AskAnswer? {
         let asking: Set<String> = ["combien", "quand", "quel", "quelle", "pourquoi", "comment", "si", "faire"]
         if question.contains("?") || !asking.isDisjoint(with: words) { return nil }

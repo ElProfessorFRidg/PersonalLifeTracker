@@ -17,7 +17,7 @@ struct AskPlain {
     private var isWork: Bool { return has("shift", "taf", "boulot", "job", "travail", "service", "creneau", "boss") }
 
     func answer() -> AskAnswer? {
-        for one in [missedShift, shortPay, whereSlips, slipHours, twoMonths, planReceived, addedHours, clockedWrong, bus, nightWalk, whyGo, aboutMe, newRate, told] {
+        for one in [missedShift, shortPay, whereSlips, pauseRule, papers, slipHours, twoMonths, planReceived, addedHours, clockedWrong, bus, nightWalk, whyGo, aboutMe, newRate, told] {
             if let found = one() { return found }
         }
         return nil
@@ -49,7 +49,26 @@ struct AskPlain {
         return reply("Compare ta fiche à tes heures, puis réclame par écrit.", "T'as 3 ans pour le faire. À vérifier", "payslip_check", message: .pay)
     }
 
+    /// « Pause obligatoire après 6h », « combien de pause pour 6h de taf ».
+    private func pauseRule() -> AskAnswer? {
+        guard words.contains("pause"), words.count <= 8, !words.contains("ai"), !words.contains("hier"), says("combien de pause", "combien de temps de pause") || has("obligatoire") || folded.hasPrefix("pause apres"),
+              !DonneesText.matches("\\b\\d{1,2} ?h", in: folded).isEmpty, DonneesText.matches("\\b\\d{1,2} ?h", in: folded).count == 1 else { return nil }
+        return reply("20 minutes au moins, dès 6 h de taf.", "Avant 18 ans : 30 minutes dès 4 h 30. À vérifier", "breaks")
+    }
+
+    /// « Où est mon contrat », « prouve mes heures », « exporte tout en excel ».
+    private func papers() -> AskAnswer? {
+        if says("ou est mon contrat", "ou se trouve mon contrat", "voir mon contrat", "montre mon contrat", "montre moi mon contrat", "ouvre mon contrat") { return reply("Il est dans Emploi.", nil, "", page: .employment) }
+        if words.contains("heures"), !has("sup", "combien"), has("prouv", "preuve", "justif") { return reply("Un dossier avec tes heures, prêt à envoyer.", nil, "proof_pack") }
+        if words.contains("excel") || words.contains("csv") || words.contains("tableur") || (has("export") && !words.contains("agenda") && !words.contains("calendrier") && !words.contains("planning") && !words.contains("heures")) {
+            return reply("Ton relevé s'exporte en tableau depuis Paie.", "Pour tout garder : la sauvegarde, dans les Réglages.", "pay")
+        }
+        if has("notif"), words.contains("pourquoi"), says("pas de", "plus de", "aucune") { return reply("Vérifie qu'iOS les autorise.", nil, "smart_notifications") }
+        return nil
+    }
+
     private func whereSlips() -> AskAnswer? {
+        if says("fiche de paie", "fiches de paie", "bulletin de paie"), has("telecharg", "recuper", "recevoir") { return reply("Ton employeur te l'envoie. Prends-la en photo, je la compare à tes heures.", nil, "payslip_check") }
         guard says("fiche de paie", "fiches de paie", "bulletin de paie", "bulletins de paie"), words.contains("ou"),
               words.contains("sont") || words.contains("est") || words.contains("trouve") || words.contains("trouver") else { return nil }
         return reply("Ton employeur te l'envoie. Prends-la en photo, je la compare à tes heures.", nil, "payslip_check")

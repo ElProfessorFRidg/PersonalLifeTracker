@@ -55,4 +55,24 @@ final class AskOwnTests: XCTestCase {
         let text: String? = Subscriptions.answer(DonneesText.words("c'est quand mon prochain prélèvement"), data: data, now: now, calendar: cal, money: { "\($0 / 100) €" })
         XCTAssertEqual(text, "Salle, 29 €. Part demain.")
     }
+
+    func testRulesSaidAnotherWay() {
+        XCTAssertEqual(ask("je peux bosser 12h ?").text, "Non, 10 h par jour au plus.")
+        XCTAssertEqual(ask("c'est légal de bosser 9h").text, "Oui, la limite est à 10 h par jour.")
+        XCTAssertEqual(ask("pause obligatoire après 6h").text, "20 minutes au moins, dès 6 h de taf.")
+        XCTAssertEqual(ask("prouve mes heures").moduleID, "proof_pack")
+        XCTAssertEqual(ask("où est mon contrat").page, .employment)
+        XCTAssertEqual(ask("combien de congés j'ai gagné").moduleID, "leave")
+    }
+
+    func testRevisingOnTheAskedDay() {
+        XCTAssertTrue(ask("quand réviser demain ?").text.hasPrefix("Demain, de "), ask("quand réviser demain ?").text)
+        XCTAssertTrue(ask("j'ai le temps de réviser samedi").text.hasPrefix("Samedi 16 janvier, de "), ask("j'ai le temps de réviser samedi").text)
+    }
+
+    func testANoteForADayIsAReminder() {
+        guard case .todo(let todo)? = QuickWish.read("mets une note samedi : prendre la clé", categories: [], isRunning: false, now: now, calendar: cal) else { return XCTFail("un rappel") }
+        XCTAssertEqual(todo.text, "Prendre la clé")
+        XCTAssertEqual(todo.day, makeDate(cal, 2027, 1, 16, 0, 0))
+    }
 }

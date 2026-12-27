@@ -41,9 +41,13 @@ struct AskDays {
 
     /// « Je peux réviser quand ? » : le premier vrai trou, taf, cours et rendez-vous retirés.
     private func studyTime() -> AskAnswer? {
-        guard has("revis", "bosser mes cours") || says("mes devoirs", "etudier"), words.contains("quand") || says("quel moment", "a quelle heure", "un creneau", "un trou", "du temps"), !has("prochain", "rendre") else { return nil }
+        guard has("revis", "bosser mes cours") || says("mes devoirs", "etudier"), words.contains("quand") || says("quel moment", "a quelle heure", "un creneau", "un trou", "du temps", "le temps"), !has("prochain", "rendre") else { return nil }
         let taken: [StudyBusy] = facts.shifts.map { StudyBusy(start: $0.start, end: $0.end) } + classes.map { StudyBusy(start: $0.start, end: $0.end) }
-        guard let slot = StudySlotsRules.slots(now: now, busy: taken, exams: [], config: StudySlotConfig(), calendar: calendar).first else { return reply("Aucun trou assez long cette semaine.", AskDays.basis, "study_slots") }
+        let slots: [StudySlot] = StudySlotsRules.slots(now: now, busy: taken, exams: [], config: StudySlotConfig(), calendar: calendar)
+        // « Demain » ou « samedi » : ce jour-là, pas le premier trou venu.
+        let asked: Date? = AskContext.nextDay(words, now: now, calendar: calendar)
+        if let asked = asked, !slots.isEmpty, !slots.contains(where: { calendar.isDate($0.start, inSameDayAs: asked) }) { return reply("Aucun trou assez long \(day(asked)).", AskDays.basis, "study_slots") }
+        guard let slot = slots.first(where: { (one: StudySlot) -> Bool in asked.map { calendar.isDate(one.start, inSameDayAs: $0) } ?? true }) else { return reply("Aucun trou assez long cette semaine.", AskDays.basis, "study_slots") }
         return reply("\(DonneesText.capitalized(StudySlotsRules.dayLabel(slot.start, now: now, calendar: calendar))), de \(Formatting.clock(slot.start, calendar: calendar)) à \(Formatting.clock(slot.end, calendar: calendar)).", AskDays.basis, "study_slots")
     }
 
