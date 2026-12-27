@@ -86,7 +86,11 @@ enum QuickTyping {
         ("^(?:est[- ]ce que )?tu (?:peux|pourrais) (?:me |m['\u{2019}])?noter que (?=j['\u{2019}]ai )", ""),
         ("^(?:est[- ]ce que )?tu (?:peux|pourrais) (?:me |m['\u{2019}])?noter que ", "note que "),
         ("^(?:mets|pose|note)[- ]moi en (?=cong[ée]|vacances)", "en "),
-        ("^je suis bien (?=arriv[ée])", "je suis ")
+        ("^je suis bien (?=arriv[ée])", "je suis "),
+        ("^(?:ach[eè]te|prends?)[- ](?!.*(?:cong|repos|vacance|temps|pause|nouvelle|risque|forces?\\b))(?=(?:du|de la|des|de l['\u{2019}]) ?\\p{L})", "acheter "),
+        // « Resto 12e50 », « 12€50 ».
+        ("\\b(\\d{1,4}) ?(?:e|€)([0-9]{2})\\b", "$1,$2 €"),
+        ("\\bpour?boir(s?)\\b", "pourboire$1")
     ]
 
     private static func asked(_ line: String) -> String {
@@ -105,6 +109,8 @@ enum QuickTyping {
         ("^(?:mes )?d[eé]penses (?:de la|cette) semaine$", "combien j'ai dépensé cette semaine"),
         ("^(?:mes )?d[eé]penses (?:du|ce|de ce) mois(?:-ci)?$", "combien j'ai dépensé ce mois-ci"),
         ("^(?:mes )?(?:frais|d[eé]penses) (du \\d.+|en .+|d['’]hier)$", "combien j'ai dépensé $1"),
+        ("^(?:mes |les )?(?:pourboires?|tips) (?:de la|cette) semaine$", "combien de pourboires cette semaine"),
+        ("^(?:mes |les )?(?:pourboires?|tips) (?:du|ce|de ce) mois(?:-ci)?$", "combien de pourboires ce mois-ci"),
         ("^(?:mes |quels |les )?devoirs (?:pour|de) (demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|la semaine prochaine)$", "j'ai quoi comme devoirs $1"),
         ("^j['’]ai oubli[eé] de (?:pointer|badger)(?: ce matin| aujourd['’]hui)?,? (?:j['’]ai commenc[eé]|je suis arriv[eé]e?) [aà] (\\d{1,2} ?h ?\\d{0,2})$", "ce matin j'ai commencé à $1")
     ]

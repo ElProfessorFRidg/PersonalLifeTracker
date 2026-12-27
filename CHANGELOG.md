@@ -52,6 +52,7 @@
 - Demande-moi : « je peux faire combien d'heures en plus ? » donne la limite de ton temps partiel, calculée sur ton contrat, avec la page officielle.
 - Les heures dites en lettres se lisent partout : « samedi je bosse de quatorze heures à dix-huit heures », « quinze euros au resto ».
 - « J'ai commencé à 9h » sans session en cours en démarre une à 9 h. Avant, ça changeait celle de la veille.
+- Écrits à la va-vite et lus : « resto 12e50 », « pourboir 5 », « achete du pain », « mets-moi en congé du 8 au 12 », « tu peux noter que… ».
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
 - Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.

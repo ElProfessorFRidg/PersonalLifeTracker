@@ -160,4 +160,13 @@ final class AskReadingTests: XCTestCase {
             if case .begin? = change(text, now: now)?.action { XCTFail(text) }
         }
     }
+
+    func testSmallTypos() {
+        let fixed: [(String, String)] = [
+            ("resto 12e50", "resto 12,50 €"), ("resto 12€50", "resto 12,50 €"), ("pourboir 5", "pourboire 5"), ("achete du pain", "acheter du pain"),
+            ("prends du repos", "prends du repos"), ("bus 38 12e arrondissement", "bus 38 12e arrondissement"), ("mets-moi en congé du 8 au 12", "en congé du 8 au 12"),
+            ("tu peux me noter que j'ai dépensé 15 €", "j'ai dépensé 15 €"), ("je suis bien arrivé", "je suis arrivé"), ("pourboires du mois", "combien de pourboires ce mois-ci")
+        ]
+        for (typed, read) in fixed { XCTAssertEqual(QuickTyping.fixed(typed), read, typed) }
+    }
 }
