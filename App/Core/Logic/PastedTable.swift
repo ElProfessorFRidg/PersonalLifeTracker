@@ -11,7 +11,30 @@ enum PastedTable {
         for separator in ["\t", "|", ";"] where text.contains(separator) {
             if let result = flattened(text, separator: separator) { return result }
         }
+        if text.contains("   "), let tabbed = tabbed(text), let result = flattened(tabbed, separator: "\t") { return result }
         return text
+    }
+
+    /// Des colonnes alignées par des espaces. Une ligne qui n'a pas une case par jour reste telle quelle : on ne devine pas la colonne.
+    private static func tabbed(_ text: String) -> String? {
+        var count: Int = 0
+        var rows: Int = 0
+        let lines: [String] = text.components(separatedBy: "\n").map { (line: String) -> String in
+            let cells: [String] = line.replacingOccurrences(of: "\\s{2,}", with: "\t", options: .regularExpression).components(separatedBy: "\t")
+                .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            let days: [String] = cells.filter { isDay($0) }
+            if days.count >= 3, days.count >= cells.count - 1, days == Array(cells.suffix(days.count)) {
+                count = days.count
+                return ([""] + days).joined(separator: "\t")
+            }
+            guard count > 0, let first = cells.first, !isDay(first), cells.count == count || cells.count == count + 1 else { return line }
+            // Sans prénom devant, la première case est déjà un jour.
+            let isHour: Bool = first.range(of: hour, options: .regularExpression) != nil || first.range(of: rest, options: .regularExpression) != nil
+            guard isHour == (cells.count == count) else { return line }
+            rows += 1
+            return (isHour ? [""] + cells : cells).joined(separator: "\t")
+        }
+        return rows > 0 ? lines.joined(separator: "\n") : nil
     }
 
     private static func cells(_ line: String, _ separator: String) -> [String] {

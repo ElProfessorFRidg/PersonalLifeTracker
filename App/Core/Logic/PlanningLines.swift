@@ -6,7 +6,10 @@ enum PlanningLines {
         if !text.contains("\n") { return text }
         // « Heure de début : 18:00 », puis « Heure de fin : 23:30 ».
         let time: String = "(\\d{1,2}\\s?(?:h|:)\\s?(?:[0-5]\\d)?)"
-        let text: String = text.replacingOccurrences(
+        // « 18 L 9-13 », « 19 M R » : une colonne de mois, la date d'abord.
+        let column: String = "(?m)^([^\\p{L}\\d\\n]*)(\\d{1,2})[ \\t]+([LMJVSD])(?=[ \\t:]+(?:\\d|R\\b|RH\\b|CP\\b|(?i:repos|off)\\b))"
+        let text: String = text.replacingOccurrences(of: column, with: "$1$3 $2", options: .regularExpression)
+            .replacingOccurrences(of: "(?m)^([LMJVSD] \\d{1,2})[ \\t:]+R[ \\t]*$", with: "$1 repos", options: .regularExpression).replacingOccurrences(
             of: "(?im)^[^\\p{L}\\d\\n]*(?:heure\\s+(?:de\\s+)?)?(?:d[ée]but|arriv[ée]e|prise\\s+de\\s+(?:poste|service))\\s*:?\\s*\(time)[^\\S\\n]*\\n[^\\p{L}\\d\\n]*(?:heure\\s+(?:de\\s+)?)?(?:fin|d[ée]part|fin\\s+de\\s+(?:poste|service))\\s*:?\\s*\(time)[^\\S\\n]*$",
             with: "$1-$2", options: .regularExpression)
         return clocks(months(dated(text).components(separatedBy: "\n"))).joined(separator: "\n")

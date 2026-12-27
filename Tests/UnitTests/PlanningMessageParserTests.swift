@@ -163,6 +163,40 @@ final class PlanningMessageParserTests: XCTestCase {
         XCTAssertEqual(shifts("24/12 : 9h-13h\n25/12 : OFF\n02/01 : 14h-20h"), ["24 9:00-13:00", "2 14:00-20:00"])
     }
 
+    func testATableAlignedWithSpaces() {
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2026, 12, 23, 10, 0)
+        let table: String = "Planning salle\n        Jeu 24   Ven 25   Sam 26\nAubin   OFF      18-23    12-15/19-00\nLéa     9-15     OFF      9-15"
+        let read = PlanningMessageParser.read(table, week: now, calendar: cal, now: now, guessesWeek: true, names: ["Aubin"])
+        XCTAssertEqual(read.entries.map { cal.component(.day, from: $0.day) }, [25, 26])
+        XCTAssertEqual(read.entries.map { $0.ranges.count }, [1, 2])
+        XCTAssertEqual(shifts("Jeu   Ven   Sam\n9-15     OFF      9-15"), ["24 9:00-15:00", "26 9:00-15:00"])
+        // Une case manque : la colonne ne se devine pas.
+        let short: String = "        Jeu   Ven   Sam\nAubin   18h-23h    12h-15h"
+        XCTAssertEqual(PastedTable.flattened(short), short)
+    }
+
+    func testAnAppListWithDurations() {
+        XCTAssertEqual(shifts("Jeu. 24/12\n09:00 - 14:00\nCaisse\n5h00\nVen. 25/12\nRepos hebdomadaire\nSam. 02/01\n14:00 - 20:30\n6h30"), ["24 9:00-14:00", "2 14:00-20:30"])
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2026, 12, 23, 10, 0)
+        let read = PlanningMessageParser.read("Jeu. 24/12\n09:00 - 14:00\nCaisse\n5h00", week: now, calendar: cal, now: now, guessesWeek: true, names: [])
+        XCTAssertEqual(read.skippedLines, [])
+    }
+
+    func testServicesNamedThenTheirHours() {
+        let noon: [String] = ["24 11:30-15:00", "25 18:30-23:00", "26 18:30-23:00"]
+        XCTAssertEqual(shifts("Service du midi : jeudi\nService du soir : vendredi, samedi\n(midi 11h30-15h, soir 18h30-23h)"), noon)
+        XCTAssertEqual(shifts("Midi = 11h30-15h, soir = 18h30-23h\nJeudi midi\nVendredi, samedi : soir"), noon)
+        XCTAssertEqual(shifts("Jeudi midi et soir\nmidi 11h30-15h / soir 18h30-23h"), ["24 11:30-15:00", "24 18:30-23:00"])
+        // Les heures du jour écrit au-dessus restent les siennes.
+        XCTAssertEqual(shifts("Vendredi\nmatin 6h-13h / soir 18h-23h"), ["25 6:00-13:00", "25 18:00-23:00"])
+    }
+
+    func testDayNumberThenInitial() {
+        XCTAssertEqual(shifts("DÉCEMBRE 2026\n24 J 9-13\n25 V R\n26 S 9-18\n27 D R"), ["24 9:00-13:00", "26 9:00-18:00"])
+    }
+
     func testCopiesAndRefusals() {
         XCTAssertEqual(shifts("Samedi 10h-18h, dimanche idem mais fin 17h"), ["26 10:00-18:00", "27 10:00-17:00"])
         XCTAssertEqual(shifts("jeudi 9h-12h30/13h30-17h vendredi même horaire"), ["24 9:00-12:30", "24 13:30-17:00", "25 9:00-12:30", "25 13:30-17:00"])

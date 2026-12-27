@@ -40,11 +40,32 @@ enum PlanningMessageParser {
     /// « 2main », « dmain », « ajd » : le jour écrit en SMS.
     static func spelled(_ raw: String) -> String {
         var text: String = raw
-        for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui")] {
+        for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui"),
+                                // « Lun. 18/01 » : le point ne coupe pas le jour de sa date.
+                                ("(?i)(?<![\\d\\p{L}] |\\p{L}|\\d)\\b(lun|mar|mer|jeu|ven|sam|dim)\\.\\s*(?=\\d{1,2}\\s?/)", "$1 "),
+                                // « Jeudi 24/12 » seul sur sa ligne : personne ne bosse de 24 h à 12 h.
+                                ("(?im)^(\\W*(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\\.?)\\s+(?=(?:1[3-9]|2\\d|3[01])\\s?/\\s?1[0-2]\\s*:?\\s*$)", "$1 le ")] {
             text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
         }
+        text = withoutLengths(text)
         text = nextDays(text.replacingOccurrences(of: "(?i)\\b(repos|off)\\s+le\\s+lendemain\\b", with: "le lendemain $1", options: .regularExpression))
         return rangesInWords(dayList(spans(halfDays(lengths(early(lengthsInBrackets(columns(weekEnds(legend(englishMonths(text)))))))))))
+    }
+
+    /// « 09:00 - 14:00 », puis « 5h00 » sur sa ligne : la durée du créneau, déjà comptée.
+    private static func withoutLengths(_ text: String) -> String {
+        guard text.range(of: "(?m)^\\s*\\d{1,2}\\s?[hH]\\s?\\d{0,2}\\s*$", options: .regularExpression) != nil else { return text }
+        var length: Int? = nil
+        let lines: [String] = text.components(separatedBy: "\n").map { (line: String) -> String in
+            if let range = ScheduleTextParser.parseRanges(in: line).last {
+                length = range.endMinutes - range.startMinutes + (range.crossesMidnight && range.endMinutes <= range.startMinutes ? 24 * 60 : 0)
+                return line
+            }
+            guard let whole = length, let found = DonneesText.matches("^\\s*(\\d{1,2})\\s?[hH]\\s?(\\d{0,2})\\s*$", in: line).first, found.count > 2, let hours = Int(found[1]) else { return line }
+            let said: Int = hours * 60 + (Int(found[2]) ?? 0)
+            return (0...60).contains(whole - said) ? "-" : line
+        }
+        return lines.joined(separator: "\n")
     }
 
     /// « Vendredi 14h-22h et le lendemain 10h-16h » : samedi. « 9 heures le lendemain » finit une nuit, le jour ne change pas.
@@ -454,7 +475,7 @@ enum PlanningMessageParser {
             output.isHabit = true
             return output
         }
-        let text: String = withoutOldHours(spelled(PlanningLines.datesFirst(PlanningLines.joined(PlanningBySlot.byPerson(PastedTable.flattened(raw), names: names)), now: now, calendar: calendar)), known: known, calendar: calendar)
+        let text: String = withoutOldHours(spelled(PlanningLines.datesFirst(PlanningLines.joined(PlanningBySlot.byPerson(PlanningSlotNames.filled(PastedTable.flattened(raw)), names: names)), now: now, calendar: calendar)), known: known, calendar: calendar)
         if let chat = PlanningChatLog.messages(text, calendar: calendar) {
             return conversation(chat, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known)
         }
