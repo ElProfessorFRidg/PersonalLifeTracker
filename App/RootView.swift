@@ -50,10 +50,14 @@ struct RootView: View {
                 SchoolZoneSync.run(context: modelContext)
                 PaieTauxActions.followSmic(context: modelContext)
                 PaieTauxActions.followInternship(context: modelContext)
+                Task { await PhoneRemindersSync.run() }
+            } else if phase == .background {
+                PhoneRemindersSync.runBeforeLeaving()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
             CalendarPlanningSync.run(context: modelContext)
+            Task { await PhoneRemindersSync.run() }
         }
         .onChange(of: modules.isActive("undo_safety"), initial: true) { (_: Bool, isOn: Bool) in
             undoCenter.isEnabled = isOn

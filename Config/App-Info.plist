@@ -42,6 +42,8 @@
 	<array>
 		<string>io.github.elprofessorfridg.personallifetracker.fonction</string>
 	</array>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Pour afficher et cocher ta liste « Life Tracker ». Rien ne quitte ton téléphone.</string>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Pour te réveiller à l'heure d'après ton planning.</string>
 </dict>

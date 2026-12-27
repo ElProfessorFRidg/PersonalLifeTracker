@@ -132,6 +132,7 @@ struct AccueilView: View {
         .onReceive(NotificationCenter.default.publisher(for: PendingCorrectionStore.changed)) { _ in
             openPendingCorrection()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .pltTodosSynced)) { _ in postponeVersion += 1 }
     }
 
     // MARK: Page
