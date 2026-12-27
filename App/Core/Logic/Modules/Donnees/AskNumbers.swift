@@ -309,6 +309,11 @@ struct AskNumbers {
 
     /// « Je bosse le jour férié ? » : le prochain, et ce que dit le planning.
     private func holiday() -> AskAnswer? {
+        if has("ferie"), !has("paye", "boss", "travail", "taf", "droit", "gagn", "major"), !says("pont"),
+           DonneesText.months.contains(where: { words.contains(DonneesText.fold($0)) }) || says("ce mois"),
+           let p = AskRules.period(words, now: now, calendar: calendar) {
+            return holidays(in: p)
+        }
         guard has("ferie"), has("boss", "travail", "taf"), !has("paye", "combien", "droit", "gagn"), !words.contains("ai") else { return nil }
         let year: Int = calendar.component(.year, from: now)
         let today: Date = calendar.startOfDay(for: now)
@@ -317,6 +322,17 @@ struct AskNumbers {
         let name: String = "\(next.name), \(DonneesText.day(next.day, calendar: calendar))"
         let list: [String] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: next.day) }.map { AskRules.span($0, calendar: calendar) }
         return reply(list.isEmpty ? "\(name) : rien de prévu en taf." : "\(name) : \(list.joined(separator: ", puis ")).", "D'après ton planning dans l'app.", "holiday_outlook")
+    }
+
+    /// « Y a des fériés en mai ? » : le mois qui vient, pas celui d'il y a six mois.
+    private func holidays(in p: AskPeriod) -> AskAnswer? {
+        let isGone: Bool = p.interval.end <= now && !words.contains("dernier") && !words.contains(where: { $0.count == 4 && Int($0) != nil })
+        let from: Date = isGone ? calendar.date(byAdding: .year, value: 1, to: p.interval.start) ?? p.interval.start : p.interval.start
+        let to: Date = isGone ? calendar.date(byAdding: .year, value: 1, to: p.interval.end) ?? p.interval.end : p.interval.end
+        let list: [PublicHoliday] = SchoolCalendarRules.publicHolidays(year: calendar.component(.year, from: from), calendar: calendar).filter { $0.day >= from && $0.day < to }.sorted { $0.day < $1.day }
+        if list.isEmpty { return reply("Aucun férié \(p.label).", nil, "holiday_outlook") }
+        let names: [String] = list.map { "\($0.name), \(DonneesText.day($0.day, calendar: calendar))" }
+        return reply(names.joined(separator: "\n"), nil, "holiday_outlook")
     }
 
     /// « Je serai riche quand ? » : à ce rythme, l'année du premier million.

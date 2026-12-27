@@ -284,7 +284,7 @@ struct AskTopics {
         if words.contains("rib") || words.contains("iban") { return reply("Donne le nouveau à ton taf par écrit, avant la prochaine paie.", nil, nil) }
         if words.contains("min") || words.contains("minutes"), says("pour aller au taf", "pour aller bosser", "pour rentrer", "pour venir", "de trajet"), says("j ai mis", "je mets") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
         if words.contains("km") || has("kilometre", "essence") { return reply("Tes trajets et leur prix sont là.", nil, "travel_cost") }
-        if says("combien de temps") || says("trajet dure", "dure le trajet", "dure mon trajet"), says("pour aller", "le trajet", "mon trajet", "de trajet", "en trajet", "dans les transports", "dans le bus", "dans le metro", "dans le train", "sur la route") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
+        if says("combien de temps") || says("trajet dure", "dure le trajet", "dure mon trajet"), says("pour aller", "pour rentrer", "pour venir", "le trajet", "mon trajet", "de trajet", "en trajet", "dans les transports", "dans le bus", "dans le metro", "dans le train", "sur la route") { return reply("Tes vrais temps de trajet sont là.", nil, "travel_calibration") }
         return nil
     }
 

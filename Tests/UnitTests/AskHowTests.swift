@@ -154,4 +154,19 @@ final class AskHowTests: XCTestCase {
         XCTAssertEqual(said("combien de jours sans bosser ce mois-ci ?"), "1 jour sans taf ce mois-ci.")
         XCTAssertEqual(said("combien de jours j'ai bossé ce mois-ci ?"), "2 jours de taf ce mois-ci.")
     }
+
+    /// Écrit comme un SMS, avec des fautes.
+    func testTextingIsRead() {
+        let pairs: [(String, String)] = [("jve plus dheure", "je veux plus d'heures"), ("jprend combien de temp pour rentré", "je prends combien de temps pour rentrer"),
+                                         ("ya des ferié en mai", "y a des fériés en mai"), ("c koi mes horaire demin", "c'est quoi mes horaires demain"),
+                                         ("g comencé a 9h", "j'ai commencé a 9h"), ("jai oublier de pointé", "j'ai oublié de pointer")]
+        for (typed, read) in pairs { XCTAssertEqual(DonneesText.fold(QuickTyping.fixed(typed)), DonneesText.fold(read), typed) }
+        XCTAssertEqual(QuickTyping.fixed("je bosse de 9h à 17h demain"), "je bosse de 9h à 17h demain")
+    }
+
+    func testHolidaysOfAMonth() {
+        XCTAssertEqual(ask("y a des fériés en mai ?").text.components(separatedBy: "\n").count, 4)
+        XCTAssertEqual(ask("les fériés de juillet").text, "Fête nationale, mercredi 14 juillet")
+        XCTAssertEqual(ask("y a un férié en février ?").text, "Aucun férié en février 2027.")
+    }
 }

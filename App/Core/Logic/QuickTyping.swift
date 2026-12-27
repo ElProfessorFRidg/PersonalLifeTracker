@@ -13,7 +13,10 @@ enum QuickTyping {
                                                   "chuis": "je suis", "chui": "je suis", "jsui": "je suis", "jvai": "je vais", "jveu": "je veux", "jpeu": "je peux", "sem": "semaine", "ya": "y a", "koi": "quoi", "kan": "quand", "kand": "quand", "qd": "quand", "kel": "quelle", "kelle": "quelle", "kestu": "qu'est-ce que tu", "tt": "tout", "jme": "je me", "pk": "pourquoi", "pq": "pourquoi", "slmt": "seulement", "cb": "combien", "cmb": "combien", "cbien": "combien", "kombien": "combien", "komb": "combien", "jgagn": "je gagne", "planing": "planning", "plannig": "planning", "pannel": "planning", "conger": "congé", "samdi": "samedi", "dimanch": "dimanche",
                                                   "dm1": "demain", "d1": "demain", "repo": "repos", "anule": "annule", "anuler": "annuler", "rapel": "rappelle", "rapele": "rappelle", "rapelle": "rappelle", "malad": "malade", "slt": "salut", "jss": "je suis",
                                                   "cest": "c'est", "creno": "créneau", "crenau": "créneau", "crenaux": "créneaux", "droi": "droit", "tps": "temps", "semene": "semaine", "orer": "horaire", "orere": "horaire", "orers": "horaires",
-                                                  "jfai": "je fais", "jdoi": "je dois", "apeler": "appeler", "dapeler": "d'appeler", "vien": "viens", "bcp": "beaucoup"]
+                                                  "jfai": "je fais", "jdoi": "je dois", "apeler": "appeler", "dapeler": "d'appeler", "vien": "viens", "bcp": "beaucoup",
+                                                  "semain": "semaine", "smaine": "semaine", "demin": "demain", "deman": "demain", "dmin": "demain", "heur": "heure", "eure": "heure", "eur": "heure", "comence": "commence", "comencer": "commencer", "jcomence": "je commence", "jprend": "je prends", "jpe": "je peux",
+                                                  "jve": "je veux", "ve": "veux", "ferier": "férié", "feries": "fériés", "congee": "congé", "vacance": "vacances", "travaill": "travaille", "jtravail": "je travaille", "merkredi": "mercredi", "vendredie": "vendredi",
+                                                  "novanbre": "novembre", "desambre": "décembre", "fevrie": "février", "orair": "horaire", "oraire": "horaire", "oraires": "horaires", "salair": "salaire", "argen": "argent"]
 
     static func fixed(_ line: String) -> String {
         let parts: [String] = line.components(separatedBy: " ")
@@ -22,7 +25,7 @@ enum QuickTyping {
             let word: String = DonneesText.fold(part)
             let before: String = index > 0 ? DonneesText.fold(parts[index - 1]) : ""
             let after: String = index + 1 < parts.count ? DonneesText.fold(parts[index + 1]) : ""
-            if let long = short[word], !(word == "cb" && index > 0) {
+            if let long = short[word], !(word == "cb" && index > 0), !(word == "dheure" && (before == "plus" || before == "moins")) {
                 out.append(long)
             } else if word.hasPrefix("j"), glued.contains(String(word.dropFirst())) {
                 out.append("je " + part.dropFirst())
@@ -50,6 +53,16 @@ enum QuickTyping {
                 out.append("mets")
             } else if ["horaire", "heure", "devoir", "conge", "note", "creneau"].contains(word), ["mes", "tes"].contains(before) {
                 out.append(part + (word == "creneau" ? "x" : "s"))
+            } else if ["pointe", "rentre", "bosse", "demande"].contains(word), part.hasSuffix("é"), ["de", "pour", "a", "peux", "veux", "dois"].contains(before) {
+                // « J'ai oublié de pointé », « pour rentré ».
+                out.append(part.dropLast() + "er")
+            } else if ["dheure", "d'heure"].contains(word), ["plus", "moins"].contains(before) {
+                out.append("d'heures")
+            } else if word == "ferie", ["des", "les", "de"].contains(before) {
+                out.append("fériés")
+            } else if ["temp", "tem"].contains(word), before == "de" || before == "le" {
+                // « Combien de temp ».
+                out.append("temps")
             } else if word == "oublier", ["ai", "j'ai", "jai", "g"].contains(before) {
                 out.append("oublié")
             } else if word == "pa", index > 0, !after.isEmpty {
@@ -70,6 +83,7 @@ enum QuickTyping {
 
     /// La même chose dite autrement : ramenée à la phrase que l'app sait déjà lire.
     private static let sameAs: [(said: String, read: String)] = [
+        ("^(?:tkt |allez |bon |voil[aà] )?(?:c['’]est bon|[cç]a y est|voil[aà]|bon),? j['’]ai fini$", "j'ai fini"),
         ("^(?:mets|met|passe|change) (?:ma|la) pause [aà] (\\d{1,3} ?(?:min(?:utes?)?|mn))$", "pause de $1"),
         ("^(?:on m['’]a prolong[eé](?:e)?|on me prolonge|je suis prolong[eé]e?|je reste(?: au taf)?|je fais plus|je continue)(?: ce soir)? jusqu['’][aà] (\\d{1,2} ?h ?\\d{0,2})(?: ce soir)?$", "je finis à $1 aujourd'hui"),
         ("^(?:je suis plus au taf|je ne suis plus au taf|je suis rentr[eé]e?(?: du taf| chez moi)?|je suis sortie? du taf|j['’]ai quitt[eé] le taf)$", "je sors du taf"),
