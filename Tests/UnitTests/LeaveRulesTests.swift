@@ -177,24 +177,56 @@ final class LeaveRulesTests: XCTestCase {
         XCTAssertFalse(b.risk.isAlert)
     }
 
-    func testRiskAlertWindow() {
-        // Il reste 7 jours. Fin de période le 31 mai 2027 : 195 jours après le 17 novembre 2026.
+    /// Le 1er juin n'efface rien : 23 jours de l'an dernier, 5 de cette année, 12 posés en juillet.
+    func testLastYearsDaysAreStillThereInJuly() {
+        let spans: [LeaveSpan] = [LeaveSpan(start: d(2025, 9, 1), end: nil)]
+        let ranges: [LeaveRange] = [LeaveRange(start: d(2026, 7, 6), end: d(2026, 7, 18), kind: .paid)]
+        let b: LeaveBalance = LeaveRules.balance(spans: spans, ranges: ranges, asOf: d(2026, 7, 20), params: ouvrable, calendar: cal)
+        XCTAssertEqual(b.carried, 23, accuracy: 1e-9)
+        XCTAssertEqual(b.acquired, 5, accuracy: 1e-9)
+        XCTAssertEqual(b.remaining, 16, accuracy: 1e-9)
+        XCTAssertFalse(b.isOverdrawn)
+        XCTAssertEqual(b.risk.daysAtRisk, 11, accuracy: 1e-9)
+    }
+
+    /// Ta fiche dit autre chose : ton chiffre passe devant, pour cette période seulement.
+    func testYourOwnRemainderWins() {
+        var own: LeaveParameters = ouvrable
+        own.carried = LeaveCarry(year: 2026, days: 4)
+        let spans: [LeaveSpan] = [LeaveSpan(start: d(2025, 9, 1), end: nil)]
+        XCTAssertEqual(LeaveRules.balance(spans: spans, ranges: [], asOf: d(2026, 7, 20), params: own, calendar: cal).remaining, 9, accuracy: 1e-9)
+        XCTAssertNotEqual(LeaveRules.balance(spans: spans, ranges: [], asOf: d(2027, 7, 20), params: own, calendar: cal).carried, 4)
+        let store: UserDefaults = UserDefaults(suiteName: "plt.tests.leave.carried")!
+        LeaveParameters.reset(in: store)
+        own.save(to: store)
+        XCTAssertEqual(LeaveParameters.load(from: store).carried, LeaveCarry(year: 2026, days: 4))
+        LeaveParameters.reset(in: store)
+        XCTAssertNil(LeaveParameters.load(from: store).carried)
+    }
+
+    /// Un contrat fini avant le 1er juin a payé ses jours à la fin : rien ne passe au suivant.
+    func testAnEndedContractCarriesNothing() {
+        let spans: [LeaveSpan] = [LeaveSpan(start: d(2025, 9, 1), end: d(2026, 4, 30)), LeaveSpan(start: d(2026, 6, 15), end: nil)]
+        XCTAssertEqual(LeaveRules.balance(spans: spans, ranges: [], asOf: d(2026, 7, 20), params: ouvrable, calendar: cal).carried, 0, accuracy: 1e-9)
+    }
+
+    /// Les jours acquis cette année se posent encore l'an prochain : aucune alerte la première année.
+    func testThisYearsDaysAreNotAtRisk() {
         var tight: LeaveParameters = ouvrable
         tight.alertDays = 200
         let b: LeaveBalance = LeaveRules.balance(spans: spansSeptember, ranges: [], asOf: d(2026, 11, 17), params: tight, calendar: cal)
         XCTAssertEqual(b.risk.daysUntilExpiry, 195)
-        XCTAssertEqual(b.risk.daysAtRisk, 7, accuracy: 1e-9)
-        XCTAssertTrue(b.risk.isAlert)
-        let far: LeaveBalance = LeaveRules.balance(spans: spansSeptember, ranges: [], asOf: d(2026, 11, 17), params: ouvrable, calendar: cal)
-        XCTAssertFalse(far.risk.isAlert)
+        XCTAssertEqual(b.risk.daysAtRisk, 0, accuracy: 1e-9)
+        XCTAssertFalse(b.risk.isAlert)
     }
 
     func testRiskAlertBoundaryExactly60Days() {
-        // 1er avril 2027 : 60 jours avant le 31 mai (avril 29 + mai 31 = 60). 60 alerte, 59 jours de marge en moins n'en change pas.
-        let b: LeaveBalance = LeaveRules.balance(spans: spansSeptember, ranges: [], asOf: d(2027, 4, 1), params: ouvrable, calendar: cal)
+        // Reste de l'an dernier à poser. 1er avril 2028 : 60 jours avant le 31 mai.
+        let b: LeaveBalance = LeaveRules.balance(spans: spansSeptember, ranges: [], asOf: d(2028, 4, 1), params: ouvrable, calendar: cal)
         XCTAssertEqual(b.risk.daysUntilExpiry, 60)
+        XCTAssertEqual(b.risk.daysAtRisk, 23, accuracy: 1e-9)
         XCTAssertTrue(b.risk.isAlert)
-        let before: LeaveBalance = LeaveRules.balance(spans: spansSeptember, ranges: [], asOf: d(2027, 3, 31), params: ouvrable, calendar: cal)
+        let before: LeaveBalance = LeaveRules.balance(spans: spansSeptember, ranges: [], asOf: d(2028, 3, 31), params: ouvrable, calendar: cal)
         XCTAssertEqual(before.risk.daysUntilExpiry, 61)
         XCTAssertFalse(before.risk.isAlert)
     }

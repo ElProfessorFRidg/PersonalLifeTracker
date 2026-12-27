@@ -45,12 +45,24 @@ struct CongesView: View {
             PremierContratSheet(employer: currentEmployer)
         }
         .sheet(isPresented: $showParams) {
-            CongesParamsSheet(initial: params, onSaved: { (_: LeaveParameters) in reload() })
+            paramsSheet
         }
         .onAppear {
             reload()
         }
         .onChange(of: entries.count) { reload() }
+    }
+
+    private var paramsSheet: some View {
+        let period: LeavePeriod = LeaveRules.referencePeriod(containing: Date(), startMonth: params.referenceStartMonth, calendar: calendar)
+        var plain: LeaveParameters = params
+        plain.carried = nil
+        let known: [LeaveSpan] = currentEmployer.map { spans(of: $0) } ?? []
+        let days: [LeaveRange] = currentEmployer.map { ranges(of: entries(of: $0)) } ?? []
+        let left: Double? = known.contains { $0.start < period.start }
+            ? LeaveRules.carriedDays(spans: known, ranges: days, period: period, params: plain, calendar: calendar) : nil
+        return CongesParamsSheet(initial: params, carried: left, periodYear: calendar.component(.year, from: period.start),
+                                 onSaved: { (_: LeaveParameters) in reload() })
     }
 
     private func reload() {

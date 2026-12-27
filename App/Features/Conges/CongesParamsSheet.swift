@@ -6,8 +6,12 @@ struct CongesParamsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
 
+    /// Le reste calculé de la période d'avant, nil sans période d'avant.
+    let carried: Double?
+    let periodYear: Int
     let onSaved: (LeaveParameters) -> Void
 
+    @State private var carriedText: String
     @State private var unit: LeaveUnit
     @State private var month: Int
     @State private var perMonthText: String
@@ -15,8 +19,12 @@ struct CongesParamsSheet: View {
     @State private var alertText: String
     @FocusState private var focused: String?
 
-    init(initial: LeaveParameters, onSaved: @escaping (LeaveParameters) -> Void) {
+    init(initial: LeaveParameters, carried: Double?, periodYear: Int, onSaved: @escaping (LeaveParameters) -> Void) {
         self.onSaved = onSaved
+        self.carried = carried
+        self.periodYear = periodYear
+        let own: LeaveCarry? = initial.carried.flatMap { $0.year == periodYear ? $0 : nil }
+        _carriedText = State(initialValue: own.map { CongesFormat.number($0.days) } ?? "")
         _unit = State(initialValue: initial.unit)
         _month = State(initialValue: initial.referenceStartMonth)
         _perMonthText = State(initialValue: CongesFormat.number(initial.daysPerMonth))
@@ -30,6 +38,7 @@ struct CongesParamsSheet: View {
 
     private var isValid: Bool {
         guard let p = perMonth, let m = maxDays, let a = alertDays else { return false }
+        if !carriedText.isEmpty && !(0...100).contains(CongesFormat.parseDecimal(carriedText) ?? -1) { return false }
         return p > 0 && p <= 10 && m > 0 && m <= 100 && a >= 0 && a <= 366
     }
 
@@ -76,6 +85,7 @@ struct CongesParamsSheet: View {
                 numberRow(title: "Jours acquis par mois", placeholder: "2,5", text: $perMonthText)
                 numberRow(title: "Maximum sur la période", placeholder: "30", text: $maxText)
                 numberRow(title: "Alerte, jours avant la fin", placeholder: "60", text: $alertText)
+                if let known = carried { numberRow(title: "Reste de la période d'avant", placeholder: CongesFormat.number(known), text: $carriedText) }
             }
             if !isValid {
                 Text("Un des chiffres est vide ou hors limites.")
@@ -110,6 +120,7 @@ struct CongesParamsSheet: View {
         params.maxPerPeriod = m
         params.referenceStartMonth = month
         params.alertDays = a
+        params.carried = CongesFormat.parseDecimal(carriedText).map { LeaveCarry(year: periodYear, days: $0) }
         params.save(to: UserDefaults.standard)
         onSaved(params)
         dismiss()
@@ -123,5 +134,6 @@ struct CongesParamsSheet: View {
         perMonthText = CongesFormat.number(base.daysPerMonth)
         maxText = CongesFormat.number(base.maxPerPeriod)
         alertText = String(base.alertDays)
+        carriedText = ""
     }
 }

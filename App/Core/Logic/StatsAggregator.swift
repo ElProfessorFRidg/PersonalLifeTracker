@@ -119,8 +119,9 @@ enum StatsAggregator {
             workExact += w.exactSeconds
             study += s.seconds
             studyExact += s.exactSeconds
-            if w.sessionCount > 0 { workDays += 1 }
-            if s.sessionCount > 0 { studyDays += 1 }
+            // Dix minutes après minuit, arrondies à zéro, ne font pas un jour de plus.
+            if w.seconds > 0 { workDays += 1 }
+            if s.seconds > 0 { studyDays += 1 }
             if dayLive { live = true }
             if dayProv { provisional = true }
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }

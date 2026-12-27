@@ -7,7 +7,7 @@ struct LeaveSunsCard: View {
     let balance: LeaveBalance
 
     private var suns: [LeaveSun] {
-        return LeaveSuns.all(acquired: balance.acquired, taken: balance.taken, planned: balance.planned)
+        return LeaveSuns.all(acquired: balance.carried + balance.acquired, taken: balance.taken, planned: balance.planned)
     }
 
     var body: some View {
@@ -17,6 +17,7 @@ struct LeaveSunsCard: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.s))
                 : AnyLayout(HStackLayout(alignment: .top, spacing: Theme.Spacing.s))
             layout {
+                if balance.carried > 0 { figure("Reste d'avant", balance.carried) }
                 figure("Acquis", balance.acquired)
                 figure("Pris", balance.taken, state: .taken)
                 figure("Prévus", balance.planned, state: .planned)

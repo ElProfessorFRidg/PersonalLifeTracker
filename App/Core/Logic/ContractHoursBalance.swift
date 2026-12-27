@@ -14,12 +14,15 @@ struct HoursSessionInput: Equatable {
     let end: Date?
     let minutes: Int?
     let isConfirmed: Bool
+    /// Les heures retenues, quand elles ne sont pas les exactes : dix minutes après minuit arrondies à minuit restent au dimanche.
+    let kept: DateInterval?
 
-    init(start: Date, end: Date?, minutes: Int?, isConfirmed: Bool = true) {
+    init(start: Date, end: Date?, minutes: Int?, isConfirmed: Bool = true, kept: DateInterval? = nil) {
         self.start = start
         self.end = end
         self.minutes = minutes
         self.isConfirmed = isConfirmed
+        self.kept = kept
     }
 }
 
@@ -418,7 +421,7 @@ enum ContractHoursBalance {
                 continue
             }
             for i in 0..<7 {
-                dayDone[i] += share(minutes: m, start: s.start, end: effectiveEnd, from: bounds[i], to: bounds[i + 1])
+                dayDone[i] += share(minutes: m, start: s.kept?.start ?? s.start, end: s.kept?.end ?? effectiveEnd, from: bounds[i], to: bounds[i + 1])
             }
         }
         var done: Int = 0

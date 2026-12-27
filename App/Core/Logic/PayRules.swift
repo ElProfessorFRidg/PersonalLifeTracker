@@ -65,6 +65,7 @@ struct PaySegment: Equatable {
     let percent: Decimal
     /// Début du jour du morceau.
     let day: Date
+    var isAbsence: Bool = false
 }
 
 /// Un morceau après découpe au seuil hebdomadaire.
@@ -88,6 +89,8 @@ struct PayRuleLine: Equatable {
     let seconds: Int
     let percent: Decimal
     let majorationCents: Int
+    /// Le seuil de cette semaine-là, qui n'est plus forcément celui du contrat d'aujourd'hui.
+    var overtime: PackOvertimeRule? = nil
 }
 
 struct PayRulesResult: Equatable {
@@ -455,7 +458,7 @@ enum PayRules {
             if secs <= 0 { continue }
             let c = classify(at: a, rules: rules, calendar: calendar)
             out.append(PaySegment(start: a, end: b, seconds: secs, category: c.category, percent: c.percent,
-                                  day: calendar.startOfDay(for: a)))
+                                  day: calendar.startOfDay(for: a), isAbsence: interval.isAbsence))
         }
         return out
     }
@@ -556,11 +559,12 @@ enum PayRules {
             weekTotals[key] = before + seg.seconds
             if seg.start < periodStart || seg.start >= periodEnd { continue }
             inPeriod.append(seg)
-            let split: [OvertimePiece] = overtimeSplit(weekSecondsBefore: before, segmentSeconds: seg.seconds, rule: rules.overtime)
+            let over: PackOvertimeRule? = rules.overtime(on: weekStart(of: seg.start, calendar: calendar))
+            let split: [OvertimePiece] = overtimeSplit(weekSecondsBefore: before, segmentSeconds: seg.seconds, rule: over)
             let rate: Decimal? = rateOnDay(seg.day)
             for p in split {
                 var bandPercent: Decimal? = nil
-                if let b = p.band, let o = rules.overtime, b < o.bands.count {
+                if let b = p.band, let o = over, b < o.bands.count {
                     bandPercent = percentDecimal(o.bands[b].percent)
                 }
                 let percent: Decimal = combinedPercent(category: seg.percent, band: bandPercent, mode: mode)
@@ -577,16 +581,16 @@ enum PayRules {
                 var merged: Bool = false
                 for i in 0..<lines.count {
                     let l: PayRuleLine = lines[i]
-                    if l.category == seg.category && l.band == p.band && l.hourlyGross == r && l.percent == percent {
+                    if l.category == seg.category && l.band == p.band && l.hourlyGross == r && l.percent == percent && (p.band == nil || l.overtime == over) {
                         lines[i] = PayRuleLine(category: l.category, band: l.band, hourlyGross: l.hourlyGross,
-                                               seconds: l.seconds + p.seconds, percent: l.percent, majorationCents: 0)
+                                               seconds: l.seconds + p.seconds, percent: l.percent, majorationCents: 0, overtime: l.overtime)
                         merged = true
                         break
                     }
                 }
                 if !merged {
                     lines.append(PayRuleLine(category: seg.category, band: p.band, hourlyGross: r, seconds: p.seconds,
-                                             percent: percent, majorationCents: 0))
+                                             percent: percent, majorationCents: 0, overtime: p.band == nil ? nil : over))
                 }
             }
         }
@@ -596,7 +600,7 @@ enum PayRules {
         for l in lines {
             let cents: Int = majorationCents(seconds: l.seconds, hourlyGross: l.hourlyGross, percent: l.percent)
             priced.append(PayRuleLine(category: l.category, band: l.band, hourlyGross: l.hourlyGross,
-                                      seconds: l.seconds, percent: l.percent, majorationCents: cents))
+                                      seconds: l.seconds, percent: l.percent, majorationCents: cents, overtime: l.overtime))
             majoration += cents
         }
         priced.sort { (a: PayRuleLine, b: PayRuleLine) -> Bool in
@@ -736,27 +740,30 @@ enum PayRules {
                 quantity = Formatting.duration(seconds: secs)
                 counted = secs > 0
             case .perSession:
-                var count: Int = 0
+                // Une pause coupe la session en deux morceaux, pas en deux sessions.
+                var seen: Set<UUID> = []
                 for iv in intervals {
-                    if iv.start < periodStart || iv.start >= periodEnd { continue }
+                    if iv.isAbsence || iv.start < periodStart || iv.start >= periodEnd { continue }
                     let day: Date = calendar.startOfDay(for: iv.start)
                     if !isActive(p, day: day, calendar: calendar) { continue }
                     switch p.condition {
                     case .none:
-                        count += 1
+                        seen.insert(iv.id)
                     case .sunday:
-                        if isSunday(iv.start, calendar: calendar) { count += 1 }
+                        if isSunday(iv.start, calendar: calendar) { seen.insert(iv.id) }
                     case .evening:
-                        if let from = eveningInstant(day: day, minute: eveningMinute, calendar: calendar), iv.end > from { count += 1 }
+                        if let from = eveningInstant(day: day, minute: eveningMinute, calendar: calendar), iv.end > from { seen.insert(iv.id) }
                     }
                 }
+                let count: Int = seen.count
                 cents = count * p.amountCents
                 quantity = plural(count, "session", "sessions")
                 counted = count > 0
             case .perDay:
                 var days: [Date] = []
                 for seg in segments {
-                    if seg.start < periodStart || seg.start >= periodEnd { continue }
+                    // Un jour de congé payé n'est pas un jour travaillé.
+                    if seg.isAbsence || seg.start < periodStart || seg.start >= periodEnd { continue }
                     if !isActive(p, day: seg.day, calendar: calendar) { continue }
                     var matches: Bool = false
                     switch p.condition {
@@ -783,7 +790,8 @@ enum PayRules {
                     continue
                 }
                 let a: DateComponents = calendar.dateComponents([.month], from: anchor)
-                let m: DateComponents = calendar.dateComponents([.month], from: periodStart)
+                // Avec une clôture le 25, la paie de décembre commence en novembre : c'est son dernier jour qui dit le mois.
+                let m: DateComponents = calendar.dateComponents([.month], from: calendar.date(byAdding: .day, value: -1, to: periodEnd) ?? periodStart)
                 if a.month != m.month { continue }
                 cents = flatAmount(p, grossBaseCents: grossBaseCents)
                 quantity = "1 fois"

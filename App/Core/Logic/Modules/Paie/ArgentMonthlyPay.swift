@@ -110,7 +110,7 @@ enum ArgentMonthlyPay {
     static func estimate(job: ArgentJob, config: ArgentConfig, base: CalculationBase, interval: DateInterval, now: Date,
                          calendar: Calendar) -> ArgentEstimate {
         if let found = statement(job: job, config: config, base: base, interval: interval, now: now, calendar: calendar) { return found.estimate }
-        guard config.isMonthly, interval.duration >= 32 * 86_400 else {
+        guard interval.duration >= 32 * 86_400 else {
             return ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: base, interval: interval,
                                           now: now, calendar: calendar)
         }
@@ -119,7 +119,8 @@ enum ArgentMonthlyPay {
         while start < interval.end {
             let next: Date = ArgentPeriod.addMonths(1, to: ArgentPeriod.monthStart(start, calendar: calendar), calendar: calendar)
             let end: Date = min(next, interval.end)
-            if start <= now {
+            // Un mois à venir ne compte que s'il a déjà du planning.
+            if start <= now || (!config.isMonthly && job.paid.contains(where: { $0.start >= start && $0.start < end })) {
                 total = total + estimate(job: job, config: config, base: base, interval: DateInterval(start: start, end: end), now: now,
                                          calendar: calendar)
             }

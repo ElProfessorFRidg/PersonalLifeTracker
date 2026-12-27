@@ -477,6 +477,9 @@ enum ArgentPremiumPlanner {
         var out: [ArgentSpecialDay] = []
         var noOvertime: ArgentConfig = config
         noOvertime.rules.overtime = nil
+        noOvertime.rules.steps = []
+        // Une prime due n'importe quel jour ne dit rien d'un dimanche.
+        noOvertime.premiums.removeAll { $0.condition == .none }
         let today: Date = calendar.startOfDay(for: now)
         let real: Set<UUID> = Set(job.shifts.filter { !PlanningWeekRules.isOnLeave($0, leaves: job.leaves, calendar: calendar) }.map { $0.id })
         let planned: [Date: [PaySessionInput]] = Dictionary(grouping: job.plannedSessions(after: now).filter { real.contains($0.id) }) {
@@ -567,7 +570,7 @@ enum ArgentLive {
         let weekStart: Date = PayRules.weekStart(of: start, calendar: calendar)
         let interval: DateInterval = DateInterval(start: weekStart, end: ArgentPeriod.addDays(14, to: weekStart, calendar: calendar))
         let others: [PaySessionInput] = job.sessions.filter { $0.id != running.id && ($0.end ?? now) > weekStart }
-        let live: PaySessionInput = PaySessionInput(id: running.id, start: start, end: max(start, now), unpaid: running.unpaid)
+        let live: PaySessionInput = PaySessionInput(id: running.id, start: start, end: nil, unpaid: running.unpaid)
         let without: ArgentEstimate = ArgentEstimate.compute(sessions: others, rates: job.rates, config: config, base: base,
                                                              interval: interval, periodicPremiums: false, now: now, calendar: calendar)
         // Base exacte pour la session en cours : sa fin n'est pas encore connue.

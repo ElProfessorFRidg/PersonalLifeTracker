@@ -21,8 +21,16 @@ enum ContractHoursInputs {
         return sessions.filter { $0.activity == .work }.map { (s: SessionFact) -> HoursSessionInput in
             let kept = SessionDurations.worked(base: base, start: s.start, end: s.end, chosenStart: s.chosenStart,
                                                chosenEnd: s.chosenEnd, unpaid: s.unpaid, now: now, calendar: calendar)
-            return HoursSessionInput(start: s.start, end: s.end, minutes: kept.seconds / 60, isConfirmed: s.isConfirmed)
+            return HoursSessionInput(start: s.start, end: s.end, minutes: kept.seconds / 60, isConfirmed: s.isConfirmed,
+                                     kept: base == .fullHours ? fullHours(s, calendar: calendar) : nil)
         }
+    }
+
+    /// Les bornes arrondies ou choisies. Nil tant qu'une des deux est en doute, comme pour la paie.
+    private static func fullHours(_ s: SessionFact, calendar: Calendar) -> DateInterval? {
+        guard let end = s.end, let from = SessionDurations.resolvedBound(exact: s.start, chosen: s.chosenStart, calendar: calendar),
+              let to = SessionDurations.resolvedBound(exact: end, chosen: s.chosenEnd, calendar: calendar), to > from else { return nil }
+        return DateInterval(start: from, end: to)
     }
 
     /// Heures attendues une semaine donnée, passée, en cours ou à venir. Nil sans contrat, ou s'il n'y a rien à comparer.

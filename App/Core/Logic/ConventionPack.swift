@@ -197,6 +197,12 @@ enum RuleCumulation: String, Equatable {
 }
 
 /// Toutes les règles d'un pack. Tout est facultatif : une règle absente = "à renseigner".
+/// Le seuil des heures en plus à partir d'un contrat.
+struct OvertimeStep: Equatable {
+    let start: Date
+    let rule: PackOvertimeRule?
+}
+
 struct ConventionRules: Codable, Equatable {
     var night: PackNightRule?
     var sunday: PackPercentRule?
@@ -206,6 +212,18 @@ struct ConventionRules: Codable, Equatable {
     var minimumRate: PackMinimumRate?
     /// "highest" ou "sum". nil = highest.
     var cumulation: String?
+    /// Le seuil de chaque contrat d'avant chez cet employeur, du plus ancien au plus récent. Lu dans tes contrats, jamais enregistré.
+    var steps: [OvertimeStep] = []
+
+    private enum CodingKeys: String, CodingKey {
+        case night, sunday, publicHoliday, overtime, complementary, minimumRate, cumulation
+    }
+
+    /// Le seuil d'une semaine, d'après le contrat de son lundi.
+    func overtime(on monday: Date) -> PackOvertimeRule? {
+        if steps.isEmpty { return overtime }
+        return (steps.last(where: { $0.start <= monday }) ?? steps.first)?.rule
+    }
 
     init(night: PackNightRule? = nil,
          sunday: PackPercentRule? = nil,
@@ -786,6 +804,20 @@ enum ConventionOverrides {
         if room > tenth { bands.append(PackOvertimeBand(overMinutes: room - tenth, percent: extra.beyondPercent, isComplementary: true)) }
         rules.overtime = PackOvertimeRule(weeklyThresholdMinutes: weeklyMinutes, bands: bands + full.bands,
                                           source: extra.source, sourceDate: extra.sourceDate)
+        return rules
+    }
+
+    /// Après un avenant, les semaines d'avant gardent le seuil du contrat d'alors. `history` : ses contrats chez cet employeur, le plus ancien d'abord.
+    static func effectiveRules(pack: ConventionPack, overrides: ConventionRules, contract: ContractFact?, history: [ContractFact],
+                               calendar: Calendar) -> ConventionRules {
+        func minutes(_ one: ContractFact?) -> Int { return Int(((one?.weeklyHours ?? 0) * 60).rounded()) }
+        var rules: ConventionRules = effectiveRules(pack: pack, overrides: overrides, weeklyMinutes: minutes(contract))
+        if history.contains(where: { minutes($0) != minutes(contract) }) {
+            rules.steps = history.map { (one: ContractFact) -> OvertimeStep in
+                OvertimeStep(start: calendar.startOfDay(for: one.start),
+                             rule: effectiveRules(pack: pack, overrides: overrides, weeklyMinutes: minutes(one)).overtime)
+            }
+        }
         return rules
     }
 }

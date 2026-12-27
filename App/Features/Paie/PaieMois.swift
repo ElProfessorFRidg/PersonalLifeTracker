@@ -94,7 +94,7 @@ struct PaieMois {
             return ArgentMonthlyPay.statement(job: job, config: config, base: base, interval: paid,
                                               now: now, calendar: calendar)
         }
-        let curve: PayCumulativeCurve = PayDailyCumulative.curve(detail: real, projection: projection, monthStart: paid.start,
+        let curve: PayCumulativeCurve = PayDailyCumulative.curve(detail: real, projection: projection, monthStart: paid.start, periodEnd: paid.end,
                                                                  today: now, calendar: calendar)
         return PaieMois(contract: contract, context: context, detail: real, curve: curve, paidLeaveSeconds: leaveSeconds, monthly: monthly(job),
                         monthlyEndCents: coming.isEmpty ? nil : monthly(job.adding(coming))?.estimate.netCents)
@@ -158,7 +158,7 @@ struct PaieMois {
                     && !PlanningWeekRules.isOnLeave(ShiftFact(start: s.start, end: s.end, employerID: s.employerUID), leaves: away, calendar: Calendar.current)
             }
             .map { (s: PlannedShift) -> PaySessionInput in
-                PaySessionInput(id: s.uid, start: max(s.start, now), end: s.end, isConfirmed: true,
+                PaySessionInput(id: s.uid, start: max(s.start, now), end: s.end, chosenStart: s.start < now ? now : nil, isConfirmed: true,
                                 isAbsence: PlanningWeekRules.isOnLeave(ShiftFact(start: s.start, end: s.end, employerID: s.employerUID), leaves: paid, calendar: Calendar.current))
             }
     }

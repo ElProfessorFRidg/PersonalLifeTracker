@@ -504,7 +504,7 @@ final class PaieModulesTests: XCTestCase {
 
     // MARK: ce que le contrat paie
 
-    /// Un planning en photo n'a pas de lieu : payé par ton seul employeur, pas par un contrat au hasard quand il y en a deux.
+    /// Un planning en photo n'a pas de lieu, un lieu supprimé n'est plus à personne : payés par ton seul employeur. À deux, un seul les prend.
     func testSessionWithoutPlaceIsPaidByTheOnlyEmployer() {
         let shop: UUID = UUID()
         var facts: AppFacts = AppFacts()
@@ -513,9 +513,10 @@ final class PaieModulesTests: XCTestCase {
                           SessionFact(start: d(2026, 11, 7, 7, 0), end: d(2026, 11, 7, 11, 0), placeID: UUID()),
                           SessionFact(start: d(2026, 11, 8, 7, 0), end: d(2026, 11, 8, 11, 0), placeID: shop)]
         func paid() -> [Date] { return ArgentJob.from(facts: facts, now: d(2026, 11, 20), calendar: cal).sessions.map { $0.start } }
-        XCTAssertEqual(paid(), [d(2026, 11, 6, 7, 0), d(2026, 11, 8, 7, 0)])
+        XCTAssertEqual(paid(), [d(2026, 11, 6, 7, 0), d(2026, 11, 7, 7, 0), d(2026, 11, 8, 7, 0)])
         facts.contracts.append(ContractFact(start: d(2026, 8, 1), end: d(2026, 11, 6), employerID: UUID()))
-        XCTAssertEqual(paid(), [d(2026, 11, 8, 7, 0)])
+        // Le 6, l'autre contrat vit encore et n'a pas de lieu : c'est lui qui paie.
+        XCTAssertEqual(paid(), [d(2026, 11, 7, 7, 0), d(2026, 11, 8, 7, 0)])
     }
 
     /// Congé payé hier sur un créneau de 4 h : la paie le garde. Maladie, ou créneau finalement fait : rien de plus.
@@ -533,7 +534,7 @@ final class PaieModulesTests: XCTestCase {
         var working: AppFacts = facts
         working.leaves = []
         XCTAssertEqual(ArgentJob.from(facts: working, now: during, calendar: cal).plannedSessions(after: during),
-                       [PaySessionInput(id: facts.shifts[1].id, start: during, end: d(2026, 11, 26, 13, 0))])
+                       [PaySessionInput(id: facts.shifts[1].id, start: during, end: d(2026, 11, 26, 13, 0), chosenStart: during)])
         facts.sessions = [SessionFact(start: d(2026, 11, 19, 9, 0), end: d(2026, 11, 19, 13, 0))]
         XCTAssertTrue(job().paidLeave.isEmpty)
         facts.sessions = []

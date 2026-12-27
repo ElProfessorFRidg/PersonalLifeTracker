@@ -42,10 +42,11 @@ struct ArgentJob {
         return covers(whole) ? whole : nil
     }
 
-    static func from(facts: AppFacts, now: Date, calendar: Calendar) -> ArgentJob {
+    /// `followed` : le contrat voulu, sinon celui en cours.
+    static func from(facts: AppFacts, now: Date, calendar: Calendar, followed: ContractFact? = nil) -> ArgentJob {
         var job: ArgentJob = ArgentJob()
         let spans: [ContractSpan] = facts.contracts.map { ContractSpan(id: $0.id, start: $0.start, end: $0.end) }
-        job.contract = ContractRules.followedIndex(in: spans, at: now, calendar: calendar).map { facts.contracts[$0] }
+        job.contract = followed ?? ContractRules.followedIndex(in: spans, at: now, calendar: calendar).map { facts.contracts[$0] }
         for s in facts.sessions where s.activity == .work {
             if let c = job.contract, !ArgentWorkedRules.isPaid(place: s.placeID, start: s.start, by: c, among: facts.contracts, calendar: calendar) { continue }
             job.sessions.append(PaySessionInput(id: s.id, start: s.start, end: s.end, chosenStart: s.chosenStart,
@@ -57,7 +58,7 @@ struct ArgentJob {
         job.employerName = c.employerName ?? ""
         job.rates = JobHistory.rates(of: c, in: facts.contracts, rates: facts.rates, calendar: calendar)
         job.leaves = facts.leaves.filter { $0.employerID == nil || $0.employerID == c.employerID }
-        job.paidLeave = ArgentWorkedRules.paidLeave(shifts: facts.shifts, leaves: job.leaves, employerID: c.employerID, sessions: job.sessions,
+        job.paidLeave = ArgentWorkedRules.paidLeave(shifts: facts.shifts, leaves: job.leaves, employerID: c.employerID, history: job.history, sessions: job.sessions,
                                                     now: now, calendar: calendar)
         let away: [LeaveFact] = ArgentJob.withoutPay(job.leaves)
         let paid: [LeaveFact] = job.leaves.filter { $0.isPaid }
@@ -69,10 +70,11 @@ struct ArgentJob {
     }
 
     /// Un par employeur en cours. Un seul job : le même que `from`.
-    static func every(facts: AppFacts, now: Date, calendar: Calendar) -> [ArgentJob] {
-        let live: [ContractFact] = facts.liveJobs(on: now, calendar: calendar)
+    /// `during` : ceux qui ont fini dans cette période comptent aussi, leur dernière paie est de ce mois-là.
+    static func every(facts: AppFacts, during: DateInterval? = nil, now: Date, calendar: Calendar) -> [ArgentJob] {
+        let live: [ContractFact] = facts.jobs(during: during, now: now, calendar: calendar)
         if live.count < 2 { return [from(facts: facts, now: now, calendar: calendar)] }
-        return live.map { from(facts: facts.only($0, on: now, calendar: calendar), now: now, calendar: calendar) }
+        return live.map { from(facts: facts.own($0, calendar: calendar), now: now, calendar: calendar, followed: $0) }
     }
 
     /// Le job d'une session : celui de son lieu quand t'en as plusieurs.
@@ -93,7 +95,8 @@ struct ArgentJob {
         // Un congé payé d'aujourd'hui est déjà compté en entier.
         let counted: Set<UUID> = Set(paidLeave.map { $0.id })
         return shifts.filter { $0.end > now && $0.end > $0.start && !counted.contains($0.id) }.map { (s: ShiftFact) -> PaySessionInput in
-            return PaySessionInput(id: s.id, start: max(s.start, now), end: s.end, isAbsence: absences.contains(s.id))
+            // Créneau entamé : l'instant présent n'est pas une heure d'arrivée, il ne s'arrondit pas.
+            return PaySessionInput(id: s.id, start: max(s.start, now), end: s.end, chosenStart: s.start < now ? now : nil, isAbsence: absences.contains(s.id))
         }
     }
 
@@ -125,8 +128,8 @@ struct ArgentConfig: Equatable {
         let pack: ConventionPack = ConventionCatalog.pack(for: conventionID, in: ConventionCatalog.bundled.packs)
         let overrides: ConventionRules = ConventionOverrides.load(packID: pack.id, defaults: defaults)
         var config: ArgentConfig = ArgentConfig()
-        config.rules = ConventionOverrides.effectiveRules(pack: pack, overrides: overrides,
-                                                           weeklyMinutes: Int(((job.contract?.weeklyHours ?? 0) * 60).rounded()))
+        config.rules = ConventionOverrides.effectiveRules(pack: pack, overrides: overrides, contract: job.contract, history: job.history,
+                                                          calendar: Calendar.current)
         config.premiums = PremiumStore.premiums(for: job.employerKey, in: PremiumStore.load(defaults: defaults).premiums)
         config.netRatio = PayMath.decimal(PayPreferences.netRatio(defaults: defaults))
         config.packName = pack.name

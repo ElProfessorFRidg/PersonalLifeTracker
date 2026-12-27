@@ -80,6 +80,12 @@ enum LeaveKindChoice: String, CaseIterable, Equatable {
 }
 
 /// Règles de calcul, en données. Défauts à vérifier (service-public.fr, Légifrance), jamais présentés comme un droit.
+/// Le reste de la période d'avant, saisi par toi. Il ne vaut que pour la période commencée cette année-là.
+struct LeaveCarry: Equatable {
+    var year: Int
+    var days: Double
+}
+
 struct LeaveParameters: Equatable {
     var unit: LeaveUnit
     /// Jours acquis par mois de travail effectif.
@@ -94,6 +100,8 @@ struct LeaveParameters: Equatable {
     var roundUpToWholeDay: Bool
     /// Ton taf ferme les jours fériés : ils ne se retirent pas de tes congés. Lu dans tes sessions, jamais enregistré.
     var skipsHolidays: Bool = false
+    /// Ce qu'il te restait vraiment au début d'une période, d'après ta fiche. Nil : calculé.
+    var carried: LeaveCarry? = nil
 
     /// Les mêmes réglages, avec ce que tes sessions disent des fériés.
     func following(_ facts: AppFacts, now: Date, calendar: Calendar) -> LeaveParameters {
@@ -133,6 +141,8 @@ struct LeaveParameters: Equatable {
     static let monthKey: String = "plt.leave.referenceStartMonth"
     static let alertKey: String = "plt.leave.alertDays"
     static let roundKey: String = "plt.leave.roundUp"
+    static let carriedYearKey: String = "plt.leave.carriedYear"
+    static let carriedDaysKey: String = "plt.leave.carriedDays"
 
     /// Lit les surcharges. Une valeur illisible ou hors plage retombe sur le défaut.
     static func load(from defaults: UserDefaults) -> LeaveParameters {
@@ -143,6 +153,9 @@ struct LeaveParameters: Equatable {
         if let v = defaults.object(forKey: monthKey) as? Int, v >= 1, v <= 12 { p.referenceStartMonth = v }
         if let v = defaults.object(forKey: alertKey) as? Int, v >= 0, v <= 366 { p.alertDays = v }
         if let v = defaults.object(forKey: roundKey) as? Bool { p.roundUpToWholeDay = v }
+        if let year = defaults.object(forKey: carriedYearKey) as? Int, let v = defaults.object(forKey: carriedDaysKey) as? Double, v >= 0, v <= 100 {
+            p.carried = LeaveCarry(year: year, days: v)
+        }
         return p
     }
 
@@ -175,10 +188,17 @@ struct LeaveParameters: Equatable {
         } else {
             defaults.removeObject(forKey: LeaveParameters.roundKey)
         }
+        if let own = carried {
+            defaults.set(own.year, forKey: LeaveParameters.carriedYearKey)
+            defaults.set(own.days, forKey: LeaveParameters.carriedDaysKey)
+        } else {
+            defaults.removeObject(forKey: LeaveParameters.carriedYearKey)
+            defaults.removeObject(forKey: LeaveParameters.carriedDaysKey)
+        }
     }
 
     static func reset(in defaults: UserDefaults) {
-        let keys: [String] = [unitKey, perMonthKey, maxKey, monthKey, alertKey, roundKey]
+        let keys: [String] = [unitKey, perMonthKey, maxKey, monthKey, alertKey, roundKey, carriedYearKey, carriedDaysKey]
         for k in keys { defaults.removeObject(forKey: k) }
     }
 }
@@ -228,12 +248,14 @@ struct LeaveRisk: Equatable {
 
 struct LeaveBalance: Equatable {
     let period: LeavePeriod
+    /// Ce qui restait de la période d'avant.
+    var carried: Double = 0
     let acquired: Double
     /// Jours déjà passés (jusqu'à aujourd'hui inclus).
     let taken: Double
     /// Jours posés après aujourd'hui.
     let planned: Double
-    /// acquis - pris - prévus. Peut être négatif : jamais ramené à zéro en silence.
+    /// reste d'avant + acquis - pris - prévus. Peut être négatif : jamais ramené à zéro en silence.
     let remaining: Double
     let risk: LeaveRisk
 
@@ -380,6 +402,25 @@ enum LeaveRules {
 
     // MARK: Solde
 
+    /// Ce qui restait à la fin de la période d'avant. Les jours acquis cette année se posent surtout l'année d'après :
+    /// le 1er juin n'efface rien. Ce qui n'a pas été posé une période plus tard est compté perdu. Zéro si le contrat ne couvre pas le changement.
+    static func carriedDays(spans: [LeaveSpan], ranges: [LeaveRange], period: LeavePeriod, params: LeaveParameters, calendar: Calendar) -> Double {
+        if let own = params.carried, own.year == calendar.component(.year, from: period.start) { return own.days }
+        let eve: Date = addDays(-1, to: period.start, calendar: calendar)
+        guard isCovered(eve, spans: spans, calendar: calendar), isCovered(period.start, spans: spans, calendar: calendar) else { return 0 }
+        var left: Double = 0
+        for back in (1...5).reversed() {
+            let day: Date = calendar.date(byAdding: .year, value: -back, to: period.start) ?? eve
+            let past: LeavePeriod = referencePeriod(containing: day, startMonth: params.referenceStartMonth, calendar: calendar)
+            let acquired: Double = acquiredDays(spans: spans, period: past, asOf: past.end, params: params, calendar: calendar)
+            let taken: Int = ranges.filter { $0.kind.consumesBalance }.reduce(0) {
+                $0 + countedDays(of: $1, from: past.start, to: past.end, unit: params.unit, skipsHolidays: params.skipsHolidays, calendar: calendar)
+            }
+            left = max(0, acquired - max(0, Double(taken) - left))
+        }
+        return left
+    }
+
     /// Solde à la date `asOf`. Seuls les congés payés consomment le solde. Pris = jours jusqu'à aujourd'hui inclus,
     /// prévus = jours après aujourd'hui, dans la période de référence de `asOf`.
     static func balance(spans: [LeaveSpan], ranges: [LeaveRange], asOf: Date, params: LeaveParameters, calendar: Calendar) -> LeaveBalance {
@@ -393,12 +434,14 @@ enum LeaveRules {
             taken += countedDays(of: r, from: period.start, to: today, unit: params.unit, skipsHolidays: params.skipsHolidays, calendar: calendar)
             planned += countedDays(of: r, from: tomorrow, to: period.end, unit: params.unit, skipsHolidays: params.skipsHolidays, calendar: calendar)
         }
-        let remaining: Double = acquired - Double(taken) - Double(planned)
+        let carried: Double = carriedDays(spans: spans, ranges: ranges, period: period, params: params, calendar: calendar)
+        let remaining: Double = carried + acquired - Double(taken) - Double(planned)
         let until: Int = daysBetween(today, period.end, calendar: calendar)
-        let atRisk: Double = max(0, remaining)
+        // Les jours de l'an dernier partent en premier : seuls eux se perdent à la fin de cette période.
+        let atRisk: Double = max(0, carried - Double(taken) - Double(planned))
         let alert: Bool = atRisk > 1e-9 && until >= 0 && until <= params.alertDays
         let risk: LeaveRisk = LeaveRisk(daysAtRisk: atRisk, expiryDate: period.end, daysUntilExpiry: until, isAlert: alert)
-        return LeaveBalance(period: period, acquired: acquired, taken: Double(taken), planned: Double(planned), remaining: remaining, risk: risk)
+        return LeaveBalance(period: period, carried: carried, acquired: acquired, taken: Double(taken), planned: Double(planned), remaining: remaining, risk: risk)
     }
 
     // MARK: Validation

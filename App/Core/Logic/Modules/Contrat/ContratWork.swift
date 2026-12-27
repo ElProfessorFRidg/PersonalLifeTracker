@@ -21,6 +21,12 @@ struct CTOverlap: Identifiable, Equatable {
 struct CTWorkSpan: Equatable {
     let start: Date
     let end: Date
+    /// Tes pauses non payées : ni dans la durée du jour, ni dans un bloc sans arrêt.
+    var unpaid: [BreakInterval] = []
+
+    /// Les morceaux travaillés sans coupure.
+    var blocks: [DateInterval] { return BreaksRules.workedIntervals(unpaid, from: start, to: end, now: end) }
+    var minutes: Int { return blocks.reduce(0) { $0 + Int($1.duration.rounded()) } / 60 }
 }
 
 enum ContratWork {
@@ -124,7 +130,7 @@ enum ContratWork {
 
     /// Sessions faites, plus les créneaux prévus pas encore finis et sans session, congés mis à part.
     static func spans(facts: AppFacts, now: Date, calendar: Calendar) -> [CTWorkSpan] {
-        let done: [CTWorkSpan] = workSessions(facts).map { CTWorkSpan(start: $0.start, end: $0.end ?? now) }
+        let done: [CTWorkSpan] = workSessions(facts).map { CTWorkSpan(start: $0.start, end: $0.end ?? now, unpaid: $0.unpaid) }
         let planned: [CTWorkSpan] = facts.shifts.filter { (shift: ShiftFact) -> Bool in
             // Un créneau en cours sans pointage est bien un jour de taf.
             if shift.activity != .work || shift.end <= now { return false }
@@ -224,7 +230,7 @@ enum ContratWork {
         var perDay: [Date: Int] = [:]
         var perWeek: [Date: Int] = [:]
         for span in spans {
-            let m: Int = max(0, Int(span.end.timeIntervalSince(span.start)) / 60)
+            let m: Int = span.minutes
             perDay[calendar.startOfDay(for: span.start), default: 0] += m
             perWeek[FactPeriods.week(span.start, calendar: calendar).start, default: 0] += m
         }
@@ -239,7 +245,7 @@ enum ContratWork {
                 alerts.append("\(Formatting.dayTitle(span.start, calendar: calendar)) : du travail entre \(night.from) h et \(night.to) h.")
             }
         }
-        for span in spans where Int(span.end.timeIntervalSince(span.start)) / 60 > band.pauseAfterMinutes {
+        for span in spans where span.blocks.contains(where: { Int($0.duration) / 60 > band.pauseAfterMinutes }) {
             alerts.append("\(Formatting.dayTitle(span.start, calendar: calendar)) : plus de \(Formatting.duration(minutes: band.pauseAfterMinutes)) d'un bloc, vérifie que tu as eu ta pause.")
         }
         return alerts
@@ -256,7 +262,7 @@ enum ContratWork {
         var perDay: [Date: Int] = [:]
         var perWeek: [Date: Int] = [:]
         for span in spans {
-            let m: Int = max(0, Int(span.end.timeIntervalSince(span.start)) / 60)
+            let m: Int = span.minutes
             perDay[calendar.startOfDay(for: span.start), default: 0] += m
             perWeek[FactPeriods.week(span.start, calendar: calendar).start, default: 0] += m
         }

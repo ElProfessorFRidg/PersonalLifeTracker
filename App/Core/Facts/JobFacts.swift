@@ -40,15 +40,34 @@ extension AppFacts {
 
     /// Les données d'un seul job : ses sessions, ses créneaux, ses congés. Les cours restent. Un seul job : rien ne change.
     func only(_ contract: ContractFact, on day: Date, calendar: Calendar) -> AppFacts {
-        if liveJobs(on: day, calendar: calendar).count < 2 { return self }
+        return liveJobs(on: day, calendar: calendar).count < 2 ? self : own(contract, calendar: calendar)
+    }
+
+    /// Les jobs en cours, plus ceux finis pendant la période avec des heures dedans.
+    func jobs(during period: DateInterval?, now: Date, calendar: Calendar) -> [ContractFact] {
+        let live: [ContractFact] = liveJobs(on: now, calendar: calendar)
+        guard let period = period else { return live }
+        var ended: [ContractFact] = []
+        for c in contracts.sorted(by: { $0.start > $1.start }) {
+            guard let end = c.end, calendar.startOfDay(for: end) < calendar.startOfDay(for: now), end >= period.start, c.start < period.end else { continue }
+            if (live + ended).contains(where: { $0.employerID == c.employerID }) { continue }
+            let hasHours: Bool = sessions.contains { (s: SessionFact) -> Bool in
+                s.activity == .work && s.start >= period.start && s.start < period.end
+                    && ArgentWorkedRules.isPaid(place: s.placeID, start: s.start, by: c, among: contracts, calendar: calendar)
+            }
+            if hasHours { ended.append(c) }
+        }
+        return ended.reversed() + live
+    }
+
+    /// Les données d'un seul employeur, coupées des autres.
+    func own(_ contract: ContractFact, calendar: Calendar) -> AppFacts {
         var kept: AppFacts = self
         kept.contracts = contracts.filter { $0.employerID == contract.employerID }
         kept.employers = employers.filter { $0.id == contract.employerID }
         kept.leaves = leaves.filter { $0.employerID == nil || $0.employerID == contract.employerID }
         kept.sessions = sessions.filter { (s: SessionFact) -> Bool in
             if s.activity != .work { return true }
-            // Un contrat sans lieu ne prend pas les heures du lieu d'un autre.
-            if let place = s.placeID, !contract.placeIDs.contains(place), contracts.contains(where: { $0.placeIDs.contains(place) }) { return false }
             return ArgentWorkedRules.isPaid(place: s.placeID, start: s.start, by: contract, among: contracts, calendar: calendar)
         }
         kept.shifts = shifts.filter { (s: ShiftFact) -> Bool in

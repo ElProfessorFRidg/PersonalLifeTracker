@@ -20,8 +20,8 @@ struct PaieRulesContext {
         let stored: PremiumLoad = PremiumStore.load(defaults: defaults)
         return PaieRulesContext(pack: pack,
                                 overrides: overrides,
-                                rules: ConventionOverrides.effectiveRules(pack: pack, overrides: overrides,
-                                                                          weeklyMinutes: Int((contract.weeklyHours * 60).rounded())),
+                                rules: ConventionOverrides.effectiveRules(pack: pack, overrides: overrides, contract: PaieData.fact(contract),
+                                                                          history: PaieData.history(contract), calendar: Calendar.current),
                                 employerKey: key,
                                 premiums: PremiumStore.premiums(for: key, in: stored.premiums),
                                 premiumsLoadFailed: stored.failed)
@@ -36,7 +36,7 @@ enum PaieData {
 
     /// Créneaux passés pendant un congé payé : payés, mais pas travaillés. Le relevé d'heures ne les compte pas.
     static func paidLeave(shifts: [ShiftFact], leaves: [LeaveFact], sessions: [PaySessionInput], contract: Contract, now: Date) -> [PaySessionInput] {
-        return ArgentWorkedRules.paidLeave(shifts: shifts, leaves: leaves, employerID: contract.employer?.uid, sessions: sessions, now: now,
+        return ArgentWorkedRules.paidLeave(shifts: shifts, leaves: leaves, employerID: contract.employer?.uid, history: history(contract), sessions: sessions, now: now,
                                            calendar: Calendar.current)
     }
 
@@ -108,8 +108,8 @@ enum PaieRuleText {
         return "+" + percent(value)
     }
 
-    static func bandTitle(_ band: Int, rules: ConventionRules) -> String {
-        guard let o = rules.overtime, band >= 0, band < o.bands.count else { return "Heures sup" }
+    static func bandTitle(_ band: Int, rule: PackOvertimeRule?) -> String {
+        guard let o = rule, band >= 0, band < o.bands.count else { return "Heures sup" }
         let over: String = "Au-delà de " + Formatting.duration(minutes: o.weeklyThresholdMinutes)
         let b: PackOvertimeBand = o.bands[band]
         if b.isComplementary == true { return "Heures complémentaires" }
@@ -122,7 +122,7 @@ enum PaieRuleText {
     static func lineTitle(_ line: PayRuleLine, rules: ConventionRules) -> String {
         var name: String
         if let band = line.band {
-            name = line.category == .normal ? bandTitle(band, rules: rules) : line.category.title + " en heures sup"
+            name = line.category == .normal ? bandTitle(band, rule: line.overtime ?? rules.overtime) : line.category.title + " en heures sup"
         } else {
             name = line.category.title
         }
@@ -138,7 +138,7 @@ enum PaieRuleText {
         case .holiday: if let h = rules.publicHoliday { parts.append(h.source) }
         case .normal: break
         }
-        if line.band != nil, let o = rules.overtime { parts.append(o.source) }
+        if line.band != nil, let o = line.overtime ?? rules.overtime { parts.append(o.source) }
         if parts.isEmpty { return "Règle saisie par toi" }
         return parts.joined(separator: " ")
     }

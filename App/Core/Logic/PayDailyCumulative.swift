@@ -32,9 +32,10 @@ enum PayDailyCumulative {
     }
 
     /// `projection` : le même mois calculé une seconde fois avec les créneaux prévus, nil s'il n'y en a pas.
-    static func curve(detail: PayDetailResult, projection: PayDetailResult? = nil, monthStart: Date, today: Date,
+    /// `periodEnd` : la vraie fin de la paie. Du 31 janvier au 28 février, un mois après le début tombe un jour trop tôt.
+    static func curve(detail: PayDetailResult, projection: PayDetailResult? = nil, monthStart: Date, periodEnd: Date? = nil, today: Date,
                       calendar: Calendar) -> PayCumulativeCurve {
-        guard let nextMonth = calendar.date(byAdding: .month, value: 1, to: monthStart),
+        guard let nextMonth = periodEnd ?? calendar.date(byAdding: .month, value: 1, to: monthStart),
               let dayCount = calendar.dateComponents([.day], from: monthStart, to: nextMonth).day, dayCount > 0,
               let todayIndex = dayIndex(today, monthStart: monthStart, calendar: calendar) else { return PayCumulativeCurve() }
         let gross: [Decimal] = grossByDay(detail, monthStart: monthStart, dayCount: dayCount, calendar: calendar)

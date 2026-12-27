@@ -158,7 +158,10 @@ enum BilansStats {
         if list.isEmpty { return result }
         let total: Int = list.reduce(0) { $0 + $1.exactMinutes(now: now) }
         result.meanDurationMinutes = total / list.count
-        result.daysPerWeek = Double(Set(list.map { calendar.startOfDay(for: $0.start) }).count) / Double(max(1, weeks))
+        // Suivi commencé il y a une semaine : on ne divise pas par quatre.
+        let first: Date = facts.sessions.filter { $0.activity == activity }.map { $0.start }.min() ?? from
+        let tracked: Int = ((calendar.dateComponents([.day], from: calendar.startOfDay(for: max(from, first)), to: calendar.startOfDay(for: now)).day ?? 0) + 7) / 7
+        result.daysPerWeek = Double(Set(list.map { calendar.startOfDay(for: $0.start) }).count) / Double(min(max(1, weeks), max(1, tracked)))
 
         var deltas: [Int] = []
         let planned: [ShiftFact] = facts.shifts.filter { $0.activity == activity }
@@ -176,10 +179,11 @@ enum BilansStats {
             let day: [SessionFact] = list.filter { weekdayIndex($0.start, calendar: calendar) == index }
             if day.isEmpty { continue }
             let arrivals: Int = day.reduce(0) { $0 + minuteOfDay($1.start, calendar: calendar) }
-            let departures: Int = day.reduce(0) { $0 + minuteOfDay($1.end ?? now, calendar: calendar) }
+            // Une fin à 0 h 30 suit 23 h 30 : la moyenne tombe à minuit, pas à midi.
+            let departures: Int = day.reduce(0) { $0 + minuteOfDay($1.start, calendar: calendar) + Int(($1.end ?? now).timeIntervalSince($1.start)) / 60 }
             let durations: Int = day.reduce(0) { $0 + $1.exactMinutes(now: now) }
             result.weekdays.append(BLWeekdayRow(id: index, count: day.count, meanArrival: arrivals / day.count,
-                                                meanDeparture: departures / day.count, meanDuration: durations / day.count))
+                                                meanDeparture: departures / day.count % 1440, meanDuration: durations / day.count))
         }
         return result
     }
