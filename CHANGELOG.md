@@ -65,6 +65,7 @@
 - Congés : un soleil par jour acquis, plein s'il te reste, en pointillés s'il est prévu, couché s'il est pris.
 - Mode vacances : « Poser ces congés » ouvre la feuille avec tes dates déjà remplies, et ne s'affiche plus quand ces jours sont déjà en congé.
 - Ticket de session : le tampon « Férié » ou « Dimanche » ne cache plus l'heure d'arrivée.
+- Régularité et Compteurs : « Vérifier » ne compte que les sessions de l'activité affichée.
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
 - Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.

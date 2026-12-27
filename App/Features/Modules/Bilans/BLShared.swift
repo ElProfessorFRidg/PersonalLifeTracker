@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Sortie d'un bilan vide : les sessions qui attendent une réponse d'abord, sinon noter une session passée.
 struct BLAddSessionButton: View {
+    /// Un écran qui ne compte qu'une activité n'annonce que ses sessions.
+    var activity: ActivityType? = nil
     @State private var isAdding: Bool = false
 
     var body: some View {
@@ -11,7 +13,7 @@ struct BLAddSessionButton: View {
     }
 
     private func buttons(_ facts: AppFacts) -> some View {
-        let pending: [SessionFact] = facts.sessions.filter { $0.end != nil && (!$0.isConfirmed || $0.hasDoubt || $0.activity == .unknown) }
+        let pending: [SessionFact] = BilansStats.pending(facts: facts, activity: activity)
         return Group {
             if let latest = pending.last {
                 NavigationLink {

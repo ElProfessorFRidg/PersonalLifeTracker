@@ -45,6 +45,21 @@ final class BilansModulesTests: XCTestCase {
         XCTAssertEqual(five.arrivalDeltas, [-3, -3, -3, -3, -3])
     }
 
+    /// « 4 sur 5 » pour le taf : le bouton n'annonce pas les cours ni les courses en attente.
+    func testPendingFollowsTheShownActivity() {
+        var shift = work(day(16, 14), day(16, 18))
+        shift.isConfirmed = false
+        var lesson = shift, shopping = shift, unknown = shift, running = shift
+        lesson.activity = .education
+        shopping.activity = .shopping
+        unknown.activity = .unknown
+        running.end = nil
+        let f = facts([work(day(15, 9), day(15, 12)), shift, lesson, shopping, unknown, running])
+        XCTAssertEqual(BilansStats.pending(facts: f, activity: nil).count, 4)
+        XCTAssertEqual(BilansStats.pending(facts: f, activity: .work).map { $0.activity }, [.work, .unknown])
+        XCTAssertEqual(BilansStats.pending(facts: f, activity: .education).map { $0.activity }, [.education, .unknown])
+    }
+
     func testHeatLevels() {
         XCTAssertEqual(BilansStats.level(minutes: 0), 0)
         XCTAssertEqual(BilansStats.level(minutes: 179), 1)

@@ -30,7 +30,7 @@ private struct WalletCardsBody: View {
                     .accessibilityHint("En grand")
             } else if cards.isEmpty {
                 OpenWallet()
-                ToolHeadline("Une carte dans ton portefeuille ?")
+                ToolHeadline("Ta première carte ?")
             } else {
                 PLTHeroFigure("\(cards.count)", suffix: cards.count > 1 ? "cartes" : "carte")
             }

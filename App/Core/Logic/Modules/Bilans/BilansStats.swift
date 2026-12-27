@@ -140,6 +140,15 @@ enum BilansStats {
         return sorted.count % 2 == 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
     }
 
+    /// Sessions finies qui attendent une réponse. `activity` : celles qui comptent pour l'écran, plus celles sans activité connue.
+    static func pending(facts: AppFacts, activity: ActivityType?) -> [SessionFact] {
+        facts.sessions.filter { (s: SessionFact) -> Bool in
+            guard s.end != nil, !s.isConfirmed || s.hasDoubt || s.activity == .unknown else { return false }
+            guard let wanted = activity else { return true }
+            return s.activity == wanted || s.activity == .unknown
+        }
+    }
+
     /// Sessions confirmées et terminées d'une activité sur les `weeks` dernières semaines.
     static func regularity(facts: AppFacts, activity: ActivityType, weeks: Int, now: Date, calendar: Calendar) -> BLRegularity {
         let from: Date = calendar.date(byAdding: .day, value: -7 * weeks, to: now) ?? now

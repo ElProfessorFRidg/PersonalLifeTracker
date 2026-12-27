@@ -26,7 +26,7 @@ struct BLRegularityView: View {
                 chart(r)
                 weekdays(r)
             } else {
-                BLAddSessionButton()
+                BLAddSessionButton(activity: activity)
             }
         })
     }

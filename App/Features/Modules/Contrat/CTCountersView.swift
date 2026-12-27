@@ -34,7 +34,7 @@ struct CTCountersView: View {
             .pickerStyle(.segmented)
         }, content: {
             if ContratWork.workSessions(facts).isEmpty {
-                BLAddSessionButton()
+                BLAddSessionButton(activity: .work)
             } else {
                 CTYearGrid(lines: lines(facts, year: year), current: yearOffset == 0 ? Calendar.current.component(.month, from: Date()) - 1 : nil)
                 rows(c)
