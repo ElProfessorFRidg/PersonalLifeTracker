@@ -2,8 +2,27 @@
 
 ## Unreleased
 
-### 27 décembre
+### 28 décembre
 - Lieux : une croix sur chaque endroit repéré, « Aucun, juste un endroit » dans sa fiche. En voyage loin de chez toi, l'app ne demande plus rien, et « Tu habites ici ? » refusé ne revient pas pendant un mois.
+- Chaque question de l'app a un vrai non, et la réponse compte partout : dite sur l'Accueil, elle ne revient pas dans Sessions ni dans les notifications.
+- Détection : une session supprimée sur place ne revient plus toute seule. « Oui » à l'arrivée ne casse plus la pause du midi. Un midi de plus de 45 minutes ne pose plus deux questions quand la journée suit le planning.
+- Détection : deux tafs qui se touchent se suivent, le deuxième commence quand le premier finit. Une position trop vieille au moment d'arriver est vérifiée une deuxième fois.
+- Un jour de congé, ou un « Pas venu » déjà dit, ne confirme plus une session d'après le planning. « Annuler » fait aussi oublier ce que l'app venait d'apprendre.
+- Réglage d'un lieu : les mesures de plus de trois mois ne comptent plus, celles d'avant un déménagement s'effacent, et la zone proposée ne descend plus sous 80 m.
+- Paie : le net du mois suit le jour de clôture partout (Accueil, Paie, Outils, Demande-moi). Deux jobs, un contrat fini dans le mois, une semaine de congé et un lieu supprimé sont bien comptés.
+- Paie : heures sup comparées au contrat de la semaine en question, prime annuelle versée le bon mois, primes par session comptées une fois.
+- Congés : le solde ne retombe plus à zéro le 1er juin, ce qui reste de l'année d'avant est gardé.
+- Fin de mois et seuil d'impôt comptent tous tes jobs.
+- Supprimer un lieu ou un employeur range aussi ses créneaux et ses trajets, et « Annuler » remet tout. Un employeur avec un contrat se supprime.
+- Sauvegarde : après une réinstallation, réglages et modules retrouvent leurs lieux et leurs contrats. Les instantanés gardent les pauses.
+- Outils : deux fonctions qui ouvrent le même écran n'ont plus qu'une tuile.
+- Un contrat sans heures se modifie et s'enregistre. « Perso » s'ajoute aux réponses d'une session inconnue. Configuration se ferme avec une croix.
+- Import d'un planning : « Enregistrer » valide tout ce que tu as sous les yeux, et dit combien de créneaux restent à corriger.
+- Modifier marche aussi pour un mémo, un échange, un remplacement, une note et une dette. Un devoir et un jour J se suppriment depuis leur fiche.
+- Rendez-vous : un nom suffit, le jour et l'heure se choisissent ensuite. Jusqu'à la paie : le jour et le mois du virement se changent.
+- Une session qui en chevauche une autre ouvre l'autre d'un toucher. Mode vacances arrête la session en cours. Fonctionnalités : toucher une fonction éteinte montre ce qu'elle fait, sans l'allumer.
+
+### 27 décembre
 - « Juste passé » compte dans le rodage. Dit deux fois au même endroit, l'app arrête de compter et de demander tes passages courts hors planning ; le journal du Diagnostic les garde.
 - « Juste passé » se touche aussi depuis la notification de départ, quand t'es resté moins d'une heure.
 - Rodage montre les sessions déjà validées, et si c'était toi ou ton planning.

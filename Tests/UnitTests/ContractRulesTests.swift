@@ -168,7 +168,7 @@ final class ContractRulesTests: XCTestCase {
         func h(_ v: Double) -> [ContractIssue] {
             return ContractRules.validate(kind: .cdi, start: d(2026, 9, 1), end: nil, weeklyHours: v, trialEnd: nil, hourlyRate: nil, calendar: paris)
         }
-        XCTAssertEqual(h(0), [.weeklyHoursInvalid])
+        XCTAssertEqual(h(0), [], "Pas encore renseigné : le reste du contrat se modifie quand même")
         XCTAssertEqual(h(-3), [.weeklyHoursInvalid])
         XCTAssertEqual(h(Double.nan), [.weeklyHoursInvalid])
         XCTAssertEqual(h(0.5), [])

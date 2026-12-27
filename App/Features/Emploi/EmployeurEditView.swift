@@ -28,11 +28,6 @@ struct EmployeurEditView: View {
         return name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var canDelete: Bool {
-        guard let employer = employer else { return false }
-        return employer.contracts.isEmpty
-    }
-
     var body: some View {
         NavigationStack {
             PLTScreen(title: employer == nil ? "Nouvel employeur" : "Ton employeur") {
@@ -44,7 +39,7 @@ struct EmployeurEditView: View {
                 Button("Enregistrer") { save() }
                     .buttonStyle(.pltPrimary)
                     .disabled(trimmedName.isEmpty)
-                if canDelete {
+                if employer != nil {
                     Button("Supprimer cet employeur", role: .destructive) { showDelete = true }
                         .buttonStyle(.pltText)
                         .frame(maxWidth: .infinity)
@@ -60,7 +55,7 @@ struct EmployeurEditView: View {
                 Button("Supprimer", role: .destructive) { deleteEmployer() }
                 Button("Annuler", role: .cancel) {}
             } message: {
-                Text("Il n'a aucun contrat. Tes sessions ne bougent pas.")
+                Text(employer?.contracts.isEmpty == false ? "Ses contrats partent avec lui. Tes sessions restent." : "Tes sessions ne bougent pas.")
             }
         }
     }

@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// Noms lisibles des types de notifications.
@@ -96,6 +97,8 @@ struct SmartNotificationsView: View {
 
 /// Module vacation_mode (section 73).
 struct VacationModeView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Environment(GeofenceService.self) private var geofence
     @Environment(ModuleStore.self) private var modules
     @State private var pause: VacationPause? = VacationPauseStore().load()
@@ -104,6 +107,11 @@ struct VacationModeView: View {
     @State private var hasEnd: Bool = true
     @State private var isPrefilled: Bool = false
     @State private var showsLeave: Bool = false
+
+    private func stop() {
+        guard let running = (try? context.fetch(FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.endDate == nil })))?.first else { return }
+        SessionControls.stop(running, context: context, undo: undoCenter, report: { (_: String?) in })
+    }
 
     private var current: VacationPause? {
         guard let p = pause, !p.isOver(Date()) else { return nil }
@@ -124,8 +132,7 @@ struct VacationModeView: View {
             FactsReader { facts in
                 VStack(spacing: Theme.Spacing.m) {
                     if facts.running != nil {
-                        PLTBanner(kind: .warning, title: "Une session tourne encore",
-                                  message: "Arrête-la, sinon elle compte jusqu'à ton départ du lieu.")
+                        PLTBanner(kind: .warning, title: "Une session tourne encore", actionTitle: "L'arrêter", action: { stop() })
                     }
                     if current == nil { formCard }
                     if canAskLeave(facts.leaves) {

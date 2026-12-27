@@ -12,6 +12,7 @@ struct BLMemosView: View {
     @State private var isAdding: Bool = false
     @State private var revealed: Set<UUID> = []
     @State private var addsPlace: Bool = false
+    @State private var editedID: UUID? = nil
 
     /// Ouvert depuis un lieu : ses mémos seulement.
     private let only: UUID?
@@ -60,8 +61,10 @@ struct BLMemosView: View {
             archive(memo)
         }
         .contextMenu {
+            Button("Modifier", systemImage: "pencil") { edit(memo) }
             Button("Supprimer", systemImage: "trash", role: .destructive) { remove(memo) }
         }
+        .accessibilityAction(named: "Modifier") { edit(memo) }
         .accessibilityAction(named: "Supprimer") { remove(memo) }
         .transition(.asymmetric(insertion: .offset(y: -30).combined(with: .opacity), removal: .offset(x: 40, y: 260).combined(with: .opacity)))
     }
@@ -73,7 +76,7 @@ struct BLMemosView: View {
                 .buttonStyle(.pltPrimary)
         } else {
             let chosen: UUID? = chosenPlace(facts)
-            CTAddForm("Ajouter un mémo", isOpen: $isAdding) {
+            CTAddForm(editedID == nil ? "Ajouter un mémo" : "Modifier le mémo", isOpen: $isAdding) {
                 PLTPickerRow("Lieu", selection: Binding<UUID?>(get: { chosen }, set: { (id: UUID?) in placeID = id })) {
                     Text("Choisir").tag(UUID?.none)
                     ForEach(facts.places) { Text($0.name).tag(UUID?.some($0.id)) }
@@ -83,10 +86,15 @@ struct BLMemosView: View {
                 Toggle("Une seule fois", isOn: $once).frame(minHeight: 44)
                 Toggle("Avec une date de fin", isOn: $hasExpiry).frame(minHeight: 44)
                 if hasExpiry { DatePicker("Jusqu'au", selection: $expiry, in: Date()..., displayedComponents: .date) }
-                Button("Ajouter") { add(chosen) }
+                Button(editedID == nil ? "Ajouter" : "Enregistrer") { add(chosen) }
                     .buttonStyle(.pltPrimary)
                     .disabled(chosen == nil || text.trimmingCharacters(in: .whitespaces).isEmpty)
                 CTNote(text: "Ne mets pas de mot de passe important ici.")
+            }
+            .onChange(of: isAdding) { (_: Bool, isOpen: Bool) in
+                guard !isOpen, editedID != nil else { return }
+                editedID = nil
+                text = ""
             }
         }
     }
@@ -100,12 +108,33 @@ struct BLMemosView: View {
 
     private func add(_ chosen: UUID?) {
         guard let place = chosen else { return }
+        if let id = editedID {
+            change { (all: inout [BLMemo]) in
+                guard let index = all.firstIndex(where: { $0.id == id }) else { return }
+                all[index].placeID = place
+                all[index].text = text
+                all[index].once = once
+                all[index].expiry = hasExpiry ? expiry : nil
+            }
+            isAdding = false
+            return
+        }
         let memo: BLMemo = BLMemo(placeID: place, text: text, once: once, expiry: hasExpiry ? expiry : nil)
         // Il arrive ouvert : tu viens de l'écrire.
         revealed.insert(memo.id)
         change { $0.append(memo) }
         text = ""
         isAdding = false
+    }
+
+    private func edit(_ memo: BLMemo) {
+        editedID = memo.id
+        placeID = memo.placeID
+        text = memo.text
+        once = memo.once
+        hasExpiry = memo.expiry != nil
+        expiry = max(memo.expiry ?? Date(), Date())
+        isAdding = true
     }
 
     private func change(_ edit: (inout [BLMemo]) -> Void) {

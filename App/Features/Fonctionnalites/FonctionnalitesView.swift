@@ -161,7 +161,7 @@ private struct FonCoreRow: View {
     }
 }
 
-/// Une ligne de module. Coupé : toute la ligne l'active. Actif : la ligne ouvre la fonction, l'interrupteur la coupe.
+/// Une ligne de module. Coupé : la ligne dit ce que c'est. Actif : elle ouvre la fonction. L'interrupteur active ou coupe.
 struct ModuleRow: View {
     @Environment(\.palette) private var palette
     @Environment(\.pltDensity) private var density
@@ -186,9 +186,9 @@ struct ModuleRow: View {
                 .buttonStyle(.pltTap)
                 .accessibilityHint(module.summary)
             } else {
-                Button(action: flip) { label }
+                Button(action: onDetail) { label }
                     .buttonStyle(.pltTap)
-                    .accessibilityHidden(true)
+                    .accessibilityHint(module.summary)
             }
             Button(action: flip) {
                 PLTSwitch(isOn: isOn.wrappedValue, tint: palette.toggleOn)

@@ -59,7 +59,7 @@ enum ContractIssue: Equatable {
     var message: String {
         switch self {
         case .endBeforeStart: return "La date de fin est avant la date de début."
-        case .weeklyHoursInvalid: return "Mets un nombre d'heures par semaine supérieur à 0."
+        case .weeklyHoursInvalid: return "Le nombre d'heures par semaine n'est pas lisible."
         case .weeklyHoursImplausible: return "Ça fait beaucoup d'heures par semaine. Vérifie ce que tu as saisi."
         case .trialEndBeforeStart: return "La fin de la période d'essai est avant le début du contrat."
         case .trialEndAfterContractEnd: return "La période d'essai finit après la fin du contrat."
@@ -260,7 +260,8 @@ enum ContractRules {
         if let end = end, calendar.startOfDay(for: end) < startDay {
             issues.append(.endBeforeStart)
         }
-        if !weeklyHours.isFinite || weeklyHours <= 0 {
+        // Zéro : pas encore renseigné, l'écran Configuration le demande plus tard.
+        if !weeklyHours.isFinite || weeklyHours < 0 {
             issues.append(.weeklyHoursInvalid)
         } else if weeklyHours > maxPlausibleWeeklyHours {
             issues.append(.weeklyHoursImplausible)

@@ -74,7 +74,7 @@ private struct HomeworkBody: View {
             }
         }
         .sheet(item: $edited) { (item: Homework) in
-            HomeworkEditSheet(item: item, subjects: Homeworks.subjects(classes: classes, items: data.items)) { (next: Homework) in
+            HomeworkEditSheet(item: item, subjects: Homeworks.subjects(classes: classes, items: data.items), remove: { remove(item) }) { (next: Homework) in
                 guard let index = data.items.firstIndex(where: { $0.id == next.id }) else { return }
                 withAnimation(.snappy) { data.items[index] = next }
             }
@@ -328,8 +328,10 @@ private struct HomeworkEditSheet: View {
     @State private var draft: Homework
     let subjects: [String]
     let save: (Homework) -> Void
+    let remove: () -> Void
 
-    init(item: Homework, subjects: [String], save: @escaping (Homework) -> Void) {
+    init(item: Homework, subjects: [String], remove: @escaping () -> Void, save: @escaping (Homework) -> Void) {
+        self.remove = remove
         _draft = State(initialValue: item)
         self.subjects = subjects
         self.save = save
@@ -358,6 +360,12 @@ private struct HomeworkEditSheet: View {
                 }
                 .buttonStyle(.pltPrimary)
                 .disabled((draft.subject + draft.text).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button("Supprimer", role: .destructive) {
+                    remove()
+                    dismiss()
+                }
+                .buttonStyle(.pltText)
+                .frame(maxWidth: .infinity)
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } } }
         }

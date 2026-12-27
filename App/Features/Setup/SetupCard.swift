@@ -376,7 +376,7 @@ struct SetupStepRow: View {
 }
 
 /// Après le premier jour : une ou deux lignes à poser dans une liste de l'Accueil.
-/// « Plus tard » reste dans le menu d'un appui long.
+/// Une croix pour plus tard.
 struct SetupCard: View {
     let setup: SetupSnapshot
     /// Trait sous la dernière ligne, quand d'autres suivent dans la même liste.
@@ -396,14 +396,17 @@ struct SetupCard: View {
                     .modifier(SetupLaterMenu(dismiss: setup.dismiss))
             }
             if let step = pendingRow(others) {
-                NavigationLink {
-                    SetupAssistantView()
-                } label: {
-                    PLTRow(symbol: "checklist", title: step.title, subtitle: "Configuration, \(setup.progress.text)",
-                           showsChevron: true, showsSeparator: showsSeparator)
+                HStack(spacing: 0) {
+                    NavigationLink {
+                        SetupAssistantView()
+                    } label: {
+                        PLTRow(symbol: "checklist", title: step.title, subtitle: "Configuration, \(setup.progress.text)",
+                               showsChevron: true, showsSeparator: showsSeparator)
+                    }
+                    .buttonStyle(.plain)
+                    PLTIconButton(systemName: "xmark", label: "Plus tard", action: setup.dismiss)
+                        .padding(.trailing, Theme.Spacing.xs)
                 }
-                .buttonStyle(.plain)
-                .modifier(SetupLaterMenu(dismiss: setup.dismiss))
             }
         }
     }

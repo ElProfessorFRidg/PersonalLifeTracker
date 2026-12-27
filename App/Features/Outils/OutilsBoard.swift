@@ -63,8 +63,9 @@ final class OutilsCache {
         board.tools = ModuleCatalog.optionalModules().filter { modules.isActive($0.id) && withScreen.contains($0.id) }
         board.inactive = ModuleCatalog.optionalModules().filter { $0.isAvailable && !modules.isActive($0.id) && withScreen.contains($0.id) }
         let ids: Set<String> = Set(board.tools.map { $0.id })
+        let shown: Set<String> = ToolTwins.visible(ids)
         board.groups = ModuleCatalog.groups()
-            .map { ModuleCatalog.Group(theme: $0.theme, modules: $0.modules.filter { ids.contains($0.id) }) }
+            .map { ModuleCatalog.Group(theme: $0.theme, modules: $0.modules.filter { shown.contains($0.id) }) }
             .filter { !$0.modules.isEmpty }
         board.running = HoursWaiting.asClocked(facts, now: now, calendar: Calendar.current).running?.activity
         let calendar: Calendar = Calendar.current

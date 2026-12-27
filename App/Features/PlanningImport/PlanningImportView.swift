@@ -250,6 +250,8 @@ struct PlanningImportView: View {
 
     private var keepTitle: String {
         if model.drafts.isEmpty { return "Mettre à jour le planning" }
+        let blocked: Int = model.drafts.filter { $0.needsAttention && !$0.canConfirmAsIs }.count
+        if blocked > 0 { return "\(DonneesText.plural(blocked, "créneau", "créneaux")) à corriger" }
         let fresh: Int = model.drafts.filter { !isKnown($0) }.count
         return fresh == 0 && !model.drafts.isEmpty ? "Continuer" : "Enregistrer \(DonneesText.plural(fresh, "créneau", "créneaux"))"
     }
@@ -558,7 +560,7 @@ struct PlanningImportView: View {
 
     @ViewBuilder
     private var reviewDrafts: some View {
-        if model.needsLineSelection {
+        if model.needsLineSelection || model.needsPerson {
             EmptyView()
         } else if model.drafts.isEmpty {
             if changes.isEmpty {

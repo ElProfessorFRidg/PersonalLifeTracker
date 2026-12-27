@@ -84,6 +84,12 @@ private struct SessionAjoutForm: View {
         return SessionRules.validate(start: startDate, end: endDate, now: now, others: otherSessions(now: now))
     }
 
+    private var overlapping: WorkSession? {
+        let now: Date = Date()
+        guard let id = facts.sessions.last(where: { $0.start < endDate && ($0.end ?? now) > startDate })?.id else { return nil }
+        return (try? context.fetch(FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.uid == id })))?.first
+    }
+
     private func otherSessions(now: Date) -> [SessionInterval] {
         return facts.sessions.compactMap { (s: SessionFact) -> SessionInterval? in
             let end: Date = s.end ?? now
@@ -204,6 +210,14 @@ private struct SessionAjoutForm: View {
                 if !currentErrors.isEmpty {
                     PLTBanner(kind: .error,
                               title: currentErrors.map { (e: SessionValidationError) -> String in e.message }.joined(separator: " "))
+                    if currentErrors.contains(.overlap), let other = overlapping {
+                        NavigationLink {
+                            SessionDetailView(session: other)
+                        } label: {
+                            Text("Voir l'autre session")
+                        }
+                        .buttonStyle(.pltSecondary)
+                    }
                 }
                 if saveFailed {
                     PLTBanner(kind: .error,

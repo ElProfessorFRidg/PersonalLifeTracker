@@ -468,7 +468,8 @@ final class PlanningImportModel {
     var canKeep: Bool {
         if drafts.isEmpty && cancelledDays.isEmpty { return false }
         if needsLineSelection || !lineConfirmed || needsJob { return false }
-        return pendingCount == 0
+        // Tu les as sous les yeux : « Enregistrer » vaut « C'est bon » pour chacun. Une heure illisible bloque toujours.
+        return drafts.allSatisfy { !$0.needsAttention || $0.canConfirmAsIs }
     }
 
     var totalMinutes: Int {

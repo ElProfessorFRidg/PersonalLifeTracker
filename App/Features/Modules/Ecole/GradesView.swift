@@ -226,6 +226,8 @@ private struct GradeSubjectSheet: View {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     let name: String
     @Binding var data: GradesData
+    @State private var edited: Grade? = nil
+    @State private var typed: String = ""
 
     private static let day: DateFormatter = Formatting.formatter("d MMMM", calendar: Calendar.current)
 
@@ -254,6 +256,12 @@ private struct GradeSubjectSheet: View {
                 }
             }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
+            .alert("Note", isPresented: Binding<Bool>(get: { edited != nil }, set: { (isOn: Bool) in if !isOn { edited = nil } })) {
+                TextField("14/20", text: $typed).keyboardType(.numbersAndPunctuation)
+                Button("Enregistrer") { save() }
+                Button("Supprimer", role: .destructive) { if let item = edited { remove(item) } }
+                Button("Annuler", role: .cancel) {}
+            }
             .onChange(of: items.isEmpty) { (_: Bool, isEmpty: Bool) in if isEmpty { dismiss() } }
         }
     }
@@ -270,8 +278,25 @@ private struct GradeSubjectSheet: View {
         .padding(.horizontal, Theme.Spacing.m)
         .frame(minHeight: 52)
         .overlay(alignment: .bottom) { if !isLast { DODivider() } }
+        .contentShape(Rectangle())
+        .onTapGesture { edit(item) }
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
         .pltSwipeActions([PLTSwipeAction(title: "Supprimer", symbol: "trash", isDestructive: true) { remove(item) }])
+    }
+
+    private func edit(_ item: Grade) {
+        typed = Grades.text(item)
+        edited = item
+    }
+
+    /// Une saisie illisible laisse la note d'avant. Le coefficient ne bouge pas.
+    private func save() {
+        guard let item = edited, let read = Grades.read(typed, subjects: [name]), let index = data.items.firstIndex(where: { $0.id == item.id }) else { return }
+        withAnimation(.snappy) {
+            data.items[index].value = read.value
+            data.items[index].outOf = read.outOf
+        }
     }
 
     private func remove(_ item: Grade) {

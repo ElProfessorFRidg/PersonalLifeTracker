@@ -77,6 +77,7 @@ struct CTExtraTimeView: View {
                 ForEach(labels, id: \.self) { (reason: String) in
                     DOPill(title: reason) { add(one.session, on: one.session.start, minutes: one.minutes, label: reason) }
                 }
+                DOPill(title: "Autre") { add(one.session, on: one.session.start, minutes: one.minutes, label: "Temps en plus") }
                 DOPill(title: "Rien à noter") { ignore(one) }
             }
         }

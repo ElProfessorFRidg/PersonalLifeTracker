@@ -37,6 +37,7 @@ private struct UntilPaydayBody: View {
                 }
             }, settings: {
                 keepCard
+                payDayCard(rule)
             })
             .onChange(of: data) { (_: UntilPaydayData, value: UntilPaydayData) in value.save() }
             .sensoryFeedback(.success, trigger: data.at)
@@ -44,15 +45,40 @@ private struct UntilPaydayBody: View {
             FonctionPage(title: "Jusqu'à la paie", hero: {
                 ReponseHero(label: "Quel jour tombe ta paie ?", value: draft.day == 0 ? "Dernier du mois" : "Le \(draft.day)")
             }, content: {
-                PLTCard { PLTMonthDayGrid("Jour du virement", day: $draft.day) }
-                Button("Enregistrer") { saveRule() }
+                PLTCard { dayPicker(day: $draft.day, monthOffset: $draft.monthOffset) }
+                Button("Enregistrer") { saveRule(draft) }
                     .buttonStyle(.pltPrimary)
             })
         }
     }
 
-    private func saveRule() {
-        payDates.rules[ctx.job.employerKey] = draft
+    @ViewBuilder
+    private func dayPicker(day: Binding<Int>, monthOffset: Binding<Int>) -> some View {
+        PLTMonthDayGrid("Jour du virement", day: day)
+        Picker("Mois du virement", selection: monthOffset) {
+            Text("Le mois travaillé").tag(0)
+            Text("Le mois suivant").tag(1)
+        }
+        .pickerStyle(.segmented)
+    }
+
+    private func payDayCard(_ rule: ArgentPayDayRule) -> some View {
+        PLTCard {
+            Text("Jour du virement").font(.subheadline)
+            dayPicker(day: Binding<Int>(get: { rule.day }, set: { (value: Int) in
+                var next: ArgentPayDayRule = rule
+                next.day = value
+                saveRule(next)
+            }), monthOffset: Binding<Int>(get: { rule.monthOffset }, set: { (value: Int) in
+                var next: ArgentPayDayRule = rule
+                next.monthOffset = value
+                saveRule(next)
+            }))
+        }
+    }
+
+    private func saveRule(_ rule: ArgentPayDayRule) {
+        payDates.rules[ctx.job.employerKey] = rule
         let store: JSONFileStore<ArgentPayDateData> = ArgentStore.file("pay_date")
         store.save(payDates)
     }

@@ -16,6 +16,7 @@ struct EchSwapView: View {
     @State private var planning: EchSwap? = nil
     @State private var startTime: Date = Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: Date()) ?? Date()
     @State private var result: String? = nil
+    @State private var edited: EchSwap? = nil
 
     var body: some View {
         PLTHeroScreen(title: "Carnet d'échanges") {
@@ -39,6 +40,10 @@ struct EchSwapView: View {
         .sheet(isPresented: $isAdding) {
             ToolSheet("Échange", close: "Annuler") { form }
                 .scrollDismissesKeyboard(.interactively)
+                .onDisappear {
+                    if edited != nil { person = "" }
+                    edited = nil
+                }
         }
     }
 
@@ -70,7 +75,7 @@ struct EchSwapView: View {
             PLTStepperRow("Durée", valueText: Formatting.duration(minutes: length), value: $length, in: 30...960, step: 30)
             Toggle("Échéance pour rendre", isOn: $hasDue)
             if hasDue { DatePicker("Avant le", selection: $due, displayedComponents: .date) }
-            Button("Noter l'échange") { add() }
+            Button(edited == nil ? "Noter l'échange" : "Enregistrer") { add() }
                 .buttonStyle(.pltPrimary)
                 .disabled(person.trimmingCharacters(in: .whitespaces).isEmpty)
         }
@@ -134,6 +139,7 @@ struct EchSwapView: View {
                         ShareLink(item: EchSwapRules.message(swap, calendar: Calendar.current)) {
                             Label("Envoyer un message", systemImage: "square.and.arrow.up")
                         }
+                        Button("Modifier") { edit(swap) }
                         Button("Supprimer", role: .destructive) { remove(swap) }
                     }
                 }
@@ -164,7 +170,28 @@ struct EchSwapView: View {
         isAdding = true
     }
 
+    private func edit(_ swap: EchSwap) {
+        edited = swap
+        person = swap.person
+        direction = swap.direction
+        date = swap.date
+        length = swap.minutes
+        hasDue = swap.dueDate != nil
+        due = swap.dueDate ?? due
+        isAdding = true
+    }
+
     private func add() {
+        if let old = edited, let index = swaps.firstIndex(where: { $0.id == old.id }) {
+            swaps[index].person = person.trimmingCharacters(in: .whitespaces)
+            swaps[index].direction = direction
+            swaps[index].date = date
+            swaps[index].minutes = length
+            swaps[index].dueDate = hasDue ? due : nil
+            persist()
+            isAdding = false
+            return
+        }
         let swap: EchSwap = EchSwap(date: date, person: person.trimmingCharacters(in: .whitespaces), direction: direction,
                                     minutes: length, dueDate: hasDue ? due : nil)
         swaps.append(swap)

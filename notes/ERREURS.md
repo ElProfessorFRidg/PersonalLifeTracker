@@ -216,3 +216,7 @@ Jours en rangées et gens en colonnes : le lecteur mélangeait les colonnes sans
 - 27/12 : la capture du ticket montrait 28,44 € pour 2 h 50 et pour 5 h, valeur écrite en dur dans l'exemple. Dans une capture d'exemple, refaire chaque calcul affiché : une page de présentation avec un chiffre faux fait douter de l'app.
 - 27/12 : Rodage demandait « C'est juste ? » avec un seul bouton, « C'est bon ». Aubin ne savait pas comment dire non. Une question posée par l'app montre toujours toutes ses réponses, la négative comprise.
 - 27/12 : Rodage affichait « 1 / 15 confirmations » alors qu'Aubin n'avait rien confirmé : le planning l'avait fait à sa place. Un chiffre que l'app remplit seule dit toujours d'où il vient. Et ouvrir une notification n'est pas une correction.
+- 28/12 : une session supprimée sur place revenait à la sortie, parce que la reprise d'arrivée cherchait un début à une minute près. Une suppression à la main est une réponse : chaque reprise automatique doit la relire.
+- 28/12 : le net du mois donnait deux chiffres selon l'écran (jour de clôture ou mois civil). Un chiffre montré à deux endroits vient d'une seule fonction, avec un test qui compare les deux.
+- 28/12 : plusieurs listes n'avaient que « Supprimer », et une faute de frappe obligeait à tout refaire. Chaque liste où on ajoute permet aussi de modifier.
+- 28/12 : le banc de test n'avait pas les tests de réglage des lieux, alors qu'une règle changeait. Avant de changer une règle, vérifier que ses tests tournent dans le banc.

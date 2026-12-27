@@ -263,6 +263,8 @@ private struct DebtSheet: View {
     let calendar: Calendar
     let settle: (Int?) -> Void
     @State private var part: String = ""
+    @State private var edited: Debt? = nil
+    @State private var typed: String = ""
 
     var body: some View {
         let person: Debts.Person? = Debts.people(data).first { $0.id == personID }
@@ -271,6 +273,12 @@ private struct DebtSheet: View {
                 if let person = person { content(person) }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
+        }
+        .alert(edited.map { $0.why.isEmpty ? name : $0.why } ?? name, isPresented: Binding<Bool>(get: { edited != nil }, set: { (isOn: Bool) in if !isOn { edited = nil } })) {
+            TextField("Montant", text: $typed).keyboardType(.decimalPad)
+            Button("Enregistrer") { save() }
+            Button("Supprimer", role: .destructive) { if let debt = edited { remove(debt) } }
+            Button("Annuler", role: .cancel) {}
         }
         .onChange(of: person == nil) { (_: Bool, isGone: Bool) in if isGone { dismiss() } }
     }
@@ -281,7 +289,7 @@ private struct DebtSheet: View {
         PLTListGroup {
             ForEach(person.items) { (debt: Debt) in
                 PLTRow(title: debt.why.isEmpty ? (debt.cents > 0 ? "Prêté" : "Emprunté") : debt.why, subtitle: DonneesText.capitalized(DonneesText.nearDay(debt.date, calendar: calendar)),
-                       value: ((debt.cents > 0) == person.isOwed ? "" : "-") + money.text(abs(debt.cents)), showsSeparator: debt.id != person.items.last?.id)
+                       value: ((debt.cents > 0) == person.isOwed ? "" : "-") + money.text(abs(debt.cents)), showsSeparator: debt.id != person.items.last?.id, action: { edit(debt) })
                     .pltSwipeActions([PLTSwipeAction(title: "Supprimer", symbol: "trash", isDestructive: true) { remove(debt) }])
             }
         }
@@ -301,6 +309,16 @@ private struct DebtSheet: View {
             ShareLink(item: Debts.message(person) { ArgentMoney(settings: money.settings, hidden: false).text($0) }) { Text("Relancer") }
                 .buttonStyle(.pltSecondary)
         }
+    }
+
+    private func edit(_ debt: Debt) {
+        typed = ArgentParse.text(cents: abs(debt.cents))
+        edited = debt
+    }
+
+    private func save() {
+        guard let debt = edited, let cents = ArgentParse.cents(typed), cents > 0, let index = data.items.firstIndex(where: { $0.id == debt.id }) else { return }
+        withAnimation(.snappy) { data.items[index].cents = debt.cents < 0 ? -cents : cents }
     }
 
     private func remove(_ debt: Debt) {

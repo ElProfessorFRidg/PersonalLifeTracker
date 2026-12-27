@@ -61,7 +61,7 @@ private struct BigDayBody: View {
             }
         }
         .sheet(item: $edited) { (day: BigDay) in
-            BigDaySheet(day: day, save: save)
+            BigDaySheet(day: day, remove: data.days.contains(where: { $0.id == day.id }) ? { remove(day) } : nil, save: save)
         }
     }
 
@@ -176,8 +176,11 @@ private struct BigDaySheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: BigDay
     let save: (BigDay) -> Void
+    /// Nil : pas encore ajouté.
+    let remove: (() -> Void)?
 
-    init(day: BigDay, save: @escaping (BigDay) -> Void) {
+    init(day: BigDay, remove: (() -> Void)?, save: @escaping (BigDay) -> Void) {
+        self.remove = remove
         _draft = State(initialValue: day)
         self.save = save
     }
@@ -199,6 +202,14 @@ private struct BigDaySheet: View {
                 }
                 .buttonStyle(.pltPrimary)
                 .disabled(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let remove = remove {
+                    Button("Supprimer", role: .destructive) {
+                        remove()
+                        dismiss()
+                    }
+                    .buttonStyle(.pltText)
+                    .frame(maxWidth: .infinity)
+                }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } } }
         }

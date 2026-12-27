@@ -97,7 +97,7 @@ struct ContratEditView: View {
 
     private var hours: Double {
         if hoursText.trimmingCharacters(in: .whitespaces).isEmpty { return knownHours }
-        return EmploiFormat.parseDecimal(hoursText) ?? 0
+        return EmploiFormat.parseDecimal(hoursText) ?? -1
     }
 
     private var isRateEmpty: Bool { return rateText.trimmingCharacters(in: .whitespaces).isEmpty }

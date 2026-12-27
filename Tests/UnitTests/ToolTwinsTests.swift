@@ -1,0 +1,22 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+final class ToolTwinsTests: XCTestCase {
+    /// Le même écran n'a qu'une tuile. Sa jumelle éteinte, la fonction garde la sienne.
+    func testTwinsShareOneTile() {
+        XCTAssertEqual(ToolTwins.visible(["weekly_review", "missing_hours", "pay"]), ["weekly_review", "pay"])
+        XCTAssertEqual(ToolTwins.visible(["missing_hours", "pay"]), ["missing_hours", "pay"])
+        XCTAssertEqual(ToolTwins.visible(["reliability_center", "clock_check", "battery_recovery"]), ["reliability_center"])
+        XCTAssertEqual(ToolTwins.visible(["clock_check", "battery_recovery"]), ["clock_check"])
+    }
+
+    /// Aucune fonction ne peut disparaître : celle qui remplace existe et reste visible.
+    func testNothingIsLost() {
+        let known: Set<String> = Set(ModuleRegistry.all.map { $0.id })
+        for (hidden, mains) in ToolTwins.table {
+            XCTAssertTrue(known.contains(hidden), hidden)
+            XCTAssertTrue(Set(mains).isSubset(of: known), hidden)
+            XCTAssertFalse(ToolTwins.visible(Set(mains + [hidden])).isEmpty)
+        }
+    }
+}

@@ -416,10 +416,15 @@ struct SessionAnswerButtons: View {
     @ViewBuilder
     private var answers: some View {
         if session.activity == .unknown {
-            SessionButtonPair {
-                typeButton(.work)
-                typeButton(.education)
-                typeButton(.shopping)
+            VStack(spacing: 12) {
+                SessionButtonPair {
+                    typeButton(.work)
+                    typeButton(.education)
+                }
+                SessionButtonPair {
+                    typeButton(.shopping)
+                    typeButton(.personal)
+                }
             }
         } else if session.endDate == nil {
             Button("Oui, c'est bon") {

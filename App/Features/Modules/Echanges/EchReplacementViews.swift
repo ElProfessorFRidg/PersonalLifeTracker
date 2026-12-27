@@ -13,6 +13,7 @@ struct EchReplacementView: View {
     @State private var forWhom: String = ""
     @State private var askedBy: String = ""
     @State private var reason: String = ""
+    @State private var edited: EchReplacement? = nil
 
     var body: some View {
         FactsReader { facts in
@@ -22,6 +23,13 @@ struct EchReplacementView: View {
         .sheet(isPresented: $isAdding) {
             ToolSheet("Remplacement", close: "Annuler") { form }
                 .scrollDismissesKeyboard(.interactively)
+                .onDisappear {
+                    if edited != nil {
+                        forWhom = ""
+                        reason = ""
+                    }
+                    edited = nil
+                }
         }
     }
 
@@ -81,7 +89,12 @@ struct EchReplacementView: View {
             PLTHints(text: $askedBy, known: items.reversed().map { $0.askedBy } + CTContactsView.store.load(defaultValue: []).map { $0.name })
             PLTTextField("Motif (facultatif)", text: $reason).textFieldStyle(.plt)
             PLTHints(text: $reason, known: items.reversed().map { $0.reason }, common: ["Malade", "Imprévu", "Congé"])
-            Button("Ajouter le remplacement") {
+            Button(edited == nil ? "Ajouter le remplacement" : "Enregistrer") {
+                if let old = edited {
+                    save(old)
+                    isAdding = false
+                    return
+                }
                 add(EchReplacement(date: date, minutes: length, forWhom: forWhom, askedBy: askedBy, reason: reason))
                 forWhom = ""
                 reason = ""
@@ -101,6 +114,7 @@ struct EchReplacementView: View {
                         if modules.isActive("shift_swaps") && !item.forWhom.isEmpty {
                             Button("Noter dans le carnet d'échanges") { noteSwap(item) }
                         }
+                        Button("Modifier") { edit(item) }
                         Button("Supprimer", role: .destructive) { remove(item) }
                     }
                 }
@@ -131,6 +145,26 @@ struct EchReplacementView: View {
             current.removeAll { $0.id == item.id }
             EchStores.swaps.save(current)
         }
+    }
+
+    private func edit(_ item: EchReplacement) {
+        edited = item
+        date = item.date
+        length = item.minutes
+        forWhom = item.forWhom
+        askedBy = item.askedBy
+        reason = item.reason
+        isAdding = true
+    }
+
+    private func save(_ old: EchReplacement) {
+        guard let index = items.firstIndex(where: { $0.id == old.id }) else { return }
+        items[index].date = date
+        items[index].minutes = length
+        items[index].forWhom = forWhom
+        items[index].askedBy = askedBy
+        items[index].reason = reason
+        EchStores.replacements.save(items)
     }
 
     private func add(_ item: EchReplacement) {

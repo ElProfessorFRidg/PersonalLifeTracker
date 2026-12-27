@@ -62,7 +62,7 @@ private struct AppointmentsBody: View {
         }
         .sensoryFeedback(.success, trigger: added)
         .onChange(of: lead) { (_: Int, _: Int) in Task { await ModuleReminderSync.appointments(facts: ctx.facts) } }
-        .sheet(item: $edited) { (draft: AppointmentDraft) in AppointmentSheet(draft: draft, save: save, count: series(draft.id).count, remove: { (isAll: Bool) in remove(draft.id, isAll: isAll) }) }
+        .sheet(item: $edited) { (draft: AppointmentDraft) in AppointmentSheet(draft: draft, save: save, count: PlanningActions.shift(draft.id, context: context) == nil ? 0 : max(1, series(draft.id).count), remove: { (isAll: Bool) in remove(draft.id, isAll: isAll) }) }
     }
 
     // MARK: Une phrase
@@ -76,9 +76,9 @@ private struct AppointmentsBody: View {
                     .textFieldStyle(.plt)
                     .focused($isTyping)
                     .submitLabel(.done)
-                    .onSubmit { add(read) }
+                    .onSubmit { submit(read) }
                     .accessibilityLabel("Nouveau rendez-vous")
-                Button { add(read) } label: {
+                Button { submit(read) } label: {
                     Image(systemName: "plus")
                         .font(.headline)
                         .foregroundStyle(palette.accentOn)
@@ -86,8 +86,8 @@ private struct AppointmentsBody: View {
                         .background(palette.accent, in: Circle())
                 }
                 .buttonStyle(.pltTap)
-                .disabled(read == nil)
-                .opacity(read == nil ? 0.4 : 1)
+                .disabled(line.trimmingCharacters(in: .whitespaces).isEmpty)
+                .opacity(line.trimmingCharacters(in: .whitespaces).isEmpty ? 0.4 : 1)
                 .accessibilityLabel("Ajouter le rendez-vous")
             }
             if let moment = read {
@@ -114,6 +114,20 @@ private struct AppointmentsBody: View {
             }
         }
         .pltAnimation(.snappy, value: read)
+    }
+
+    /// Il manque le jour ou l'heure : la feuille s'ouvre avec le reste déjà rempli.
+    private func submit(_ moment: PersonalMoment?) {
+        if moment != nil {
+            add(moment)
+            return
+        }
+        let name: String = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty { return }
+        let guess: PersonalMoment? = [" 10h", " demain", " demain 10h"].lazy.compactMap { PersonalMoment.read(name + $0, now: ctx.now, calendar: ctx.calendar) }.first
+        let tomorrow: Date = ctx.calendar.date(byAdding: .day, value: 1, to: ctx.calendar.startOfDay(for: ctx.now)) ?? ctx.now
+        let start: Date = guess?.start ?? ctx.calendar.date(bySettingHour: 10, minute: 0, second: 0, of: tomorrow) ?? tomorrow
+        edited = AppointmentDraft(id: UUID(), name: guess?.name ?? DonneesText.capitalized(name), start: start, minutes: guess.map { max(15, Int($0.end.timeIntervalSince($0.start)) / 60) } ?? 60)
     }
 
     private func add(_ moment: PersonalMoment?) {
@@ -151,7 +165,11 @@ private struct AppointmentsBody: View {
     }
 
     private func save(_ draft: AppointmentDraft) {
-        guard let shift = PlanningActions.shift(draft.id, context: context) else { return }
+        guard let shift = PlanningActions.shift(draft.id, context: context) else {
+            add(PersonalMoment(name: draft.name.trimmingCharacters(in: .whitespacesAndNewlines), start: draft.start,
+                               end: draft.start.addingTimeInterval(Double(draft.minutes) * 60), isGuessedEnd: false))
+            return
+        }
         shift.note = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         shift.start = draft.start
         shift.end = draft.start.addingTimeInterval(Double(draft.minutes) * 60)
@@ -209,6 +227,7 @@ private struct AppointmentSheet: View {
                 }
                 .buttonStyle(.pltPrimary)
                 .disabled(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if count > 0 {
                 Button("Supprimer", role: .destructive) { isRemoving = true }
                     .buttonStyle(.pltText)
                     .confirmationDialog("Supprimer ce rendez-vous ?", isPresented: $isRemoving, titleVisibility: .visible) {
@@ -223,6 +242,7 @@ private struct AppointmentSheet: View {
                             }
                         }
                     }
+                }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } } }
         }

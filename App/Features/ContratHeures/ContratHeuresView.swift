@@ -428,9 +428,15 @@ private struct ContractHoursBody: View {
             }
             .buttonStyle(.pltRow)
         } else if !isWaiting && (w.isUntracked || w.isLackExcused) {
-            PLTRow(title: title, subtitle: historyDetail(w), showsSeparator: !isLast)
+            NavigationLink { WeeklyReviewView(week: w.weekStart) } label: {
+                PLTRow(title: title, subtitle: historyDetail(w), showsChevron: true, showsSeparator: !isLast)
+            }
+            .buttonStyle(.pltRow)
         } else {
-            PLTRow(title: title, subtitle: historyDetail(w), value: deltaText(w, waiting), showsSeparator: !isLast)
+            NavigationLink { WeeklyReviewView(week: w.weekStart) } label: {
+                PLTRow(title: title, subtitle: historyDetail(w), value: deltaText(w, waiting), showsChevron: true, showsSeparator: !isLast)
+            }
+            .buttonStyle(.pltRow)
                 .accessibilityLabel("Semaine \(w.isoWeek), \(rangeText(w)), \(historyDetail(w)), \(deltaText(w, waiting))")
         }
     }
