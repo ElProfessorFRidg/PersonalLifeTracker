@@ -404,7 +404,7 @@ enum PlanningMessageParser {
             // « Mercredi rien », « le 20 rien ».
             // « Formation le 20/01 de 9h à 17h » : des heures payées, pas un jour sans taf. Sans heure, c'est le CFA.
             ("(?im)(^|[.,;!?]\\s*)formation(?=[^\\n.,;]{0,40}?\\b\(hour)\\s?(?:-|–|à|a)\\s?\\d{1,2}\\s?(?:h|:))", "$1"),
-            ("(?i)(\(weekday)(?:\\s+\\d{1,2})?\\s*:?)\\s*formation(?=\\s*(?:de\\s+)?\(hour)\\s?(?:-|–|à|a)\\s?\\d{1,2}\\s?(?:h|:))", "$1"),
+            ("(?i)(\(weekday)(?:\\s+\\d{1,2}(?:[/.]\\d{1,2}(?:[/.]\\d{2,4})?|\\s+[a-zéû]{3,9}\\.?)?)?\\s*:?)\\s*formation(?=\\s*(?:de\\s+)?\(hour)\\s?(?:-|–|à|a)\\s?\\d{1,2}\\s?(?:h|:))", "$1"),
             // « 9h-17h du lundi au vendredi, semaine 4 » : la semaine passe devant.
             ("(?im)^(?![^\\n]*semaine[^\\n]*semaine)([^\\n]*\\d[^\\n]*?[^\\s,(])[\\s,(]+(?:(?:pour|en)\\s+)?(?:la\\s+)?(semaine\\s+(?:n°\\s?)?\\d{1,2})\\)?[ .!]*$", "$2 : $1"),
             // « Absence validée le 22 », « j'ai enlevé ton samedi ».

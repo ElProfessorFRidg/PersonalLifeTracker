@@ -106,6 +106,18 @@ final class PlanningBySlotTests: XCTestCase {
         let late = PlanningAdjust.read("Demain viens plutôt à 10h, tu finiras à la même heure", known: known, now: now, calendar: calendar)
         XCTAssertEqual(late?.range.startMinutes, 600)
         XCTAssertEqual(late?.range.endMinutes, 780)
+        // « Comme d'hab » ne recopie pas la semaine d'avant : l'autre bout ne bouge pas.
+        let usual: PlanningMessageParser.Result = PlanningMessageParser.read("demain tu viens à 10h, tu finis comme d'hab", week: now, calendar: calendar, now: now, guessesWeek: true, names: [], known: known)
+        XCTAssertEqual(days(usual), ["14 10-13"])
+        let later: PlanningMessageParser.Result = PlanningMessageParser.read("demain tu arrives comme d'habitude et tu finis à 15h", week: now, calendar: calendar, now: now, guessesWeek: true, names: [], known: known)
+        XCTAssertEqual(days(later), ["14 9-15"])
+    }
+
+    func testATrainingWithItsFullDateKeepsItsHours() {
+        for line in ["Mardi 19/01 formation 9h-17h au siège", "Mardi 19 janvier : formation 9h-17h", "Mardi 19/01/2027 formation 9h-17h"] {
+            XCTAssertEqual(days(read(line)), ["19 9-17"], line)
+        }
+        XCTAssertEqual(read("Mardi 19/01 formation").cancelled.map { calendar.component(.day, from: $0) }, [19])
     }
 
     /// « Du 15 au 22 février », reçu en janvier : une semaine, pas cinq.

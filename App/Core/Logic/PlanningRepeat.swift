@@ -15,7 +15,7 @@ enum PlanningRepeat {
     private static let same: String = "(?:memes? (?:horaires?|planning|heures?|shifts?|creneaux|jours|chose|semaine)|pareil|idem|comme|identique)"
     private static let last: String = "(?:semaine|sem) (?:derniere|passee|precedente|d.avant|prec)\\b"
     private static let this: String = "cette (?:semaine|sem)\\b"
-    private static let habit: String = "comme d.hab(?:itude)?\\b|comme (?:toujours|chaque semaine)|horaires? habituels?|planning habituel"
+    private static let habit: String = "(?<!finis )(?<!finiras )(?<!fin )(?<!commences )(?<!commenceras )(?<!arrives )(?<!debut )comme d.hab(?:itude)?\\b|comme (?:toujours|chaque semaine)|horaires? habituels?|planning habituel"
     private static let next: String = "(?:semaine|sem) (?:prochaine|pro|suivante|d.apres)\\b|la prochaine semaine"
 
     /// nil si le message ne demande pas de recopier une semaine.

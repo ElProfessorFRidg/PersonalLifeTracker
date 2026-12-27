@@ -9,7 +9,7 @@ enum PlanningAdjust {
         let folded: String = DonneesText.fold(line).replacingOccurrences(of: "’", with: "'")
             .replacingOccurrences(of: "(?:au lieu de|et pas|pas a|plutot que)\\s*(?:a\\s*)?\\d{1,2}\\s*(?:h|:)?\\s*\\d{0,2}", with: " ", options: .regularExpression)
             // « Viens à 10h, tu finiras à la même heure » : l'autre bout ne bouge pas.
-            .replacingOccurrences(of: "\\b(?:fini\\w*|termin\\w*|commenc\\w*|debut\\w*)\\s+(?:toujours\\s+)?a\\s+la\\s+meme\\s+heure\\b", with: " ", options: .regularExpression)
+            .replacingOccurrences(of: "\\b(?:fini\\w*|fin|termin\\w*|commenc\\w*|debut\\w*|arriv\\w*)\\s+(?:toujours\\s+)?(?:a\\s+la\\s+meme\\s+heure|comme\\s+(?:d.hab(?:itude)?|prevu))\\b", with: " ", options: .regularExpression)
         guard let slot = slot(folded, known: known, now: now, calendar: calendar) else { return nil }
         let day: Date = calendar.startOfDay(for: slot.start)
         let from: Int = minutes(slot.start, calendar)

@@ -22,6 +22,7 @@
 - Demande-moi : « si je fais 5h samedi ça fait combien », « qu'est-ce que j'ai oublié de noter », « c'est quoi une heure sup » et « combien de route jusqu'au taf » ont leur vraie réponse.
 - Écrire vite marche mieux : « je prends ma pose », « rappel moi dappeler maman », « je veu economiser 300e ». « Je me casse » ou « je file » termine la session.
 - Demande-moi connaît de nouvelles règles, avec leur source : finir tard avant 18 ans, la nuit, le trajet entre deux magasins, le retard sur la paie, la date limite des congés. « J'aurai fait combien d'heures fin janvier » ajoute ce qui est prévu.
+- Messages : « samedi tu viens à 13h, tu finis comme d'hab » garde ta fin habituelle. « Mardi 19/01 formation 9h-17h » est lu avec ses heures.
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
 - Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.
