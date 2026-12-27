@@ -266,7 +266,7 @@ struct AskEveryday {
         if says("semaine prochaine"), words.contains("repos") || says("jours off", "jours libres", "jour libre", "jour off"), !has("combien", "demand", "poser", "droit") { return restDays() }
         if words.contains("dispo"), words.contains("semaine") && has("quel") || words.contains("quand") { return restDays() }
         guard says("jour de repos", "jour libre", "jour off", "repos", "jour de conge") || has("repose"), !has("combien") else { return nil }
-        if says("dernier jour", "dernier repos") {
+        if says("dernier jour", "dernier repos", "depuis quand") {
             let days: Set<Date> = Set(facts.sessions.filter { $0.activity == .work }.map { calendar.startOfDay(for: $0.start) })
             guard let oldest = days.min() else { return nil }
             let free: Date? = (1..<60).compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }.first { $0 > oldest && !days.contains($0) }

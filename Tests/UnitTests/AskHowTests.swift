@@ -144,4 +144,14 @@ final class AskHowTests: XCTestCase {
         XCTAssertEqual(ask("j'ai un entretien avec mon chef").example, "entretien jeudi 14h")
         XCTAssertEqual(ask("combien je touche à la fin de mon CDD ?").moduleID, "leaving_job")
     }
+
+    func testGoingOutAndDaysOff() {
+        XCTAssertNil(QuickWish.read("je peux aller en soirée samedi", categories: [], subjects: [], facts: facts, isRunning: false, now: now, calendar: cal))
+        var worked: AppFacts = facts
+        worked.sessions.append(SessionFact(activity: .work, start: makeDate(cal, 2027, 1, 10, 13, 0), end: makeDate(cal, 2027, 1, 10, 17, 0)))
+        func said(_ line: String) -> String { return AskRules.answer(line, facts: worked, now: now, calendar: cal, money: { "\(Int($0)) €" }).text }
+        XCTAssertEqual(said("depuis quand j'ai pas eu de repos ?"), "Lundi 11 janvier.")
+        XCTAssertEqual(said("combien de jours sans bosser ce mois-ci ?"), "1 jour sans taf ce mois-ci.")
+        XCTAssertEqual(said("combien de jours j'ai bossé ce mois-ci ?"), "2 jours de taf ce mois-ci.")
+    }
 }

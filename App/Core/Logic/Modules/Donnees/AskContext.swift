@@ -376,10 +376,25 @@ struct AskContext {
         return AskAnswer(text: "\(all) de taf \(p.label)" + (done > 0 && ahead > 0 ? ", dont \(ahead) à venir." : "."), basis: nil, understood: true)
     }
 
+    /// « Combien de jours sans bosser ? » : les jours déjà passés sans taf.
+    private func idle(_ p: AskPeriod) -> AskAnswer {
+        let worked: Set<Date> = Set(facts.sessions.filter { $0.activity == .work }.map { calendar.startOfDay(for: $0.start) })
+        let start: Date = calendar.startOfDay(for: p.interval.start)
+        let end: Date = min(p.interval.end, calendar.startOfDay(for: now))
+        let days: [Date] = (0..<400).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }.filter { $0 < end }
+        // Avant tes premières heures notées, l'app ne sait pas.
+        guard let first = worked.min(), let last = days.last, last >= first else {
+            return AskAnswer(text: "Aucune heure de taf notée \(p.label), je peux pas compter.", basis: nil, understood: true)
+        }
+        let known: [Date] = days.filter { $0 >= first }
+        return AskAnswer(text: "\(DonneesText.plural(known.filter { !worked.contains($0) }.count, "jour", "jours")) sans taf \(p.label).", basis: "Jusqu'à hier, d'après tes heures notées.", understood: true, moduleID: "rest_alert")
+    }
+
     private func count() -> AskAnswer {
         let kind: ActivityType = AskRules.activity(words)
         let p: AskPeriod = AskRules.period(words, now: now, calendar: calendar)
             ?? AskPeriod(interval: FactPeriods.month(now, calendar: calendar), label: "ce mois-ci")
+        if words.contains("sans"), words.contains("jours"), DonneesText.hasStem(words, ["boss", "travail", "taf"]) { return idle(p) }
         let list: [SessionFact] = facts.sessions.filter { $0.activity == kind && $0.start >= p.interval.start && $0.start < p.interval.end }
         if words.contains("sessions") { return AskAnswer(text: "\(DonneesText.plural(list.count, "session", "sessions")) \(p.label).", basis: nil, understood: true) }
         var dates: Set<Date> = Set(list.map { calendar.startOfDay(for: $0.start) })

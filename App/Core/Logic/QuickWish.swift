@@ -143,7 +143,7 @@ enum QuickWish: Equatable {
             return .todo(todo)
         }
         if clean.rangeOfCharacter(from: CharacterSet.decimalDigits) == nil {
-            if let big = BigDays.near(query, now: now, calendar: calendar) { return .bigDay(name: big.name, date: big.date) }
+            if !DonneesText.fold(query).hasPrefix("je peux "), let big = BigDays.near(query, now: now, calendar: calendar) { return .bigDay(name: big.name, date: big.date) }
             return PersonalMoment.read(query, jobs: facts.jobNames, subjects: subjects, now: now, calendar: calendar).map { .moment($0) }
         }
         if let wish = expense(clean, categories: categories) { return wish }
