@@ -199,4 +199,17 @@ final class AskHowTests: XCTestCase {
             XCTAssertEqual(todo.day.map { cal.component(.day, from: $0) }, day)
         }
     }
+
+    func testMoneySaidShort() {
+        let now: Date = makeDate(cal, 2027, 1, 13, 11, 0)
+        for text in ["loyer 420 le 5", "mon loyer est de 420 €", "loyer 420 par mois"] {
+            guard case .subscription(.add(let rent))? = QuickWish.read(text, categories: [], isRunning: false, now: now, calendar: cal) else { XCTFail(text); continue }
+            XCTAssertEqual(rent.cents, 42_000, text)
+            XCTAssertTrue(Subscriptions.isRent(rent), text)
+        }
+        XCTAssertEqual(JobSaying.hourly("augmentation a 12,80"), 1_280)
+        XCTAssertEqual(JobSaying.hourly("augmente a 12,80 €"), 1_280)
+        XCTAssertEqual(ask("ma paie est tombée").example, "paie 480 €")
+        XCTAssertEqual(ask("combien vaut une journée").text, ask("combien je gagne par jour").text)
+    }
 }

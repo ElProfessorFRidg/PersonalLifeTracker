@@ -113,7 +113,9 @@ enum QuickWish: Equatable {
         if let same = sameWeek(query, facts: facts, now: now, calendar: calendar) { return .slots(same) }
         if let debt = Debts.read(query, in: noted.debts, now: now) { return .debt(debt) }
         if let cents = UntilPayday.read(query) { return .balance(cents: cents) }
-        if let own = Subscriptions.read(query, in: noted.subscriptions, now: now, calendar: calendar) { return .subscription(own) }
+        // « Loyer 420 le 5 » : un loyer tombe chaque mois.
+        let monthly: String = query.replacingOccurrences(of: "(?i)^(?:(?:mon |le )?loyer (?:de |: ?)?(\\d{2,4})(?: ?(?:€|euros?))? (?:tous les |le )\\d{1,2}(?: (?:du|de chaque|chaque) mois)?|mon loyer (?:est de |est à |c['\u{2019}]est )(\\d{2,4})(?: ?(?:€|euros?))?)$", with: "loyer $1$2 par mois", options: .regularExpression)
+        if let own = Subscriptions.read(monthly, in: noted.subscriptions, now: now, calendar: calendar) { return .subscription(own) }
         if let wish = short(clean) { return wish }
         if let day = HoursToSend.closingDay(clean) { return .payPeriod(closingDay: day) }
         if let end = JobSaying.contractEnd(query, contract: facts.contract(on: now, calendar: calendar), now: now, calendar: calendar) { return .contractEnd(end) }

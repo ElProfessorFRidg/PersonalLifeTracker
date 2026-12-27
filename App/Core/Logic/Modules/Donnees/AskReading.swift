@@ -79,6 +79,9 @@ enum AskReading: Equatable {
         // « Combien j'aurai en juin ? » : ce que ce mois rapporte.
         if text.hasPrefix("combien j aurai en ") { return DonneesText.words("combien je vais gagner en") + words.dropFirst(4) }
         if text.hasPrefix("combien j aurai fin ") || text.hasPrefix("combien j aurai a la fin ") { return DonneesText.words("combien je vais gagner") + words.dropFirst(3) }
+        if ["combien vaut une heure", "une heure vaut combien", "une heure de taf combien", "combien vaut mon heure", "combien vaut une heure de taf"].contains(text) { return DonneesText.words("c est quoi mon taux horaire") }
+        if ["combien vaut une journee", "une journee vaut combien", "combien vaut une journee de taf", "une journee de taf ca fait combien", "une journee de taf rapporte combien"].contains(text) { return DonneesText.words("combien je gagne par jour") }
+        if ["combien apres le loyer", "combien apres loyer", "il reste combien apres le loyer", "reste combien apres le loyer"].contains(text) { return DonneesText.words("combien il me reste apres le loyer") }
         if text.hasPrefix("qu est ce que j ai fait ") { return DonneesText.words("j ai fait quoi") + words.dropFirst(6) }
         // « Combien rapporte le 1er janvier ? » : « un dimanche » a sa réponse à lui.
         for opening in ["combien ca rapporte ", "combien me rapporte ", "combien rapporte "] where text.hasPrefix(opening) {
