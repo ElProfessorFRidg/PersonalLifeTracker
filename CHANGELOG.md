@@ -19,6 +19,7 @@
 - Planning collé en tableau : une ligne « L 18  M 19  M 20 » donne chaque heure au bon jour.
 - Les fonctions portent des noms simples : « Widgets et écran verrouillé », « Vérifier ma fiche de paie », « Cours ou taf ». Les anciens mots les retrouvent toujours.
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
+- Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.
 - Messages du chef : « ce week-end 10h-18h » pose samedi et dimanche, « Vendredi 14h -> fin de service » prend ton heure de fermeture habituelle, les horaires d'ouverture du magasin ne deviennent plus tes créneaux.
 - « Ma pause a duré 45 min », « j'ai pris 2 pauses de 15 min » corrigent la session ; « mon dernier jour est le 28 février » note la fin d'un CDD.

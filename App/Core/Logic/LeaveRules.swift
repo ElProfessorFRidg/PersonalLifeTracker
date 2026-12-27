@@ -92,6 +92,15 @@ struct LeaveParameters: Equatable {
     var alertDays: Int
     /// Arrondi du total acquis au jour entier supérieur.
     var roundUpToWholeDay: Bool
+    /// Ton taf ferme les jours fériés : ils ne se retirent pas de tes congés. Lu dans tes sessions, jamais enregistré.
+    var skipsHolidays: Bool = false
+
+    /// Les mêmes réglages, avec ce que tes sessions disent des fériés.
+    func following(_ facts: AppFacts, now: Date, calendar: Calendar) -> LeaveParameters {
+        var copy: LeaveParameters = self
+        copy.skipsHolidays = ClosedHolidays.areOff(facts: facts, now: now, calendar: calendar)
+        return copy
+    }
 
     /// Note affichée avec les valeurs par défaut.
     static let verificationNote: String = "À vérifier : valeurs habituelles (2,5 jours ouvrables par mois, 30 par an, période du 1er juin au 31 mai). Ta convention collective ou ton entreprise peut fixer autre chose. Ta fiche de paie fait foi."
@@ -276,6 +285,13 @@ enum LeaveRules {
         }
     }
 
+    /// Un férié où ton taf est fermé n'est pas un jour de congé. Le 1er mai ne se décompte jamais.
+    static func isSpared(_ day: Date, skipsHolidays: Bool, calendar: Calendar) -> Bool {
+        let parts: DateComponents = calendar.dateComponents([.month, .day], from: day)
+        if parts.month == 5 && parts.day == 1 { return true }
+        return skipsHolidays && SchoolCalendarRules.isPublicHoliday(day, calendar: calendar)
+    }
+
     // MARK: Jours acquis
 
     private static func isCovered(_ day: Date, spans: [LeaveSpan], calendar: Calendar) -> Bool {
@@ -338,8 +354,8 @@ enum LeaveRules {
 
     /// Jours décomptés d'un congé, bornes incluses.
     /// Section 23 : unité "jours ouvrables ou ouvrés". Ouvrables = lundi au samedi, ouvrés = lundi au vendredi.
-    /// Les jours fériés chômés ne sont pas retirés (calendrier des fériés absent) : à vérifier.
-    static func countedDays(from start: Date, to end: Date, unit: LeaveUnit, calendar: Calendar) -> Int {
+    /// `skipsHolidays` : ton taf ferme les fériés, ils ne coûtent rien.
+    static func countedDays(from start: Date, to end: Date, unit: LeaveUnit, skipsHolidays: Bool = false, calendar: Calendar) -> Int {
         let s: Date = startOfDay(start, calendar: calendar)
         let e: Date = startOfDay(end, calendar: calendar)
         if e < s { return 0 }
@@ -349,17 +365,17 @@ enum LeaveRules {
         var offset: Int = 0
         while offset <= n {
             let day: Date = addDays(offset, to: s, calendar: calendar)
-            if isCounted(day, unit: unit, calendar: calendar) { count += 1 }
+            if isCounted(day, unit: unit, calendar: calendar) && !isSpared(day, skipsHolidays: skipsHolidays, calendar: calendar) { count += 1 }
             offset += 1
         }
         return count
     }
 
     /// Jours décomptés de la partie d'un congé comprise dans [from, to].
-    static func countedDays(of range: LeaveRange, from: Date, to: Date, unit: LeaveUnit, calendar: Calendar) -> Int {
+    static func countedDays(of range: LeaveRange, from: Date, to: Date, unit: LeaveUnit, skipsHolidays: Bool = false, calendar: Calendar) -> Int {
         let s: Date = max(startOfDay(range.start, calendar: calendar), startOfDay(from, calendar: calendar))
         let e: Date = min(startOfDay(range.end, calendar: calendar), startOfDay(to, calendar: calendar))
-        return countedDays(from: s, to: e, unit: unit, calendar: calendar)
+        return countedDays(from: s, to: e, unit: unit, skipsHolidays: skipsHolidays, calendar: calendar)
     }
 
     // MARK: Solde
@@ -374,8 +390,8 @@ enum LeaveRules {
         var taken: Int = 0
         var planned: Int = 0
         for r in ranges where r.kind.consumesBalance {
-            taken += countedDays(of: r, from: period.start, to: today, unit: params.unit, calendar: calendar)
-            planned += countedDays(of: r, from: tomorrow, to: period.end, unit: params.unit, calendar: calendar)
+            taken += countedDays(of: r, from: period.start, to: today, unit: params.unit, skipsHolidays: params.skipsHolidays, calendar: calendar)
+            planned += countedDays(of: r, from: tomorrow, to: period.end, unit: params.unit, skipsHolidays: params.skipsHolidays, calendar: calendar)
         }
         let remaining: Double = acquired - Double(taken) - Double(planned)
         let until: Int = daysBetween(today, period.end, calendar: calendar)

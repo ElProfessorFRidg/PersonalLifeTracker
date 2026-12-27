@@ -270,4 +270,29 @@ final class LeaveRulesTests: XCTestCase {
         XCTAssertEqual(p.referenceStartMonth, 6)
         XCTAssertEqual(p.daysPerMonth, 2.5, accuracy: 1e-9)
     }
+
+    /// Un férié fermé pendant un congé ne coûte rien. Le 1er mai jamais, les autres seulement si ton taf ferme.
+    func testAClosedHolidayIsNotTakenFromTheBalance() {
+        let cal: Calendar = TestCalendar.paris
+        // La semaine du lundi de Pâques, puis celle qui finit un samedi 1er mai.
+        XCTAssertEqual(LeaveRules.countedDays(from: makeDate(cal, 2027, 3, 29, 0, 0), to: makeDate(cal, 2027, 4, 3, 0, 0), unit: .ouvrable, calendar: cal), 6)
+        XCTAssertEqual(LeaveRules.countedDays(from: makeDate(cal, 2027, 3, 29, 0, 0), to: makeDate(cal, 2027, 4, 3, 0, 0), unit: .ouvrable, skipsHolidays: true, calendar: cal), 5)
+        XCTAssertEqual(LeaveRules.countedDays(from: makeDate(cal, 2027, 4, 28, 0, 0), to: makeDate(cal, 2027, 5, 1, 0, 0), unit: .ouvrable, calendar: cal), 3)
+    }
+
+    /// Les sessions disent si ton taf ferme : le mercredi 11 novembre 2026 passé sans bosser, un de tes mercredis.
+    func testTheSessionsTellIfHolidaysAreClosed() {
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2026, 12, 2, 10, 0)
+        func facts(_ days: [(Int, Int)]) -> AppFacts {
+            var facts: AppFacts = AppFacts()
+            facts.sessions = days.map { SessionFact(start: makeDate(cal, 2026, $0.0, $0.1, 14, 0), end: makeDate(cal, 2026, $0.0, $0.1, 18, 0)) }
+            return facts
+        }
+        let wednesdays: [(Int, Int)] = [(10, 14), (10, 21), (10, 28), (11, 4), (11, 18), (11, 25)]
+        XCTAssertTrue(ClosedHolidays.areOff(facts: facts(wednesdays), now: now, calendar: cal))
+        XCTAssertFalse(ClosedHolidays.areOff(facts: facts(wednesdays + [(11, 11)]), now: now, calendar: cal))
+        XCTAssertFalse(ClosedHolidays.areOff(facts: facts([(10, 15), (10, 22), (10, 29), (11, 5)]), now: now, calendar: cal), "Un férié un jour où tu bosses jamais ne dit rien")
+        XCTAssertFalse(ClosedHolidays.areOff(facts: AppFacts(), now: now, calendar: cal))
+    }
 }

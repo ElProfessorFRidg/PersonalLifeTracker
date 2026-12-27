@@ -55,7 +55,7 @@ enum LeaveIdeasReader {
     static func ask(facts: AppFacts, now: Date, calendar: Calendar) -> AskLeave? {
         let defaults: UserDefaults = UserDefaults.standard
         guard ModuleStore.isActive("leave", in: defaults) else { return nil }
-        let params: LeaveParameters = LeaveParameters.load(from: defaults)
+        let params: LeaveParameters = LeaveParameters.load(from: defaults).following(facts, now: now, calendar: calendar)
         guard let known = balance(facts: facts, params: params, now: now, calendar: calendar) else { return nil }
         let found: () -> [LeaveIdea] = {
             ideas(facts: facts, remaining: known.remaining, unit: params.unit, followsSchool: ModuleStore.isActive("school_calendar", in: defaults),

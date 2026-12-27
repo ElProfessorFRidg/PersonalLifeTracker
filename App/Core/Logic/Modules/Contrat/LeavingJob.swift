@@ -93,7 +93,7 @@ enum LeavingJob {
             let kind: LeaveKindChoice = LeaveKindChoice.from(raw: leave.kind)
             if !kind.consumesBalance { return sum }
             return sum + LeaveRules.countedDays(of: LeaveRange(start: leave.startDay, end: leave.endDay, kind: kind), from: contract.start, to: lastDay,
-                                                unit: params.unit, calendar: calendar)
+                                                unit: params.unit, skipsHolidays: params.skipsHolidays, calendar: calendar)
         }
         return (acquired, max(0, acquired - Double(taken)))
     }

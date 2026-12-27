@@ -83,7 +83,7 @@ private struct LeavingBody: View {
         let key: GrossKey = GrossKey(facts: SlowKey(ctx.facts, now: ctx.now, every: 300, calendar: ctx.calendar), config: ctx.config, contract: contract, after: after)
         let grosses: (contract: Int, month: Int) = keptGross(key) { (gross(from: start, to: after), gross(from: month, to: after)) }
         let days: (acquired: Double, left: Double) = contract.kind == .stage ? (0, 0)
-            : LeavingJob.leaveDays(contract: contract, lastDay: lastDay, leaves: ctx.job.leaves, params: LeaveParameters.load(from: UserDefaults.standard), calendar: ctx.calendar)
+            : LeavingJob.leaveDays(contract: contract, lastDay: lastDay, leaves: ctx.job.leaves, params: LeaveParameters.load(from: UserDefaults.standard).following(ctx.facts, now: ctx.now, calendar: ctx.calendar), calendar: ctx.calendar)
         let pay: LeavingPay = LeavingJob.pay(wageCents: grosses.month, grossCents: choice.grossCents ?? grosses.contract, bonusPercent: bonusPercent,
                                              acquired: days.acquired, left: choice.daysLeft ?? days.left)
         return Sums(gross: grosses.contract, days: days, pay: pay)

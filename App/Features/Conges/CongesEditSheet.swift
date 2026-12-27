@@ -11,7 +11,7 @@ struct CongesEditSheet: View {
     @Query(sort: \LeaveEntry.startDay) private var entries: [LeaveEntry]
 
     private let entryID: UUID?
-    private let params: LeaveParameters
+    @State private var params: LeaveParameters
     @State private var startDay: Date
     @State private var endDay: Date
     @State private var kind: LeaveKindChoice
@@ -23,7 +23,7 @@ struct CongesEditSheet: View {
 
     init(entry: LeaveEntry?, defaultDay: Date, defaultEnd: Date? = nil, employerUID: UUID? = nil, kind: LeaveKindChoice = .paid) {
         self.entryID = entry?.uid
-        self.params = LeaveParameters.load(from: UserDefaults.standard)
+        _params = State(initialValue: LeaveParameters.load(from: UserDefaults.standard))
         let day: Date = Calendar.current.startOfDay(for: defaultDay)
         _startDay = State(initialValue: entry?.startDay ?? day)
         _endDay = State(initialValue: entry?.endDay ?? defaultEnd.map { Calendar.current.startOfDay(for: $0) } ?? day)
@@ -55,7 +55,7 @@ struct CongesEditSheet: View {
     }
 
     private var countedDays: Int {
-        return LeaveRules.countedDays(from: startDay, to: endDay, unit: params.unit, calendar: calendar)
+        return LeaveRules.countedDays(from: startDay, to: endDay, unit: params.unit, skipsHolidays: params.skipsHolidays, calendar: calendar)
     }
 
     var body: some View {
@@ -94,6 +94,11 @@ struct CongesEditSheet: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        .onAppear {
+            if let facts = try? FactsBuilder.load(context: context, base: AppSettings().calculationBase) {
+                params = params.following(facts, now: Date(), calendar: calendar)
+            }
+        }
         .onChange(of: kind) { (_: LeaveKindChoice, picked: LeaveKindChoice) in
             // Finalement pas un événement de famille : sa note part avec lui.
             if picked == .family || event == nil { return }
@@ -114,7 +119,14 @@ struct CongesEditSheet: View {
 
     private var countText: String {
         let unit: String = params.unit == .ouvrable ? "ouvrables" : "ouvrés"
-        return kind.consumesBalance ? "En jours \(unit), fériés non retirés" : "Hors solde de congés payés"
+        if !kind.consumesBalance { return "Hors solde de congés payés" }
+        // Un férié dans ces dates : compté ou pas, c'est dit.
+        let holidays: [Bool] = (0..<min(dayCount, 60)).compactMap { calendar.date(byAdding: .day, value: $0, to: startDay) }
+            .filter { SchoolCalendarRules.isPublicHoliday($0, calendar: calendar) && LeaveRules.isCounted($0, unit: params.unit, calendar: calendar) }
+            .map { LeaveRules.isSpared($0, skipsHolidays: params.skipsHolidays, calendar: calendar) }
+        let spared: Int = holidays.filter { $0 }.count
+        if spared > 0 { return "En jours \(unit), \(spared == 1 ? "le férié ne compte pas" : "\(spared) fériés ne comptent pas")" }
+        return "En jours \(unit)" + (holidays.isEmpty ? "" : ", férié compris")
     }
 
     private var employerBinding: Binding<UUID?> {

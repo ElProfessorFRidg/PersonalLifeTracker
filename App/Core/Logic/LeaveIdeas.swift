@@ -55,9 +55,11 @@ enum LeaveIdeas {
         let knownWeeks: Set<Date> = Set(works.map { PlanningRules.weekStart(for: $0, calendar: calendar) })
         // Un férié déjà travaillé : les prochains le seront sans doute aussi. Le 1er mai jamais.
         let worksHolidays: Bool = facts.sessions.contains { $0.activity == .work && SchoolCalendarRules.isPublicHoliday($0.start, calendar: calendar) }
+        let isClosed: Bool = ClosedHolidays.areOff(facts: facts, now: now, calendar: calendar)
         let today: Date = calendar.startOfDay(for: now)
         let list: [Date] = (0...horizonDays).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
         let holidays: [Bool] = list.map { SchoolCalendarRules.isPublicHoliday($0, calendar: calendar) }
+        let costs: [Bool] = list.map { LeaveRules.isCounted($0, unit: unit, calendar: calendar) && !LeaveRules.isSpared($0, skipsHolidays: isClosed, calendar: calendar) }
         let isWork: [Bool] = list.enumerated().map { (item: (offset: Int, element: Date)) -> Bool in
             if works.contains(item.element) { return true }
             if knownWeeks.contains(PlanningRules.weekStart(for: item.element, calendar: calendar)) { return false }
@@ -75,7 +77,7 @@ enum LeaveIdeas {
                 let start: Int = working[first]
                 let before: Int = working[first - 1]
                 let after: Int = working[last + 1]
-                let cost: Int = LeaveRules.countedDays(from: list[start], to: list[after - 1], unit: unit, calendar: calendar)
+                let cost: Int = costs[start..<after].filter { $0 }.count
                 if cost > limit { break }
                 // Collé à un autre congé, le compte ne serait plus le bon.
                 if cost < 1 || away[before...after].contains(true) { continue }
@@ -83,14 +85,17 @@ enum LeaveIdeas {
                 if rest < cost + 2 || rest < 4 { continue }
                 let days: [LeaveIdea.Day] = (before...after).map { (index: Int) -> LeaveIdea.Day in
                     if index == before || index == after { return .work }
-                    let isCounted: Bool = index >= start && LeaveRules.isCounted(list[index], unit: unit, calendar: calendar)
+                    let isCounted: Bool = index >= start && costs[index]
                     if holidays[index] && !isWork[index] { return .holiday(isCounted: isCounted) }
                     if isCounted { return .leave }
                     return isWork[index] ? .spared : .off
                 }
                 let freed: Int = isSchoolBreak.map { (test: (Date) -> Bool) -> Int in list[(before + 1)..<after].filter { test($0) }.count } ?? 0
                 let score: Double = Double(rest) / Double(cost) * (1 + 0.5 * Double(freed) / Double(rest))
-                found.append((LeaveIdea(start: list[start], end: list[after - 1], restStart: list[before + 1], restDays: rest, cost: cost, days: days), score))
+                // Un férié fermé à la fin ne se pose pas.
+                var end: Int = after - 1
+                while end > start && holidays[end] && !costs[end] { end -= 1 }
+                found.append((LeaveIdea(start: list[start], end: list[end], restStart: list[before + 1], restDays: rest, cost: cost, days: days), score))
             }
         }
         var chosen: [LeaveIdea] = []

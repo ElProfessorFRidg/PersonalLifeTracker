@@ -230,7 +230,7 @@ private struct ContractHoursBody: View {
         historySection(rep, waiting)
         countersSection(rep)
         DOMention(text: "À vérifier avec ton contrat",
-                  detail: "Toutes tes sessions de travail sont comptées, sans distinguer l'employeur. Heures complémentaires, majorations et repos compensateur dépendent de ton contrat et de ta convention.")
+                  detail: "Heures complémentaires, majorations et repos compensateur dépendent de ton contrat et de ta convention.")
     }
 
     // MARK: Alerte (109)

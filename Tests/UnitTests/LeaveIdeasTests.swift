@@ -102,7 +102,7 @@ final class LeaveIdeasTests: XCTestCase {
         let found: [LeaveIdea] = best(facts)
         let leave: AskLeave = AskLeave(remaining: "8 jours", ideas: { found })
         for text in ["Je pose mes congés quand ?", "c'est quoi le meilleur moment pour poser mes congés", "je prends mes vacances quand"] {
-            XCTAssertTrue(ask(text, leave: leave).text.hasPrefix("Pose le vendredi 22 janvier : 5 jours de repos pour 1 jour posé"), ask(text, leave: leave).text)
+            XCTAssertTrue(ask(text, leave: leave).text.hasPrefix("Pose le vendredi 30 avril : 6 jours de repos pour 1 jour posé"), ask(text, leave: leave).text)
         }
         XCTAssertEqual(ask("Je pose mes congés quand ?", leave: AskLeave(remaining: "0 jour", ideas: { [] })).text, "Aucune date ne sort du lot pour l'instant.")
     }

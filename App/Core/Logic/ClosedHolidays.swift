@@ -26,6 +26,24 @@ enum ClosedHolidays {
     /// Deux semaines avant et après : au-delà, tu ne sais pas encore, ou plus.
     static let window: Int = 14
 
+    /// Ton taf ferme les fériés : tu en as noté un fermé, ou un férié tombé un de tes jours habituels est passé sans que tu bosses.
+    /// Un seul férié travaillé suffit à dire non. Rien pour le savoir : non.
+    static func areOff(facts: AppFacts, now: Date, calendar: Calendar) -> Bool {
+        let work: [SessionFact] = facts.sessions.filter { $0.activity == .work }
+        let since: Date = calendar.date(byAdding: .year, value: -1, to: now) ?? now
+        func isMayFirst(_ day: Date) -> Bool { return calendar.component(.month, from: day) == 5 && calendar.component(.day, from: day) == 1 }
+        if work.contains(where: { $0.start >= since && !isMayFirst($0.start) && SchoolCalendarRules.isPublicHoliday($0.start, calendar: calendar) }) { return false }
+        if facts.leaves.contains(where: { $0.kind == LeaveKindChoice.holiday.rawValue && $0.startDay >= since }) { return true }
+        guard let first = work.map({ $0.start }).min() else { return false }
+        let years: [Int] = Array(Set([calendar.component(.year, from: since), calendar.component(.year, from: now)])).sorted()
+        let past: [Date] = years.flatMap { SchoolCalendarRules.publicHolidays(year: $0, calendar: calendar) }.map { $0.day }
+            .filter { $0 >= max(since, first) && $0 < calendar.startOfDay(for: now) && !isMayFirst($0) }
+        return past.contains { (day: Date) -> Bool in
+            LeaveIdeas.usualWeekdays(facts: facts, now: day, calendar: calendar).contains(calendar.component(.weekday, from: day))
+                && !facts.leaves.contains { PlanningRules.leaveCovers(day: day, startDay: $0.startDay, endDay: $0.endDay, calendar: calendar) }
+        }
+    }
+
     static func find(facts: AppFacts, now: Date, calendar: Calendar) -> [ClosedHoliday] {
         let today: Date = calendar.startOfDay(for: now)
         let first: Date = ArgentPeriod.addDays(-window, to: today, calendar: calendar)

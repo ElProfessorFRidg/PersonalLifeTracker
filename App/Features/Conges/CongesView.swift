@@ -13,6 +13,7 @@ private struct CongesRoute: Identifiable {
 struct CongesView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.modelContext) private var context
     @Query(sort: \Employer.createdAt) private var employers: [Employer]
     @Query(sort: \LeaveEntry.startDay, order: .reverse) private var entries: [LeaveEntry]
 
@@ -45,11 +46,17 @@ struct CongesView: View {
             PremierContratSheet(employer: currentEmployer)
         }
         .sheet(isPresented: $showParams) {
-            CongesParamsSheet(initial: params, onSaved: { (p: LeaveParameters) in params = p })
+            CongesParamsSheet(initial: params, onSaved: { (_: LeaveParameters) in reload() })
         }
         .onAppear {
-            params = LeaveParameters.load(from: UserDefaults.standard)
+            reload()
         }
+        .onChange(of: entries.count) { reload() }
+    }
+
+    private func reload() {
+        let saved: LeaveParameters = LeaveParameters.load(from: UserDefaults.standard)
+        params = (try? FactsBuilder.load(context: context, base: AppSettings().calculationBase)).map { saved.following($0, now: Date(), calendar: calendar) } ?? saved
     }
 
     // MARK: Données
@@ -141,7 +148,7 @@ struct CongesView: View {
             PLTHeroFigure(CongesFormat.number(balance.remaining), suffix: abs(balance.remaining) < 2 ? "jour" : "jours")
             PLTHeroCaption(CongesFormat.range(start: balance.period.start, end: balance.period.end, calendar: calendar))
             DOMention(text: "Estimation en \(unit)",
-                      detail: "Jours fériés non retirés, absences assimilées à du travail non gérées. Ta fiche de paie et ta convention collective font foi.")
+                      detail: (params.skipsHolidays ? "Ton taf ferme les fériés : ils ne comptent pas. " : "Fériés comptés, sauf le 1er mai. ") + "Absences assimilées à du travail non gérées. Ta fiche de paie et ta convention collective font foi.")
         }
     }
 
@@ -203,7 +210,7 @@ struct CongesView: View {
 
     private func leaveRow(_ entry: LeaveEntry, isLast: Bool) -> some View {
         let kind: LeaveKindChoice = LeaveKindChoice.from(raw: entry.kindRaw)
-        let counted: Int = LeaveRules.countedDays(from: entry.startDay, to: entry.endDay, unit: params.unit, calendar: calendar)
+        let counted: Int = LeaveRules.countedDays(from: entry.startDay, to: entry.endDay, unit: params.unit, skipsHolidays: params.skipsHolidays, calendar: calendar)
         let title: String = CongesFormat.range(start: entry.startDay, end: entry.endDay, calendar: calendar)
         let subtitle: String = kind.consumesBalance ? kind.title : "\(kind.title), hors solde"
         return PLTRow(symbol: "calendar",
