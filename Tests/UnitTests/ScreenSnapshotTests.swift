@@ -1220,6 +1220,24 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(shots)
     }
 
+    /// Ce qui se règle d'une phrase : heures du contrat, fin d'essai, jour de paie, prénom.
+    func test101bReglagesEnUnePhrase() {
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(id: UUID(), kind: .cdi, start: now.addingTimeInterval(-20 * 86_400), end: nil, weeklyHours: 15, hourlyGross: 12.5, trialEnd: nil, employerID: UUID(), employerName: "Supérette", placeIDs: [])]
+        let lines: [String] = ["mon contrat passe à 20h à partir de lundi", "j'ai deux mois d'essai", "ma paie tombe le 5", "je suis payé en fin de mois", "je m'appelle Sam", "on m'a filé 15 balles de pourboire", "resto 18€ avec Tom"]
+        let wishes: [(line: String, wish: QuickWish)] = lines.compactMap { (line: String) in
+            QuickWish.read(line, categories: ["Repas"], facts: facts, isRunning: false, now: now, calendar: calendar).map { (line, $0) }
+        }
+        XCTAssertEqual(wishes.count, lines.count)
+        let shots: [ShotResult] = shoot("101b-reglages-phrase", height: 900, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(ScrollView { VStack(spacing: 12) { ForEach(wishes.indices, id: \.self) { (index: Int) in QuickWishCard(wish: wishes[index].wish, query: wishes[index].line, facts: facts) } }.padding() })
+        }
+        XCTAssertEqual(shots.count, 2)
+        assertRendered(shots)
+    }
+
     /// Une question de droit : la règle, « À vérifier » et le lien officiel.
     func test103Droit() {
         let shots: [ShotResult] = shoot("103-droit", height: 1000, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
