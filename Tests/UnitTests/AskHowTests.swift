@@ -85,4 +85,13 @@ final class AskHowTests: XCTestCase {
         XCTAssertNil(ask("combien d'heures samedi ?").example)
         XCTAssertNil(ask("je bosse samedi ?").example)
     }
+
+    func testWhereDoIStand() {
+        for line in ["à combien je suis cette semaine ?", "je suis à combien ?", "à combien j'en suis là"] { XCTAssertEqual(ask(line).text, "4 h de taf cette semaine.", line) }
+        XCTAssertEqual(ask("j'en suis à combien ce mois-ci ?").text, "4 h de taf ce mois-ci.")
+        XCTAssertFalse(ask("je suis à combien en maths").text.contains("taf"))
+        XCTAssertFalse(ask("combien je fais en moyenne ?").text.contains("maths"))
+        XCTAssertTrue(ask("quand j'ai commencé ce taf ?").text.contains("septembre"))
+        XCTAssertEqual(read("mon prochain dimanche off"), .question)
+    }
 }

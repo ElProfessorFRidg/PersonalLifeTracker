@@ -19,6 +19,8 @@ struct LeaveWish: Equatable {
     static func read(_ text: String, now: Date, calendar: Calendar) -> LeaveWish? {
         if text.contains("?") { return nil }
         let said: [String] = wholeWeekEnd(DonneesText.words(text))
+        // « Mon prochain dimanche off » : tu demandes lequel.
+        if said.prefix(2) == ["mon", "prochain"] || said.prefix(2) == ["mes", "prochains"] { return nil }
         // « Mets-moi en repos vendredi » pose un jour. « Je suis en repos vendredi » le raconte.
         let isOrder: Bool = said.contains("repos") && ["mets", "met", "pose", "note"].contains(said.first ?? "")
         let words: [String] = said.filter { !(isOrder && ["repos", "moi"].contains($0)) }

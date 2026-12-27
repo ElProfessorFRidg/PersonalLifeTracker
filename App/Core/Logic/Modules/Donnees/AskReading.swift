@@ -54,6 +54,14 @@ enum AskReading: Equatable {
         // « Combien j'aurai en juin ? » : ce que ce mois rapporte.
         if text.hasPrefix("combien j aurai en ") { return DonneesText.words("combien je vais gagner en") + words.dropFirst(4) }
         if text.hasPrefix("combien j aurai fin ") || text.hasPrefix("combien j aurai a la fin ") { return DonneesText.words("combien je vais gagner") + words.dropFirst(3) }
+        // « À combien je suis cette semaine ? » : les heures faites. « En moyenne, je fais combien ? » : celles d'une semaine.
+        for opening in ["a combien je suis", "je suis a combien", "j en suis a combien", "a combien j en suis"] where text.hasPrefix(opening) {
+            let rest: [String] = DonneesText.words(String(text.dropFirst(opening.count)))
+            // « À combien je suis en maths ? » : la moyenne.
+            if rest.count == 2, rest[0] == "en", rest[1] != "tout", Int(rest[1]) == nil, !DonneesText.months.contains(where: { DonneesText.fold($0) == rest[1] }) { return DonneesText.words("ma moyenne en") + [rest[1]] }
+            if rest.isEmpty || ["la", "cette", "ce", "en", "aujourd"].contains(rest[0]) { return DonneesText.words("combien d heures j ai fait") + (rest == ["la"] || rest.isEmpty ? ["cette", "semaine"] : rest) }
+        }
+        if ["combien je fais en moyenne", "je fais combien en moyenne", "en moyenne je fais combien", "combien je bosse en moyenne", "je bosse combien en moyenne"].contains(text) { return DonneesText.words("combien d heures par semaine en moyenne") }
         // « Ça vaut le coup d'aller bosser samedi ? » : ce que ça rapporte. « Trajet samedi » : l'heure du départ.
         if let day = words.firstIndex(where: { DonneesText.weekdays.contains($0) || $0 == "demain" }) {
             if text.hasPrefix("ca vaut le coup d"), DonneesText.hasStem(words, ["boss", "travail", "taff", "taf", "venir"]) || text.contains("d y aller") { return DonneesText.words("combien je gagne") + words[day...] }
