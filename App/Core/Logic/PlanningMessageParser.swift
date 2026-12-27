@@ -47,9 +47,19 @@ enum PlanningMessageParser {
                                 ("(?im)^(\\W*(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\\.?)\\s+(?=(?:1[3-9]|2\\d|3[01])\\s?/\\s?1[0-2]\\s*:?\\s*$)", "$1 le ")] {
             text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
         }
-        text = withoutLengths(text)
+        text = wholeWeek(withoutLengths(text))
         text = nextDays(text.replacingOccurrences(of: "(?i)\\b(repos|off)\\s+le\\s+lendemain\\b", with: "le lendemain $1", options: .regularExpression))
         return rangesInWords(dayList(spans(halfDays(lengths(early(lengthsInBrackets(columns(weekEnds(legend(englishMonths(text)))))))))))
+    }
+
+    /// « La semaine prochaine tu es du matin 6h-14h » : sans jour nommé, du lundi au vendredi.
+    private static func wholeWeek(_ text: String) -> String {
+        let folded: String = DonneesText.fold(text)
+        guard ScheduleTextParser.parseRanges(in: text).count == 1, !text.contains("?"),
+              folded.range(of: "\\b(?:semaine|sem)\\s+(?:prochaine|pro|suivante)\\b|\\bprochaine\\s+semaine\\b", options: .regularExpression) != nil,
+              folded.range(of: "\\b(?:lun|mar|mer|jeu|ven|sam|dim)(?:di|credi|dredi|edi|anche)?s?\\b|\\b(?:demain|soir|aujourd|jours?|week|weekend|we|toute|ferme|sinon|le \\d|du \\d)|\\d/\\d{1,2}(?!\\s?h)", options: .regularExpression) == nil,
+              let range = text.range(of: "(?i)(?:de\\s+)?\\d{1,2}\\s?(?:h|:|-|–)", options: .regularExpression) else { return text }
+        return text.replacingCharacters(in: range.lowerBound..<range.lowerBound, with: "du lundi au vendredi ")
     }
 
     /// « 09:00 - 14:00 », puis « 5h00 » sur sa ligne : la durée du créneau, déjà comptée.

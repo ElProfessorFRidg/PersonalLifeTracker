@@ -197,6 +197,13 @@ final class PlanningMessageParserTests: XCTestCase {
         XCTAssertEqual(shifts("DÉCEMBRE 2026\n24 J 9-13\n25 V R\n26 S 9-18\n27 D R"), ["24 9:00-13:00", "26 9:00-18:00"])
     }
 
+    func testUntilADateRepeatsEachWeek() {
+        XCTAssertEqual(shifts("Vendredi 9h-13h jusqu'au 8 janvier"), ["25 9:00-13:00", "1 9:00-13:00", "8 9:00-13:00"])
+        XCTAssertEqual(shifts("Vendredi 9h-13h, puis congé jusqu'au 8 janvier"), ["25 9:00-13:00"])
+        XCTAssertEqual(shifts("La semaine prochaine tu es du matin 6h-14h"), ["28 6:00-14:00", "29 6:00-14:00", "30 6:00-14:00", "31 6:00-14:00", "1 6:00-14:00"])
+        XCTAssertEqual(shifts("La semaine prochaine tu fais samedi 6h-14h").count, 1)
+    }
+
     func testCopiesAndRefusals() {
         XCTAssertEqual(shifts("Samedi 10h-18h, dimanche idem mais fin 17h"), ["26 10:00-18:00", "27 10:00-17:00"])
         XCTAssertEqual(shifts("jeudi 9h-12h30/13h30-17h vendredi même horaire"), ["24 9:00-12:30", "24 13:30-17:00", "25 9:00-12:30", "25 13:30-17:00"])

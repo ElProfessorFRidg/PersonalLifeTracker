@@ -29,7 +29,7 @@ struct PlanningEvery: Equatable {
         let alternate: String = "\\b(?:un|1)\\s+(\(day))\\s+sur\\s+(?:deux|2)\\b"
         let isAlternate: Bool = line.range(of: alternate, options: .regularExpression) != nil
         let folded: String = isAlternate ? line.replacingOccurrences(of: alternate, with: "tous les $1", options: .regularExpression) : line
-        guard let every = folded.range(of: "\\b(?:tous les|chaque)\\s+(?=\(day)\\b)", options: .regularExpression) else { return nil }
+        guard let every = folded.range(of: "\\b(?:tous les|chaque)\\s+(?=\(day)\\b)", options: .regularExpression) else { return untilDate(text, now: now, calendar: calendar) }
         var days: Set<Int> = []
         // « Et ce dimanche 9h-13h » n'est pas répété.
         for word in DonneesText.words(String(folded[every.upperBound...])).prefix(while: { $0 != "ce" }) {
@@ -41,6 +41,18 @@ struct PlanningEvery: Equatable {
         let except: (days: Set<Date>, rest: String) = PlanningEvery.exceptions(plain, now: now, calendar: calendar)
         let limit: (from: Date?, until: Date?, rest: String) = PlanningEvery.limits(except.rest, now: now, calendar: calendar)
         return PlanningEvery(days: days, from: limit.from, until: limit.until, step: isAlternate ? 2 : 1, skipped: except.days, rest: limit.rest)
+    }
+
+    /// « Lundi et mardi 9h-13h jusqu'au 5 février » : la date de fin suffit à dire que ça revient chaque semaine.
+    private static func untilDate(_ text: String, now: Date, calendar: Calendar) -> PlanningEvery? {
+        let folded: String = DonneesText.fold(text)
+        let limit: (until: Date?, rest: String) = end(in: text, now: now, calendar: calendar)
+        guard let until = limit.until, let far = calendar.date(byAdding: .day, value: 7, to: now), until > far,
+              folded.range(of: "jusqu['’ ][^\\n]*?(?:\\d|\(months)|noel|mois)\\s*(?:\(months))?[\\s.!)]*(?:\\n|$)", options: .regularExpression) != nil,
+              folded.range(of: "\\b\(day)\\b|\\btous les jours\\b", options: .regularExpression) != nil,
+              // Des dates écrites disent déjà quels jours ; un congé a sa propre fin.
+              DonneesText.fold(limit.rest).range(of: "\\d\\s?/\\s?\\d{1,2}(?!\\s?h)|\(day)\\s+\\d{1,2}(?!\\s?[h:\\d–-])|\\d\\s+\(months)|\\b(?:conges?|vacances|absente?|arret|dispo|cours|ferme)\\b", options: .regularExpression) == nil else { return nil }
+        return PlanningEvery(days: Set(0...6), until: until, rest: limit.rest)
     }
 
     /// « Jusqu'au 30 juin » : la dernière date écrite, et le texte sans elle.
