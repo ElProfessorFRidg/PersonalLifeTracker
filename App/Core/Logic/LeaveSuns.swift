@@ -17,6 +17,13 @@ enum LeaveSuns {
     /// Au-delà, les chiffres suffisent.
     static let limit: Int = 40
 
+    /// Dix par ligne : ça se compte d'un coup d'œil.
+    static let perRow: Int = 10
+
+    static func rows(_ count: Int) -> Int {
+        return (max(0, count) + perRow - 1) / perRow
+    }
+
     /// Les jours pris d'abord, puis les prévus, puis ceux qui restent. Un jour à cheval prend l'état de sa plus grande part.
     static func all(acquired: Double, taken: Double, planned: Double) -> [LeaveSun] {
         guard acquired > 0.01, acquired <= Double(limit) else { return [] }

@@ -22,6 +22,10 @@ final class LeaveSunsTests: XCTestCase {
         XCTAssertEqual(LeaveSuns.all(acquired: 60, taken: 0, planned: 0), [])
     }
 
+    func testTenPerRow() {
+        XCTAssertEqual([0, 1, 10, 11, 30].map { LeaveSuns.rows($0) }, [0, 1, 1, 2, 3])
+    }
+
     func testAPeriodAlreadyOffAsksNothing() {
         let cal: Calendar = TestCalendar.paris
         let leaves: [LeaveFact] = [LeaveFact(startDay: makeDate(cal, 2027, 1, 6, 0, 0), endDay: makeDate(cal, 2027, 1, 7, 0, 0)),

@@ -26,14 +26,11 @@ struct LeaveSunsCard: View {
 
     private var sky: some View {
         Button { taps += 1 } label: {
-            DOFlowLayout {
-                ForEach(Array(suns.enumerated()), id: \.offset) { item in
-                    PLTGrow { (growth: Double) in
-                        LeaveSunShape(state: item.element.state)
-                            .scaleEffect(growth * (0.5 + 0.5 * item.element.size))
-                            .rotationEffect(.degrees(-90 * (1 - growth)))
+            VStack(spacing: Theme.Spacing.xs) {
+                ForEach(0..<LeaveSuns.rows(suns.count), id: \.self) { (row: Int) in
+                    HStack(spacing: 0) {
+                        ForEach(0..<LeaveSuns.perRow, id: \.self) { (column: Int) in cell(row * LeaveSuns.perRow + column) }
                     }
-                    .modifier(ObjectSway(trigger: taps, angle: item.element.state == .left ? 30 : 0, anchor: .center))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -42,6 +39,23 @@ struct LeaveSunsCard: View {
         .buttonStyle(.pltTap)
         .sensoryFeedback(.impact(weight: .light), trigger: taps)
         .accessibilityHidden(true)
+    }
+
+    /// Les places vides de la dernière ligne gardent l'alignement.
+    @ViewBuilder
+    private func cell(_ index: Int) -> some View {
+        if index < suns.count {
+            let sun: LeaveSun = suns[index]
+            PLTGrow { (growth: Double) in
+                LeaveSunShape(state: sun.state)
+                    .scaleEffect(growth * (0.5 + 0.5 * sun.size))
+                    .rotationEffect(.degrees(-90 * (1 - growth)))
+            }
+            .modifier(ObjectSway(trigger: taps, angle: sun.state == .left ? 30 : 0, anchor: .center))
+            .frame(minWidth: 0, maxWidth: .infinity)
+        } else {
+            Color.clear.frame(minWidth: 0, maxWidth: .infinity).frame(height: 28)
+        }
     }
 
     private func figure(_ label: String, _ value: Double, state: LeaveSun.State? = nil) -> some View {
