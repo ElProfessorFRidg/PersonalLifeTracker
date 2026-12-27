@@ -263,16 +263,24 @@ private struct GoingHomeContent: View {
     }
     private var mode: TravelMode {
         guard let home = home else { return TravelSettingsStore.shared.settings.defaultMode }
-        return TravelSettingsStore.shared.settings.mode(for: home.id)
+        // Tu rentres comme t'es venu : à vélo au taf, à vélo au retour.
+        let settings: TravelSettings = TravelSettingsStore.shared.settings
+        if settings.places[home.id.uuidString] == nil, let from = origin { return settings.mode(for: from.id) }
+        return settings.mode(for: home.id)
+    }
+    /// Mesuré, sinon la durée que t'as réglée pour ce lieu.
+    private var knownMinutes: Int? {
+        return QuoTravelRules.measured(from: origin?.id, to: home?.id, facts: facts) ?? origin.flatMap { TravelSettingsStore.shared.settings.minutes(for: $0.id) }
     }
     private var lineMinutes: Int? {
         guard let from = origin, let to = home else { return nil }
         return QuoTravelRules.straightLineMinutes(from: from, to: to, mode: mode)
     }
-    private var minutes: Int { return typedMinutes ?? mapMinutes ?? lineMinutes ?? savedMinutes }
+    private var minutes: Int { return typedMinutes ?? knownMinutes ?? mapMinutes ?? lineMinutes ?? savedMinutes }
 
     private var sourceText: String {
         if typedMinutes != nil { return "Durée réglée par toi." }
+        if knownMinutes != nil, let from = origin { return "Ton trajet habituel depuis \(from.name)." }
         let way: String = mode.title.lowercased()
         if mapMinutes != nil, let from = origin { return "Estimation de Plans depuis \(from.name) (\(way))." }
         if lineMinutes != nil, let from = origin { return "Estimation à vol d'oiseau depuis \(from.name) (\(way))." }

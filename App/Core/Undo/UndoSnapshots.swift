@@ -30,7 +30,21 @@ enum UndoSnapshots {
                                                                exportedAt: now)
         document.formatVersion = DataExport.currentFormatVersion
         try BackupRecords.fill(&document, context: context)
+        if !DemoMode.shared.isOn { document.moduleFiles = breaksFile(directory: BackupSideData.defaultDirectory()) }
         return document
+    }
+
+    static func breaksFile(directory: URL) -> [String: String] {
+        let text: String? = (try? Data(contentsOf: directory.appendingPathComponent(BackupSideData.breaksFile))).flatMap { String(data: $0, encoding: .utf8) }
+        return [BackupSideData.breaksFile: text ?? "[]"]
+    }
+
+    /// Remet la base et les pauses de cette copie. Une vieille copie qui ne connaît pas les pauses n'y touche pas.
+    static func restore(_ document: ExportDocument, context: ModelContext) throws {
+        try replaceAll(with: document, context: context)
+        guard !DemoMode.shared.isOn, let breaks = document.moduleFiles?[BackupSideData.breaksFile] else { return }
+        BackupSideData.undoFiles([BackupSideData.breaksFile: breaks], directory: BackupSideData.defaultDirectory())
+        BackupLiveStores.syncWithFiles()
     }
 
     /// Tout : la base, le journal de détection, les fichiers des modules et les réglages. Pour l'export et la sauvegarde.

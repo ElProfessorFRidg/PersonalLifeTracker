@@ -79,6 +79,13 @@ enum QuoTravelRules {
         return end
     }
 
+    /// Le trajet que l'app t'a vu faire, dès trois fois. Il vaut mieux qu'une carte.
+    static func measured(from: UUID?, to: UUID?, facts: AppFacts) -> Int? {
+        guard let from = from, let to = to, let route = routes(facts: facts).first(where: { $0.fromID == from && $0.toID == to }),
+              route.minutes.count >= 3 else { return nil }
+        return route.median
+    }
+
     static func homeMessage(minutes: Int, now: Date, leaving: Date? = nil, calendar: Calendar) -> String {
         let arrival: Date = (leaving ?? now).addingTimeInterval(Double(minutes) * 60)
         let start: String = leaving.map { "Je finis à \(Formatting.clock($0, calendar: calendar))" } ?? "J'ai fini"

@@ -314,7 +314,9 @@ enum BilansStats {
     }
 
     /// Jours terminés de la semaine seulement. Le temps libre est une estimation : 24 h moins sommeil et activités.
-    static func balance(facts: AppFacts, week: DateInterval, sleep: Int, now: Date, calendar: Calendar) -> [DayBalance] {
+    static func balance(facts all: AppFacts, week: DateInterval, sleep: Int, now: Date, calendar: Calendar) -> [DayBalance] {
+        var facts: AppFacts = all
+        facts.sessions = all.sessions.filter { $0.isConfirmed }
         let today: Date = calendar.startOfDay(for: now)
         return FactPeriods.days(in: week, calendar: calendar).filter { $0 < today }.map { (day: Date) -> DayBalance in
             let interval: DateInterval = FactPeriods.day(day, calendar: calendar)

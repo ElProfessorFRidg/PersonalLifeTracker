@@ -101,7 +101,7 @@ final class OutilsValuesTests: XCTestCase {
             ShiftFact(start: makeDate(cal, 2026, 11, 24, 14, 0), end: makeDate(cal, 2026, 11, 24, 18, 30)),
             ShiftFact(start: makeDate(cal, 2026, 11, 25, 8, 0), end: makeDate(cal, 2026, 11, 25, 12, 0), activity: .education)
         ]
-        XCTAssertEqual(OutilsValues.nextWeekLoad(facts: facts, now: nov16(12, 0), calendar: cal)?.text, "4 h 30")
+        XCTAssertEqual(OutilsValues.nextWeekLoad(facts: facts, now: nov16(12, 0), calendar: cal)?.text, "8 h 30", "taf et cours, comme l'écran")
     }
 
     func testNextLeaveIgnoresPastOnes() {

@@ -26,6 +26,27 @@ enum BackupSideData {
             && fileName.count <= 80
     }
 
+    /// Remplace les identifiants qui ont changé, dans un texte, une liste, un réglage enregistré en JSON ou la clé d'un réglage.
+    static func renamed(_ value: Any, _ map: [String: String]) -> Any {
+        if map.isEmpty { return value }
+        if let text = value as? String { return renamed(text, map) }
+        if let list = value as? [Any] { return list.map { renamed($0, map) } }
+        if let table = value as? [String: Any] {
+            var result: [String: Any] = [:]
+            for (key, one) in table { result[renamed(key, map)] = renamed(one, map) }
+            return result
+        }
+        if let data = value as? Data, let text = String(data: data, encoding: .utf8) { return Data(renamed(text, map).utf8) }
+        return value
+    }
+
+    static func renamed(_ text: String, _ map: [String: String]) -> String {
+        return map.reduce(text) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
+    }
+
+    /// Les pauses vivent dans un fichier à part : une copie du jour sans elles changerait tes heures payées.
+    static let breaksFile: String = "breaks.json"
+
     static func readFiles(directory: URL) -> [String: String] {
         let urls: [URL] = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil,
                                                                          options: [.skipsHiddenFiles])) ?? []
@@ -81,8 +102,8 @@ enum BackupSideData {
     }
 
     /// Pose les réglages de la sauvegarde. Sans `prefersBackup`, seulement ceux qui ne sont pas encore réglés ici.
-    static func applyPreferences(_ data: Data?, prefersBackup: Bool, defaults: UserDefaults) {
-        for (key, value) in decodePreferences(data) where prefersBackup || defaults.object(forKey: key) == nil {
+    static func applyPreferences(_ data: Data?, renaming map: [String: String] = [:], prefersBackup: Bool, defaults: UserDefaults) {
+        for (key, value) in renamed(decodePreferences(data), map) as? [String: Any] ?? [:] where prefersBackup || defaults.object(forKey: key) == nil {
             defaults.set(value, forKey: key)
         }
     }

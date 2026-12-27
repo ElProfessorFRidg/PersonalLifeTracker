@@ -21,6 +21,14 @@ final class BreakSettingsStore {
 
     init(defaults: UserDefaults = UserDefaults.standard) {
         self.defaults = defaults
+        self.mode = BreakMode.none
+        self.isPaid = false
+        self.reminderHours = BreaksRules.defaultReminderHours
+        reload()
+    }
+
+    /// Relit les réglages : une sauvegarde restaurée ou « Tout supprimer » vient de les changer.
+    func reload() {
         let rawMode: String = defaults.string(forKey: BreakSettingsStore.modeKey) ?? BreakMode.none.rawValue
         self.mode = BreakMode(rawValue: rawMode) ?? BreakMode.none
         self.isPaid = defaults.bool(forKey: BreakSettingsStore.paidKey)
@@ -107,6 +115,12 @@ struct TravelSettings: Codable, Equatable {
         places[placeUID.uuidString] = PlaceTravelSetting(modeRaw: current.rawValue, notify: notify, minutes: minutes(for: placeUID))
     }
 
+    /// Deux lieux n'en font plus qu'un : le réglage de celui qui part vaut pour celui qui reste, s'il n'en a pas.
+    mutating func merge(_ removed: [UUID], into keeper: UUID) {
+        let old: [PlaceTravelSetting] = removed.compactMap { places.removeValue(forKey: $0.uuidString) }
+        if places[keeper.uuidString] == nil { places[keeper.uuidString] = old.first }
+    }
+
     /// Nil : la durée redevient calculée.
     mutating func setMinutes(_ minutes: Int?, for placeUID: UUID) {
         places[placeUID.uuidString] = PlaceTravelSetting(modeRaw: mode(for: placeUID).rawValue, notify: notifies(for: placeUID), minutes: minutes)
@@ -124,12 +138,12 @@ final class TravelSettingsStore {
 
     init(defaults: UserDefaults = UserDefaults.standard) {
         self.defaults = defaults
-        if let data = defaults.data(forKey: TravelSettingsStore.key),
-           let decoded = try? JSONDecoder().decode(TravelSettings.self, from: data) {
-            self.settings = decoded
-        } else {
-            self.settings = TravelSettings()
-        }
+        self.settings = TravelSettings()
+        reload()
+    }
+
+    func reload() {
+        settings = defaults.data(forKey: TravelSettingsStore.key).flatMap { try? JSONDecoder().decode(TravelSettings.self, from: $0) } ?? TravelSettings()
     }
 
     /// Modifie les réglages puis les enregistre.

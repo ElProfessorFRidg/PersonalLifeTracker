@@ -115,7 +115,7 @@ struct EchSwapView: View {
                 DatePicker("Début du créneau", selection: $startTime, displayedComponents: .hourAndMinute)
                 Button("Ajouter le créneau") { applyPlanning() }.buttonStyle(.pltSecondary)
             } else {
-                Button("Retirer mes créneaux de ce jour") { applyPlanning() }.buttonStyle(.pltSecondary)
+                Button("Retirer ce créneau") { applyPlanning() }.buttonStyle(.pltSecondary)
             }
             Button("Non merci") { planning = nil }
         }
@@ -187,9 +187,10 @@ struct EchSwapView: View {
             result = added == 1 ? "Créneau ajouté." : "Rien ajouté (déjà présent ou erreur)."
         } else {
             let all: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
-            let ids: Set<UUID> = Set(all.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: swap.date) }.map { $0.uid })
+            let facts: [ShiftFact] = all.map { ShiftFact(id: $0.uid, start: $0.start, end: $0.end, activity: $0.activity) }
+            let ids: Set<UUID> = Set([EchSwapRules.given(swap, among: facts, calendar: calendar)?.id].compactMap { $0 })
             HorShiftWriter.remove(ids, context: context, undo: undoCenter)
-            result = ids.isEmpty ? "Aucun créneau prévu ce jour-là." : "Créneaux retirés."
+            result = ids.isEmpty ? "Aucun créneau prévu ce jour-là." : "Créneau retiré."
         }
         planning = nil
     }

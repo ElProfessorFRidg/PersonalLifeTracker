@@ -19,6 +19,8 @@ struct AccueilData {
     /// Prévu la semaine prochaine, nil sans rien au planning.
     let nextWeek: AccueilWeek?
     let monthSeconds: Int
+    /// Un jour du mois de paie montré.
+    let monthDate: Date
     /// Net estimé du mois, nil sans module Paie ou sans taux.
     let monthNetCents: Int?
     /// Net estimé de la session en cours, nil si rien ne tourne ou si elle n'est pas confirmée.
@@ -96,8 +98,9 @@ struct AccueilData {
         current.waitingMinutes = HoursWaiting.byWeek(facts: facts, from: monday, count: 1, now: now, calendar: calendar)[monday] ?? 0
         week = current
         nextWeek = AccueilRules.nextWeek(facts: facts, now: now, calendar: calendar)
-        monthSeconds = StatsAggregator.aggregate(period: .month, reference: now, inputs: confirmed, base: facts.base,
-                                                 now: now, calendar: calendar).workSeconds
+        var monthWork: Int = StatsAggregator.aggregate(period: .month, reference: now, inputs: confirmed, base: facts.base,
+                                                       now: now, calendar: calendar).workSeconds
+        var month: Date = now
         nextWork = slots.first(where: { $0.activity == .work && $0.start > now })
         nextSchoolDay = AccueilRules.nextSchoolDay(planned: planned, slots: slots, now: now)
         conflict = ClassWorkRules.conflicts(shifts: expected, classes: classes, now: now)
@@ -110,20 +113,30 @@ struct AccueilData {
             ChiffreDuJourRules.today(facts: facts, now: now, calendar: calendar)
         }
 
-        let jobs: [ArgentJob] = active.contains("pay") ? ArgentJob.every(facts: facts, now: now, calendar: calendar).filter { $0.hasRate } : []
+        let jobs: [ArgentJob] = active.contains("pay") ? ArgentJob.every(facts: facts, during: FactPeriods.month(now, calendar: calendar), now: now, calendar: calendar).filter { $0.hasRate } : []
         if !jobs.isEmpty {
             var monthNet: Int = 0
+            // Paie clôturée le 25 : les heures et l'argent de cette ligne couvrent les mêmes jours, comme dans Paie.
+            let closings: [String: Int] = PayMonth.closings(isActive: active.contains("pay_period"))
+            let isShifted: Bool = jobs.contains { (closings[$0.employerKey] ?? 0) > 0 }
+            var shifted: Int = 0
             var todayNet: Int = 0
             for job in jobs {
                 let config: ArgentConfig = ArgentConfig.load(facts: facts, job: job)
-                monthNet += ArgentMonthlyPay.estimate(job: job, config: config, base: facts.base, interval: FactPeriods.month(now, calendar: calendar),
-                                                      now: now, calendar: calendar).netCents
+                let period: DateInterval = PayMonth.interval(job.employerKey, closings: closings, now: now, calendar: calendar)
+                monthNet += ArgentMonthlyPay.estimate(job: job, config: config, base: facts.base, interval: period, now: now, calendar: calendar).netCents
+                if isShifted {
+                    shifted += ArgentEstimate.compute(sessions: job.sessions, rates: job.rates, config: config, base: facts.base, interval: period,
+                                                      periodicPremiums: false, now: now, calendar: calendar).seconds
+                    month = ArgentPeriod.closingMonth(of: period, calendar: calendar)
+                }
                 if work.seconds == 0 { continue }
                 todayNet += ArgentEstimate.compute(sessions: job.paid, rates: job.rates, config: config, base: facts.base,
                                                    interval: FactPeriods.day(now, calendar: calendar), periodicPremiums: false,
                                                    now: now, calendar: calendar).netCents
             }
             monthNetCents = monthNet
+            if isShifted { monthWork = shifted }
             todayNetCents = work.seconds == 0 ? nil : todayNet
             // Un seul job tourne à la fois : les autres n'ont pas de session en cours.
             liveNetCents = jobs.lazy.compactMap { (job: ArgentJob) -> Int? in
@@ -134,6 +147,9 @@ struct AccueilData {
             liveNetCents = nil
             todayNetCents = nil
         }
+
+        monthSeconds = monthWork
+        monthDate = month
 
         let done: SessionFact? = ShiftTicket.fresh(in: facts, now: now, calendar: calendar)
         ticket = done.flatMap { (session: SessionFact) -> ShiftTicket? in

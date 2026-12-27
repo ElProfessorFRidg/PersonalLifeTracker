@@ -9,8 +9,9 @@ enum ShiftPlaceRules {
 
     /// Lieu d'un créneau de taf sans lieu. nil : plusieurs réponses possibles, on ne choisit pas.
     static func place(for shift: ShiftFact, facts: AppFacts, calendar: Calendar) -> UUID? {
-        guard shift.activity == .work, shift.placeID == nil else { return shift.placeID }
         let known: Set<UUID> = Set(facts.places.map { $0.id })
+        // Un lieu supprimé depuis ne dit plus rien : le créneau retrouve son lieu comme s'il n'en avait pas.
+        guard shift.activity == .work, !(shift.placeID.map { known.contains($0) } ?? false) else { return shift.placeID }
         let active: [ContractFact] = facts.contracts.filter { (c: ContractFact) -> Bool in
             if let employer = shift.employerID, c.employerID != employer { return false }
             let ends: Bool = c.end.map { calendar.startOfDay(for: $0).addingTimeInterval(86_400) <= shift.start } ?? false
@@ -36,7 +37,8 @@ enum ShiftPlaceRules {
 extension AppFacts {
     /// Le planning avec le lieu de chaque créneau de taf, quand il n'y a pas de doute.
     func withShiftPlaces(calendar: Calendar = Calendar.current) -> AppFacts {
-        guard shifts.contains(where: { $0.activity == .work && $0.placeID == nil }) else { return self }
+        let known: Set<UUID> = Set(places.map { $0.id })
+        guard shifts.contains(where: { $0.activity == .work && !($0.placeID.map { known.contains($0) } ?? false) }) else { return self }
         var result: AppFacts = self
         result.shifts = shifts.map { (shift: ShiftFact) -> ShiftFact in
             var filled: ShiftFact = shift

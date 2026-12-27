@@ -50,6 +50,9 @@ enum PlaceFixActions {
                 event.placeName = keeper.name
             }
         }
+        let shiftHomes: [UUID: UUID] = moveShifts(from: removedUIDs, to: keeperUID, context: context)
+        let travelBefore: TravelSettings = TravelSettingsStore.shared.settings
+        TravelSettingsStore.shared.update { $0.merge(removedUIDs, into: keeperUID) }
         keeper.latitude = plan.latitude
         keeper.longitude = plan.longitude
         keeper.radius = plan.radius
@@ -91,10 +94,52 @@ enum PlaceFixActions {
                     event.placeUID = old.place
                 }
             }
+            putBack(shiftHomes, context: context)
+            TravelSettingsStore.shared.update { $0 = travelBefore }
             context.saveOrReport()
             Task { @MainActor in service?.refreshMonitoredPlaces() }
         }
         return keeper
+    }
+
+    /// Supprime un lieu. Le contrat et le planning l'oublient aussi : un lieu qui n'existe plus ne doit bloquer ni ta paie ni tes trajets.
+    static func delete(_ place: Place, context: ModelContext, undo: UndoCenter?) {
+        let uid: UUID = place.uid
+        let name: String = place.name
+        let copy: ExportedPlace = UndoSnapshots.exportedPlace(place)
+        let sessions: [ExportedSession] = place.sessions.map { UndoSnapshots.exportedSession($0) }
+        let contracts: [Contract] = ((try? context.fetch(FetchDescriptor<Contract>())) ?? []).filter { $0.placeUIDs.contains(uid) }
+        let before: [UUID: [UUID]] = Dictionary(contracts.map { ($0.uid, $0.placeUIDs) }, uniquingKeysWith: { (a: [UUID], _: [UUID]) in a })
+        for contract in contracts { contract.placeUIDs = contract.placeUIDs.filter { $0 != uid } }
+        let shifts: [UUID: UUID] = moveShifts(from: [uid], to: nil, context: context)
+        context.delete(place)
+        context.saveOrReport()
+        undo?.register(message: "Lieu supprimé : \(name)") {
+            try? UndoSnapshots.restorePlace(copy, sessions: sessions, context: context)
+            for contract in (try? context.fetch(FetchDescriptor<Contract>())) ?? [] {
+                if let uids = before[contract.uid] { contract.placeUIDs = uids }
+            }
+            putBack(shifts, context: context)
+            context.saveOrReport()
+        }
+    }
+
+    /// Les créneaux de ces lieux passent à un autre, ou à aucun. Renvoie leur lieu d'avant.
+    private static func moveShifts(from old: [UUID], to new: UUID?, context: ModelContext) -> [UUID: UUID] {
+        var before: [UUID: UUID] = [:]
+        for shift in (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? [] {
+            guard let uid = shift.placeUID, old.contains(uid) else { continue }
+            before[shift.uid] = uid
+            shift.placeUID = new
+        }
+        return before
+    }
+
+    private static func putBack(_ places: [UUID: UUID], context: ModelContext) {
+        if places.isEmpty { return }
+        for shift in (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? [] {
+            if let uid = places[shift.uid] { shift.placeUID = uid }
+        }
     }
 
     /// Le journal suit : les anciens passages portent le nouveau nom.

@@ -11,6 +11,10 @@ enum BackupLiveStores {
         for old in BreakStore.shared.records where !breakIDs.contains(old.id) { BreakStore.shared.delete(id: old.id) }
         for item in breaks where !BreakStore.shared.records.contains(item) { BreakStore.shared.restore(item) }
 
+        SchoolTimetableStore.shared.reload()
+        BreakSettingsStore.shared.reload()
+        TravelSettingsStore.shared.reload()
+
         let noteIDs: Set<UUID> = Set(notes.map { $0.id })
         for old in DayNoteStore.shared.notes where !noteIDs.contains(old.id) { DayNoteStore.shared.delete(id: old.id) }
         for item in notes where !DayNoteStore.shared.notes.contains(item) { DayNoteStore.shared.restore(item) }

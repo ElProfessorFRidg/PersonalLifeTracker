@@ -60,10 +60,10 @@ enum OutilsValues {
     }
 
     /// Tous tes jobs ensemble.
-    static func pay(facts: AppFacts, jobs: [(job: ArgentJob, config: ArgentConfig)], now: Date, calendar: Calendar, money: (Double) -> String) -> OutilsValue? {
-        let month: DateInterval = FactPeriods.month(now, calendar: calendar)
+    static func pay(facts: AppFacts, jobs: [(job: ArgentJob, config: ArgentConfig)], closings: [String: Int] = [:], now: Date, calendar: Calendar, money: (Double) -> String) -> OutilsValue? {
         let estimate: ArgentEstimate = jobs.filter { $0.job.hasRate }.reduce(ArgentEstimate()) {
-            $0 + ArgentMonthlyPay.estimate(job: $1.job, config: $1.config, base: facts.base, interval: month, now: now, calendar: calendar)
+            $0 + ArgentMonthlyPay.estimate(job: $1.job, config: $1.config, base: facts.base,
+                                           interval: PayMonth.interval($1.job.employerKey, closings: closings, now: now, calendar: calendar), now: now, calendar: calendar)
         }
         if estimate.seconds == 0 { return nil }
         return OutilsValue(text: "≈ \(money(PayMath.units(fromCents: estimate.netCents)))", caption: "net ce mois", activity: .work)
@@ -102,10 +102,10 @@ enum OutilsValues {
                            row: "\(free) \(free > 1 ? "libres" : "libre")")
     }
 
-    /// Taf prévu la semaine prochaine. Nil si rien n'est planifié.
+    /// Taf et cours prévus la semaine prochaine, le même total que l'écran. Nil si rien n'est planifié.
     static func nextWeekLoad(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
         let week: DateInterval = FactPeriods.week(now, calendar: calendar, offset: 1)
-        let total: Int = HorLoadRules.load(shifts: facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.activity == .work }, monday: week.start, calendar: calendar).total
+        let total: Int = HorLoadRules.load(shifts: facts.withoutLeaveShifts(calendar: calendar).shifts, monday: week.start, calendar: calendar).total
         if total == 0 { return nil }
         return OutilsValue(text: ContractHoursText.hours(total), caption: "la semaine prochaine", activity: .work)
     }
@@ -145,8 +145,9 @@ enum OutilsValues {
     }
 
     /// Taf fait et encore prévu ce mois. Nil si plus rien n'est prévu : le total est déjà ailleurs.
-    static func monthEnd(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
-        let month: DateInterval = FactPeriods.month(now, calendar: calendar)
+    static func monthEnd(facts: AppFacts, closings: [String: Int] = [:], now: Date, calendar: Calendar) -> OutilsValue? {
+        let key: String = facts.contract(on: now, calendar: calendar)?.employerID?.uuidString ?? "none"
+        let month: DateInterval = PayMonth.interval(key, closings: closings, now: now, calendar: calendar)
         let left: Int = facts.shifts.filter { (s: ShiftFact) -> Bool in
             s.activity == .work && s.end > now && s.start < month.end && !PlanningWeekRules.isOnLeave(s, leaves: facts.leaves, calendar: calendar)
         }.reduce(0) { $0 + $1.minutesLeft(now) }

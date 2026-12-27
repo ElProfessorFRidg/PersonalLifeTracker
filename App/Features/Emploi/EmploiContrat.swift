@@ -120,6 +120,19 @@ enum EmploiActions {
         copy.colorHex = employer.colorHex
         copy.conventionID = employer.conventionID
         copy.createdAt = employer.createdAt
+        let uid: UUID = employer.uid
+        let contracts: [Contract] = employer.contracts.map { duplicate($0) }
+        // Ses créneaux et ses congés restent, sans lui : un planning qui montre un employeur disparu ne se filtre plus.
+        var shifts: Set<UUID> = []
+        var leaves: Set<UUID> = []
+        for shift in (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? [] where shift.employerUID == uid {
+            shifts.insert(shift.uid)
+            shift.employerUID = nil
+        }
+        for leave in (try? context.fetch(FetchDescriptor<LeaveEntry>())) ?? [] where leave.employerUID == uid {
+            leaves.insert(leave.uid)
+            leave.employerUID = nil
+        }
         context.delete(employer)
         do {
             try context.save()
@@ -129,6 +142,12 @@ enum EmploiActions {
         }
         undo?.register(message: "Employeur supprimé") {
             context.insert(copy)
+            for contract in contracts {
+                context.insert(contract)
+                contract.employer = copy
+            }
+            for shift in (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? [] where shifts.contains(shift.uid) { shift.employerUID = uid }
+            for leave in (try? context.fetch(FetchDescriptor<LeaveEntry>())) ?? [] where leaves.contains(leave.uid) { leave.employerUID = uid }
             context.saveOrReport()
         }
         return true

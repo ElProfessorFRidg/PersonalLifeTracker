@@ -300,8 +300,21 @@ struct ArgentTaxThreshold: Equatable {
                           now: now, calendar: calendar).netCents
     }
 
+    /// Tous tes jobs de l'année, ceux finis compris. Un montant reçu noté remplace l'estimation de ce mois-là.
+    static func everyJob(year: Int, facts: AppFacts, closings: [String: Int], payDates: ArgentPayDateData, now: Date, calendar: Calendar,
+                         config: (ArgentJob) -> ArgentConfig) -> ArgentEstimate {
+        var comps: DateComponents = DateComponents()
+        comps.year = year
+        comps.month = 6
+        let whole: DateInterval = FactPeriods.year(calendar.date(from: comps) ?? now, calendar: calendar)
+        return ArgentJob.every(facts: facts, during: whole, now: now, calendar: calendar).reduce(ArgentEstimate()) { (sum: ArgentEstimate, job: ArgentJob) -> ArgentEstimate in
+            sum + yearTotals(year: year, job: job, config: config(job), base: facts.base, closingDay: closings[job.employerKey] ?? 0,
+                             monthOffset: payDates.rules[job.employerKey]?.monthOffset ?? 0, received: payDates.received, now: now, calendar: calendar)
+        }
+    }
+
     static func yearTotals(year: Int, job: ArgentJob, config: ArgentConfig, base: CalculationBase,
-                           closingDay: Int, monthOffset: Int, now: Date, calendar: Calendar) -> ArgentEstimate {
+                           closingDay: Int, monthOffset: Int, received: [String: Int] = [:], now: Date, calendar: Calendar) -> ArgentEstimate {
         guard let contract = job.contract, let began = job.began else { return ArgentEstimate() }
         var comps: DateComponents = DateComponents()
         comps.year = year
@@ -314,7 +327,9 @@ struct ArgentTaxThreshold: Equatable {
             let interval: DateInterval = ArgentPeriod.interval(closingMonth: month, closingDay: closingDay, calendar: calendar)
             if interval.start > now || interval.end <= began { continue }
             if let end = JobHistory.whole(contract, in: job.history, calendar: calendar).end, interval.start > end { continue }
-            total = total + ArgentMonthlyPay.estimate(job: job, config: config, base: base, interval: interval, now: now, calendar: calendar)
+            var one: ArgentEstimate = ArgentMonthlyPay.estimate(job: job, config: config, base: base, interval: interval, now: now, calendar: calendar)
+            if let paid = received[job.employerKey + "|" + ArgentPeriod.key(month, calendar: calendar)] { one.netCents = paid }
+            total = total + one
         }
         return total
     }
@@ -356,6 +371,13 @@ struct ArgentForecast: Equatable {
     var isMonthly: Bool = false
     /// Rien de prévu : tout ce qui reste vient de tes habitudes.
     var usesAverage: Bool { return usualNetCents > 0 && usualNetCents == toComeNetCents }
+
+    /// Deux jobs : tout s'ajoute.
+    static func + (a: ArgentForecast, b: ArgentForecast) -> ArgentForecast {
+        return ArgentForecast(realisedNetCents: a.realisedNetCents + b.realisedNetCents, lowCents: a.lowCents + b.lowCents, likelyCents: a.likelyCents + b.likelyCents,
+                              highCents: a.highCents + b.highCents, toComeNetCents: a.toComeNetCents + b.toComeNetCents, deductionsCents: a.deductionsCents + b.deductionsCents,
+                              usualNetCents: a.usualNetCents + b.usualNetCents, isMonthly: a.isMonthly && b.isMonthly)
+    }
 
     static func compute(job: ArgentJob, config: ArgentConfig, base: CalculationBase, interval: DateInterval,
                         deductionsCents: Int, now: Date, calendar: Calendar) -> ArgentForecast {

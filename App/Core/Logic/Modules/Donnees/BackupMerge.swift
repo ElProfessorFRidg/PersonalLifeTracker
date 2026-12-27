@@ -21,7 +21,7 @@ enum BackupMerge {
     static let samePlaceDegrees: Double = 0.002
 
     static func merged(current: ExportDocument, backup original: ExportDocument, prefersBackup: Bool) -> ExportDocument {
-        let backup: ExportDocument = recreated(remapped(original, onto: current.places), onto: current)
+        let backup: ExportDocument = adopted(original, onto: current).document
         var result: ExportDocument = current
         result.formatVersion = DataExport.currentFormatVersion
         result.places = union(current.places, backup.places, id: { $0.uid }, prefersBackup: prefersBackup)
@@ -36,8 +36,31 @@ enum BackupMerge {
         return result
     }
 
+    /// Les identifiants de la sauvegarde qui changent en arrivant sur ce téléphone, ancien vers nouveau.
+    /// Les fichiers des modules et les réglages les portent aussi : ta fiche de paie suit ton employeur, ta pause suit sa session.
+    static func renamed(current: ExportDocument, backup original: ExportDocument) -> [String: String] {
+        let found: (document: ExportDocument, map: [String: String]) = adopted(original, onto: current)
+        let known: Set<String> = Set(current.sessions.map { $0.uid })
+        var map: [String: String] = found.map
+        for item in found.document.sessions where !known.contains(item.uid) {
+            if let twin = current.sessions.first(where: { isSame($0, item) }) { map[item.uid] = twin.uid }
+        }
+        return map
+    }
+
+    private static func adopted(_ original: ExportDocument, onto current: ExportDocument) -> (document: ExportDocument, map: [String: String]) {
+        let places: (document: ExportDocument, map: [String: String]) = remapped(original, onto: current.places)
+        let all: (document: ExportDocument, map: [String: String]) = recreated(places.document, onto: current)
+        return (all.document, places.map.merging(all.map) { (a: String, _: String) in a })
+    }
+
+    /// Même activité, mêmes heures : déjà ressaisie à la main.
+    private static func isSame(_ a: ExportedSession, _ b: ExportedSession) -> Bool {
+        return a.activity == b.activity && a.start == b.start && a.end == b.end
+    }
+
     static func preview(current: ExportDocument, backup original: ExportDocument) -> BackupPreview {
-        let backup: ExportDocument = recreated(remapped(original, onto: current.places), onto: current)
+        let backup: ExportDocument = adopted(original, onto: current).document
         let all: ExportDocument = merged(current: current, backup: original, prefersBackup: true)
         var p: BackupPreview = BackupPreview()
         p.backupPlaces = original.places.count
@@ -66,11 +89,7 @@ enum BackupMerge {
                 if prefersBackup && !reopens { result[i] = item }
                 continue
             }
-            // Même activité, mêmes heures : déjà ressaisie à la main.
-            let twin: Bool = current.sessions.contains(where: {
-                $0.activity == item.activity && $0.start == item.start && $0.end == item.end
-            })
-            if twin { continue }
+            if current.sessions.contains(where: { isSame($0, item) }) { continue }
             var added: ExportedSession = item
             if added.end == nil {
                 // Elle tournait au moment de la sauvegarde : dernière heure connue, à confirmer. Sinon elle compterait depuis des mois.
@@ -85,13 +104,13 @@ enum BackupMerge {
 
     // MARK: Lieux recréés
 
-    private static func remapped(_ document: ExportDocument, onto places: [ExportedPlace]) -> ExportDocument {
+    private static func remapped(_ document: ExportDocument, onto places: [ExportedPlace]) -> (document: ExportDocument, map: [String: String]) {
         let known: Set<String> = Set(places.map { $0.uid })
         var map: [String: String] = [:]
         for p in document.places where !known.contains(p.uid) {
             if let twin = places.first(where: { isSame($0, p) }) { map[p.uid] = twin.uid }
         }
-        if map.isEmpty { return document }
+        if map.isEmpty { return (document, [:]) }
         var result: ExportDocument = document
         result.places = document.places.filter { map[$0.uid] == nil }
         for i in result.sessions.indices { result.sessions[i].placeUID = moved(result.sessions[i].placeUID, map) }
@@ -116,7 +135,7 @@ enum BackupMerge {
                 return copy
             }
         }
-        return result
+        return (result, map)
     }
 
     private static func moved(_ uid: String?, _ map: [String: String]) -> String? {
@@ -133,7 +152,7 @@ enum BackupMerge {
 
     /// Après une réinstallation, l'employeur, le contrat ou le créneau ressaisi à la main a un autre identifiant :
     /// il reprend celui du téléphone pour ne pas apparaître deux fois.
-    private static func recreated(_ document: ExportDocument, onto current: ExportDocument) -> ExportDocument {
+    private static func recreated(_ document: ExportDocument, onto current: ExportDocument) -> (document: ExportDocument, map: [String: String]) {
         var result: ExportDocument = document
 
         let employers: [String: String] = twins(result.employers, current.employers, id: { $0.uid },
@@ -194,7 +213,8 @@ enum BackupMerge {
             copy.uid = leaves[item.uid] ?? item.uid
             return copy
         }
-        return result
+        let map: [String: String] = [employers, contracts, rates, shifts, leaves].reduce([:]) { $0.merging($1) { (a: String, _: String) in a } }
+        return (result, map)
     }
 
     /// Identifiant de la sauvegarde vers celui du téléphone, un pour un. Un élément du téléphone que la sauvegarde

@@ -127,10 +127,10 @@ struct InstantanesView: View {
             let target: ExportDocument = try store.load(fileName: info.fileName)
             let before: ExportDocument = try UndoSnapshots.currentDocument(context: ctx, now: Date())
             try store.write(before)
-            try UndoSnapshots.replaceAll(with: target, context: ctx)
+            try UndoSnapshots.restore(target, context: ctx)
             let label: String = InstantanesView.dateText(info.createdAt)
             undoCenter?.register(message: "Restauration faite : instantané du \(label)") {
-                try? UndoSnapshots.replaceAll(with: before, context: ctx)
+                try? UndoSnapshots.restore(before, context: ctx)
             }
         } catch {
             errorMessage = "La restauration n'a pas pu se faire, tes données n'ont pas changé."

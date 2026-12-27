@@ -185,7 +185,7 @@ struct AccueilWeekCard: View {
     }
 
     private var monthName: String {
-        return QuoText.sentenceCase(Formatting.formatter("LLLL", calendar: data.calendar).string(from: data.now))
+        return QuoText.sentenceCase(Formatting.formatter("LLLL", calendar: data.calendar).string(from: data.monthDate))
     }
 
     /// « 42 h 10, ≈ 512 € net »

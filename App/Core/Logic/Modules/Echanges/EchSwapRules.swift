@@ -69,6 +69,12 @@ struct EchBalance: Equatable {
 }
 
 enum EchSwapRules {
+    /// Le créneau donné, et lui seul : même début, sinon la durée la plus proche. Le matin que tu gardes reste au planning.
+    static func given(_ swap: EchSwap, among shifts: [ShiftFact], calendar: Calendar) -> ShiftFact? {
+        let day: [ShiftFact] = shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: swap.date) }
+        return day.first { $0.start == swap.date } ?? day.min { abs($0.minutes - swap.minutes) < abs($1.minutes - swap.minutes) }
+    }
+
     static func balance(_ swaps: [EchSwap]) -> EchBalance {
         var result: EchBalance = EchBalance()
         for s in swaps where s.status.isOpen {

@@ -49,7 +49,8 @@ struct CTExtraTimeView: View {
 
     /// Ce que vaut le temps non payé, au taux du contrat du jour.
     private func owed(_ s: CTExtraSummary, _ facts: AppFacts) -> String? {
-        guard s.unpaid > 0, let hourly = facts.contract(on: Date(), calendar: Calendar.current)?.hourlyGross, hourly > 0 else { return nil }
+        guard s.unpaid > 0, let contract = facts.contract(on: Date(), calendar: Calendar.current),
+              let hourly = facts.hourlyGross(on: Date(), contract: contract), hourly > 0 else { return nil }
         let cents: Int = Int((hourly * 100 * Double(s.unpaid) / 60).rounded())
         return "\(ArgentMoney(settings: settings, hidden: hidesMoney).about(cents)) brut pas payé, estimation"
     }

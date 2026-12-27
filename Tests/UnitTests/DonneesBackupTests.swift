@@ -200,6 +200,22 @@ final class DonneesBackupTests: XCTestCase {
         XCTAssertEqual(merged.shifts?.map { $0.uid }, ["newS"])
     }
 
+    /// L'app réinstallée, l'employeur et la session ressaisis : la fiche de paie et la pause de la sauvegarde les retrouvent.
+    func testModuleFilesFollowTheNewIdentifiers() {
+        var now: ExportDocument = employment("new", hours: 10)
+        var old: ExportDocument = employment("old", hours: 10)
+        now.sessions = [item("S2", nov16(9, 0), nov16(17, 0), place: nil)]
+        old.sessions = [item("S1", nov16(9, 0), nov16(17, 0), place: nil), item("S3", nov17(9, 0), nov17(17, 0), place: nil)]
+        let map: [String: String] = BackupMerge.renamed(current: now, backup: old)
+        XCTAssertEqual(map["oldE"], "newE")
+        XCTAssertEqual(map["S1"], "S2")
+        XCTAssertNil(map["S3"])
+        XCTAssertEqual(BackupSideData.renamed("{\"oldE|2026-11\":52000}", map), "{\"newE|2026-11\":52000}")
+        let settings: [String: Any] = BackupSideData.renamed(["plt.x.oldE": Data("[\"S1\"]".utf8), "plt.y": true] as [String: Any], map) as? [String: Any] ?? [:]
+        XCTAssertEqual(settings["plt.x.newE"] as? Data, Data("[\"S2\"]".utf8))
+        XCTAssertEqual(settings["plt.y"] as? Bool, true)
+    }
+
     func testRetypedContractWithOtherHoursCanStillBeRecovered() {
         let merged: ExportDocument = BackupMerge.merged(current: employment("new", hours: 10), backup: employment("old", hours: 15),
                                                         prefersBackup: true)

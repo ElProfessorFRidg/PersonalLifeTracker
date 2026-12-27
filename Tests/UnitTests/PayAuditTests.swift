@@ -214,4 +214,84 @@ final class PayAuditTests: XCTestCase {
         XCTAssertEqual(curve.netCents.count, 29)
         XCTAssertEqual(curve.netCents.suffix(2).map { $0 }, [3_600, 7_200])
     }
+
+    // MARK: les mêmes jours et les mêmes heures partout
+
+    /// Clôture le 25 : « décembre » va du 26 novembre au 25 décembre. Une semaine ne bouge pas.
+    func testThePayMonthHasTheSameDatesEverywhere() {
+        let key: String = shop.uuidString
+        let december: DateInterval = FactPeriods.month(d(2026, 12, 10), calendar: cal)
+        let shifted: DateInterval = span(d(2026, 11, 26), d(2026, 12, 26))
+        XCTAssertEqual(PayMonth.interval(key, closings: [key: 25], now: d(2026, 12, 10), calendar: cal), shifted)
+        XCTAssertEqual(PayMonth.interval(key, closings: [:], now: d(2026, 12, 10), calendar: cal), december)
+        XCTAssertEqual(PayMonth.paid(december, employerKey: key, closings: [key: 25], calendar: cal), shifted)
+        XCTAssertEqual(PayMonth.paid(december, employerKey: "none", closings: [key: 25], calendar: cal), december)
+        let week: DateInterval = FactPeriods.week(d(2026, 12, 10), calendar: cal)
+        XCTAssertEqual(PayMonth.paid(week, employerKey: key, closings: [key: 25], calendar: cal), week)
+    }
+
+    /// Seuil d'impôt : les deux jobs de l'année, et le montant vraiment reçu quand il est noté.
+    func testTheTaxYearAddsEveryJobAndUsesWhatWasReceived() {
+        let one: UUID = UUID(), two: UUID = UUID(), a: UUID = UUID(), b: UUID = UUID()
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: d(2026, 1, 1), end: d(2026, 5, 31), weeklyHours: 10, hourlyGross: 12, employerID: one, placeIDs: [a]),
+                           ContractFact(start: d(2026, 6, 1), weeklyHours: 10, hourlyGross: 12, employerID: two, placeIDs: [b])]
+        facts.sessions = [SessionFact(start: d(2026, 3, 4, 9), end: d(2026, 3, 4, 19), placeID: a), SessionFact(start: d(2026, 9, 2, 9), end: d(2026, 9, 2, 19), placeID: b)]
+        func net(_ received: [String: Int]) -> Int {
+            var dates: ArgentPayDateData = ArgentPayDateData()
+            dates.received = received
+            return ArgentTaxThreshold.everyJob(year: 2026, facts: facts, closings: [:], payDates: dates, now: d(2026, 12, 1), calendar: cal) { _ in config() }.netCents
+        }
+        XCTAssertEqual(net([:]), 24_000)
+        XCTAssertEqual(net([one.uuidString + "|2026-03": 11_500]), 23_500)
+    }
+
+    /// L'échange concerne le service du soir : celui du matin reste au planning.
+    func testASwapTouchesOneShift() {
+        let morning: ShiftFact = ShiftFact(start: d(2026, 11, 17, 9), end: d(2026, 11, 17, 12))
+        let evening: ShiftFact = ShiftFact(start: d(2026, 11, 17, 17), end: d(2026, 11, 17, 21))
+        func given(_ at: Date, _ minutes: Int) -> UUID? {
+            return EchSwapRules.given(EchSwap(date: at, person: "Léa", direction: .gave, minutes: minutes), among: [morning, evening], calendar: cal)?.id
+        }
+        XCTAssertEqual(given(d(2026, 11, 17, 17), 180), evening.id)
+        XCTAssertEqual(given(d(2026, 11, 17, 14), 240), evening.id)
+        XCTAssertEqual(given(d(2026, 11, 17, 14), 170), morning.id)
+        XCTAssertNil(given(d(2026, 11, 18, 14), 240))
+    }
+
+    /// Trois retours de 20 minutes : l'app connaît le trajet. Deux : elle demande encore à la carte.
+    func testTheWayHomeUsesRealTrips() {
+        let work: UUID = UUID(), home: UUID = UUID()
+        var facts: AppFacts = AppFacts()
+        func trip(_ day: Int) -> [SessionFact] {
+            return [SessionFact(start: d(2026, 11, day, 9), end: d(2026, 11, day, 12), placeID: work),
+                    SessionFact(activity: .unknown, start: d(2026, 11, day, 12, 20), end: d(2026, 11, day, 20), placeID: home)]
+        }
+        facts.sessions = trip(2) + trip(3)
+        XCTAssertNil(QuoTravelRules.measured(from: work, to: home, facts: facts))
+        facts.sessions += trip(4)
+        XCTAssertEqual(QuoTravelRules.measured(from: work, to: home, facts: facts), 20)
+        XCTAssertNil(QuoTravelRules.measured(from: home, to: work, facts: facts))
+    }
+
+    /// Un lieu supprimé ne garde pas le créneau en otage : ton seul taf prend la place.
+    func testAShiftForgetsADeletedPlace() {
+        var facts: AppFacts = AppFacts()
+        facts.places = [PlaceFact(id: shop, name: "Taf", type: .taf)]
+        facts.shifts = [ShiftFact(start: d(2026, 11, 17, 9), end: d(2026, 11, 17, 12), placeID: UUID())]
+        XCTAssertEqual(facts.withShiftPlaces(calendar: cal).shifts.first?.placeID, shop)
+    }
+
+    /// Deux lieux fusionnés : le trajet réglé pour celui qui part reste.
+    func testMergedPlacesKeepTheTravelSetting() {
+        let old: UUID = UUID()
+        var settings: TravelSettings = TravelSettings()
+        settings.setMinutes(12, for: old)
+        settings.merge([old], into: shop)
+        XCTAssertEqual(settings.minutes(for: shop), 12)
+        XCTAssertNil(settings.places[old.uuidString])
+        settings.setMinutes(30, for: old)
+        settings.merge([old], into: shop)
+        XCTAssertEqual(settings.minutes(for: shop), 12)
+    }
 }

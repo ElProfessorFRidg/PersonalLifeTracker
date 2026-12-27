@@ -1,7 +1,9 @@
 import SwiftUI
+import SwiftData
 
 struct CTMultiEmployerView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(\.modelContext) private var context
     @State private var memory: [String: UUID] = [:]
     @State private var monthOffset: Int = 0
     @State private var isAdding: Bool = false
@@ -123,10 +125,24 @@ struct CTMultiEmployerView: View {
         }
     }
 
+    /// Le contrat le sait aussi : la paie et le planning de chacun suivent, pas seulement cet écran.
+    private func claim(_ place: UUID, for employer: UUID) {
+        let now: Date = Date()
+        for contract in (try? context.fetch(FetchDescriptor<Contract>())) ?? [] where (contract.endDate ?? Date.distantFuture) >= now {
+            if contract.employer?.uid == employer {
+                if !contract.placeUIDs.contains(place) { contract.placeUIDs.append(place) }
+            } else if contract.placeUIDs.contains(place) {
+                contract.placeUIDs.removeAll { $0 == place }
+            }
+        }
+        context.saveOrReport()
+    }
+
     private func binding(for place: UUID) -> Binding<UUID?> {
         return Binding<UUID?>(get: { memory[place.uuidString] }, set: { value in
             memory[place.uuidString] = value
             CTMultiEmployerView.store.save(memory)
+            if let employer = value { claim(place, for: employer) }
         })
     }
 }

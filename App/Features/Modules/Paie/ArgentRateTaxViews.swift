@@ -233,7 +233,7 @@ private struct ArgentTrueRateBody: View {
         var days: Int = 0
         var count: Int = 0
         for p in periods {
-            let e: ArgentEstimate = ctx.estimate(p)
+            let e: ArgentEstimate = ctx.pay(p)
             if e.seconds == 0 { continue }
             total = total + e
             let d: Int = ArgentTravel.workDays(ctx.job.sessions, in: p, calendar: ctx.calendar)
@@ -309,11 +309,10 @@ private struct ArgentTaxBody: View {
     var body: some View {
         let known: ArgentTaxThreshold? = ArgentTaxThreshold.known(year: year)
         let threshold: Int = data.thresholdCents[String(year)] ?? known?.cents ?? 0
-        let offset: Int = modules.isActive("pay_date") ? (ArgentPayDateData.load().rules[ctx.job.employerKey]?.monthOffset ?? 0) : 0
-        let totals: ArgentEstimate = ArgentTaxThreshold.yearTotals(
-            year: year, job: ctx.job, config: ctx.config, base: ctx.base,
-            closingDay: ctx.closingDay(periodActive: modules.isActive("pay_period")), monthOffset: offset,
-            now: ctx.now, calendar: ctx.calendar)
+        let totals: ArgentEstimate = ArgentTaxThreshold.everyJob(
+            year: year, facts: ctx.facts, closings: PayMonth.closings(isActive: modules.isActive("pay_period")),
+            payDates: modules.isActive("pay_date") ? ArgentPayDateData.load() : ArgentPayDateData(),
+            now: ctx.now, calendar: ctx.calendar) { ArgentConfig.load(facts: ctx.facts, job: $0) }
         let other: Int = data.otherCents[String(year)] ?? 0
         let income: Int = totals.netCents + other
         let level: Int = ArgentTaxThreshold.level(incomeCents: income, thresholdCents: threshold)

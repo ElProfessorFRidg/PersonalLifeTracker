@@ -22,6 +22,7 @@ private struct BLShareHoursPage: View {
     @State private var typed: String?
     @State private var contacts: [CTContact] = []
     @State private var copies: Int = 0
+    private let closings: [String: Int] = PayMonth.closings(isActive: ModuleStore.isActive("pay_period", in: UserDefaults.standard))
 
     private let calendar: Calendar = Calendar.current
 
@@ -32,7 +33,22 @@ private struct BLShareHoursPage: View {
     }
 
     private var interval: DateInterval {
-        return isMonth ? FactPeriods.month(Date(), calendar: calendar, offset: offset) : FactPeriods.week(Date(), calendar: calendar, offset: offset)
+        if !isMonth { return FactPeriods.week(Date(), calendar: calendar, offset: offset) }
+        let month: DateInterval = FactPeriods.month(Date(), calendar: calendar, offset: offset)
+        return PayMonth.paid(month, employerKey: employerKey(on: month), closings: closings, calendar: calendar)
+    }
+
+    /// Le patron paie du 26 au 25 : les heures envoyées sont celles de sa paie.
+    private func employerKey(on month: DateInterval) -> String {
+        let live: [ContractFact] = facts.liveJobs(on: min(Date(), month.end.addingTimeInterval(-1)), calendar: calendar)
+        let chosen: ContractFact? = live.first { $0.id == job } ?? (live.count == 1 ? live.first : nil)
+        return chosen?.employerID?.uuidString ?? "none"
+    }
+
+    private var isWholeMonth: Bool { return isMonth && interval == FactPeriods.month(interval.start, calendar: calendar) }
+
+    private var monthTitle: String {
+        return DonneesText.capitalized(Formatting.formatter("LLLL yyyy", calendar: calendar).string(from: FactPeriods.month(Date(), calendar: calendar, offset: offset).start))
     }
 
     private var jobs: [ContractFact] { return facts.liveJobs(on: max(interval.start, min(Date(), interval.end.addingTimeInterval(-1))), calendar: calendar) }
@@ -46,13 +62,13 @@ private struct BLShareHoursPage: View {
         let period: DateInterval = interval
         let chosen: ContractFact? = jobs.count > 1 ? jobs.first(where: { $0.id == job }) : nil
         let own: AppFacts = chosen.map { facts.only($0, on: max(period.start, $0.start), calendar: calendar) } ?? facts
-        return HoursMessage.make(period, isMonth: isMonth, facts: own, withStudy: withStudy && hasStudy, withClock: withClock, now: Date(), calendar: calendar)
+        return HoursMessage.make(period, isMonth: isWholeMonth, facts: own, withStudy: withStudy && hasStudy, withClock: withClock, now: Date(), calendar: calendar)
     }
 
     var body: some View {
         let ready: HoursMessage = message
         return PLTHeroScreen(title: "Partager mes heures") {
-            ReponseHero(label: "Tes heures " + HoursMessage.name(interval, isMonth: isMonth, calendar: calendar),
+            ReponseHero(label: "Tes heures " + HoursMessage.name(interval, isMonth: isWholeMonth, calendar: calendar),
                         value: ready.isEmpty ? "Aucune heure" : Formatting.duration(minutes: ready.minutes),
                         note: ready.isEmpty ? nil : DonneesText.plural(ready.days, "jour", "jours"))
             Picker("Période", selection: periodBinding) {
@@ -60,7 +76,7 @@ private struct BLShareHoursPage: View {
                 Text("Mois").tag(true)
             }
             .pickerStyle(.segmented)
-            DOPeriodNav(title: isMonth ? DonneesText.capitalized(Formatting.formatter("LLLL yyyy", calendar: calendar).string(from: interval.start)) : weekTitle,
+            DOPeriodNav(title: isMonth ? monthTitle : weekTitle,
                         previousLabel: "Période précédente", nextLabel: "Période suivante", canGoBack: offset > -24, canGoForward: offset < 0) { (delta: Int) in
                 typed = nil
                 offset = min(0, max(-24, offset + delta))

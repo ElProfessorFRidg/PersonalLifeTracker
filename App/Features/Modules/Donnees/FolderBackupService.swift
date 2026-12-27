@@ -152,9 +152,11 @@ enum BackupRestorer {
         try UndoSnapshots.replaceAll(with: merged, context: context)
 
         let directory: URL = BackupSideData.defaultDirectory()
-        let changedFiles: [String: String?] = BackupSideData.mergeFiles(backup.moduleFiles ?? [:], prefersBackup: prefersBackup, directory: directory)
+        let map: [String: String] = BackupMerge.renamed(current: current, backup: backup)
+        let files: [String: String] = (backup.moduleFiles ?? [:]).mapValues { BackupSideData.renamed($0, map) }
+        let changedFiles: [String: String?] = BackupSideData.mergeFiles(files, prefersBackup: prefersBackup, directory: directory)
+        BackupSideData.applyPreferences(backup.preferences, renaming: map, prefersBackup: prefersBackup, defaults: UserDefaults.standard)
         BackupLiveStores.syncWithFiles()
-        BackupSideData.applyPreferences(backup.preferences, prefersBackup: prefersBackup, defaults: UserDefaults.standard)
 
         undoCenter?.register(message: "Sauvegarde restaurée") {
             try? UndoSnapshots.replaceAll(with: before, context: context)

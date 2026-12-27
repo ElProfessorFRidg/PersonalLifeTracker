@@ -14,6 +14,11 @@ final class SchoolTimetableStore {
         self.timetable = file.load(defaultValue: SchoolTimetable())
     }
 
+    func reload() {
+        let saved: SchoolTimetable = file.load(defaultValue: SchoolTimetable())
+        if saved != timetable { timetable = saved }
+    }
+
     func update(_ change: (inout SchoolTimetable) -> Void) {
         var copy: SchoolTimetable = timetable
         change(&copy)

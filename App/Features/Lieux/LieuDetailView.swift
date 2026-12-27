@@ -357,16 +357,8 @@ struct LieuDetailView: View {
     }
 
     private func deletePlace() {
-        let placeCopy: ExportedPlace = UndoSnapshots.exportedPlace(place)
-        let sessionCopies: [ExportedSession] = place.sessions.map { UndoSnapshots.exportedSession($0) }
-        let ctx: ModelContext = context
-        let placeName: String = place.name
         isDeleted = true
-        context.delete(place)
-        context.saveOrReport()
-        undoCenter?.register(message: "Lieu supprimé : \(placeName)") {
-            try? UndoSnapshots.restorePlace(placeCopy, sessions: sessionCopies, context: ctx)
-        }
+        PlaceFixActions.delete(place, context: context, undo: undoCenter)
         dismiss()
     }
 }

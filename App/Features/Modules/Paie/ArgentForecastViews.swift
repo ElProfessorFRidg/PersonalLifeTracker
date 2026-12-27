@@ -50,16 +50,18 @@ private struct ArgentForecastBody: View {
         let monthly: Int = subscriptionsCents
         let expenses: Int = expensesCents
         let savings: Int = savingsCents
-        let forecast: ArgentForecast = ArgentForecast.compute(job: ctx.job, config: ctx.config, base: ctx.base, interval: period,
-                                                              deductionsCents: expenses + savings + monthly + extraCents,
-                                                              now: ctx.now, calendar: ctx.calendar)
+        let own: ArgentForecast = ArgentForecast.compute(job: ctx.job, config: ctx.config, base: ctx.base, interval: period,
+                                                         deductionsCents: expenses + savings + monthly + extraCents,
+                                                         now: ctx.now, calendar: ctx.calendar)
+        let others: [ArgentForecast] = otherJobs(period)
+        let forecast: ArgentForecast = others.reduce(own) { $0 + $1 }
         let low: String = money.text(forecast.lowCents)
         let high: String = money.text(forecast.highCents)
         FonctionPage(title: "Fin de mois", hero: {
             ReponseHero(label: "Reste estimé, " + ArgentPeriod.rangeText(period, calendar: ctx.calendar),
                         value: money.about(forecast.likelyCents), note: "Entre \(low) et \(high)")
         }, content: {
-            if let curve = EarningsCurve.make(forecast, job: ctx.job, config: ctx.config, base: ctx.base, interval: period, now: ctx.now, calendar: ctx.calendar) {
+            if others.isEmpty, let curve = EarningsCurve.make(forecast, job: ctx.job, config: ctx.config, base: ctx.base, interval: period, now: ctx.now, calendar: ctx.calendar) {
                 EarningsCurveView(curve: curve, labels: (shortDay(period.start), "Aujourd'hui", shortDay(period.end.addingTimeInterval(-3600))))
             }
             details(forecast, expenses: expenses, savings: savings, monthly: monthly)
@@ -67,6 +69,16 @@ private struct ArgentForecastBody: View {
             extraCard
             ArgentNote("Estimation avant impôt.")
         })
+    }
+
+    /// Ton autre job, ou celui que t'as quitté ce mois-ci : son argent compte aussi. Les dépenses ne se retirent qu'une fois.
+    private func otherJobs(_ period: DateInterval) -> [ArgentForecast] {
+        return ArgentJob.every(facts: ctx.facts, during: period, now: ctx.now, calendar: ctx.calendar)
+            .filter { $0.employerKey != ctx.job.employerKey && $0.hasRate }
+            .map { (job: ArgentJob) -> ArgentForecast in
+                ArgentForecast.compute(job: job, config: ArgentConfig.load(facts: ctx.facts, job: job), base: ctx.base, interval: period, deductionsCents: 0,
+                                       now: ctx.now, calendar: ctx.calendar)
+            }
     }
 
     private func shortDay(_ date: Date) -> String {

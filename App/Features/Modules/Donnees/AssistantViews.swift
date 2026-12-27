@@ -31,7 +31,8 @@ enum AskSource {
                                    if !job.hasRate { return nil }
                                    return ArgentMonthlyPay.estimate(job: withPlanning ? job.adding(job.plannedSessions(after: now)) : job,
                                                                     config: ArgentConfig.load(facts: facts, job: job), base: facts.base,
-                                                                    interval: interval, now: now, calendar: calendar)
+                                                                    interval: PayMonth.paid(interval, employerKey: job.employerKey, closings: PayMonth.closings(isActive: ModuleStore.isActive("pay_period", in: UserDefaults.standard)), calendar: calendar),
+                                                                    now: now, calendar: calendar)
                                },
                                money: { amounts.text(Int(($0 * 100).rounded())) })
         let memos: [BLMemo] = answer.understood && answer.moduleID != "place_memos" ? [] : BLMemosView.store.load(defaultValue: [])

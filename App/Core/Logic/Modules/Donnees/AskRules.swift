@@ -352,7 +352,10 @@ enum AskRules {
 
     // MARK: Réponses
 
-    private static func hours(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> AskAnswer {
+    private static func hours(_ words: [String], facts all: AppFacts, now: Date, calendar: Calendar) -> AskAnswer {
+        // Comme dans Stats : une détection pas confirmée ne compte pas encore, mais on dit qu'elle attend.
+        var facts: AppFacts = all
+        facts.sessions = all.sessions.filter { $0.isConfirmed }
         let kind: ActivityType = activity(words)
         let p: AskPeriod = defaultPeriod(words, now: now, calendar: calendar)
         if p.interval.start > now || AskContext.isAhead(words) { return planned(p, kind: kind, facts: facts, now: now) }
@@ -364,10 +367,14 @@ enum AskRules {
         let count: Int = facts.sessions.filter { $0.activity == kind && $0.start >= p.interval.start && $0.start < p.interval.end }.count
         let what: String = kind == .work ? "taf" : "cours"
         if words.contains("cours"), DonneesText.hasStem(words, ["taf", "boulot", "travail", "tout", "total"]) { return both(p, facts: facts, now: now, calendar: calendar) }
-        if count == 0 { return AskAnswer(text: "J'ai aucune heure de \(what) notée \(p.label).", basis: nil, understood: true) }
+        var pending: AppFacts = all
+        pending.sessions = all.sessions.filter { !$0.isConfirmed && $0.end != nil }
+        let waiting: Int = pending.minutes(in: p.interval, activity: kind, now: now, calendar: calendar)
+        let aside: String? = waiting > 0 ? "\(Formatting.duration(minutes: waiting)) à confirmer, pas comptées." : nil
+        if count == 0 { return AskAnswer(text: "J'ai aucune heure de \(what) notée \(p.label).", basis: aside, understood: true) }
         let minutes: Int = facts.minutes(in: p.interval, activity: kind, now: now, calendar: calendar)
         return AskAnswer(text: "\(Formatting.duration(minutes: minutes)) de \(what) \(p.label).",
-                         basis: "Calculé sur \(DonneesText.plural(count, "session", "sessions")), en \(facts.base.title.lowercased()).", understood: true,
+                         basis: ["Calculé sur \(DonneesText.plural(count, "session", "sessions")), en \(facts.base.title.lowercased()).", aside].compactMap { $0 }.joined(separator: " "), understood: true,
                          bars: AskBars.hours(p.interval, kind: kind, facts: facts, now: now, calendar: calendar))
     }
 

@@ -92,8 +92,8 @@ final class OutilsCache {
         case "contract_hours":
             return OutilsValues.contractHours(facts: facts, now: now, calendar: calendar)
         case "pay":
-            let jobs = ArgentJob.every(facts: facts, now: now, calendar: calendar).map { (job: $0, config: ArgentConfig.load(facts: facts, job: $0)) }
-            return OutilsValues.pay(facts: facts, jobs: jobs, now: now, calendar: calendar, money: money)
+            let jobs = ArgentJob.every(facts: facts, during: FactPeriods.month(now, calendar: calendar), now: now, calendar: calendar).map { (job: $0, config: ArgentConfig.load(facts: facts, job: $0)) }
+            return OutilsValues.pay(facts: facts, jobs: jobs, closings: PayMonth.closings(isActive: active.contains("pay_period")), now: now, calendar: calendar, money: money)
         case "school_timetable":
             let school: SchoolCalendarStore = SchoolCalendarStore()
             return OutilsValues.nextClass(classes, now: now, calendar: calendar)
@@ -116,7 +116,7 @@ final class OutilsCache {
         case "weekly_review":
             return OutilsValues.toConfirm(facts: facts)
         case "month_forecast":
-            return OutilsValues.monthEnd(facts: facts, now: now, calendar: calendar)
+            return OutilsValues.monthEnd(facts: facts, closings: PayMonth.closings(isActive: active.contains("pay_period")), now: now, calendar: calendar)
         case "premium_planner":
             return OutilsValues.workedHoliday(facts: facts, now: now, calendar: calendar)
         case "exam_mode":
