@@ -42,7 +42,7 @@ enum OutilsValues {
         guard let contract = facts.weekContract(on: now, calendar: calendar), contract.weeklyHours > 0 else { return nil }
         let parts = ContractHoursInputs.split(shifts: facts.shifts, leaves: facts.leaves, contract: contract, calendar: calendar)
         let report: ContractHoursReport = ContractHoursBalance.report(
-            contract: ContractHoursInputs.contract(contract),
+            contract: ContractHoursInputs.contract(contract, among: facts.contracts, calendar: calendar),
             sessions: ContractHoursInputs.sessions(facts.sessions, base: facts.base, now: now, calendar: calendar),
             planned: parts.planned, leave: parts.leave, today: now, rule: .unknown,
             trackedSince: FactPeriods.week(now, calendar: calendar).start, calendar: calendar)

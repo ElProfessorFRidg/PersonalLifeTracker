@@ -15,7 +15,7 @@ enum QuotaReminder {
         // Même limite que Mon contrat : les créneaux tombés sur un congé ne sont plus à faire.
         let parts = ContractHoursInputs.split(shifts: facts.shifts, leaves: facts.leaves, employerID: employer, calendar: calendar)
         let target: HoursWeekTarget? = ContractHoursBalance.target(
-            contract: ContractHoursInputs.contract(contract), week: week,
+            contract: ContractHoursInputs.contract(contract, among: facts.contracts, calendar: calendar), week: week,
             sessions: ContractHoursInputs.sessions(facts.sessions, base: facts.base, now: now, calendar: calendar),
             leave: parts.leave, now: now, calendar: calendar)
         return QuotaReminderRules.reminders(doneMinutes: done, limitMinutes: target?.minutes ?? 0,

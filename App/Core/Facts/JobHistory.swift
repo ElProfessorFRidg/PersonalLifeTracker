@@ -15,23 +15,39 @@ enum JobHistory {
     /// Le contrat étendu à toute sa suite : premier jour du premier, dernier jour du dernier. Heures, taux et type restent les siens.
     /// `sameKind` : la dernière paie se compte sur un même type de contrat, et chaque mission d'intérim a la sienne.
     static func whole(_ contract: ContractFact, in contracts: [ContractFact], sameKind: Bool = false, calendar: Calendar) -> ContractFact {
-        if sameKind && contract.kind == .interim { return contract }
+        let list: [ContractFact] = chain(contract, in: contracts, sameKind: sameKind, calendar: calendar)
+        var result: ContractFact = contract
+        result.start = list.map { $0.start }.min() ?? contract.start
+        result.end = lastDay(list, from: contract)
+        return result
+    }
+
+    /// Un ancien contrat laissé sans date de fin ne rallonge pas celui d'aujourd'hui.
+    static func lastDay(_ chain: [ContractFact], from contract: ContractFact) -> Date? {
+        let ahead: [ContractFact] = Array(chain.drop { $0.id != contract.id })
+        return ahead.contains { $0.end == nil } ? nil : ahead.compactMap { $0.end }.max()
+    }
+
+    /// Les contrats qui se suivent sans trou, du premier au dernier. Celui demandé en fait toujours partie.
+    static func chain(_ contract: ContractFact, in contracts: [ContractFact], sameKind: Bool = false, calendar: Calendar) -> [ContractFact] {
+        if sameKind && contract.kind == .interim { return [contract] }
         let list: [ContractFact] = own(contract, in: contracts).filter { !sameKind || $0.kind == contract.kind }
-        guard let here = list.firstIndex(where: { $0.id == contract.id }) else { return contract }
+        guard let here = list.firstIndex(where: { $0.id == contract.id }) else { return [contract] }
         func follows(_ next: ContractFact, _ end: Date?) -> Bool {
             guard let end = end else { return true }
             let gap: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: end), to: calendar.startOfDay(for: next.start)).day ?? 99
             return gap <= gapDays
         }
-        var result: ContractFact = contract
+        var result: [ContractFact] = [contract]
         for one in list[..<here].reversed() {
-            if !follows(ContractFact(start: result.start), one.end) { break }
-            result.start = one.start
+            if !follows(result[0], one.end) { break }
+            result.insert(one, at: 0)
         }
+        var last: Date? = contract.end
         for one in list[(here + 1)...] {
-            guard let end = result.end else { break }
-            if !follows(one, end) { break }
-            result.end = one.end.map { max($0, end) }
+            guard let end = last, follows(one, end) else { break }
+            result.append(one)
+            last = one.end.map { max($0, end) }
         }
         return result
     }

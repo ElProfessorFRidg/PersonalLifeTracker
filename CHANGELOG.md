@@ -6,6 +6,7 @@
 - « Mon contrat passe à 20h à partir de lundi », « avenant à 24h dès le 1er février », « je passe à temps plein en juillet » : les nouvelles heures comptent à partir de ce jour, les semaines d'avant gardent les leurs. Dans Emploi, changer les heures d'un contrat en cours demande depuis quand.
 - Corrigé : après un contrat renouvelé ou passé en CDI, la paie des mois d'avant tombait à zéro, et l'année ne comptait plus que le nouveau contrat.
 - Un contrat dont la suite est déjà notée ne se termine plus : pas de compte à rebours, l'ancienneté part du premier jour, le récap de fin raconte tout le job.
+- Après un avenant ou un renouvellement, « Mon contrat » garde toutes les semaines d'avant, chacune comparée aux heures de son contrat à elle. Un CDD renouvelé en pleine semaine ne la marque plus « incomplète ».
 - « Ma période d'essai finit le 15 février », « j'ai deux mois d'essai » : la date se met dans ton contrat. « On m'a filé 15 balles de pourboire », « j'ai claqué 30 balles au resto » se notent.
 - Demande-moi : « Léa bosse quand ? » ne donne plus tes horaires à toi. « Mon patron refuse mes congés », « si je pose vendredi je perds combien ? », « est-ce que je dépasse mon quota ? » ont leur réponse.
 - Une sauvegarde abîmée (une fin avant son début) ne peut plus fermer l'app.

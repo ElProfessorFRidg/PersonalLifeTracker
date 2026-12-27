@@ -252,7 +252,9 @@ struct AskContext {
         while week.start < min(p.interval.end, now) {
             // Une semaine compte dans la période où elle commence.
             if week.start >= p.interval.start || p.interval.duration < 7 * 86_400 {
-                total += max(0, facts.minutes(in: week, activity: .work, now: now, calendar: calendar) - Int((c.weeklyHours * 60).rounded()))
+                // Avant un avenant, la semaine se compte sur les heures d'alors.
+                let then: Double = facts.contract(on: week.start, calendar: calendar).map { $0.weeklyHours > 0 ? $0.weeklyHours : c.weeklyHours } ?? c.weeklyHours
+                total += max(0, facts.minutes(in: week, activity: .work, now: now, calendar: calendar) - Int((then * 60).rounded()))
             }
             let next: DateInterval = FactPeriods.week(week.start, calendar: calendar, offset: 1)
             if next.start <= week.start { break }

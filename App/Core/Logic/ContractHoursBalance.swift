@@ -40,6 +40,18 @@ struct HoursContractInput: Equatable {
     let weeklyMinutes: Int
     let start: Date
     let end: Date?
+    /// Un job renouvelé ou changé par avenant : chaque semaine garde les heures de son contrat à elle. Du plus ancien au plus récent.
+    var steps: [HoursStep] = []
+
+    /// Les heures attendues ce jour-là.
+    func minutes(on day: Date) -> Int {
+        return steps.last(where: { $0.start <= day })?.weeklyMinutes ?? steps.first?.weeklyMinutes ?? weeklyMinutes
+    }
+}
+
+struct HoursStep: Equatable {
+    let start: Date
+    let weeklyMinutes: Int
 }
 
 /// 106.4 : ce qui se passe réellement pour l'utilisateur. Par défaut l'app ne présume rien.
@@ -150,6 +162,8 @@ struct HoursDistribution: Equatable {
     let overCount: Int
     /// Dépassement fréquent (au moins la moitié des semaines, sur 4 semaines ou plus) : signalé doucement.
     let recurrentOver: Bool
+    /// Faux quand un avenant a changé les heures en route : « tes 13 h » ne vaut plus pour toutes ces semaines.
+    var isSameQuota: Bool = true
 }
 
 enum ContractPeriodState: Equatable {
@@ -302,7 +316,8 @@ enum ContractHoursBalance {
         var guardCount: Int = 0
         while ws <= lastWeek && guardCount < 600 {
             let w: WeekBalance = makeWeek(weekStart: ws, firstDay: firstDay, lastDay: lastDay,
-                                          weeklyMinutes: contract.weeklyMinutes,
+                                          weeklyMinutes: contract.minutes(on: ws <= todayStart && addDays(7, to: ws, calendar: calendar) > today ? todayStart : ws),
+                                          hasNewHours: contract.minutes(on: ws) != contract.minutes(on: addDays(6, to: ws, calendar: calendar)),
                                           sessions: sessions, planned: planned, leave: leave,
                                           today: today, todayStart: todayStart, calendar: calendar)
             weeks.append(w)
@@ -351,6 +366,7 @@ enum ContractHoursBalance {
                                  firstDay: Date,
                                  lastDay: Date?,
                                  weeklyMinutes: Int,
+                                 hasNewHours: Bool,
                                  sessions: [HoursSessionInput],
                                  planned: [HoursPlannedShift],
                                  leave: HoursLeave,
@@ -384,7 +400,8 @@ enum ContractHoursBalance {
         }
         // La date de début est souvent celle de la saisie : la semaine en cours reste entière quand le contrat y commence.
         if isCurrent && covered + beforeStart == 7 { covered = 7 }
-        let isPartial: Bool = covered < 7
+        // Des heures qui changent en pleine semaine : personne ne sait combien étaient attendues.
+        let isPartial: Bool = covered < 7 || (isComplete && hasNewHours)
 
         var dayDone: [Int] = [Int](repeating: 0, count: 7)
         var pending: Int = 0
@@ -551,7 +568,8 @@ enum ContractHoursBalance {
                                  minMinutes: minV,
                                  maxMinutes: maxV,
                                  overCount: over,
-                                 recurrentOver: n >= 4 && over * 2 >= n)
+                                 recurrentOver: n >= 4 && over * 2 >= n,
+                                 isSameQuota: Set(eligible.map { $0.quotaMinutes }).count == 1)
     }
 
     // MARK: Alerte de proximité (109)
@@ -681,9 +699,9 @@ enum ContractHoursText {
     }
 
     /// 106.6 : phrase sur la distribution, sans accuser.
-    static func distributionSentence(_ d: HoursDistribution, quotaMinutes: Int) -> String {
+    static func distributionSentence(_ d: HoursDistribution, quotaMinutes: Int?) -> String {
         let plural: String = d.overCount > 1 ? "s" : ""
-        var text: String = "Tu as dépassé tes \(hours(quotaMinutes)) \(d.overCount) semaine\(plural) sur \(d.weeksCount)."
+        var text: String = "Tu as dépassé \(quotaMinutes.map { "tes " + hours($0) } ?? "ton contrat") \(d.overCount) semaine\(plural) sur \(d.weeksCount)."
         if d.recurrentOver {
             text += " Si ça devient une habitude, un avenant a peut-être été prévu : à vérifier dans ton contrat."
         }

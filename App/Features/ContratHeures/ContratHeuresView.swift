@@ -125,7 +125,8 @@ private struct ContractHoursBody: View {
                 HoursSessionInput(start: s.start, end: s.end, minutes: s.countedMinutes(base: settings.calculationBase, now: now, calendar: calendar),
                                   isConfirmed: s.isConfirmed)
             }
-        let c: HoursContractInput = HoursContractInput(weeklyMinutes: weeklyMinutes, start: contract.startDate, end: contract.endDate)
+        let c: HoursContractInput = all.contracts.first(where: { $0.id == contract.uid }).map { ContractHoursInputs.contract($0, among: all.contracts, calendar: calendar) }
+            ?? HoursContractInput(weeklyMinutes: weeklyMinutes, start: contract.startDate, end: contract.endDate)
         let parts = ContractHoursInputs.split(shifts: facts.shifts, leaves: facts.leaves, employerID: employer.uid, calendar: calendar)
         return ContractHoursBalance.report(contract: c, sessions: inputs, planned: parts.planned, leave: parts.leave,
                                            today: now, rule: rule, trackedSince: inputs.map { $0.start }.min() ?? now, calendar: calendar)
@@ -275,7 +276,7 @@ private struct ContractHoursBody: View {
             parts.append("\(DonneesText.plural(w.pendingCount, "session", "sessions")) à confirmer, hors total.")
         }
         if w.leaveMinutes > 0 { parts.append("\(ContractHoursText.hours(w.leaveMinutes)) de congé, retirées du contrat.") }
-        if w.isPartial, let end = contract.endDate { parts.append("Contrat jusqu'au \(EmploiFormat.date(end)).") }
+        if w.isPartial, let end = contract.endDate, end < w.weekEnd { parts.append("Contrat jusqu'au \(EmploiFormat.date(end)).") }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
@@ -302,7 +303,7 @@ private struct ContractHoursBody: View {
             let count: String = DonneesText.plural(d.weeksCount, "semaine", "semaines")
             return "Contrat jamais dépassé sur \(count)."
         }
-        return ContractHoursText.distributionSentence(d, quotaMinutes: weeklyMinutes)
+        return ContractHoursText.distributionSentence(d, quotaMinutes: d.isSameQuota ? weeklyMinutes : nil)
     }
 
     // MARK: Répartir ou vérifier (106.3, 106.5, 106.7)

@@ -127,7 +127,7 @@ struct StatsView: View {
             return StatsWeekPlan(doneSeconds: done, remainingByDay: remaining, targetSeconds: nil, waitingByDay: activity == .work ? waitingDays(r, facts: all, now: now) : [])
         }
         // Même quota que Mon contrat.
-        let input: HoursContractInput = ContractHoursInputs.contract(contract)
+        let input: HoursContractInput = ContractHoursInputs.contract(contract, among: all.contracts, calendar: calendar)
         let days: [HoursSessionInput] = r.days.filter { $0.workSeconds > 0 }.map { (d: StatsDay) -> HoursSessionInput in
             HoursSessionInput(start: d.day, end: d.day.addingTimeInterval(60), minutes: d.workSeconds / 60)
         }

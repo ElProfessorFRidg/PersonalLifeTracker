@@ -81,4 +81,65 @@ final class JobHistoryTests: XCTestCase {
         XCTAssertEqual(job.contract(over: FactPeriods.month(day(2027, 2, 1), calendar: cal), calendar: cal)?.weeklyHours, 20)
         XCTAssertNil(job.contract(over: FactPeriods.month(day(2026, 8, 1), calendar: cal), calendar: cal))
     }
+
+    // MARK: Les heures de chaque semaine
+
+    /// 10 h jusqu'au dimanche 3 janvier, 20 h ensuite.
+    private func changed(from start: Date? = nil) -> AppFacts {
+        let first: Date = start ?? day(2027, 1, 4)
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(kind: .cdi, start: day(2026, 9, 1), end: cal.date(byAdding: .day, value: -1, to: first), weeklyHours: 10, hourlyGross: 12, employerID: shop),
+                           ContractFact(kind: .cdi, start: first, weeklyHours: 20, hourlyGross: 12, employerID: shop)]
+        // Trois jours de 4 h chaque semaine.
+        for monday in [day(2026, 12, 14), day(2026, 12, 21), day(2027, 1, 4), day(2027, 1, 11)] {
+            for offset in [0, 1, 2] { if let date = cal.date(byAdding: .hour, value: offset * 24 + 9, to: monday) { facts.sessions.append(SessionFact(activity: .work, start: date, end: date.addingTimeInterval(4 * 3600))) } }
+        }
+        return facts
+    }
+
+    private func report(_ facts: AppFacts, now: Date) -> ContractHoursReport {
+        let input: HoursContractInput = ContractHoursInputs.contract(facts.contracts[1], among: facts.contracts, calendar: cal)
+        return ContractHoursBalance.report(contract: input, sessions: ContractHoursInputs.sessions(facts.sessions, base: .exact, now: now, calendar: cal),
+                                           planned: [], today: now, rule: .unknown, trackedSince: day(2026, 12, 14), calendar: cal)
+    }
+
+    func testEachWeekKeepsTheHoursOfItsOwnContract() {
+        let found: ContractHoursReport = report(changed(), now: day(2027, 1, 20, 11))
+        XCTAssertEqual(found.weeks.map { $0.quotaMinutes / 60 }, [10, 10, 10, 20, 20, 20])
+        XCTAssertEqual(found.weeks[0].status, .over)
+        XCTAssertEqual(found.weeks[3].status, .under)
+        XCTAssertEqual(found.distribution?.isSameQuota, false)
+        XCTAssertEqual(found.distribution.map { ContractHoursText.distributionSentence($0, quotaMinutes: nil).hasPrefix("Tu as dépassé ton contrat 2 semaines sur 4.") }, true)
+        // La question sur les heures en plus lit la même règle.
+        let facts: AppFacts = changed()
+        let said: AskAnswer = AskRules.answer("combien d'heures sup en décembre", facts: facts, now: day(2027, 1, 20, 11), calendar: cal, money: { "\($0)" })
+        XCTAssertTrue(said.text.hasPrefix("4 h au-dessus"), said.text)
+    }
+
+    func testAChangeInsideAWeekIsNeverALack() {
+        let facts: AppFacts = changed(from: day(2027, 1, 7))
+        let found: ContractHoursReport = report(facts, now: day(2027, 1, 20, 11))
+        XCTAssertEqual(found.weeks[3].quotaMinutes, 600)
+        XCTAssertTrue(found.weeks[3].isPartial)
+        // En cours, la semaine suit le contrat du jour.
+        XCTAssertEqual(report(facts, now: day(2027, 1, 8, 11)).current?.quotaMinutes, 1200)
+        XCTAssertEqual(report(facts, now: day(2027, 1, 5, 11)).current?.quotaMinutes, 600)
+    }
+
+    func testARenewalDoesNotCutTheWeek() {
+        // Le CDD finit jeudi 31 décembre, le suivant commence vendredi : une vraie semaine de 10 h.
+        let target: HoursWeekTarget? = ContractHoursInputs.target(facts: renewed, week: FactPeriods.week(day(2026, 12, 30), calendar: cal), now: day(2026, 12, 30, 12), calendar: cal)
+        XCTAssertEqual(target?.minutes, 600)
+        XCTAssertEqual(target?.isLackExcused, false)
+        // Quatre mois à 13 h pour 10 : la moyenne ne repart pas de zéro au renouvellement.
+        var busy: AppFacts = renewed
+        busy.sessions = (0..<14).flatMap { (week: Int) -> [SessionFact] in
+            (0..<3).compactMap { (offset: Int) -> SessionFact? in
+                cal.date(byAdding: .day, value: week * 7 + offset, to: day(2026, 10, 5, 9)).map { SessionFact(activity: .work, start: $0, end: $0.addingTimeInterval(4.5 * 3600)) }
+            }
+        }
+        XCTAssertEqual(HoursRaise.of(busy, contract: busy.contracts[1], now: day(2027, 1, 13, 11), calendar: cal)?.isDue, true)
+        busy.contracts[1].weeklyHours = 12
+        XCTAssertNil(HoursRaise.of(busy, contract: busy.contracts[1], now: day(2027, 1, 13, 11), calendar: cal), "Un avenant remet le compte à zéro")
+    }
 }

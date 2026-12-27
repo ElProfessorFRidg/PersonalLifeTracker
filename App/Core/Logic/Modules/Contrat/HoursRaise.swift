@@ -25,7 +25,9 @@ struct HoursRaise: Equatable {
         guard planned > 0, planned < fullTimeMinutes, contract.kind != .stage, contract.kind != .apprentissage else { return nil }
         if let end = contract.end, calendar.startOfDay(for: end) < calendar.startOfDay(for: now) { return nil }
         let monday: Date = PlanningRules.weekStart(for: now, calendar: calendar)
-        let first: Date = calendar.startOfDay(for: contract.start)
+        // Un renouvellement aux mêmes heures ne remet pas le compte à zéro, un avenant si.
+        let same: [ContractFact] = JobHistory.chain(contract, in: facts.contracts, calendar: calendar).prefix { $0.start <= contract.start }.reversed().prefix { $0.weeklyHours == contract.weeklyHours }
+        let first: Date = calendar.startOfDay(for: same.last?.start ?? contract.start)
         let mondays: [Date] = (1...window).compactMap { calendar.date(byAdding: .day, value: -7 * $0, to: monday) }.filter { $0 >= first }.reversed()
         guard let oldest = mondays.first, mondays.count >= earliest else { return nil }
         var minutes: [Date: Int] = [:]

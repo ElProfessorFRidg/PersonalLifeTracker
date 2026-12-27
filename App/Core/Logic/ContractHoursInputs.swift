@@ -3,9 +3,18 @@ import Foundation
 /// Ce que Mon contrat, l'Accueil, les Outils, les Stats et l'alerte de quota donnent au même calcul :
 /// les créneaux à faire d'un côté, les congés et leurs créneaux de l'autre.
 enum ContractHoursInputs {
-    static func contract(_ c: ContractFact) -> HoursContractInput {
-        return HoursContractInput(weeklyMinutes: Int((c.weeklyHours * 60).rounded()), start: c.start, end: c.end)
+    /// Tout le job : un renouvellement en pleine semaine ne la coupe pas, et les semaines d'avant un avenant gardent leurs heures.
+    static func contract(_ c: ContractFact, among contracts: [ContractFact], calendar: Calendar) -> HoursContractInput {
+        let chain: [ContractFact] = JobHistory.chain(c, in: contracts, calendar: calendar)
+        // Un contrat sans heures n'a rien à comparer : la suite s'arrête à lui.
+        let before: [ContractFact] = chain.prefix { $0.id != c.id }.reversed().prefix { $0.weeklyHours > 0 }.reversed()
+        let after: [ContractFact] = Array(chain.drop { $0.id != c.id }.dropFirst().prefix { $0.weeklyHours > 0 })
+        let kept: [ContractFact] = before + [c] + after
+        return HoursContractInput(weeklyMinutes: minutes(c), start: kept[0].start, end: JobHistory.lastDay(kept, from: c),
+                                  steps: kept.map { HoursStep(start: calendar.startOfDay(for: $0.start), weeklyMinutes: minutes($0)) })
     }
+
+    private static func minutes(_ c: ContractFact) -> Int { return Int((c.weeklyHours * 60).rounded()) }
 
     /// Une heure encore à choisir garde sa durée exacte, comme dans Stats, Planning et Paie : le taf a été fait, seul l'arrondi manque.
     static func sessions(_ sessions: [SessionFact], base: CalculationBase, now: Date, calendar: Calendar) -> [HoursSessionInput] {
@@ -24,7 +33,7 @@ enum ContractHoursInputs {
         guard let c = days.lazy.compactMap({ facts.weekContract(on: $0, calendar: calendar) }).first, c.weeklyHours > 0 else { return nil }
         let kept: [SessionFact] = facts.sessions.filter { $0.start >= week.start && $0.start < week.end }
         let shifts: [ShiftFact] = facts.shifts.filter { $0.end > week.start && $0.start < week.end }
-        return ContractHoursBalance.target(contract: contract(c), week: week,
+        return ContractHoursBalance.target(contract: contract(c, among: facts.contracts, calendar: calendar), week: week,
                                            sessions: sessions(kept, base: facts.base, now: now, calendar: calendar),
                                            leave: split(shifts: shifts, leaves: facts.leaves, contract: c, calendar: calendar).leave,
                                            now: now, calendar: calendar)

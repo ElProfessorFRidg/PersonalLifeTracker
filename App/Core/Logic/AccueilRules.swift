@@ -239,7 +239,7 @@ enum AccueilRules {
                                                                              base: facts.base, now: now, calendar: calendar)
             let parts = ContractHoursInputs.split(shifts: facts.shifts.filter { $0.end > period.start }, leaves: facts.leaves,
                                                   contract: contract, calendar: calendar)
-            let report: ContractHoursReport = ContractHoursBalance.report(contract: ContractHoursInputs.contract(contract), sessions: sessions,
+            let report: ContractHoursReport = ContractHoursBalance.report(contract: ContractHoursInputs.contract(contract, among: facts.contracts, calendar: calendar), sessions: sessions,
                                                                          planned: parts.planned, leave: parts.leave, today: now, rule: .unknown,
                                                                          trackedSince: period.start, calendar: calendar)
             if let week = report.current {
