@@ -45,6 +45,8 @@ enum PlanningMessageParser {
                                 ("(?i)(?<![\\d\\p{L}] |\\p{L}|\\d)\\b(lun|mar|mer|jeu|ven|sam|dim)\\.\\s*(?=\\d{1,2}\\s?/)", "$1 "),
                                 // « Horaires d'ouverture : lundi au samedi 9h-19h30 », « le magasin est ouvert de 9h à 20h » : ceux du magasin, pas les tiens.
                                 ("(?i)(\\b(?:horaires?\\s+d['’]ouverture|(?:magasin|resto|restaurant|boutique|bar)\\s+(?:est\\s+|sera\\s+)?ouver(?:t|te)|(?:magasin|resto|restaurant|boutique|bar)\\s+ouvre)\\b(?:(?!\\b(?:tu|toi|vous|je|on|t['’])\\b)[^\\n\\d.,;!]){0,40}?)(?:de\\s+|à\\s+)?\\d{1,2}\\s?(?:h|:)\\s?(?:[0-5]\\d)?(?:\\s?(?:-|–|→|/|à|a)\\s?\\d{1,2}\\s?(?:h|:)?\\s?(?:[0-5]\\d)?)?", "$1"),
+                                // « 18.01. 08:00-16:30 » : une date écrite avec des points.
+                                ("(?m)^([^\\p{L}\\d\\n]*\\d{1,2})\\.(0\\d|1[0-2])\\.(?=[ \\t]+\\S)", "$1/$2 :"),
                                 // « Jeudi 24/12 » seul sur sa ligne : personne ne bosse de 24 h à 12 h.
                                 ("(?im)^(\\W*(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\\.?)\\s+(?=(?:1[3-9]|2\\d|3[01])\\s?/\\s?1[0-2]\\s*:?\\s*$)", "$1 le ")] {
             text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
@@ -680,7 +682,7 @@ enum PlanningMessageParser {
         ] {
             text = text.replacingOccurrences(of: old, with: " ", options: [.regularExpression, .caseInsensitive])
         }
-        return text.replacingOccurrences(of: "(?:au lieu d[eu]s?|[àa] la place d[eu]s?|plut[oô]t que|et pas|et non)[ \\t]+(?:de[ \\t]+)?\(time)[ \\t]*(?:-|–|/|à|a|[ \\t])[ \\t]*\(time)(?![ \\t]*[-–àa/][ \\t]*\\d)",
+        return text.replacingOccurrences(of: "(?:au lieu d[eu]s?|[àa] la place d[eu]s?|plut[oô]t que|et pas|et plus|et non|, ?pas)[ \\t]+(?:de[ \\t]+)?\(time)[ \\t]*(?:-|–|/|à|a|[ \\t])[ \\t]*\(time)(?![ \\t]*[-–àa/][ \\t]*\\d)",
                                          with: " ", options: [.regularExpression, .caseInsensitive])
     }
 
@@ -811,7 +813,7 @@ enum PlanningMessageParser {
     }
 
     private static func result(_ reader: MessageReader, lines: [String], names: [String]) -> Result {
-        let mine: MessageOwners.Choice = MessageOwners.choose(reader.found, names: names, saysYou: lines.contains { $0.range(of: "^\\W*(?:toi|pour toi)\\b", options: [.regularExpression, .caseInsensitive]) != nil })
+        let mine: MessageOwners.Choice = MessageOwners.choose(reader.found, names: names, saysYou: lines.contains { $0.range(of: "(?:^\\W*(?:pour )?toi\\b)|\\btoi *:? +(?:de +|tu +)?\\d", options: [.regularExpression, .caseInsensitive]) != nil })
         var result: Result = Result()
         result.people = mine.people
         let bad: Set<Int> = reader.unreadable
@@ -1007,7 +1009,8 @@ struct MessageReader {
         case .to: state.isSpan = state.lastDay != nil && state.previousIsDay
         case .except: state.excludes = true
         case .same:
-            guard let last = found.last?.day, !isOpen else { return }
+            // « Dimanche reste pareil 9h-13h » : ses heures sont écrites.
+            guard let last = found.last?.day, !isOpen, !state.hoursFollow else { return }
             for item in found.filter({ $0.day == last }) { attach(item.range, &state, line) }
             state.copied = days
         case .comma:
@@ -1231,7 +1234,7 @@ struct MessageReader {
     }
 
     private func entry(_ range: ShiftTimeRange, day: Date, chunk: Int, _ state: LineState, _ line: Int) -> Found {
-        let close: [String] = state.isAddressed ? [] : state.owners(chunk: chunk)
+        let close: [String] = state.isYours(chunk) ? [] : state.owners(chunk: chunk)
         return Found(line: line, day: day, range: range, owners: close.isEmpty ? [heading].compactMap { $0 } : close,
                      isHeading: close.isEmpty && heading != nil, isGuessed: guessed)
     }
@@ -1260,6 +1263,8 @@ struct MessageReader {
         let isRangeFirst: Bool
         /// « tu », « toi » : la ligne te parle, le prénom est celui d'un collègue.
         let isAddressed: Bool
+        /// « Samedi : Léa 9h-14h, toi 14h-20h » : à chacun son bout de phrase. Vide sinon.
+        private let yourChunks: Set<Int>
         let headingName: String?
         let isOnlyName: Bool
         let startsWithDay: Bool
@@ -1289,15 +1294,28 @@ struct MessageReader {
             var names: [(String, Int, Int)] = []
             var ranges: [(Int, Int)] = []
             var busy: Set<Int> = []
+            var yours: Set<Int> = []
+            var theirs: Set<Int> = []
             for (position, token) in rest.enumerated() {
                 if token == .comma || token == .and { chunk += 1 }
                 if case .name(let value) = token { names.append((value, chunk, position)) }
                 if token.isRange { ranges.append((chunk, position)) }
                 if token.isRange || token.isDay { busy.insert(chunk) }
+                if token == .second { yours.insert(chunk) }
+                if token.isRange, position > 0, case .name = rest[position - 1] { theirs.insert(chunk) }
             }
             allNames = names
             self.ranges = ranges
             busyChunks = busy
+            let mine: Set<Int> = Set(ranges.map { $0.0 }).intersection(yours)
+            yourChunks = mine.isEmpty || theirs.subtracting(yours).isEmpty ? [] : mine
+        }
+
+        func isYours(_ chunk: Int) -> Bool { return yourChunks.isEmpty ? isAddressed : yourChunks.contains(chunk) }
+
+        /// Les heures viennent juste après, sans autre jour entre les deux.
+        var hoursFollow: Bool {
+            return tokens[min(index, tokens.count)...].first { $0 != .link && $0 != .word }?.isRange ?? false
         }
 
         /// Un jour reste à lire sur la ligne.

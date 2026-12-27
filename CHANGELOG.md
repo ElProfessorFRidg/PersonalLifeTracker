@@ -34,6 +34,7 @@
 - Demande-moi : chômage technique (60 % du brut) et RSA avant 25 ans, avec la page officielle.
 - Planning collé : avec une ligne « Toi : … », les jours de Léa ne sont plus pris pour les tiens. « M 19/01 RH » est un repos, plus un service de 19 h à 1 h.
 - Plusieurs employeurs : les heures à confirmer sont dites à part, comme dans la paie.
+- Planning collé : « samedi : Léa 9h-14h, toi 14h-20h » ne garde que tes heures, « 11h-19h et plus 10h-18h » que les nouvelles, « 18.01. » est lu comme une date.
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
 - Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.

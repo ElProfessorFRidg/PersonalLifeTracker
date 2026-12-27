@@ -323,4 +323,15 @@ final class PlanningBySlotTests: XCTestCase {
         XCTAssertEqual(days(read), ["18 9-13", "21 12-20"])
         XCTAssertEqual(read.cancelled.map { calendar.component(.day, from: $0) }, [19, 20])
     }
+
+    /// Plusieurs personnes sur la même ligne, l'ancien horaire rappelé, des dates à points.
+    func testEachPartOfTheLine() {
+        XCTAssertEqual(days(read("Samedi : Léa 9h-14h, toi 14h-20h")), ["16 14-20"])
+        XCTAssertEqual(days(read("Samedi toi 9h-14h, Léa 14h-20h")), ["16 9-14"])
+        XCTAssertEqual(days(read("Samedi : Léa 9h-14h, toi 14h-20h\nDimanche : Léa 9h-13h")), ["16 14-20"])
+        XCTAssertEqual(days(read("Samedi tu bosses avec Léa 9h-14h, dimanche avec Tom 10h-15h")), ["16 9-14", "17 10-15"])
+        XCTAssertEqual(days(read("Samedi c'est 11h-19h et plus 10h-18h\nDimanche reste pareil 9h-13h")), ["16 11-19", "17 9-13"])
+        XCTAssertEqual(days(read("Samedi 9h-13h, dimanche pareil")), ["16 9-13", "17 9-13"])
+        XCTAssertEqual(days(read("18.01. 08:00-16:30\n19.01. repos\n20.01. 12:00-20:00")), ["18 8-16", "20 12-20"])
+    }
 }
