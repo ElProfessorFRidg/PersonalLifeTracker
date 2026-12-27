@@ -24,7 +24,7 @@
 - Demande-moi connaît de nouvelles règles, avec leur source : finir tard avant 18 ans, la nuit, le trajet entre deux magasins, le retard sur la paie, la date limite des congés. « J'aurai fait combien d'heures fin janvier » ajoute ce qui est prévu.
 - Messages : « samedi tu viens à 13h, tu finis comme d'hab » garde ta fin habituelle. « Mardi 19/01 formation 9h-17h » est lu avec ses heures.
 - Planning collé : les jours en majuscules (« MAR 9-13, MER 14-20 ») ne glissent plus d'un jour, et un tableau aux cases séparées par une seule espace est lu.
-- Demande-moi : « comment je note une dépense ? », « comment j'ajoute un rappel ? » et vingt autres « comment je… » donnent la phrase à écrire, avec un bouton qui la met dans le champ.
+- Demande-moi : « comment je note une dépense ? », « comment j'ajoute un rappel ? » et vingt autres « comment je… » donnent la phrase à écrire, avec un bouton qui la met dans le champ. Pareil pour chaque réponse qui cite une phrase.
 - Demande-moi : « où je note mes pourboires ? », « où est l'emploi du temps ? », « montre-moi mon récap » ouvrent le bon écran.
 - Une phrase : « demain appeler la banque », « le 20 rendre les livres » deviennent une chose à faire. « Dentiste mardi » demande l'heure, phrase prête dans le champ.
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».

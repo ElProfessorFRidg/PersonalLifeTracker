@@ -23,6 +23,16 @@ struct AskAnswer: Equatable {
     var phone: String? = nil
     /// Une phrase à écrire telle quelle : d'un toucher, elle remplit le champ.
     var example: String? = nil
+
+    /// L'exemple, ou celui que la réponse cite déjà : « Dis « pourboire 12 » ».
+    var phrase: String? {
+        if let example = example { return example }
+        for line in [text, basis ?? ""] {
+            guard let said = DonneesText.matches("(?:[Dd]is|[ÉEée]cris)(?:-moi)? « ([^»]+) »", in: line).first, said.count > 1 else { continue }
+            return said[1].trimmingCharacters(in: CharacterSet(charactersIn: " \u{00A0}…"))
+        }
+        return nil
+    }
 }
 
 struct AskPeriod: Equatable {

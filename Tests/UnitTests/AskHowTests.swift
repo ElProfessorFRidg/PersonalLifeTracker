@@ -62,7 +62,7 @@ final class AskHowTests: XCTestCase {
     }
 
     private func read(_ line: String) -> AskReading {
-        return AskReading.read(line, facts: facts, categories: [], subjects: ["Maths"], noted: NotedThings(), now: now, calendar: cal)
+        return AskReading.read(line, facts: facts, categories: ["Repas"], subjects: ["Maths"], noted: NotedThings(), now: now, calendar: cal)
     }
 
     /// « Demain appeler la banque » : le jour d'abord. Le taf garde son planning.
@@ -93,5 +93,18 @@ final class AskHowTests: XCTestCase {
         XCTAssertFalse(ask("combien je fais en moyenne ?").text.contains("maths"))
         XCTAssertTrue(ask("quand j'ai commencé ce taf ?").text.contains("septembre"))
         XCTAssertEqual(read("mon prochain dimanche off"), .question)
+    }
+
+    /// Les réponses qui citent une phrase la proposent aussi.
+    func testAnAnswerLendsItsSentence() {
+        func answer(_ text: String, _ basis: String? = nil) -> AskAnswer { return AskAnswer(text: text, basis: basis, understood: true) }
+        XCTAssertEqual(answer("Aucun frais noté. Dis « repas 8,50 ».").phrase, "repas 8,50")
+        XCTAssertEqual(answer("Rien de noté.", "Dis-moi « 14 en maths », je compte la suite.").phrase, "14 en maths")
+        XCTAssertEqual(answer("J'ai pas son numéro. Dis « numéro de Karim 06… ».").phrase, "numéro de Karim 06")
+        XCTAssertNil(answer("Tout est dans « Quoi de neuf », en bas des Réglages.").phrase)
+        for line in ["combien je dépense en transport", "mes devoirs", "mon chef", "qui est mon chef ?"] {
+            guard let phrase = ask(line).phrase else { continue }
+            XCTAssertNotEqual(read(phrase), .question, line)
+        }
     }
 }

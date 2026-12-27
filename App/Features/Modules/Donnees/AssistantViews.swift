@@ -167,7 +167,7 @@ struct AskView: View {
                     Text(answer.text).font(.body)
                 }
                 if let basis = answer.basis { PLTHeroCaption(basis) }
-                if let example = answer.example {
+                if let example = answer.phrase {
                     Button("L'écrire", systemImage: "pencil") {
                         question = example
                         isTyping = true
