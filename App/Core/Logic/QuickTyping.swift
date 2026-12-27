@@ -106,9 +106,10 @@ enum QuickTyping {
         ("^(?:mets|met|passe|change) (?:ma|la) pause [aà] (\\d{1,3} ?(?:min(?:utes?)?|mn))$", "pause de $1"),
         ("^(?:on m['’]a prolong[eé](?:e)?|on me prolonge|je suis prolong[eé]e?|je reste(?: au taf)?|je fais plus|je continue)(?: ce soir)? jusqu['’][aà] (\\d{1,2} ?h ?\\d{0,2})(?: ce soir)?$", "je finis à $1 aujourd'hui"),
         ("^(?:je suis plus au taf|je ne suis plus au taf|je suis rentr[eé]e?(?: du taf| chez moi)?|je suis sortie? du taf|j['’]ai quitt[eé] le taf)$", "je sors du taf"),
-        ("^(?:mes )?d[eé]penses (?:de la|cette) semaine$", "combien j'ai dépensé cette semaine"),
-        ("^(?:mes )?d[eé]penses (?:du|ce|de ce) mois(?:-ci)?$", "combien j'ai dépensé ce mois-ci"),
+        ("^(?:mes )?(?:frais|d[eé]penses) (?:de la|cette) semaine$", "combien j'ai dépensé cette semaine"),
+        ("^(?:mes )?(?:frais|d[eé]penses) (?:du|ce|de ce) mois(?:-ci)?$", "combien j'ai dépensé ce mois-ci"),
         ("^(?:mes )?(?:frais|d[eé]penses) (du \\d.+|en .+|d['’]hier)$", "combien j'ai dépensé $1"),
+        ("^(?:ajoute|mets|rajoute) (\\d{1,5}(?:[.,]\\d{1,2})? ?(?:€|euros?|balles)) (?:à|a|dans|sur|pour) mon (?:objectif|épargne|epargne|projet) ?(.*)$", "j'ai mis $1 de côté pour $2"),
         // « Le ciné m'a coûté 9 € » : le frais, sans l'histoire.
         ("^[cç]a m['\u{2019}]a co[uû]t[eé] (\\d{1,4}(?:[.,]\\d{1,2})? ?(?:€|euros?|balles))(?: hier| aujourd['\u{2019}]hui)?$", "dépense $1"),
         ("^(?:le |la |l['\u{2019}]|les |mon |ma |mes )?([\\p{L} -]{2,25}?) (?:m['\u{2019}](?:a|ont)|a|ont) co[uû]t[eé]e?s? (\\d{1,4}(?:[.,]\\d{1,2})? ?(?:€|euros?|balles))$", "$1 $2"),

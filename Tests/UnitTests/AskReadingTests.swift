@@ -185,6 +185,14 @@ final class AskReadingTests: XCTestCase {
         XCTAssertEqual(turned("quels soirs je suis libre la semaine prochaine ?"), "quels soirs je suis libre la semaine prochaine")
     }
 
+    func testMoneyComingIn() {
+        func answer(_ text: String) -> AskAnswer { return AskRules.answer(text, facts: facts(), now: nov17(20, 0), calendar: calendar, money: { "\(Int($0.rounded())) €" }) }
+        XCTAssertEqual(answer("mamie m'a donné 50 euros").moduleID, "until_payday")
+        XCTAssertEqual(answer("supprime le dernier frais").moduleID, "expenses")
+        XCTAssertEqual(answer("je finis dans une demi-heure").text, "Ça fera 20:30.")
+        XCTAssertEqual(QuickTyping.fixed("ajoute 50 euros à mon objectif voyage"), "j'ai mis 50 euros de côté pour voyage")
+    }
+
     func testEverySaturday() {
         var facts: AppFacts = self.facts()
         facts.contracts = [ContractFact(start: makeDate(calendar, 2026, 9, 1, 0, 0), weeklyHours: 12, hourlyGross: 12)]

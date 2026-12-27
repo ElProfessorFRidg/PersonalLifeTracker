@@ -14,9 +14,14 @@ enum AskMiss {
         func says(_ parts: String...) -> Bool { return parts.contains { text.contains(" \($0) ") } }
         func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
         func reply(_ text: String, _ moduleID: String = "", page: AppPage? = nil) -> AskAnswer { return AskAnswer(text: text, basis: nil, understood: true, moduleID: moduleID, page: page) }
-        if ["j ai recu mon salaire", "j ai touche mon salaire", "mon salaire est tombe", "ma paie est tombee", "ma paye est tombee", "j ai recu ma paye", "la paie est tombee", "la paye est tombee"].contains(words.joined(separator: " ")) {
+        if ["j ai recu mon salaire", "j ai touche mon salaire", "mon salaire est tombe", "ma paie est tombee", "ma paye est tombee", "j ai recu ma paye", "la paie est tombee", "la paye est tombee", "ma paie est arrivee", "ma paye est arrivee", "mon salaire est arrive", "j ai ete paye", "j ai ete payee"].contains(words.joined(separator: " ")) {
             return AskAnswer(text: "Combien ?", basis: nil, understood: true, moduleID: "pay_reconciliation", example: "paie 480 €")
         }
+        // « Mamie m'a donné 50 € » : ça change ton solde, et lui seul.
+        if question.contains(where: { $0.isNumber }), says("j ai recu", "m a donne", "m ont donne", "j ai vendu", "j ai retire", "j ai trouve"), has("euro", "balle") || question.contains("€") {
+            return AskAnswer(text: "Redonne-moi ton solde et j'en tiens compte.", basis: nil, understood: true, moduleID: "until_payday", example: "il me reste 120 € sur mon compte")
+        }
+        if [" annule ", " supprime ", " efface ", " enleve "].contains(where: { text.hasPrefix($0) }), has("depense", "frais") { return reply("Dans Frais, touche les trois points de la ligne, puis Supprimer.", "expenses") }
         // « J'ai pris deux pauses » : il manque leur durée.
         if says("pauses"), says("j ai pris", "j ai fait"), !words.contains("combien"), !has("droit", "paye") { return reply("De combien ? Dis « pause de 20 min », une par une.", "breaks") }
         // Rien ne tourne : le bouton Arrêter ou Pause n'existe pas.

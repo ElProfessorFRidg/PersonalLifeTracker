@@ -56,6 +56,7 @@
 - « Quels jours je suis libre la semaine prochaine ? » donne les jours de cette semaine-là. « Quels soirs » : ceux sans rien après 19 h.
 - « Si je bosse tous les samedis, je gagne combien ? » : le montant par mois. « C'est quoi mon salaire net ? » donne ton chiffre, plus la définition.
 - « Payé 12 euros 50 de l'heure » note bien 12,50 €. Avant, ça lisait 50 €. « Douze sur vingt en philo » et « le ciné m'a coûté 9 € » se notent aussi.
+- « Mamie m'a donné 50 € », « supprime le dernier frais », « ajoute 50 € à mon objectif voyage », « je finis dans une demi-heure » : l'app sait quoi répondre.
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
 - Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.

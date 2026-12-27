@@ -19,9 +19,22 @@ struct AskNow {
 
     func answer() -> AskAnswer? {
         if let pay = momentPay() { return pay }
+        if let time = inMinutes() { return time }
         guard let shift = facts.unclocked(at: now, calendar: calendar), shift.activity == .work else { return nil }
         if let time = during(shift) { return time }
         return soFar(shift)
+    }
+
+    /// « Je finis dans une demi-heure » : l'heure que ça fera.
+    private func inMinutes() -> AskAnswer? {
+        guard says("je quitte dans", "je finis dans", "je termine dans", "je commence dans"), !words.contains("combien"), !words.contains("quand") else { return nil }
+        let minutes: Int
+        if says("demi heure") { minutes = 30 } else if says("une heure et demie") { minutes = 90 } else if says("dans une heure") { minutes = 60 } else {
+            guard let found = DonneesText.matches("dans (\\d{1,3}) ?(min|mn|minutes?|h|heures?)\\b", in: folded).first, found.count > 2, let count = Int(found[1]) else { return nil }
+            minutes = found[2].hasPrefix("h") ? count * 60 : count
+        }
+        guard (1...720).contains(minutes), let date = calendar.date(byAdding: .minute, value: minutes, to: now) else { return nil }
+        return AskAnswer(text: "Ça fera \(Formatting.clock(date, calendar: calendar)).", basis: nil, understood: true)
     }
 
     /// « Combien je gagne ce soir ? » : le service de ce soir, pas le mois.

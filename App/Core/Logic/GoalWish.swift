@@ -103,7 +103,7 @@ struct GoalWish: Equatable {
         text = text.replacingOccurrences(of: "\\b(?:de c[ôo]t[ée]|d'[ée]conomies?|d'[ée]pargne)\\b", with: " ", options: options)
         text = text.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: CharacterSet(charactersIn: " ,:;"))
         for _ in 0..<3 { text = text.replacingOccurrences(of: "^(?:pour |de |du |des |me |m'|payer |acheter |passer |avoir |le |la |les |l'|un |une |mon |ma |mes )", with: "", options: options) }
-        text = text.replacingOccurrences(of: "\\s(?:pour|de|d'|et|en)$", with: "", options: options).trimmingCharacters(in: .whitespaces)
+        text = text.replacingOccurrences(of: "\\s(?:pour|de|d'|et|en|à|a)$", with: "", options: options).trimmingCharacters(in: .whitespaces)
         if text.count < 2 || text.count > 40 { return plainName }
         return text.prefix(1).uppercased() + text.dropFirst()
     }
