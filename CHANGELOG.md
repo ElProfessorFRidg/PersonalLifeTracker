@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 27 décembre
+- Tu passes juste au taf sans bosser ? « Juste passé » enlève la session d'un toucher, avec « Annuler » : Rodage, Accueil, Sessions, Centre de fiabilité.
 - « Mon contrat passe à 20h à partir de lundi », « avenant à 24h dès le 1er février », « je passe à temps plein en juillet » : les nouvelles heures comptent à partir de ce jour, les semaines d'avant gardent les leurs. Dans Emploi, changer les heures d'un contrat en cours demande depuis quand.
 - Corrigé : après un contrat renouvelé ou passé en CDI, la paie des mois d'avant tombait à zéro, et l'année ne comptait plus que le nouveau contrat.
 - Un contrat dont la suite est déjà notée ne se termine plus : pas de compte à rebours, l'ancienneté part du premier jour, le récap de fin raconte tout le job.

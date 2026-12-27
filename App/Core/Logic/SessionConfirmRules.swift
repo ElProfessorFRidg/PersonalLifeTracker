@@ -55,6 +55,29 @@ struct SessionConfirmBatch: Equatable, Identifiable {
     }
 }
 
+/// « Je suis juste passé » : la détection a compté une présence qui n'était pas du taf. Pur.
+enum PassedByRules {
+    /// Au-delà, on ne passe plus : on y était, mais pas pour bosser.
+    static let shortVisit: TimeInterval = 3600
+
+    /// Rien pour une session notée à la main ou encore en cours : elle a sa propre suppression.
+    static func title(activity: ActivityType, source: SessionSource, start: Date, end: Date?) -> String? {
+        guard source == .gps, let end = end else { return nil }
+        if end.timeIntervalSince(start) < shortVisit { return "Juste passé" }
+        switch activity {
+        case .work: return "Pas bossé"
+        case .education: return "Pas en cours"
+        default: return "Ne pas compter"
+        }
+    }
+
+    /// Dans une carte déjà pleine, le bouton n'apparaît que pour un passage court.
+    static func isShort(start: Date, end: Date?) -> Bool {
+        guard let end = end else { return false }
+        return end.timeIntervalSince(start) < shortVisit
+    }
+}
+
 /// « Tout confirmer » : les mêmes réponses que session par session. Pur.
 enum SessionConfirmRules {
     /// Une heure déjà choisie est gardée. En base exacte, rien n'est figé sauf une heure en doute.

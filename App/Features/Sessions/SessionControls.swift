@@ -116,7 +116,7 @@ enum SessionControls {
     // MARK: Supprimer
 
     /// Supprime la session et ses pauses. « Annuler » remet tout.
-    static func delete(_ session: WorkSession, context: ModelContext, undo: UndoCenter?) {
+    static func delete(_ session: WorkSession, message: String = "Session supprimée", context: ModelContext, undo: UndoCenter?) {
         let copy: ExportedSession = UndoSnapshots.exportedSession(session)
         let uid: UUID = session.uid
         let pauses: [BreakRecord] = BreakStore.shared.breaks(for: uid)
@@ -126,7 +126,7 @@ enum SessionControls {
         NotificationCoordinator.sessionAnswered(uid)
         NowPostponeStore().clear(uid)
         LiveActivityService.sessionDidChange()
-        undo?.register(message: "Session supprimée") {
+        undo?.register(message: message) {
             var restored: ExportedSession = copy
             // Une autre session tourne depuis : jamais deux en même temps, celle-ci s'arrête où l'autre commence.
             let running: WorkSession? = (try? SessionService(context: context).runningSession()) ?? nil
@@ -377,6 +377,21 @@ struct SessionAnswerButtons: View {
     let report: (String?) -> Void
 
     var body: some View {
+        // La réponse « Juste passé » enlève la session pendant que sa carte s'en va.
+        if session.isDeleted || session.modelContext == nil {
+            EmptyView()
+        } else if PassedByRules.isShort(start: session.startDate, end: session.endDate) {
+            VStack(spacing: 12) {
+                answers
+                SessionPassedButton(session: session)
+            }
+        } else {
+            answers
+        }
+    }
+
+    @ViewBuilder
+    private var answers: some View {
         if session.activity == .unknown {
             SessionButtonPair {
                 typeButton(.work)
@@ -410,6 +425,33 @@ struct SessionAnswerButtons: View {
             SessionControls.setActivity(activity, of: session, context: context, undo: undoCenter, report: report)
         }
         .buttonStyle(.pltSecondary)
+    }
+}
+
+/// « Juste passé » : la session détectée sort des heures, « Annuler » la remet. Sans « Annuler », une question d'abord.
+struct SessionPassedButton: View {
+    @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @State private var asks: Bool = false
+    let session: WorkSession
+
+    var body: some View {
+        if !session.isDeleted, session.modelContext != nil,
+           let title = PassedByRules.title(activity: session.activity, source: session.source, start: session.startDate, end: session.endDate) {
+            Button(title) {
+                guard SessionControls.acceptsTap() else { return }
+                if undoCenter?.isEnabled == true { remove() } else { asks = true }
+            }
+            .buttonStyle(.pltSecondary)
+            .confirmationDialog("Supprimer cette session ?", isPresented: $asks, titleVisibility: .visible) {
+                Button("Supprimer", role: .destructive) { remove() }
+                Button("Annuler", role: .cancel) { }
+            }
+        }
+    }
+
+    private func remove() {
+        SessionControls.delete(session, message: "Retiré de tes heures", context: context, undo: undoCenter)
     }
 }
 

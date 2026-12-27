@@ -56,6 +56,22 @@ final class SessionControlsTests: XCTestCase {
         XCTAssertEqual(back.note, "rush")
     }
 
+    /// « Juste passé » : la visite sort des heures, et « Annuler » la remet, toujours à confirmer.
+    func testPassedByIsRemovedAndComesBackUnconfirmed() throws {
+        let context: ModelContext = try makeContext()
+        let undo: UndoCenter = UndoCenter()
+        let session: WorkSession = WorkSession(activity: .work, start: nov16(18, 13), end: nov16(18, 21), source: .gps, isConfirmed: false)
+        context.insert(session)
+        try context.save()
+        SessionControls.delete(session, message: "Retiré de tes heures", context: context, undo: undo)
+        XCTAssertTrue(try all(context).isEmpty)
+        XCTAssertNil(session.modelContext, "la carte qui s'en va ne doit plus lire la session")
+        undo.performUndo()
+        let back: WorkSession = try XCTUnwrap(try all(context).first)
+        XCTAssertFalse(back.isConfirmed)
+        XCTAssertEqual(back.endDate, nov16(18, 21))
+    }
+
     func testConfirmAllIsUndoneInOneGo() throws {
         let context: ModelContext = try makeContext()
         let undo: UndoCenter = UndoCenter()

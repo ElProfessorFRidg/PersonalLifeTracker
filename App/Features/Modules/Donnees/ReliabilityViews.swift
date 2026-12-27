@@ -10,24 +10,29 @@ struct TrustReviewList: View {
 
     var body: some View {
         PLTListGroup {
-            ForEach(sessions) { (session: WorkSession) in
+            ForEach(sessions.filter { !$0.isDeleted && $0.modelContext != nil }) { (session: WorkSession) in
                 row(session)
             }
         }
     }
 
     private func row(_ session: WorkSession) -> some View {
-        HStack(spacing: 0) {
+        VStack(spacing: 0) {
             NavigationLink {
                 SessionDetailView(session: session)
             } label: {
                 PLTRow(title: session.place?.name ?? session.activity.title, subtitle: subtitle(session),
-                       showsChevron: session.isConfirmed, showsSeparator: false)
+                       showsChevron: true, showsSeparator: false)
             }
             .buttonStyle(.pltRow)
             if !session.isConfirmed {
-                DOPill(title: "C'est bon") { confirm(session) }
-                    .padding(.trailing, Theme.Spacing.m)
+                SessionButtonPair {
+                    Button("C'est bon") { confirm(session) }
+                        .buttonStyle(.pltSecondary)
+                    SessionPassedButton(session: session)
+                }
+                .padding(.horizontal, Theme.Spacing.m)
+                .padding(.bottom, Theme.Spacing.m)
             }
         }
         .overlay(alignment: .bottom) { DODivider() }

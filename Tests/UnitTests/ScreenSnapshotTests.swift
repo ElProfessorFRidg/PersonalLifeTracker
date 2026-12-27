@@ -1965,6 +1965,30 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// Passé huit minutes au taf : la question du Rodage et la carte à confirmer montrent aussi la réponse « non ».
+    func test118JustePasse() {
+        func addVisit(_ handles: ScreenSnapshotSeedHandles) {
+            guard let context = handles.tafPlace.modelContext else { return }
+            let calendar: Calendar = Calendar.current
+            let yesterday: Date = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: Date())) ?? Date()
+            let start: Date = calendar.date(bySettingHour: 18, minute: 13, second: 0, of: yesterday) ?? yesterday
+            let known: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>())) ?? []
+            if known.contains(where: { $0.startDate == start }) { return }
+            context.insert(WorkSession(activity: .work, start: start, end: start.addingTimeInterval(8 * 60), place: handles.tafPlace, source: .gps, isConfirmed: false))
+            try? context.save()
+        }
+        let screen: [ShotResult] = shoot("118-juste-passe", height: 1100, themes: ShotTheme.twoThemes, navigation: true) { (handles: ScreenSnapshotSeedHandles) -> AnyView in
+            addVisit(handles)
+            return AnyView(BreakInView())
+        }
+        let cards: [ShotResult] = shoot("118b-juste-passe-carte", height: 1100, themes: ShotTheme.twoThemes, navigation: true) { (handles: ScreenSnapshotSeedHandles) -> AnyView in
+            addVisit(handles)
+            return AnyView(NowCardModuleView())
+        }
+        XCTAssertEqual(screen.count + cards.count, 4)
+        assertRendered(screen + cards)
+    }
+
     /// Le ticket de fin de service : un jour ordinaire, un férié, et le même en très grand texte.
     func test35Ticket() {
         let calendar: Calendar = Calendar.current

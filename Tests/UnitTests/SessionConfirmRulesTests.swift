@@ -87,6 +87,26 @@ final class SessionConfirmRulesTests: XCTestCase {
         XCTAssertEqual(list.first?.seconds, 5 * 3600 + 30 * 60)
     }
 
+    // MARK: Juste passé
+
+    func testPassingByIsOfferedForADetectedVisit() {
+        XCTAssertEqual(PassedByRules.title(activity: .work, source: .gps, start: nov16(18, 13), end: nov16(18, 21)), "Juste passé")
+        XCTAssertEqual(PassedByRules.title(activity: .education, source: .gps, start: nov16(18, 13), end: nov16(18, 21)), "Juste passé")
+        XCTAssertTrue(PassedByRules.isShort(start: nov16(18, 13), end: nov16(18, 21)))
+    }
+
+    func testALongVisitIsNotPassingBy() {
+        XCTAssertEqual(PassedByRules.title(activity: .work, source: .gps, start: nov16(18, 0), end: nov16(19, 0)), "Pas bossé")
+        XCTAssertEqual(PassedByRules.title(activity: .education, source: .gps, start: nov16(8, 0), end: nov16(12, 0)), "Pas en cours")
+        XCTAssertFalse(PassedByRules.isShort(start: nov16(18, 0), end: nov16(19, 0)))
+    }
+
+    func testARunningOrHandWrittenSessionIsNotPassingBy() {
+        XCTAssertNil(PassedByRules.title(activity: .work, source: .gps, start: nov16(18, 13), end: nil))
+        XCTAssertNil(PassedByRules.title(activity: .work, source: .manual, start: nov16(18, 13), end: nov16(18, 21)))
+        XCTAssertFalse(PassedByRules.isShort(start: nov16(18, 13), end: nil))
+    }
+
     // MARK: Lieu au démarrage
 
     func testShopWhereYouWorkIsOfferedForWork() {

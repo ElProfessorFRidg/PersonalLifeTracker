@@ -445,7 +445,12 @@ struct SessionConfirmCard: View {
     let now: Date
     let report: (String?) -> Void
 
+    @ViewBuilder
     var body: some View {
+        if !session.isDeleted && session.modelContext != nil { card }
+    }
+
+    private var card: some View {
         PLTCard {
             NavigationLink {
                 SessionDetailView(session: session)
