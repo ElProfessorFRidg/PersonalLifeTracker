@@ -93,4 +93,11 @@ final class ClosedHolidaysTests: XCTestCase {
         let target: HoursWeekTarget = try XCTUnwrap(ContractHoursInputs.target(facts: facts, week: week, now: boxingDay, calendar: cal))
         XCTAssertLessThan(target.minutes, 13 * 60)
     }
+
+    /// « Non, j'ai bossé » : la question ne revient pas pour ce férié.
+    func testAWorkedHolidayIsNotAskedAgain() throws {
+        let found: ClosedHoliday = try XCTUnwrap(ClosedHolidays.find(facts: fridays(), now: boxingDay, calendar: cal).first)
+        XCTAssertNotNil(ClosedHolidays.nudge(fridays(), now: boxingDay, calendar: cal))
+        XCTAssertNil(ClosedHolidays.nudge(fridays(), now: boxingDay, calendar: cal, worked: [HolidayWorkedAnswers.id(found.day)]))
+    }
 }

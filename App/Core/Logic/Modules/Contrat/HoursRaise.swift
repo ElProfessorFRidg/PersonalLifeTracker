@@ -52,10 +52,10 @@ struct HoursRaise: Equatable {
         return ContractRules.followedIndex(in: spans, at: now, calendar: calendar).flatMap { of(facts, contract: facts.contracts[$0], now: now, calendar: calendar) }
     }
 
-    /// Une fois par durée atteinte, à l'heure près.
+    /// Une fois par contrat : la moyenne bouge chaque semaine, la question non.
     static func nudge(_ facts: AppFacts, now: Date, calendar: Calendar) -> ModuleNudge? {
         guard let raise = current(facts, now: now, calendar: calendar), raise.isDue else { return nil }
-        return ModuleNudge(id: "contract_hours-raise-\(raise.contractMinutes)-\(raise.averageMinutes / 60)", moduleID: "contract_hours", priority: 72,
+        return ModuleNudge(id: "contract_hours-raise-\(raise.contractMinutes)", moduleID: "contract_hours", priority: 72,
                            symbol: "arrow.up.forward.circle.fill", title: "Ton contrat devrait passer à \(Formatting.duration(minutes: raise.averageMinutes))",
                            message: "Ta moyenne sur \(weeksNeeded) semaines")
     }

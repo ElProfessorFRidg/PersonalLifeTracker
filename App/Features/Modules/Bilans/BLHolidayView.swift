@@ -8,6 +8,8 @@ struct BLHolidayView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showsPast: Bool = false
     @State private var pont: Pont? = nil
+    @State private var toLog: ClosedHoliday? = nil
+    @Environment(\.modelContext) private var context
     /// Gardé tel quel après ta réponse : le rideau reste baissé sous tes yeux.
     @State private var closed: [ClosedHoliday]? = nil
 
@@ -16,7 +18,14 @@ struct BLHolidayView: View {
             page(facts)
                 .onAppear {
                     schedule(facts)
-                    if closed == nil { closed = ClosedHolidays.find(facts: facts, now: Date(), calendar: Calendar.current) }
+                    if closed == nil {
+                        let worked: Set<String> = HolidayWorkedAnswers.load()
+                        closed = ClosedHolidays.find(facts: facts, now: Date(), calendar: Calendar.current).filter { !worked.contains(HolidayWorkedAnswers.id($0.day)) }
+                    }
+                }
+                .sheet(item: $toLog) { (holiday: ClosedHoliday) in
+                    SessionAjoutView(plannedShift: holiday.shiftID.flatMap { PlanningActions.shift($0, context: context) },
+                                     suggestedInterval: DateInterval(start: holiday.start, end: holiday.end))
                 }
                 .sheet(item: $pont) { (p: Pont) in CongesEditSheet(entry: nil, defaultDay: p.id) }
         }
@@ -42,7 +51,7 @@ struct BLHolidayView: View {
             }
         }, content: {
             NotificationAccessBanner(title: "Le rappel d'avant férié ne sonnera pas", onGranted: { schedule(facts) })
-            ForEach(closed ?? []) { (holiday: ClosedHoliday) in ClosedHolidayCard(holiday: holiday) }
+            ForEach(closed ?? []) { (holiday: ClosedHoliday) in ClosedHolidayCard(holiday: holiday, onWorked: { worked(holiday) }) }
             if !coming.isEmpty { section(year, coming, facts) }
             section(year + 1, nextYear, facts)
             if !past.isEmpty {
@@ -52,6 +61,13 @@ struct BLHolidayView: View {
             }
             CTNote(text: "Hors Alsace-Moselle et outre-mer.")
         })
+    }
+
+    private func worked(_ holiday: ClosedHoliday) {
+        HolidayWorkedAnswers.add(holiday.day)
+        withAnimation(.snappy) { closed?.removeAll { $0.id == holiday.id } }
+        // Pas encore fini : la détection s'en charge.
+        if holiday.end <= Date() { toLog = holiday }
     }
 
     @ViewBuilder

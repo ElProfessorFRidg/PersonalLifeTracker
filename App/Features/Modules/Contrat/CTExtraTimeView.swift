@@ -14,7 +14,7 @@ struct CTExtraTimeView: View {
     @State private var isCustom: Bool = false
     @State private var isAdding: Bool = false
 
-    private static let store: JSONFileStore<[CTExtraEntry]> = JSONFileStore<[CTExtraEntry]>(fileName: "module_extra_time.json")
+    static let store: JSONFileStore<[CTExtraEntry]> = JSONFileStore<[CTExtraEntry]>(fileName: "module_extra_time.json")
     private let labels: [String] = ["Briefing", "Habillage", "Formation", "Rangement", "Attente"]
 
     var body: some View {
@@ -88,8 +88,13 @@ struct CTExtraTimeView: View {
 
     /// Zéro minute : la session n'est plus proposée, et rien ne s'ajoute.
     private func ignore(_ one: CTOverrun) {
-        entries.append(CTExtraEntry(sessionID: one.session.id, date: one.session.start, label: "", minutes: 0))
+        let entry: CTExtraEntry = CTExtraEntry(sessionID: one.session.id, date: one.session.start, label: "", minutes: 0)
+        entries.append(entry)
         CTExtraTimeView.store.save(entries)
+        undoCenter?.register(message: "C'est noté") {
+            entries.removeAll { $0.id == entry.id }
+            CTExtraTimeView.store.save(entries)
+        }
     }
 
     private func split(_ s: CTExtraSummary) -> String? {

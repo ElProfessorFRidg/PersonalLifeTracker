@@ -360,6 +360,7 @@ enum PlanningActions {
         case .other:
             let key: String = PlannedWorkDismissals.id(shift: target.uid, start: target.start, end: target.end)
             PlannedWorkDismissals.add(key, reason: reason.rawValue, now: Date())
+            undo?.register(message: "C'est noté") { PlannedWorkDismissals.remove(key) }
         }
     }
 

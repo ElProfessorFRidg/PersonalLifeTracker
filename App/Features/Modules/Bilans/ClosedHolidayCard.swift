@@ -7,10 +7,12 @@ struct ClosedHolidayCard: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     let holiday: ClosedHoliday
+    private let onWorked: () -> Void
     @State private var isClosed: Bool
 
-    init(holiday: ClosedHoliday, isClosed: Bool = false) {
+    init(holiday: ClosedHoliday, isClosed: Bool = false, onWorked: @escaping () -> Void = {}) {
         self.holiday = holiday
+        self.onWorked = onWorked
         _isClosed = State(initialValue: isClosed)
     }
 
@@ -28,6 +30,7 @@ struct ClosedHolidayCard: View {
             CTNote(text: "\(DonneesText.capitalized(DonneesText.day(holiday.day, calendar: calendar))), \(Formatting.clock(holiday.start, calendar: calendar)) à \(Formatting.clock(holiday.end, calendar: calendar))")
             if !isClosed {
                 Button("Oui, fermé") { close() }.buttonStyle(.pltPrimary)
+                Button("Non, j'ai bossé", action: onWorked).buttonStyle(.pltText).frame(maxWidth: .infinity)
             }
             CTNote(text: law)
             CTSourceLink(source: ClosedHolidays.source)

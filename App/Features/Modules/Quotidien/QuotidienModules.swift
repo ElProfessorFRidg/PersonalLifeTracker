@@ -96,8 +96,9 @@ enum QuotidienModules: ModuleGroup {
         let defaults: UserDefaults = UserDefaults.standard
         let threshold: Int = (defaults.object(forKey: DayAssistantView.thresholdKey) as? Int) ?? 30
         let accepted: Set<String> = DayAssistantView.accepted(defaults.string(forKey: DayAssistantView.normalKey) ?? "")
+        let answered: [String: PlannedWorkDismissals.Entry] = PlannedWorkDismissals.decode(defaults.data(forKey: PlannedWorkDismissals.key) ?? Data())
         let odd: [QuoDayFact] = QuoDayStory.unusual(day: now, facts: facts.withTrackedClassDay(now, calendar: calendar), thresholdMinutes: threshold, now: now, calendar: calendar)
-            .filter { !accepted.contains($0.id) }
+            .filter { !accepted.contains($0.id) && !DayAssistantView.isAnswered($0, answered) }
         guard let first = odd.first else { return nil }
         let more: String = odd.count > 1 ? " Et \(odd.count - 1) autre\(odd.count > 2 ? "s" : "")." : ""
         return ModuleNudge(id: "day_assistant-\(QuoText.dayKey(now, calendar: calendar))", moduleID: "day_assistant", priority: 45,

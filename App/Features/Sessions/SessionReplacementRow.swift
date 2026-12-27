@@ -4,10 +4,11 @@ import SwiftUI
 struct SessionReplacementRow: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    static let declinedKey: String = "plt.replacements.declined"
     let session: WorkSession
     let facts: AppFacts
 
-    @AppStorage("plt.replacements.declined") private var declined: String = ""
+    @AppStorage(SessionReplacementRow.declinedKey) private var declined: String = ""
     @State private var marked: EchReplacement? = nil
 
     var body: some View {
@@ -58,7 +59,8 @@ struct SessionReplacementRow: View {
 
     /// Les 40 dernières réponses suffisent.
     private func decline() {
-        let known: [Substring] = declined.split(separator: ",")
-        declined = (known.map { String($0) } + [session.uid.uuidString]).suffix(40).joined(separator: ",")
+        let before: String = declined
+        declined = (before.split(separator: ",").map { String($0) } + [session.uid.uuidString]).suffix(40).joined(separator: ",")
+        undoCenter?.register(message: "C'est noté") { declined = before }
     }
 }

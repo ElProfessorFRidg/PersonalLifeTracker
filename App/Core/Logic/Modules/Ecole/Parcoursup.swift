@@ -144,7 +144,7 @@ enum Parcoursup {
         let left: Int = days(to: step, now: now, calendar: calendar)
         guard left <= (step.isDeadline ? 7 : 1) else { return nil }
         let lead: String = left == 0 ? "Aujourd'hui" : (left == 1 ? "Demain" : "Dans \(left) jours")
-        return ModuleNudge(id: "parcoursup-\(step.id)-\(left)", moduleID: "parcoursup", priority: step.isDeadline ? (left <= 1 ? 90 : 70) : 40,
+        return ModuleNudge(id: "parcoursup-\(step.id)\(left <= 1 ? "-fin" : "")", moduleID: "parcoursup", priority: step.isDeadline ? (left <= 1 ? 90 : 70) : 40,
                            symbol: "signpost.right", tone: .study, title: step.title, message: "\(lead). \(body(step, data: data))")
     }
 }

@@ -85,12 +85,29 @@ enum ClosedHolidays {
         return day >= from ? nil : from
     }
 
-    static func nudge(_ facts: AppFacts, now: Date, calendar: Calendar) -> ModuleNudge? {
+    static let nudgePrefix: String = "holiday_closed-"
+
+    static func nudge(_ facts: AppFacts, now: Date, calendar: Calendar, worked: Set<String> = []) -> ModuleNudge? {
         let limit: Date = ArgentPeriod.addDays(1, to: calendar.startOfDay(for: now), calendar: calendar)
         // Dès la veille, et le plus récent d'abord.
-        guard let one = find(facts: facts, now: now, calendar: calendar).last(where: { $0.day <= limit && $0.isPaid }) else { return nil }
+        guard let one = find(facts: facts, now: now, calendar: calendar).last(where: { $0.day <= limit && $0.isPaid && !worked.contains(HolidayWorkedAnswers.id($0.day)) }) else { return nil }
         let day: String = DonneesText.dayTitle(one.day, calendar: calendar)
-        return ModuleNudge(id: "holiday_closed-\(Int(one.day.timeIntervalSince1970))", moduleID: "holiday_outlook", priority: 80, symbol: "flag",
+        return ModuleNudge(id: "\(nudgePrefix)\(Int(one.day.timeIntervalSince1970))", moduleID: "holiday_outlook", priority: 80, symbol: "flag",
                            title: "\(one.name), magasin fermé ?", message: "\(DonneesText.capitalized(day)) : \(Formatting.duration(minutes: one.minutes)) à te payer quand même")
+    }
+}
+
+/// « Non, j'ai bossé » : le magasin était ouvert ce férié.
+enum HolidayWorkedAnswers {
+    static let key: String = "plt.holiday.worked"
+
+    static func id(_ day: Date) -> String { return "\(Int(day.timeIntervalSince1970))" }
+
+    static func load(_ defaults: UserDefaults = UserDefaults.standard) -> Set<String> {
+        return Set((defaults.string(forKey: key) ?? "").split(separator: "\n").map { String($0) })
+    }
+
+    static func add(_ day: Date, defaults: UserDefaults = UserDefaults.standard) {
+        defaults.set(load(defaults).union([id(day)]).sorted().suffix(40).joined(separator: "\n"), forKey: key)
     }
 }

@@ -230,7 +230,7 @@ enum TillCodes {
         let left: Int = unknown(data.codes).count
         guard left >= 2, facts.running == nil else { return nil }
         guard let next = facts.withoutLeaveShifts(calendar: calendar).shifts.filter({ $0.activity == .work && $0.start > now }).min(by: { $0.start < $1.start }), next.start.timeIntervalSince(now) <= 3 * 3600 else { return nil }
-        return ModuleNudge(id: "till_codes-\(SchoolCalendarRules.dayText(now, calendar: calendar))", moduleID: moduleID, priority: 58, symbol: "circle.grid.3x3.fill", tone: .work,
+        return ModuleNudge(id: "till_codes-\(SchoolCalendarRules.dayText(FactPeriods.week(now, calendar: calendar).start, calendar: calendar))", moduleID: moduleID, priority: 58, symbol: "circle.grid.3x3.fill", tone: .work,
                            title: "\(count(left)) à revoir", message: "Avant ton taf de \(Formatting.clock(next.start, calendar: calendar))")
     }
 

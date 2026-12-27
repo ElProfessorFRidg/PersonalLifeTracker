@@ -107,6 +107,14 @@ struct SmartContext {
     var hidden: Set<String> = []
     /// Vues plusieurs jours sans être touchées (`IgnoredPicks`).
     var ignored: Set<String> = []
+    /// Fonctions dont tu as fermé la carte plusieurs fois.
+    var refusedModules: Set<String> = []
+    /// « J'y étais pas », par créneau (`PlannedWorkDismissals`).
+    var refusedShifts: Set<String> = []
+    /// Sessions dont le dépassement est déjà noté, ou « Rien à noter ».
+    var notedOverruns: Set<UUID> = []
+    /// Fiches de paie déjà recopiées, « employeur|AAAA-MM ».
+    var filledSlips: Set<String> = []
     /// Le coucher de ce soir, lu le soir seulement.
     var night: NightPlan? = nil
     /// Les bonnes dates de congé, calculées par l'écran Congés.
@@ -123,7 +131,7 @@ enum SmartPicks {
 
     /// Les messages des fonctions d'abord, puis ce que tes données suggèrent, une seule fois par fonction.
     static func list(spot: SmartSpot, facts: AppFacts, nudges: [ModuleNudge], context: SmartContext, now: Date, calendar: Calendar) -> [SmartPick] {
-        let moment: SmartMoment = SmartMoment(facts: facts, closingDay: context.closingDay, now: now, calendar: calendar)
+        let moment: SmartMoment = SmartMoment(facts: facts, context: context, now: now, calendar: calendar)
         var all: [SmartPick] = nudges.map { SmartPick($0) }
         all += moment.picks(exam: context.exam)
         if let night = context.night, let sleep = moment.bedtime(night) { all.append(sleep) }
@@ -144,7 +152,7 @@ enum SmartPicks {
         var said: Set<String> = []
         let kept: [SmartPick] = all.filter { (p: SmartPick) -> Bool in
             if context.hidden.contains(p.id) { return false }
-            if spot == .home && (moment.canWait(p.moduleID) || (p.isInformative && context.ignored.contains(p.id))) { return false }
+            if spot == .home && (moment.canWait(p.moduleID) || context.refusedModules.contains(p.moduleID) || (p.isInformative && context.ignored.contains(p.id))) { return false }
             if let ids = allowed, !ids.contains(p.moduleID) { return false }
             // Une fonction coupée qui sonne ou change un calcul se propose ailleurs, avec son interrupteur.
             return context.active.contains(p.moduleID) || !ToolSpots.switched.contains(p.moduleID)
@@ -162,6 +170,7 @@ struct SmartMoment {
     let now: Date
     let calendar: Calendar
     let closingDay: Int
+    private let context: SmartContext
 
     private let hour: Int
     private let day: Int
@@ -170,9 +179,10 @@ struct SmartMoment {
     private let monthDays: Int
     private let work: [ShiftFact]
 
-    init(facts: AppFacts, closingDay: Int, now: Date, calendar: Calendar) {
+    init(facts: AppFacts, context: SmartContext, now: Date, calendar: Calendar) {
         self.facts = facts
-        self.closingDay = closingDay
+        self.context = context
+        closingDay = context.closingDay
         self.now = now
         self.calendar = calendar
         hour = calendar.component(.hour, from: now)
@@ -205,6 +215,7 @@ struct SmartMoment {
     private var late: SmartPick? {
         guard facts.running == nil,
               let shift = work.first(where: { $0.start <= now.addingTimeInterval(-180) && $0.start > now.addingTimeInterval(-5400) && $0.end > now }),
+              !context.refusedShifts.contains(PlannedWorkDismissals.id(shift: shift.id, start: shift.start, end: shift.end)),
               !facts.sessions.contains(where: { $0.end ?? now > shift.start }) else { return nil }
         return SmartPick("delay_log", key: key(shift.start), title: "En retard ?", reason: "Taf à \(clock(shift.start))", score: 95, tone: .work)
             .showing(.time(shift.start))
@@ -244,7 +255,7 @@ struct SmartMoment {
     /// Une session finie depuis peu, bien après l'heure prévue.
     private var overrun: SmartPick? {
         guard let last = facts.sessions.last(where: { $0.activity == .work && $0.end != nil }), let end = last.end,
-              now.timeIntervalSince(end) < 6 * 3600, now >= end,
+              now.timeIntervalSince(end) < 6 * 3600, now >= end, !context.notedOverruns.contains(last.id),
               let shift = work.last(where: { $0.start < end && $0.end > last.start }) else { return nil }
         let minutes: Int = Int(end.timeIntervalSince(shift.end)) / 60
         if minutes < 10 { return nil }
@@ -417,9 +428,17 @@ struct SmartMoment {
         let before: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -1)
         // Une paie du 21 au 20 : la fiche de décembre compte du 21 novembre au 20 décembre.
         let done: Int = facts.minutes(in: ArgentPeriod.interval(closingMonth: before.start, closingDay: closingDay, calendar: calendar), activity: .work, now: now, calendar: calendar)
-        if done == 0 { return nil }
+        if done == 0 || hasSlips(for: before) { return nil }
         return SmartPick("payslip_check", key: monthKey(before.start), title: "Vérifie ta fiche \(ofMonth(before.start))", reason: "\(hours(done)) comptées",
                          score: day <= 10 ? 62 : 50, tone: .work)
+    }
+
+    /// Une fiche recopiée par employeur du mois : vérifié.
+    private func hasSlips(for month: DateInterval) -> Bool {
+        let parts: DateComponents = calendar.dateComponents([.year, .month], from: month.start)
+        let suffix: String = String(format: "|%04d-%02d", parts.year ?? 0, parts.month ?? 0)
+        let jobs: Int = Set(facts.contracts.filter { $0.start < month.end && ($0.end ?? .distantFuture) >= month.start }.map { $0.employerID }).count
+        return context.filledSlips.filter { $0.hasSuffix(suffix) }.count >= max(1, jobs)
     }
 
     private var sendHours: SmartPick? {

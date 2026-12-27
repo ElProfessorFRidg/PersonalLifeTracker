@@ -63,7 +63,7 @@ enum EcoleNudges {
               let text = ExamModeRules.periodText(period, now: now, calendar: calendar) else { return nil }
         let exam: String? = ExamModeRules.nextExam(in: period, now: now)
             .map { ExamModeRules.examText($0, now: now, calendar: calendar) }
-        return ModuleNudge(id: "exam_mode-\(dayKey(now, calendar))", moduleID: "exam_mode", priority: 70,
+        return ModuleNudge(id: "exam_mode-\(ExamModeRules.nextExam(in: period, now: now).map { dayKey($0.start, calendar) } ?? "fin")", moduleID: "exam_mode", priority: 70,
                            symbol: "graduationcap", tone: .study, title: text, message: exam ?? "Les rappels se font discrets.")
     }
 

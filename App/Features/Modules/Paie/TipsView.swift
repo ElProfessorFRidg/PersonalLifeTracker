@@ -34,7 +34,7 @@ private struct TipsBody: View {
         }, content: {
             glass
             weekdays(shifts)
-            if !data.tips.isEmpty { history }
+            if data.tips.contains(where: { $0.cents > 0 }) { history }
         })
         .sensoryFeedback(trigger: drops.count) { (old: Int, new: Int) -> SensoryFeedback? in
             new > old ? .impact(weight: Tips.isNote(drops.last?.piece ?? 0) ? .light : .medium, intensity: 0.8) : nil
@@ -63,6 +63,9 @@ private struct TipsBody: View {
                 Button("Garder") { keep() }
                     .buttonStyle(.pltPrimary)
                     .disabled(sum == 0)
+                if sum == 0, let session = chosen, session.end != nil, !data.tips.contains(where: { $0.sessionID == session.id }) {
+                    Button("Rien cette fois") { keep(nothingFor: session) }.buttonStyle(.pltText)
+                }
             }
             .frame(maxWidth: .infinity)
         }
@@ -132,6 +135,21 @@ private struct TipsBody: View {
         withAnimation(.snappy) { _ = drops.removeLast() }
     }
 
+    /// Zéro noté : la question ne revient pas pour ce service.
+    private func keep(nothingFor session: SessionFact) {
+        guard SessionControls.acceptsTap() else { return }
+        let tip: Tip = Tip(date: min(session.end ?? ctx.now, ctx.now), cents: 0, sessionID: session.id)
+        withAnimation(.snappy) {
+            data.tips.append(tip)
+            pickedID = nil
+        }
+        data.save()
+        undoCenter?.register(message: "C'est noté") {
+            withAnimation(.snappy) { data.tips.removeAll { $0.id == tip.id } }
+            data.save()
+        }
+    }
+
     private func keep() {
         guard sum > 0, SessionControls.acceptsTap() else { return }
         let session: SessionFact? = chosen
@@ -183,7 +201,7 @@ private struct TipsBody: View {
     // MARK: Avant
 
     private var history: some View {
-        let recent: [Tip] = Array(data.tips.sorted { $0.date > $1.date }.prefix(12))
+        let recent: [Tip] = Array(data.tips.filter { $0.cents > 0 }.sorted { $0.date > $1.date }.prefix(12))
         return PLTListGroup {
             ForEach(recent) { (tip: Tip) in
                 HStack(spacing: 0) {

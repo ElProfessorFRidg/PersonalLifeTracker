@@ -363,4 +363,44 @@ final class SmartPicksTests: XCTestCase {
         XCTAssertNil(offered([idea(in: 80, cost: 2, rest: 6)]), "trop loin")
         XCTAssertNil(offered([]))
     }
+
+    // MARK: Tes réponses
+
+    private func answered(_ facts: AppFacts, at now: Date, _ context: SmartContext) -> [SmartPick] {
+        return SmartPicks.list(spot: .home, facts: facts, nudges: [], context: context, now: now, calendar: cal)
+    }
+
+    /// « Non » à « Tu y es ? » : l'Accueil ne demande plus si t'es en retard.
+    func testARefusedShiftIsNotLate() {
+        let shift: ShiftFact = planned(17, 9, 17)
+        let known: AppFacts = facts(shifts: [shift])
+        XCTAssertNotNil(pick("delay_log", answered(known, at: at(17, 9, 20), SmartContext(active: []))))
+        let id: String = PlannedWorkDismissals.id(shift: shift.id, start: shift.start, end: shift.end)
+        XCTAssertNil(pick("delay_log", answered(known, at: at(17, 9, 20), SmartContext(active: [], refusedShifts: [id]))))
+    }
+
+    func testANotedOverrunIsNotAskedAgain() {
+        let late: SessionFact = worked(17, 9, 17, minute: 40)
+        let known: AppFacts = facts(sessions: [late], shifts: [planned(17, 9, 17)])
+        XCTAssertNotNil(pick("extra_time", answered(known, at: at(17, 18), SmartContext(active: []))))
+        XCTAssertNil(pick("extra_time", answered(known, at: at(17, 18), SmartContext(active: [], notedOverruns: [late.id]))))
+    }
+
+    func testAFilledPayslipIsNotAskedAgain() {
+        let known: AppFacts = facts(sessions: [worked(14, 9, 17, month: 10)])
+        XCTAssertNotNil(pick("payslip_check", answered(known, at: at(5, 12), SmartContext(active: []))))
+        XCTAssertNil(pick("payslip_check", answered(known, at: at(5, 12), SmartContext(active: [], filledSlips: ["boss|2026-10"]))))
+        XCTAssertNotNil(pick("payslip_check", answered(known, at: at(5, 12), SmartContext(active: [], filledSlips: ["boss|2026-09"]))))
+    }
+
+    /// Trois croix sur la même fonction, trois jours différents : l'Accueil se tait.
+    func testThreeCrossesSilenceAFeature() {
+        var raw: String = ""
+        for day in [10, 11] { raw = RefusedPicks.adding("delay_log", at: at(day, 12), calendar: cal, to: raw) }
+        XCTAssertTrue(RefusedPicks.modules(raw, now: at(12, 12), calendar: cal).isEmpty)
+        raw = RefusedPicks.adding("delay_log", at: at(12, 12), calendar: cal, to: raw)
+        XCTAssertEqual(RefusedPicks.modules(raw, now: at(12, 13), calendar: cal), ["delay_log"])
+        XCTAssertNil(pick("delay_log", answered(facts(shifts: [planned(17, 9, 17)]), at: at(17, 9, 20), SmartContext(active: [], refusedModules: ["delay_log"]))))
+        XCTAssertTrue(RefusedPicks.modules(raw, now: at(20, 12, month: 12).addingTimeInterval(90 * 86_400), calendar: cal).isEmpty, "Trois mois plus tard, elle peut revenir")
+    }
 }

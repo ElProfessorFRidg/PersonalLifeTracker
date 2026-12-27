@@ -1,5 +1,20 @@
 import Foundation
 
+/// « Non, c'est fini » : la question ne revient plus pour ce contrat.
+enum ContractEndedAnswers {
+    static let key: String = "plt.contract.finished"
+
+    static func decode(_ raw: String) -> Set<UUID> {
+        return Set(raw.split(separator: "\n").compactMap { UUID(uuidString: String($0)) })
+    }
+
+    static func adding(_ id: UUID, to raw: String) -> String {
+        return (raw.split(separator: "\n").map { String($0) } + [id.uuidString]).suffix(60).joined(separator: "\n")
+    }
+
+    static func load(_ defaults: UserDefaults = UserDefaults.standard) -> Set<UUID> { return decode(defaults.string(forKey: key) ?? "") }
+}
+
 /// Un contrat à date de fin, terminé, alors que tu travailles toujours au même endroit : il a sûrement été renouvelé. Pur.
 enum ContractContinuation {
     struct Found: Equatable {
@@ -18,10 +33,10 @@ enum ContractContinuation {
     private static let missionGap: TimeInterval = 4 * 86_400
 
     /// Le contrat à prolonger, nil si rien ne prouve que ça continue ou si la suite est déjà notée.
-    static func find(facts: AppFacts, now: Date, calendar: Calendar) -> Found? {
+    static func find(facts: AppFacts, now: Date, calendar: Calendar, finished: Set<UUID> = []) -> Found? {
         let today: Date = calendar.startOfDay(for: now)
         let ended: [ContractFact] = facts.contracts.filter { (c: ContractFact) -> Bool in
-            guard c.kind != .cdi, let end = c.end else { return false }
+            guard c.kind != .cdi, !finished.contains(c.id), let end = c.end else { return false }
             return calendar.startOfDay(for: end) < today && !hasNext(c, end: end, facts: facts)
         }
         for contract in ended.sorted(by: { ($0.end ?? .distantPast) > ($1.end ?? .distantPast) }) {

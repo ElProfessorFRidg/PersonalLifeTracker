@@ -9,6 +9,7 @@ enum LateEndReminder {
     static let plannedCategory: String = "plt.session.late.planned"
     static let openCategory: String = "plt.session.late.open"
     static let doneActionID: String = "plt.action.late.done"
+    static let nowActionID: String = "plt.action.late.now"
     static let stillActionID: String = "plt.action.late.still"
 
     private static let key: String = "fin"
@@ -18,9 +19,10 @@ enum LateEndReminder {
 
     static var notificationCategories: [UNNotificationCategory] {
         let done = UNNotificationAction(identifier: doneActionID, title: "Oui, à l'heure prévue", options: [])
+        let now = UNNotificationAction(identifier: nowActionID, title: "Oui, à l'instant", options: [])
         let still = UNNotificationAction(identifier: stillActionID, title: "Encore là", options: [])
         return [UNNotificationCategory(identifier: plannedCategory, actions: [done, still], intentIdentifiers: [], options: []),
-                UNNotificationCategory(identifier: openCategory, actions: [still], intentIdentifiers: [], options: [])]
+                UNNotificationCategory(identifier: openCategory, actions: [now, still], intentIdentifiers: [], options: [])]
     }
 
     // MARK: Programmer
@@ -100,14 +102,20 @@ enum LateEndReminder {
             sessionChanged(context: context, now: now)
             return
         }
-        guard actionID == doneActionID, let end = info[endKey].flatMap({ Double($0) }).map({ Date(timeIntervalSince1970: $0) }) else { return }
+        let planned: Date? = info[endKey].flatMap { Double($0) }.map { Date(timeIntervalSince1970: $0) }
+        guard let end = actionID == nowActionID ? now : (actionID == doneActionID ? planned : nil) else { return }
         let query = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.uid == uid })
         // Arrêtée entre-temps : la réponse ne change plus rien.
         guard let session = (try? context.fetch(query))?.first, session.endDate == nil, end > session.startDate,
               (try? SessionService(context: context).stop(session, now: min(end, now))) != nil else { return }
         SessionBreaks.close(sessionUID: uid, at: session.endDate ?? end)
         context.insert(DetectionEvent(kind: .sessionStopped, date: end, placeName: session.place?.name, placeUID: session.place?.uid,
-                                      detail: "Fin prévue confirmée depuis le rappel"))
+                                      detail: actionID == nowActionID ? "Fin donnée depuis le rappel" : "Fin prévue confirmée depuis le rappel"))
+        // Tu viens de répondre : l'Accueil ne redemande pas la même chose, sauf une heure encore floue.
+        if !session.isConfirmed && session.activity != .unknown && !session.hasUnresolvedDoubt {
+            session.isConfirmed = true
+            HabitLearning.recordFeedback(for: session, store: HabitStore.shared)
+        }
         context.saveOrReport()
     }
 

@@ -25,6 +25,12 @@ enum PlannedWorkDismissals {
         return try? JSONEncoder().encode(values)
     }
 
+    static func remove(_ id: String, defaults: UserDefaults = UserDefaults.standard) {
+        var values: [String: Entry] = decode(defaults.data(forKey: key) ?? Data())
+        guard values.removeValue(forKey: id) != nil, let data = try? JSONEncoder().encode(values) else { return }
+        defaults.set(data, forKey: key)
+    }
+
     static func add(_ id: String, reason: String, now: Date, defaults: UserDefaults = UserDefaults.standard) {
         let current: Data = defaults.data(forKey: key) ?? Data()
         if let data = adding(id, reason: reason, to: current, now: now) {

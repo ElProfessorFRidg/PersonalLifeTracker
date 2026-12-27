@@ -9,6 +9,7 @@ struct EchReplacementView: View {
     @State private var date: Date = Date()
     @State private var length: Int = 240
     @State private var isAdding: Bool = false
+    @AppStorage(SessionReplacementRow.declinedKey) private var declined: String = ""
     @State private var forWhom: String = ""
     @State private var askedBy: String = ""
     @State private var reason: String = ""
@@ -49,7 +50,8 @@ struct EchReplacementView: View {
         let marked: Set<UUID> = Set(items.compactMap { $0.sourceID })
         let since: Date = Date().addingTimeInterval(-14 * 86_400)
         let list: [SessionFact] = Array(facts.sessions.filter { (s: SessionFact) -> Bool in
-            return s.activity == .work && s.start >= since && s.end != nil && !marked.contains(s.id)
+            guard s.activity == .work, s.start >= since, let end = s.end, !marked.contains(s.id), !declined.contains(s.id.uuidString) else { return false }
+            return EchSwapRules.isOffPlan(start: s.start, end: end, shifts: facts.shifts, calendar: Calendar.current)
         }.suffix(5).reversed())
         if !list.isEmpty {
             PLTSectionHeader(title: "C'était un remplacement ?")
@@ -134,6 +136,10 @@ struct EchReplacementView: View {
     private func add(_ item: EchReplacement) {
         items.append(item)
         EchStores.replacements.save(items)
+        undoCenter?.register(message: "Remplacement ajouté") {
+            items = EchStores.replacements.load(defaultValue: []).filter { $0.id != item.id }
+            EchStores.replacements.save(items)
+        }
     }
 
     private func remove(_ item: EchReplacement) {

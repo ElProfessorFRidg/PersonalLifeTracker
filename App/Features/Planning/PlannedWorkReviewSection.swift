@@ -37,7 +37,7 @@ struct PlannedWorkReviewSection: View {
     }
 
     private func suggestions(now: Date) -> [Suggestion] {
-        guard modules.isActive("missing_hours"), !modules.isActive("vacation_mode") else { return [] }
+        guard modules.isActive("missing_hours"), !VacationPauseStore().isPaused(now: now) else { return [] }
         let calendar = PlanningSupport.calendar
         let start: Date = week ?? now.addingTimeInterval(-8 * 24 * 3600)
         let end: Date = week.map { PlanningRules.shiftWeek($0, by: 1, calendar: calendar) } ?? now
@@ -142,6 +142,9 @@ struct PlannedWorkReviewSection: View {
     }
 
     private func dismiss(_ item: Suggestion, reason: String) {
-        if let data = PlannedWorkDismissals.adding(item.id, reason: reason, to: dismissedData, now: Date()) { dismissedData = data }
+        guard let data = PlannedWorkDismissals.adding(item.id, reason: reason, to: dismissedData, now: Date()) else { return }
+        dismissedData = data
+        let id: String = item.id
+        undoCenter?.register(message: "C'est noté") { PlannedWorkDismissals.remove(id) }
     }
 }

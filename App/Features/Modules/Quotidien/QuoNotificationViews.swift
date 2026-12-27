@@ -188,8 +188,16 @@ struct VacationModeView: View {
 
     private func apply(_ value: VacationPause?) {
         pause = value
+        VacationPauseActions.apply(value, geofence: geofence)
+    }
+}
+
+/// Mettre en pause ou reprendre : la même chose depuis l'écran et depuis la proposition de l'Accueil.
+@MainActor
+enum VacationPauseActions {
+    static func apply(_ value: VacationPause?, geofence: GeofenceService?) {
         VacationPauseStore().save(value)
-        geofence.refreshMonitoredPlaces(checkExisting: value == nil)
+        geofence?.refreshMonitoredPlaces(checkExisting: value == nil)
         let resume: Date? = value?.end.flatMap { QuoText.date(on: $0, minutes: 9 * 60, calendar: Calendar.current) }
         Task {
             NotificationCoordinator.cancel(moduleID: "vacation_mode", key: "reprise")

@@ -34,6 +34,16 @@ final class ContractContinuationTests: XCTestCase {
         XCTAssertEqual(find([ended], shifts: [planned])?.firstWork, planned.start)
     }
 
+    func testAnsweringItsOverStopsTheQuestion() {
+        var facts: AppFacts = AppFacts()
+        let over: ContractFact = ended
+        facts.contracts = [over]
+        facts.sessions = [session(18)]
+        let raw: String = ContractEndedAnswers.adding(over.id, to: "")
+        XCTAssertNil(ContractContinuation.find(facts: facts, now: now, calendar: cal, finished: ContractEndedAnswers.decode(raw)))
+        XCTAssertNotNil(ContractContinuation.find(facts: facts, now: now, calendar: cal, finished: [UUID()]))
+    }
+
     func testNothingToAskWithoutProof() {
         XCTAssertNil(find([ended]))
         // Le dernier jour du contrat, un arrêt non confirmé et un autre lieu ne prouvent rien.

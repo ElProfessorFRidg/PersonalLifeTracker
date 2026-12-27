@@ -59,3 +59,18 @@ enum IgnoredPicks {
         if next != raw { defaults.set(next, forKey: key) }
     }
 }
+
+/// Croix touchée trois jours différents pour la même fonction : l'Accueil n'en parle plus pendant trois mois.
+enum RefusedPicks {
+    static let key: String = "plt.picks.refused"
+    static let times: Int = 3
+
+    static func adding(_ moduleID: String, at now: Date, calendar: Calendar, to raw: String) -> String {
+        return IgnoredPicks.adding([moduleID], at: now, calendar: calendar, to: raw)
+    }
+
+    static func modules(_ raw: String, now: Date, calendar: Calendar) -> Set<String> {
+        let today: Int = calendar.ordinality(of: .day, in: .era, for: now) ?? 0
+        return Set(IgnoredPicks.decode(raw).filter { $0.count >= times && today - $0.last <= IgnoredPicks.restDays }.map { $0.id })
+    }
+}

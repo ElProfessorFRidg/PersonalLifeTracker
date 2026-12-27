@@ -152,15 +152,16 @@ enum Flashcards {
         guard (7..<23).contains(hour) else { return nil }
         let list: [Flashcard] = waiting(cards, now: now, calendar: calendar)
         if list.isEmpty { return nil }
-        let day: String = SchoolCalendarRules.dayText(now, calendar: calendar)
+        // La semaine, pas le jour : « Masquer » tient jusqu'à lundi.
+        let week: String = SchoolCalendarRules.dayText(FactPeriods.week(now, calendar: calendar).start, calendar: calendar)
         if hour >= 16, let subject = subjects(list).first(where: { tomorrow.contains($0) }) {
             let size: Int = list.filter { $0.subject == subject }.count
-            return ModuleNudge(id: "flashcards-\(day)", moduleID: "flashcards", priority: 70, symbol: "rectangle.on.rectangle.angled", tone: .study,
+            return ModuleNudge(id: "flashcards-\(subject)-\(week)", moduleID: "flashcards", priority: 70, symbol: "rectangle.on.rectangle.angled", tone: .study,
                                title: "\(subject) demain", message: "\(count(size)) à revoir, \(minutes(size)) min")
         }
         let isNear: Bool = exam.map { $0.timeIntervalSince(now) < 21 * 86_400 && $0 > now } ?? false
         guard isNear || list.count >= 5 else { return nil }
-        return ModuleNudge(id: "flashcards-\(day)", moduleID: "flashcards", priority: isNear ? 65 : 45, symbol: "rectangle.on.rectangle.angled", tone: .study,
+        return ModuleNudge(id: "flashcards-\(week)", moduleID: "flashcards", priority: isNear ? 65 : 45, symbol: "rectangle.on.rectangle.angled", tone: .study,
                            title: "\(count(list.count)) à revoir", message: "\(minutes(list.count)) min")
     }
 }

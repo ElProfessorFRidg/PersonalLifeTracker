@@ -133,7 +133,7 @@ struct DayAssistantView: View {
         let day: Date = cal.date(byAdding: .day, value: dayOffset, to: now) ?? now
         let answered: [String: PlannedWorkDismissals.Entry] = PlannedWorkDismissals.decode(dismissedData)
         let odd: [QuoDayFact] = QuoDayStory.unusual(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), thresholdMinutes: threshold, now: now, calendar: cal)
-            .filter { !DayAssistantView.accepted(normalRaw).contains($0.id) && !isAnswered($0, answered) }
+            .filter { !DayAssistantView.accepted(normalRaw).contains($0.id) && !DayAssistantView.isAnswered($0, answered) }
         let rows: [QuoDayRow] = QuoDayStory.agenda(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), now: now, calendar: cal)
         let title: String = DonneesText.capitalized(DonneesText.nearDay(day, now: now, calendar: cal))
         return PLTHeroScreen(title: "Assistant du jour") {
@@ -161,7 +161,7 @@ struct DayAssistantView: View {
     }
 
     /// Déjà répondu « J'y étais pas » sur l'Accueil ou au planning.
-    private func isAnswered(_ fact: QuoDayFact, _ answered: [String: PlannedWorkDismissals.Entry]) -> Bool {
+    static func isAnswered(_ fact: QuoDayFact, _ answered: [String: PlannedWorkDismissals.Entry]) -> Bool {
         guard let missed = fact.missed else { return false }
         return answered[PlannedWorkDismissals.id(shift: missed.shiftID, start: missed.hours.start, end: missed.hours.end)] != nil
     }

@@ -73,10 +73,9 @@ struct AccueilView: View {
                 Button("Arrêter") { stopNow(at: stopDate) }
                 Button("Annuler", role: .cancel) { }
             }
-            .confirmationDialog("Supprimer ce créneau ?", isPresented: skipDialog, titleVisibility: .visible) {
-                Button("Supprimer", role: .destructive) {
-                    if let slot = skippedSlot { removeShift(slot) }
-                    skippedSlot = nil
+            .confirmationDialog("Pourquoi pas ?", isPresented: skipDialog, titleVisibility: .visible, presenting: skippedSlot) { (slot: AccueilSlot) in
+                ForEach(PlanningAbsence.choices(on: slot.start)) { (reason: PlanningAbsence) in
+                    Button(reason.rawValue) { skip(slot, reason: reason) }
                 }
                 Button("Annuler", role: .cancel) { skippedSlot = nil }
             }
@@ -386,30 +385,20 @@ struct AccueilView: View {
         postponeVersion += 1
     }
 
+    /// Un cours raté n'a pas à être expliqué : il sort du planning. Pour le taf, la raison compte (congé, maladie, férié payé).
     private func skip(_ slot: AccueilSlot) {
         guard SessionControls.acceptsTap() else { return }
-        if undoCenter?.isEnabled == true {
-            removeShift(slot)
-        } else {
+        if slot.activity == .work || undoCenter?.isEnabled != true {
             skippedSlot = slot
+        } else if let shift = slot.shiftID.flatMap({ PlanningActions.shift($0, context: context) }) {
+            PlanningActions.delete(shift, context: context, undo: undoCenter)
         }
     }
 
-    /// « Pas venu » : le créneau sort du planning.
-    private func removeShift(_ slot: AccueilSlot) {
-        let all: [PlannedShift] = (try? context.fetch(FetchDescriptor<PlannedShift>())) ?? []
-        guard let shift = all.first(where: { $0.uid == slot.shiftID }) else { return }
-        let copy: PlannedShift = PlannedShift(start: shift.start, end: shift.end, activity: shift.activity, placeUID: shift.placeUID,
-                                              employerUID: shift.employerUID, source: shift.sourceRaw, note: shift.note)
-        copy.uid = shift.uid
-        copy.createdAt = shift.createdAt
-        let store: ModelContext = context
-        store.delete(shift)
-        store.saveOrReport()
-        undoCenter?.register(message: "Créneau supprimé") {
-            store.insert(copy)
-            store.saveOrReport()
-        }
+    private func skip(_ slot: AccueilSlot, reason: PlanningAbsence) {
+        skippedSlot = nil
+        guard let shift = slot.shiftID.flatMap({ PlanningActions.shift($0, context: context) }) else { return }
+        PlanningActions.markAbsent(shift, reason: reason, context: context, undo: undoCenter)
     }
 
     /// « Corriger » dans une notification : ouvre la session dès que l'Accueil est affiché.

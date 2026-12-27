@@ -40,13 +40,29 @@ enum SmartPicksReader {
         let night: NightPlan? = isEvening && spot == .home && active.contains("short_night") ? WakeAlarmService.night(facts: facts, now: now, calendar: calendar) : nil
         let context: SmartContext = SmartContext(active: active, exam: period?.next(after: now), habits: ToolHabits.decode(defaults.string(forKey: ToolHabits.key) ?? ""),
                                                  needsCourses: SchoolTimetableStore.shared.timetable.courses.isEmpty, hidden: Set(hidden),
-                                                 ignored: spot == .home ? IgnoredPicks.tired(defaults.string(forKey: IgnoredPicks.key) ?? "", now: now, calendar: calendar) : [], night: night,
+                                                 ignored: spot == .home ? IgnoredPicks.tired(defaults.string(forKey: IgnoredPicks.key) ?? "", now: now, calendar: calendar) : [],
+                                                 refusedModules: spot == .home ? RefusedPicks.modules(defaults.string(forKey: RefusedPicks.key) ?? "", now: now, calendar: calendar) : [],
+                                                 refusedShifts: Set(PlannedWorkDismissals.decode(defaults.data(forKey: PlannedWorkDismissals.key) ?? Data()).keys),
+                                                 notedOverruns: notedOverruns(facts, now: now), filledSlips: filledSlips(now: now, calendar: calendar),
+                                                 night: night,
                                                  leaveIdeas: spot == .home && active.contains("leave") ? LeaveIdeasReader.upcoming(facts: facts, now: now, calendar: calendar) : [],
                                                  hasWidget: spot != .home || WidgetPresence.isLikely(defaults: defaults),
                                                  closingDay: active.contains("pay_period") ? ArgentPeriodData.load().closingDay(ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey) : 0)
         let nudges: [ModuleNudge] = nudges(facts: facts, active: active.subtracting(said), now: now, calendar: calendar)
         return SmartPicks.list(spot: spot, facts: facts, nudges: nudges, context: context, now: now, calendar: calendar)
-            .filter { !said.contains($0.moduleID) }
+            .filter { !said.contains($0.moduleID) || $0.id.hasPrefix(ClosedHolidays.nudgePrefix) }
+    }
+
+    /// Lu seulement quand un taf vient de finir.
+    private static func notedOverruns(_ facts: AppFacts, now: Date) -> Set<UUID> {
+        guard let end = facts.sessions.last(where: { $0.activity == .work && $0.end != nil })?.end, now.timeIntervalSince(end) < 6 * 3600 else { return [] }
+        return Set(CTExtraTimeView.store.load(defaultValue: []).compactMap { $0.sessionID })
+    }
+
+    /// Lu seulement la première moitié du mois, quand la fiche se vérifie.
+    private static func filledSlips(now: Date, calendar: Calendar) -> Set<String> {
+        if calendar.component(.day, from: now) > 15 { return [] }
+        return Set(ArgentPayslipData.load().slips.filter { !$0.value.isEmpty }.keys)
     }
 
     private struct NudgeKey: Equatable {
@@ -94,10 +110,14 @@ struct SmartStrip: View {
     var offers: Bool = false
 
     @AppStorage(SmartPicksReader.dismissedKey) private var dismissedRaw: String = ""
+    @AppStorage(RefusedPicks.key) private var refusedRaw: String = ""
     @AppStorage("plt.features.answered") private var answeredRaw: String = ""
     @AppStorage("plt.features.answeredAt") private var answeredAt: Double = 0
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ModuleStore.self) private var modules
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(GeofenceService.self) private var geofence: GeofenceService?
+    @Environment(\.palette) private var palette
     /// Cartes lues : retirées au retour, pas pendant l'ouverture (l'écran ouvert se refermerait).
     @State private var opened: [String] = []
     @Namespace private var zoom
@@ -171,20 +191,23 @@ struct SmartStrip: View {
                         ForEach(shown) { (pick: SmartPick) in
                             link(pick) {
                                 PLTRow(symbol: pick.symbol ?? ModuleIcons.symbol(for: pick.moduleID), tone: pick.tone, title: pick.title,
-                                       subtitle: pick.reason, showsChevron: true, showsSeparator: pick.id != shown.last?.id)
+                                       subtitle: pick.reason, showsSeparator: pick.id != shown.last?.id)
+                                    .padding(.trailing, 36)
                             }
+                            .overlay(alignment: .trailing) { cross(pick) }
                         }
                     } }
-                    if let extra = extra { SmartOfferCard(offer: extra, isOn: activated != nil, turnOn: { turnOn(extra) }, refuse: { remember(extra) }) }
+                    if let extra = extra { SmartOfferCard(offer: extra, isOn: activated != nil, turnOn: { turnOn(extra, facts: facts) }, refuse: { remember(extra) }) }
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(alignment: .top, spacing: Theme.Spacing.s + Theme.Spacing.xs) {
                             ForEach(shown) { (pick: SmartPick) in
                                 link(pick) { SmartCard(pick: pick) }
+                                    .overlay(alignment: .topTrailing) { cross(pick) }
                                     .modifier(SmartCardMotion())
                             }
                             if let extra = extra {
-                                SmartOfferCard(offer: extra, isOn: activated != nil, turnOn: { turnOn(extra) }, refuse: { remember(extra) })
+                                SmartOfferCard(offer: extra, isOn: activated != nil, turnOn: { turnOn(extra, facts: facts) }, refuse: { remember(extra) })
                                     .modifier(SmartCardMotion())
                             }
                         }
@@ -226,9 +249,33 @@ struct SmartStrip: View {
             if pick.isInformative { opened.append(pick.id) }
         })
         .contextMenu {
-            Button { dismiss(pick.id) } label: { Label("Masquer", systemImage: "eye.slash") }
+            Button { hide(pick) } label: { Label("Masquer", systemImage: "eye.slash") }
         }
-        .accessibilityAction(named: "Masquer") { dismiss(pick.id) }
+        .accessibilityAction(named: "Masquer") { hide(pick) }
+    }
+
+    /// La croix dans le coin. VoiceOver a la même action sur la carte.
+    private func cross(_ pick: SmartPick) -> some View {
+        Button { hide(pick) } label: {
+            Image(systemName: "xmark")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(palette.textTertiary)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.pltTap)
+        .accessibilityHidden(true)
+    }
+
+    /// Fermée exprès : la troisième fois, l'Accueil ne parle plus de cette fonction.
+    private func hide(_ pick: SmartPick) {
+        let before: (dismissed: String, refused: String) = (dismissedRaw, refusedRaw)
+        dismiss(pick.id)
+        refusedRaw = RefusedPicks.adding(pick.moduleID, at: Date(), calendar: Calendar.current, to: refusedRaw)
+        undoCenter?.register(message: "Masqué") {
+            dismissedRaw = before.dismissed
+            refusedRaw = before.refused
+        }
     }
 
     private func dismiss(_ id: String) {
@@ -236,11 +283,26 @@ struct SmartStrip: View {
         dismissedRaw = Array((dismissed + [id]).suffix(SmartStrip.memory)).joined(separator: "\n")
     }
 
-    private func turnOn(_ offer: FeatureSuggestion) {
+    private func turnOn(_ offer: FeatureSuggestion, facts: AppFacts) {
         remember(offer)
         modules.setEnabled(offer.moduleID, true)
+        if offer.moduleID == "vacation_mode" { pauseForLeave(facts) }
         ModulePermissions.ask(for: offer.moduleID)
         activated = offer
+    }
+
+    /// « Mettre le suivi en pause pendant ton congé ? » : la pause prend les dates du congé.
+    private func pauseForLeave(_ facts: AppFacts) {
+        let calendar: Calendar = Calendar.current
+        let dates = QuoVacationRules.suggestion(leaves: facts.leaves, breaks: [], now: Date(), calendar: calendar)
+        VacationPauseActions.apply(QuoVacationRules.pause(firstDay: dates.first, lastDay: dates.last, calendar: calendar), geofence: geofence)
+        let store: ModuleStore = modules
+        let service: GeofenceService? = geofence
+        undoCenter?.register(message: "Pause jusqu'au \(DonneesText.day(dates.last, calendar: calendar))") {
+            VacationPauseActions.apply(nil, geofence: service)
+            store.setEnabled("vacation_mode", false)
+            activated = nil
+        }
     }
 
     private func remember(_ offer: FeatureSuggestion) {
@@ -312,6 +374,7 @@ private struct SmartCard: View {
                     .modifier(SmartPulse(isOn: pick.score >= 90))
                 Spacer(minLength: 0)
                 if let glance = pick.glance { SmartGlanceView(glance: glance, ink: ink) }
+                Color.clear.frame(width: 24, height: 1)
             }
             .accessibilityHidden(true)
             Spacer(minLength: 0)

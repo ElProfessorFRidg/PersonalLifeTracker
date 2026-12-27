@@ -206,7 +206,7 @@ enum BigDays {
                                    title: one.name, message: "\(clashText(clash)), \(hours(clash, calendar: calendar))")
             }
             if left <= 3 {
-                return ModuleNudge(id: "big_day-\(one.id)-\(left)", moduleID: "big_day", priority: left == 0 ? 78 : 50, symbol: symbol(one), tone: .accent,
+                return ModuleNudge(id: "big_day-\(one.id)\(left == 0 ? "-jour" : "")", moduleID: "big_day", priority: left == 0 ? 78 : 50, symbol: symbol(one), tone: .accent,
                                    title: one.name, message: when(left))
             }
         }

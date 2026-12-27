@@ -86,7 +86,9 @@ struct AccueilData {
         let study: ActivityDayTotal = DaySummary.total(activity: .education, day: now, inputs: confirmed, base: facts.base, now: now, calendar: calendar)
         self.work = work
         self.study = study
-        idle = AccueilRules.idle(slots: slots, sessions: facts.sessions, workSeconds: work.seconds, studySeconds: study.seconds,
+        // « Non » à « Tu y es ? » : le créneau n'attend plus rien.
+        let refused: Set<String> = Set(PlannedWorkDismissals.decode(UserDefaults.standard.data(forKey: PlannedWorkDismissals.key) ?? Data()).keys)
+        idle = AccueilRules.idle(slots: slots.filter { !$0.isRefused(refused) }, sessions: facts.sessions, workSeconds: work.seconds, studySeconds: study.seconds,
                                  tracksClasses: AccueilRules.tracksClasses(facts, now: now),
                                  now: now, calendar: calendar)
         var current: AccueilWeek = AccueilRules.week(facts: facts, confirmed: confirmed, now: now, calendar: calendar)

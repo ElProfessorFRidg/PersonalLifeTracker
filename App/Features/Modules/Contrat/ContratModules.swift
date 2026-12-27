@@ -51,7 +51,7 @@ enum ContratModules: ModuleGroup {
         var result: [ModuleNudge] = []
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let weekKey: Int = Int(week.start.timeIntervalSince1970)
-        if active.contains("employment"), let found = ContractContinuation.find(facts: facts, now: now, calendar: calendar) {
+        if active.contains("employment"), let found = ContractContinuation.find(facts: facts, now: now, calendar: calendar, finished: ContractEndedAnswers.load()) {
             result.append(ModuleNudge(id: "employment-\(found.contract.id.uuidString)", moduleID: "employment", priority: 100,
                                       symbol: "doc.text", tone: .danger,
                                       title: "\(found.isMission ? "Mission finie" : "Contrat terminé") le \(DonneesText.day(found.end, calendar: calendar))",
@@ -59,7 +59,7 @@ enum ContratModules: ModuleGroup {
         }
         if active.contains("contract_hours"), let found = HoursRaise.nudge(facts, now: now, calendar: calendar) { result.append(found) }
         if active.contains("leave"), let found = SickPay.nudge(facts, now: now, calendar: calendar) { result.append(found) }
-        if active.contains("leave") || active.contains("holiday_outlook"), let found = ClosedHolidays.nudge(facts, now: now, calendar: calendar) { result.append(found) }
+        if active.contains("leave") || active.contains("holiday_outlook"), let found = ClosedHolidays.nudge(facts, now: now, calendar: calendar, worked: HolidayWorkedAnswers.load()) { result.append(found) }
         if active.contains("employment"), let found = JobPerks.nudge(facts, data: JobPerksData.load(), birth: CTPrefs.birthDate(), now: now, calendar: calendar) { result.append(found) }
         if active.contains(TillCodes.moduleID), let found = TillCodes.nudge(TillCodesData.load(), facts: facts, now: now, calendar: calendar) { result.append(found) }
         if active.contains("job_hunt"), let found = JobHunt.nudge(JobHuntData.load(), now: now, calendar: calendar) { result.append(found) }

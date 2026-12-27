@@ -44,6 +44,13 @@ struct AccueilWeek: Equatable {
     }
 }
 
+extension AccueilSlot {
+    /// Tu as déjà dit que t'y étais pas.
+    func isRefused(_ refused: Set<String>) -> Bool {
+        return shiftID.map { refused.contains(PlannedWorkDismissals.id(shift: $0, start: start, end: end)) } ?? false
+    }
+}
+
 enum AccueilRules {
     /// Après un arrêt, le total du jour reste affiché ce temps-là avant le prochain créneau.
     static let justStopped: TimeInterval = 1800

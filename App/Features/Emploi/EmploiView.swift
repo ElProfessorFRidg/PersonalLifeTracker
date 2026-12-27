@@ -136,6 +136,8 @@ private struct EmploiHero: View {
 private struct EmployerBlock: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @AppStorage(ContractEndedAnswers.key) private var finishedRaw: String = ""
     @Query(sort: \PayRate.effectiveDate) private var payRates: [PayRate]
 
     let employer: Employer
@@ -379,7 +381,7 @@ private struct EmployerBlock: View {
     private func asksToContinue(_ c: Contract, _ facts: AppFacts) -> Bool { return next(c, facts) != nil }
 
     private func next(_ c: Contract, _ facts: AppFacts) -> ContractContinuation.Found? {
-        guard status(of: c) == .ended, let found = ContractContinuation.find(facts: facts, now: Date(), calendar: calendar), found.contract.id == c.uid else { return nil }
+        guard status(of: c) == .ended, let found = ContractContinuation.find(facts: facts, now: Date(), calendar: calendar, finished: ContractEndedAnswers.decode(finishedRaw)), found.contract.id == c.uid else { return nil }
         return found
     }
 
@@ -398,6 +400,7 @@ private struct EmployerBlock: View {
                             .foregroundStyle(palette.textSecondary)
                         Button("La noter") { startMission(c, found) }
                             .buttonStyle(.pltPrimary)
+                        finishedButton(c)
                     }
                 } else if asksToContinue(c, facts) {
                     PLTCard {
@@ -410,6 +413,7 @@ private struct EmployerBlock: View {
                             Button("En CDI") { switchToCDI(c) }
                                 .buttonStyle(.pltSecondary)
                         }
+                        finishedButton(c)
                     }
                 }
             }
@@ -426,6 +430,16 @@ private struct EmployerBlock: View {
     private func startMission(_ c: Contract, _ found: ContractContinuation.Found?) {
         let next: ContractDraft = ContractRules.missionDraft(from: draft(of: c), firstWork: found?.firstWork, lastWork: found?.lastWork, now: Date(), calendar: calendar)
         route = ContratRoute(contract: nil, draft: next, places: (found?.placeID).map { [$0] })
+    }
+
+    private func finishedButton(_ c: Contract) -> some View {
+        Button("Non, c'est fini") {
+            let before: String = finishedRaw
+            finishedRaw = ContractEndedAnswers.adding(c.uid, to: before)
+            undoCenter?.register(message: "C'est noté") { finishedRaw = before }
+        }
+        .buttonStyle(.pltText)
+        .frame(maxWidth: .infinity)
     }
 
     private func renew(_ c: Contract) {
