@@ -289,4 +289,40 @@ final class PlanningMessageParserTests: XCTestCase {
         XCTAssertEqual(reading("Lundi repos pour Tom, toi 9h-17h"), "18 9-17")
         XCTAssertEqual(reading("Tom, lundi 9h-13h, samedi repos"), "18 9-13, 23 off")
     }
+
+    func testARefusedDayOffRemovesNothing() {
+        for text in ["Ton congé du 22 est refusé désolé", "Désolé, pas possible pour ton congé vendredi 22", "Je peux pas t'accorder ton congé du 22", "Ton congé de vendredi n'est pas validé", "Tes vacances du 18 au 22 sont refusées", "Vendredi 22 congé refusé"] {
+            XCTAssertEqual(reading(text), "", text)
+        }
+        XCTAssertEqual(reading("Ton congé du 22 est refusé, tu viens 9h-13h"), "22 9-13")
+        XCTAssertEqual(reading("Congé refusé. Samedi 14h-18h"), "16 14-18")
+        XCTAssertEqual(reading("Ton congé du 22 est validé"), "22 off")
+        XCTAssertEqual(reading("Lundi 18 repos, mardi impossible de te mettre donc repos, mercredi 9h-13h"), "20 9-13, 18 off, 19 off")
+    }
+
+    func testASwapKeepsOnlyYourNewDay() {
+        XCTAssertEqual(reading("Tu peux échanger ton samedi avec Tom ? Il prend samedi et toi dimanche 9h-17h"), "17 9-17, 16 off")
+        XCTAssertEqual(reading("Tu échanges ton samedi avec Léa, elle prend ton samedi et toi tu fais dimanche 10h-15h"), "17 10-15, 16 off")
+    }
+
+    func testTheNextDayAndTheRejectedHour() {
+        XCTAssertEqual(reading("Vendredi 14-22, et le lendemain 10-16"), "15 14-22, 16 10-16")
+        XCTAssertEqual(reading("Vendredi 22 14h-22h, le lendemain 10h-16h"), "22 14-22, 23 10-16")
+        XCTAssertEqual(reading("Vendredi 14h-22h et repos le lendemain"), "15 14-22, 16 off")
+        XCTAssertEqual(reading("Vendredi 22h-6h le lendemain"), "15 22-30")
+        XCTAssertEqual(reading("RAPPEL : inventaire dimanche 6h !!! jusqu'à 11h"), "17 6-11")
+        XCTAssertEqual(reading("Samedi tu commences à 14h, pas à 10h, et tu finis à 18h"), "16 14-18")
+        for text in ["Pas de taf cette semaine", "Cette semaine tu bosses pas"] { XCTAssertTrue(reading(text).hasSuffix("15 off, 16 off, 17 off"), text) }
+        XCTAssertEqual(reading("Pas de taf cette semaine sauf samedi 9h-13h").contains("16 off"), false)
+    }
+
+    func testADayAfterADatedDayIsInItsWeek() {
+        XCTAssertEqual(reading("Lundi 18 repos, vendredi 9h-13h, samedi 10h-14h"), "22 9-13, 23 10-14, 18 off")
+        XCTAssertEqual(reading("Lundi 18 9h-13h, mardi 9h-13h, mercredi 9h-13h"), "18 9-13, 19 9-13, 20 9-13")
+        XCTAssertEqual(reading("Lundi 18 : 9h-13h\nMercredi : 14h-18h\nJeudi : repos"), "18 9-13, 20 14-18, 21 off")
+        XCTAssertEqual(reading("Samedi 23 9h-13h, lundi 14h-18h"), "23 9-13, 25 14-18")
+        // Dans la même semaine, l'ordre ne change rien.
+        XCTAssertEqual(reading("Vendredi 15 9h-13h, jeudi 14h-18h"), "15 9-13, 14 14-18")
+        XCTAssertEqual(reading("Pas de taf cette semaine sauf samedi 9h-13h"), "16 9-13")
+    }
 }

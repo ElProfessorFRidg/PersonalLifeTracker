@@ -43,7 +43,23 @@ enum PlanningMessageParser {
         for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui")] {
             text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
         }
+        text = nextDays(text.replacingOccurrences(of: "(?i)\\b(repos|off)\\s+le\\s+lendemain\\b", with: "le lendemain $1", options: .regularExpression))
         return rangesInWords(dayList(spans(halfDays(lengths(early(lengthsInBrackets(columns(weekEnds(legend(englishMonths(text)))))))))))
+    }
+
+    /// « Vendredi 14h-22h et le lendemain 10h-16h » : samedi. « 9 heures le lendemain » finit une nuit, le jour ne change pas.
+    private static func nextDays(_ text: String) -> String {
+        let names: [String] = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+        guard let regex = try? NSRegularExpression(pattern: "(?i)\\b(\(names.joined(separator: "|")))(?:\\s+(\\d{1,2})(?![\\d:hH/-]))?((?:(?!\\b(?:\(names.joined(separator: "|")))\\b)[^\\n]){0,60}?)\\b(?:le|du)\\s+lendemain(?=\\s*:?\\s*(?:de\\s+)?\\d{1,2}\\s?(?:h|:|-|–|/)|\\s*:?\\s*(?:repos|off)\\b)") else { return text }
+        var result: String = text
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            guard let whole = Range(match.range, in: text), let said = Range(match.range(at: 1), in: text), let between = Range(match.range(at: 3), in: text),
+                  let index = names.firstIndex(of: text[said].lowercased()) else { continue }
+            // « Vendredi 22 » donne samedi 23. En fin de mois, le nom suffit.
+            let date: Int? = Range(match.range(at: 2), in: text).flatMap { Int(text[$0]) }.flatMap { $0 < 28 ? $0 + 1 : nil }
+            result.replaceSubrange(whole, with: text[whole.lowerBound..<between.upperBound] + names[(index + 1) % 7] + (date.map { " \($0)" } ?? ""))
+        }
+        return result
     }
 
     /// « Sat 16 Jan 14:00-22:00 » : le mois anglais des applis de planning. « Jan 16 » se remet à l'endroit.
@@ -231,6 +247,15 @@ enum PlanningMessageParser {
         let hour: String = "\\d{1,2}\\s?(?:h|:)?\\s?(?:\\d{2})?"
         return [
             ("❌|✖️?|🚫|⛔️?", " repos "),
+            // « Pas de taf cette semaine », « cette semaine tu bosses pas », tout seul : les jours qui restent.
+            ("(?im)^[^\\n\\d]{0,20}?\\b(?:repos|off|pas\\s+de\\s+(?:taf|boulot|travail|shift|service|cr[ée]neau)|(?:bosses?|travailles?|taffes?|viens)\\s+pas)\\s+(?:cette|(?:pour\\s+)?le\\s+reste\\s+de\\s+la|pour\\s+la)\\s+semaine\\W*$", "repos toute la semaine"),
+            ("(?im)^\\W*(?:cette|le\\s+reste\\s+de\\s+la)\\s+semaine[^\\n\\d]{0,15}?\\b(?:repos|off|pas\\s+de\\s+(?:taf|boulot|travail|shift|service|cr[ée]neau)|(?:bosses?|travailles?|taffes?|viens)\\s+pas)\\W*$", "repos toute la semaine"),
+            // « Pas de taf cette semaine sauf samedi 9h-13h » : samedi, tu bosses.
+            ("(?i)\\b(?:repos|off|pas\\s+de\\s+(?:taf|boulot|travail|shift|service|cr[ée]neau))\\s+(?:pour\\s+)?(?:toute\\s+)?(?:cette|la)\\s+semaine\\s*,?\\s*(?:sauf|[àa]\\s+part|hormis)\\s+(?:le\\s+)?(?=\(weekday)[^\\n]{0,8}?\\s\(hour)\\s?(?:-|–|/|à|a)\\s?\\d)", ""),
+            // « Dimanche 6h !!! jusqu'à 11h » : la ponctuation ne sépare pas le début de la fin.
+            ("(?i)(\\d{1,2}\\s?(?:h|:)\\s?(?:\\d{2})?)\\s*[!?…]+\\s*(?=(?:jusqu['’]|à\\s+\\d))", "$1 "),
+            // « Tu finis à 18h vendredi, pas 21h » : l'heure écartée s'en va.
+            ("(?i)(\\bà\\s+\\d{1,2}\\s?h(?:\\s?\\d{2})?)([^\\n\\d.;]{0,20}?)\\s*,?\\s*(?:et\\s+)?\\bpas\\s+(?:à\\s+)?\\d{1,2}\\s?h(?:\\s?\\d{2})?(?=\\s*(?:[.,;!?\\n]|$))", "$1$2"),
             // « 1/2h plus tôt » : une demi-heure, pas de 1 h à 2 h.
             ("(?i)(?<![\\d/])1/2\\s?h(?:eures?)?\\b", "30 min"),
             ("(?i)\\s+mais\\s+(?=\(weekday)\\b)", ", "),
@@ -264,6 +289,8 @@ enum PlanningMessageParser {
             ("(?i)(\\d\\s?(?:h|:)\\s?\\d{0,2})[ \\t]*\\n[ \\t]*(?=(?:à|jusqu['’]à)\\s+\\d)", "$1 "),
             // « 0900-1700 » : l'heure sans séparateur. « 2026-2030 » reste des années.
             ("(?<![\\d/.:,-])(?!20[2-9]\\d\\s?[-–]\\s?20[2-9]\\d)([01]\\d|2[0-3])([0-5][05])\\s?[-–]\\s?([01]\\d|2[0-3])([0-5][05])(?![\\d/:-])", "$1h$2-$3h$4"),
+            // « … avec Tom ? Il prend samedi et toi dimanche 9h-15h » : son jour, puis le tien.
+            ("(?i)\\b[ée]chang\\p{L}*\\s+(?:ton|ta|votre|le)\\s+(\(weekday))\\s+avec\\s+\\p{L}+[^\\n\\p{L}\\d]*(?:il|elle)\\s+(?:prend|fait|fera|prendra)\\s+(?:le\\s+|ton\\s+)?\(weekday)(?:\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à|a)\\s?\(hour))?\\s*(?:et|,)+\\s*toi\\s+(?:tu\\s+\\p{L}+\\s+)?", "repos $1, tu viens "),
             // « Elle fait ton vendredi », « Tom prend ton samedi 10h-18h » : c'est le sien maintenant.
             ("(?i)\\b(?:\\p{L}+)\\s+(?:fait|prend|fera|prendra|r[ée]cup[èe]re)\\s+(?:ton|ta|votre)\\s+(?:(?:shift|cr[ée]neau|service|journ[ée]e|soir[ée]e)\\s+d[eu]\\s+)?(\(weekday))(?:\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à)\\s?\(hour))?(?<!\\s)(?!\\s+(?:\\d|de\\s+\\d))", "repos $1"),
             ("(?<=[h\\d])\\s?(?:\\.{2,}|…)\\s?(?=\\d)", "-"),
@@ -293,6 +320,10 @@ enum PlanningMessageParser {
             ("(?i)\\b(?:on|je)\\s+(?:t['’e]\\s*)?(?:enl[èe]ve|retire|supprime|vire)\\s+(?:l[ea]\\s+|t(?:on|a)\\s+)?(?:(?:service|shift|cr[ée]neau|journ[ée]e)\\s+d[eu]\\s+)?(\(weekday))\\b(?!\\s+(?:de\\s+)?\\d)", "$1 annulé"),
             // « Tu échanges ton samedi avec Tom ? Il prend 10h-18h et toi dimanche 9h-15h » : ses heures à lui ne sont pas les tiennes.
             ("(?i)\\b[ée]chang\\p{L}*\\s+(?:ton|ta|votre)\\s+(\(weekday))\\s+avec\\s+\\p{L}+[^\\n\\p{L}\\d]*(?:il|elle)\\s+(?:prend|fait|fera|prendra)\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à|a)\\s?\(hour)(?:\\s*(?:et|,)\\s*toi\\b)?", "repos $1, tu viens "),
+            // « Ton congé du 22 est refusé », « pas possible pour ton congé vendredi » : tu viens, rien ne bouge.
+            ("(?i)\\b(?:ton|ta|le)\\s+(?:cong[ée]|absence|rtt|jour)\\s+(?:du\\s+|de\\s+|le\\s+)?((?:\(weekday)\\s+)?\\d{1,2}|\(weekday))[^\\n.,;!?\\d]{0,20}?\\brefus[ée]e?s?\\s*[,.;]?\\s*(?=(?:donc\\s+|et\\s+)?(?:tu\\s+\\p{L}+\\s+)?(?:de\\s+)?\(hour)\\s?(?:-|–|à|a)\\s?\(hour))", "le $1 "),
+            ("(?i)(?:\\b(?:ton|ta|tes|votre|vos|la|les?)\\s+|(?<![^\\n.,;!?])\\s*(?:(?:\(weekday)\\s*|le\\s+)?(?:\\d{1,2}\\s*)?:?\\s*)?)(?:cong[ée]s?|absence|rtt|cp|vacances|jours?|demande\\s+de\\s+\\p{L}+)\\b[^\\n.,;!?]{0,40}?\\b(?:(?:est|sont|a\\s+[ée]t[ée]|ont\\s+[ée]t[ée])\\s+refus[ée]\\p{L}*|refus[ée]e?s?|pas\\s+(?:possible|accept[ée]\\p{L}*|valid[ée]\\p{L}*|accord[ée]\\p{L}*)|impossible)(?!\\p{L})[^\\n.,;!?]*", ""),
+            ("(?i)[^\\n.;!?]*\\b(?:pas\\s+possible|impossible|je\\s+(?:ne\\s+)?peux\\s+pas|on\\s+(?:ne\\s+)?peut\\s+pas|je\\s+(?:dois\\s+)?refuser?)\\s+(?:pour|d['’]accepter|d['’]accorder|de\\s+(?:t['’]accorder|te\\s+donner|valider)|accepter|t['’]accorder|te\\s+donner|valider)?\\s*(?:ton|ta|tes|le|la)\\s+(?:cong[ée]s?|absence|repos|rtt|cp|vacances|jours?)\\b[^\\n.,;!?]*", ""),
             // « Mercredi rien », « le 20 rien ».
             // « Formation le 20/01 de 9h à 17h » : des heures payées, pas un jour sans taf. Sans heure, c'est le CFA.
             ("(?im)(^|[.,;!?]\\s*)formation(?=[^\\n.,;]{0,40}?\\b\(hour)\\s?(?:-|–|à|a)\\s?\\d{1,2}\\s?(?:h|:))", "$1"),
@@ -753,6 +784,8 @@ struct MessageReader {
     private var heading: String? = nil
     private var lastLetter: Int = -1
     private var lastWritten: Date? = nil
+    /// Le dernier jour écrit avait sa date, ou la tenait du jour d'avant : « lundi 18, mardi, mercredi ».
+    private var followsDate: Bool = false
     var guessesWeek: Bool = false
 
     init(monday: Date, now: Date, calendar: Calendar) {
@@ -816,6 +849,7 @@ struct MessageReader {
                 return
             }
             add(date, &state, line)
+            followsDate = true
         case .relative(let offset):
             let today: Date = calendar.startOfDay(for: now)
             add(calendar.date(byAdding: .day, value: offset, to: today) ?? today, &state, line)
@@ -905,6 +939,7 @@ struct MessageReader {
                 return
             }
             add(date, &state, line)
+            followsDate = true
             return
         }
         usesWeekday = true
@@ -917,12 +952,20 @@ struct MessageReader {
         // « samedi 9h-13h, lundi 14h-18h » : un lundi passé, écrit après un samedi à venir, c'est le suivant.
         let isExcluded: Bool = state.excludes && found.contains { $0.line == line && $0.day == calendar.startOfDay(for: date) }
         let isNext: Bool = guessesWeek && !namesWeek && !countsWeeks && !isExcluded && date < calendar.startOfDay(for: now) && (lastWritten.map { $0 > date && $0 >= calendar.startOfDay(for: now) } ?? false)
+        // « Lundi 18 repos, vendredi 9h-13h » : le vendredi 22, pas celui de cette semaine.
+        if guessesWeek, followsDate, !namesWeek, !countsWeeks, !isExcluded, !state.isSpan, let last = lastWritten, PlanningRules.weekStart(for: last, calendar: calendar) > monday {
+            let inWeek: Date = calendar.date(byAdding: .day, value: index, to: PlanningRules.weekStart(for: last, calendar: calendar)) ?? date
+            add(inWeek >= last ? inWeek : (calendar.date(byAdding: .day, value: 7, to: inWeek) ?? inWeek), &state, line)
+            followsDate = true
+            return
+        }
         add(isNext ? (calendar.date(byAdding: .day, value: 7, to: date) ?? date) : date, &state, line)
     }
 
     private mutating func add(_ date: Date, _ state: inout LineState, _ line: Int) {
         let day: Date = calendar.startOfDay(for: date)
         lastWritten = day
+        followsDate = false
         state.copied = []
         defer {
             state.lastDay = day

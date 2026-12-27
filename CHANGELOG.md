@@ -7,6 +7,8 @@
 - Corrigé : après un contrat renouvelé ou passé en CDI, la paie des mois d'avant tombait à zéro, et l'année ne comptait plus que le nouveau contrat.
 - Un contrat dont la suite est déjà notée ne se termine plus : pas de compte à rebours, l'ancienneté part du premier jour, le récap de fin raconte tout le job.
 - Après un avenant ou un renouvellement, « Mon contrat » garde toutes les semaines d'avant, chacune comparée aux heures de son contrat à elle. Un CDD renouvelé en pleine semaine ne la marque plus « incomplète ».
+- Messages du chef : « ton congé du 22 est refusé » n'enlève plus ton taf du 22, et « tu échanges ton samedi avec Tom ? Il prend samedi et toi dimanche 9h-17h » te met seulement dimanche.
+- Messages du chef : « lundi 18 repos, vendredi 9h-13h » met le vendredi 22 et plus celui de cette semaine, « vendredi 14h-22h et le lendemain 10h-16h » met aussi le samedi, « tu finis à 18h, pas 21h » et « pas de taf cette semaine » se lisent.
 - « Ma période d'essai finit le 15 février », « j'ai deux mois d'essai » : la date se met dans ton contrat. « On m'a filé 15 balles de pourboire », « j'ai claqué 30 balles au resto » se notent.
 - Demande-moi : « Léa bosse quand ? » ne donne plus tes horaires à toi. « Mon patron refuse mes congés », « si je pose vendredi je perds combien ? », « est-ce que je dépasse mon quota ? » ont leur réponse.
 - Une sauvegarde abîmée (une fin avant son début) ne peut plus fermer l'app.
