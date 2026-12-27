@@ -59,6 +59,8 @@ enum AskReading: Equatable {
             if text.hasPrefix("ca vaut le coup d"), DonneesText.hasStem(words, ["boss", "travail", "taff", "taf", "venir"]) || text.contains("d y aller") { return DonneesText.words("combien je gagne") + words[day...] }
             if words[0] == "trajet", day <= 2, words.count <= 4 { return DonneesText.words("a quelle heure je pars") + words[day...] }
         }
+        // « Il me reste combien de jours à poser avant mai ? »
+        if text.contains("combien"), text.contains("reste"), text.contains("jours a poser") || text.contains("jours a prendre") { return DonneesText.words("combien de conges il me reste") }
         // « Si je fais 5h samedi ça fait combien ? », « combien pour 5h dimanche ».
         if let found = DonneesText.matches("^(?:si je (?:fais|bosse|travaille) |combien pour )?(\\d{1,2} ?h(?:eures?)?(?: ?[0-5]\\d)?) (?:de taf |de boulot )?(?:le |ce )?(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain)(?: (?:ca fait|je gagne|je touche|c est) combien)?$", in: text).first, found.count > 2, text.contains("combien") {
             return DonneesText.words("combien je gagne en \(found[1])")

@@ -95,4 +95,30 @@ final class AskOwnTests: XCTestCase {
         facts.sessions = [SessionFact(activity: .work, start: makeDate(cal, 2027, 1, 9, 14, 5), end: makeDate(cal, 2027, 1, 9, 18, 0))]
         XCTAssertEqual(answer().text, "Rien, tout est noté depuis deux semaines.")
     }
+
+    func testMonthHours() {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(id: UUID(), kind: .cdi, start: makeDate(cal, 2026, 9, 1, 0, 0), end: nil, weeklyHours: 12, hourlyGross: 12, trialEnd: nil, employerID: UUID(), employerName: "Supérette", placeIDs: [])]
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(cal, 2027, 1, 9, 10, 0), end: makeDate(cal, 2027, 1, 9, 20, 0))]
+        facts.shifts = [ShiftFact(start: makeDate(cal, 2027, 1, 16, 14, 0), end: makeDate(cal, 2027, 1, 16, 18, 0), activity: .work)]
+        func answer(_ line: String) -> AskAnswer { return AskRules.answer(line, facts: facts, now: now, calendar: cal, money: { "\($0)" }) }
+        XCTAssertEqual(answer("j'aurai fait combien d'heures fin janvier").text, "14 h en janvier 2027.")
+        XCTAssertEqual(answer("j'aurai fait combien d'heures fin janvier").basis, "10 h faites, 4 h prévues.")
+        XCTAssertEqual(answer("combien d'heures il me manque ce mois").text, "38 h pas encore au planning ce mois-ci.")
+    }
+
+    func testRightsKeepTheirSource() {
+        for (line, text, sheet) in [("j'ai 17 ans je peux finir à minuit", "Non, pas entre 22 h et 6 h.", "F1688"),
+                                    ("j'ai 17 ans j'ai le droit de fermer", "Oui, si t'as fini avant 22 h.", "F1688"),
+                                    ("j'ai droit à quoi si je bosse la nuit", "Du repos en plus, et souvent une majoration selon ta convention.", "F2212"),
+                                    ("le trajet entre deux magasins est payé ?", "Oui. Aller d'un lieu de taf à l'autre, c'est du temps de taf.", "F20712"),
+                                    ("mon trajet est payé ?", "Non, venir au taf ne compte pas comme du taf.", "F20712"),
+                                    ("je suis payé si je suis en retard", "Pas les minutes ratées. Mais on peut pas te retirer plus que ça.", "F2234"),
+                                    ("quand je dois poser mes congés", "Souvent avant le 31 mai. Ta boîte peut fixer une autre date.", "F2258")] {
+            let answer: AskAnswer = ask(line)
+            XCTAssertEqual(answer.text, text, line)
+            XCTAssertEqual(answer.source?.url.hasSuffix(sheet), true, line)
+            XCTAssertEqual(answer.basis?.contains("À vérifier"), true, line)
+        }
+    }
 }

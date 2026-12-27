@@ -37,7 +37,7 @@ struct AskRights {
     }
 
     func answer() -> AskAnswer? {
-        for one in [distress, lostPayslip, water, payslip, accused, bagSearch, youngWorker, noNotice, examAndWork, endBonus, shortChecks, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, restDays, mutualEnd, remote, retirement, withholding, contributions, aboutTheApp] {
+        for one in [distress, lostPayslip, water, payslip, accused, bagSearch, youngWorker, noNotice, examAndWork, endBonus, shortChecks, seat, transitShare, sixHours, deductions, lastPapers, leaveAtTheEnd, lateFinish, nightRights, betweenSites, latePaid, leaveDeadline, yearBonus, holidayJob, pregnant, unsigned, training, trialShift, holidayPay, paidLeave, latePay, todayBreak, workload, sleep, swap, nightHours, night, yearlyLeave, internship, refusal, twoJobs, fired, mealTickets, taxReturn, badBoss, leaveEarly, overContract, restDays, mutualEnd, remote, retirement, withholding, contributions, aboutTheApp] {
             if let found = one() { return found }
         }
         return nil
@@ -351,6 +351,43 @@ struct AskRights {
     private func night() -> AskAnswer? {
         guard words.contains("nuit") || words.contains("nuits"), asksRight, let years = age, years < 18 else { return nil }
         return reply("Non, pas entre \(years < 16 ? "20" : "22") h et 6 h.", "Rares exceptions, par métier. À vérifier", "age_rules", source: "F1688")
+    }
+
+    /// « J'ai 17 ans, je peux finir à minuit ? »
+    private func lateFinish() -> AskAnswer? {
+        guard asksRight, let years = age, years < 18, has("fini", "ferm", "termin", "commenc", "boss", "travail") else { return nil }
+        let limit: Int = years < 16 ? 20 : 22
+        let said: [Int] = DonneesText.matches("\\b(\\d{1,2}) ?h", in: folded).compactMap { $0.count > 1 ? Int($0[1]) : nil }
+        if has("ferm"), said.isEmpty, !words.contains("minuit") { return reply("Oui, si t'as fini avant \(limit) h.", "Moins de \(years < 16 ? "16" : "18") ans. À vérifier", "age_rules", source: "F1688") }
+        guard words.contains("minuit") || said.contains(where: { $0 > limit || $0 < 6 }) else { return nil }
+        return reply("Non, pas entre \(limit) h et 6 h.", "Rares exceptions, par métier. À vérifier", "age_rules", source: "F1688")
+    }
+
+    /// « J'ai droit à quoi si je bosse la nuit ? »
+    private func nightRights() -> AskAnswer? {
+        guard words.contains("nuit") || words.contains("nuits"), has("droit"), has("quoi", "avantage", "compens"), !has("dorm", "repos") else { return nil }
+        return reply("Du repos en plus, et souvent une majoration selon ta convention.", "Pour les travailleurs de nuit. À vérifier", "pay", source: "F2212")
+    }
+
+    /// « Le trajet entre deux magasins est payé ? »
+    private func betweenSites() -> AskAnswer? {
+        if ["mon trajet est paye", "le trajet est paye", "est ce que mon trajet est paye", "mes trajets sont payes", "le trajet est il paye", "on est paye pour le trajet"].contains(folded.trimmingCharacters(in: CharacterSet(charactersIn: " ?"))) {
+            return reply("Non, venir au taf ne compte pas comme du taf.", "Entre deux lieux de taf, oui. À vérifier", "travel_cost", source: "F20712")
+        }
+        guard has("trajet", "deplacement", "route"), has("paye", "compte", "remuner"), says("entre deux", "entre 2", "entre les deux", "d un magasin a l autre", "d un site a l autre") else { return nil }
+        return reply("Oui. Aller d'un lieu de taf à l'autre, c'est du temps de taf.", "Pas ton trajet depuis chez toi. À vérifier", "multi_site", source: "F20712")
+    }
+
+    /// « Je suis payé si je suis en retard ? »
+    private func latePaid() -> AskAnswer? {
+        guard says("en retard", "a la bourre"), says("si je suis", "quand je suis", "si j arrive", "quand j arrive"), has("paye", "retenu", "enlev", "retir", "salaire") else { return nil }
+        return reply("Pas les minutes ratées. Mais on peut pas te retirer plus que ça.", "Une amende est interdite. À vérifier", "delay_log", source: "F2234")
+    }
+
+    /// « Je dois poser mes congés avant quand ? »
+    private func leaveDeadline() -> AskAnswer? {
+        guard has("conge"), has("pos", "prendre"), says("avant quand", "quand je dois", "quand est ce que je dois", "jusqu a quand", "date limite") else { return nil }
+        return reply("Souvent avant le 31 mai. Ta boîte peut fixer une autre date.", "À vérifier", "leave", source: "F2258")
     }
 
     private func yearlyLeave() -> AskAnswer? {

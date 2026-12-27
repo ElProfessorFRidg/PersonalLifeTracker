@@ -16,10 +16,40 @@ struct AskStraight {
     }
 
     func answer() -> AskAnswer? {
-        for one in [tillTheEnd, nextOnes, trueRate, pauseTime, takenHours, payDay, elsewhere, homeTonight, sameTime, wifi, edgeDay, restBetween, readSlip, otherHours, contractOver, kilometres, sleepEnough, forgottenBreak] {
+        for one in [tillTheEnd, monthTotal, monthMissing, nextOnes, trueRate, pauseTime, takenHours, payDay, elsewhere, homeTonight, sameTime, wifi, edgeDay, restBetween, readSlip, otherHours, contractOver, kilometres, sleepEnough, forgottenBreak] {
             if let found = one() { return found }
         }
         return nil
+    }
+
+    private func workMinutes(in span: DateInterval) -> (done: Int, ahead: Int) {
+        let ahead: Int = facts.shifts.filter { $0.activity == .work && $0.end > now && $0.start >= span.start && $0.start < span.end }.reduce(0) { $0 + $1.minutesLeft(now) }
+        return (facts.minutes(in: span, activity: .work, now: now, calendar: calendar), ahead)
+    }
+
+    /// « J'aurai fait combien d'heures fin janvier ? » : ce qui est fait, plus ce qui est prévu.
+    private func monthTotal() -> AskAnswer? {
+        guard says("j aurai fait", "je vais faire", "je ferai", "j aurai bosse"), words.contains("combien"), has("heure"), !has("gagn", "touch", "paye", "cours", "sup") else { return nil }
+        let isMonth: Bool = says("fin du mois", "ce mois", "ce mois ci") || DonneesText.months.contains { words.contains(DonneesText.fold($0)) }
+        guard isMonth, let named = AskRules.namedSpan(words.filter { $0 != "fin" }, now: now, calendar: calendar) ?? monthNow, named.interval.end > now else { return nil }
+        let sum: (done: Int, ahead: Int) = workMinutes(in: named.interval)
+        guard sum.done + sum.ahead > 0 else { return nil }
+        return reply("\(Formatting.duration(minutes: sum.done + sum.ahead)) \(named.label).", "\(Formatting.duration(minutes: sum.done)) faites, \(Formatting.duration(minutes: sum.ahead)) prévues.")
+    }
+
+    private var monthNow: AskPeriod? {
+        return calendar.dateInterval(of: .month, for: now).map { AskPeriod(interval: $0, label: "ce mois-ci") }
+    }
+
+    /// « Combien d'heures il me manque ce mois ? » : contre les heures du contrat sur un mois.
+    private func monthMissing() -> AskAnswer? {
+        guard says("il me manque", "me manque", "il me reste a faire"), words.contains("combien"), has("heure"), says("ce mois", "ce mois ci", "fin du mois"), !has("gagn", "paie", "fiche", "euro") else { return nil }
+        guard let month = calendar.dateInterval(of: .month, for: now), let contract = facts.weekContract(on: now, calendar: calendar), contract.weeklyHours > 0, contract.start <= month.start else { return nil }
+        let target: Int = Int((contract.weeklyHours * 60 * 52 / 12).rounded())
+        let sum: (done: Int, ahead: Int) = workMinutes(in: month)
+        let basis: String = "\(Formatting.duration(minutes: sum.done)) faites, \(Formatting.duration(minutes: sum.ahead)) prévues, sur \(Formatting.duration(minutes: target)) par mois."
+        let left: Int = target - sum.done - sum.ahead
+        return reply(left <= 0 ? "Rien, ton planning couvre ton contrat ce mois-ci." : "\(Formatting.duration(minutes: left)) pas encore au planning ce mois-ci.", basis, "contract_hours")
     }
 
     /// « Combien d'heures il me reste avant la fin du contrat ? » : pas celles de la semaine.

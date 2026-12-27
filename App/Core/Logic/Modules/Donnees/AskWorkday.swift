@@ -204,7 +204,7 @@ struct AskWorkday {
         if has("prevenir", "previen"), says("pour partir", "avant de partir", "pour quitter", "pour demissionner", "avant de demissionner", "pour arreter") {
             return reply("Ton préavis dépend de ton contrat et de ton ancienneté.", "À vérifier", "leaving_job")
         }
-        guard says("a l avance", "en avance", "avant", "un changement", "d un changement"), has("planning", "horaire", "prevenir", "prevenu"), says("combien de temps", "combien de jours", "quand on doit", "quel delai"), !has("train", "bus", "trajet") else { return nil }
+        guard says("a l avance", "en avance", "avant", "un changement", "d un changement", "me prevenir"), has("planning", "horaire", "prevenir", "prevenu"), says("combien de temps", "combien de jours", "quand on doit", "quel delai"), !has("train", "bus", "trajet") else { return nil }
         return reply("7 jours ouvrés avant un changement. 3 au moins si un accord le prévoit.", "Temps partiel. À vérifier", "notice_check", source: official("F876"))
     }
 
