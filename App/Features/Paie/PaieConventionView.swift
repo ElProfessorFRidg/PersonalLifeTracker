@@ -288,7 +288,7 @@ struct PaieConventionRulesView: View {
                            subtitle: ruleNote(c.source, c.sourceDate, overridden: false),
                            value: PaieRuleText.complementary(c))
                 }
-                ruleRow(nil, title: eff.overtime == nil ? "Heures au-delà du seuil hebdomadaire" : "Heures au-delà du seuil",
+                ruleRow(nil, title: "Heures sup",
                         note: eff.overtime.map { (o: PackOvertimeRule) -> String in
                             PaieRuleText.overtimeSummary(o) + ". " + ruleNote(o.source, o.sourceDate, overridden: overrides.overtime != nil)
                         },

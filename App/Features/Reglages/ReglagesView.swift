@@ -313,7 +313,7 @@ struct ReglagesView: View {
             }
             PLTListGroup {
                 PLTRow(symbol: "square.and.arrow.up",
-                       title: "Exporter en JSON",
+                       title: "Tout exporter",
                        subtitle: exportSummary,
                        action: { shareExport() })
                 NavigationLink {

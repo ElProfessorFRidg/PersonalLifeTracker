@@ -996,7 +996,7 @@ enum HoursStatementBuilder {
             for c in PayCategory.allCases where c != .normal && d.seconds(c) > 0 {
                 extras.append(c.title.lowercased() + " " + Formatting.duration(seconds: d.seconds(c)))
             }
-            if d.overtimeSeconds > 0 { extras.append("au-delà du seuil " + Formatting.duration(seconds: d.overtimeSeconds)) }
+            if d.overtimeSeconds > 0 { extras.append("heures sup " + Formatting.duration(seconds: d.overtimeSeconds)) }
             if !extras.isEmpty { line += " (" + extras.joined(separator: ", ") + ")" }
             lines.append(line)
         }
@@ -1006,7 +1006,7 @@ enum HoursStatementBuilder {
             let s: Int = st.total(c)
             if c == .normal || s > 0 { lines.append(c.title + " : " + Formatting.duration(seconds: s)) }
         }
-        if st.overtimeSeconds > 0 { lines.append("Dont au-delà du seuil hebdomadaire : " + Formatting.duration(seconds: st.overtimeSeconds)) }
+        if st.overtimeSeconds > 0 { lines.append("Dont heures sup ou complémentaires : " + Formatting.duration(seconds: st.overtimeSeconds)) }
         if st.doubtSessionCount > 0 { lines.append(st.doubtSessionCount == 1 ? "1 session avec une heure à choisir, comptée en exact." : "\(st.doubtSessionCount) sessions avec une heure à choisir, comptées en exact.") }
         if st.liveSessionCount > 0 { lines.append("Une session en cours est comptée jusqu'à l'export.") }
         if st.unconfirmedSessionCount > 0 { lines.append(st.unconfirmedSessionCount == 1 ? "1 session à confirmer n'est pas comptée." : "\(st.unconfirmedSessionCount) sessions à confirmer ne sont pas comptées.") }
@@ -1032,7 +1032,7 @@ enum HoursStatementBuilder {
         rows.append(row(["Base de calcul", st.base.title]))
         rows.append("")
         let header: [String] = ["Jour", "Sessions (heures exactes, retenues entre parenthèses)", "Heures normales", "Heures de nuit",
-                                "Heures du dimanche", "Heures de jour férié", "Dont au-delà du seuil", "Total"]
+                                "Heures du dimanche", "Heures de jour férié", "Dont heures sup", "Total"]
         rows.append(row(header))
         for d in st.days {
             let fields: [String] = [PayExport.dayKey(d.day, calendar: calendar),

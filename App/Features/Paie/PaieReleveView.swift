@@ -136,7 +136,7 @@ struct PaieReleveView: View {
         for c in PayCategory.allCases where d.seconds(c) > 0 {
             cats.append(c.title + " " + Formatting.duration(seconds: d.seconds(c)))
         }
-        if d.overtimeSeconds > 0 { cats.append("Au-delà du seuil " + Formatting.duration(seconds: d.overtimeSeconds)) }
+        if d.overtimeSeconds > 0 { cats.append("Heures sup " + Formatting.duration(seconds: d.overtimeSeconds)) }
         let subtitle: String = lines.joined(separator: " ; ") + ". " + cats.joined(separator: ", ")
         return NavigationLink {
             PlanningJourView(day: d.day)
@@ -158,7 +158,7 @@ struct PaieReleveView: View {
                     let c: PayCategory = PayCategory.allCases[i]
                     PLTRow(title: c.title, value: Formatting.duration(seconds: st.total(c)))
                 }
-                PLTRow(title: "Dont au-delà du seuil hebdomadaire",
+                PLTRow(title: "Dont heures sup ou complémentaires",
                        value: Formatting.duration(seconds: st.overtimeSeconds),
                        showsSeparator: false)
             }

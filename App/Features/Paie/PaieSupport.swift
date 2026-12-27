@@ -109,19 +109,20 @@ enum PaieRuleText {
     }
 
     static func bandTitle(_ band: Int, rules: ConventionRules) -> String {
-        guard let o = rules.overtime, band >= 0, band < o.bands.count else { return "Au-delà du seuil" }
+        guard let o = rules.overtime, band >= 0, band < o.bands.count else { return "Heures sup" }
+        let over: String = "Au-delà de " + Formatting.duration(minutes: o.weeklyThresholdMinutes)
         let b: PackOvertimeBand = o.bands[band]
         if b.isComplementary == true { return "Heures complémentaires" }
         if let limit = b.overMinutes {
-            return "Au-delà du seuil, jusqu'à \(Formatting.duration(minutes: limit)) de plus"
+            return "\(over), les \(Formatting.duration(minutes: limit)) suivantes"
         }
-        return o.bands.count > 1 ? "Au-delà du seuil, tranche suivante" : "Au-delà du seuil"
+        return o.bands.count > 1 ? "\(over), ensuite" : over
     }
 
     static func lineTitle(_ line: PayRuleLine, rules: ConventionRules) -> String {
         var name: String
         if let band = line.band {
-            name = line.category == .normal ? bandTitle(band, rules: rules) : line.category.title + " et au-delà du seuil"
+            name = line.category == .normal ? bandTitle(band, rules: rules) : line.category.title + " en heures sup"
         } else {
             name = line.category.title
         }
@@ -182,7 +183,7 @@ enum PaieRuleText {
     }
 
     static func overtimeSummary(_ o: PackOvertimeRule) -> String {
-        var parts: [String] = ["seuil " + Formatting.duration(minutes: o.weeklyThresholdMinutes) + " par semaine"]
+        var parts: [String] = ["au-delà de " + Formatting.duration(minutes: o.weeklyThresholdMinutes) + " par semaine"]
         for b in o.bands {
             if let limit = b.overMinutes {
                 parts.append("+" + percent(b.percent) + " sur les " + Formatting.duration(minutes: limit) + " suivantes")

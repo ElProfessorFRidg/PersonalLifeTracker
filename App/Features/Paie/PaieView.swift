@@ -537,7 +537,7 @@ struct PaiePage<Top: View>: View {
         if ctx.rules.night == nil { missing.append("nuit") }
         if ctx.rules.sunday == nil { missing.append("dimanche") }
         if ctx.rules.publicHoliday == nil { missing.append("jours fériés") }
-        if ctx.rules.overtime == nil { missing.append("heures au-delà du seuil") }
+        if ctx.rules.overtime == nil { missing.append("heures sup") }
         if !missing.isEmpty {
             text = "Majorations inconnues, pas comptées : " + missing.joined(separator: ", ") + ". "
         }
@@ -610,11 +610,11 @@ struct PaiePage<Top: View>: View {
             PLTListGroup {
                 if let url = csvURL {
                     ShareLink(item: url) {
-                        PLTRow(symbol: "tablecells", tone: .accent, title: "Exporter en CSV")
+                        PLTRow(symbol: "tablecells", tone: .accent, title: "Exporter pour Excel")
                     }
                     .buttonStyle(.pltRow)
                 } else {
-                    PLTRow(symbol: "tablecells", tone: .neutral, title: "Exporter en CSV", subtitle: "Pas encore prêt")
+                    PLTRow(symbol: "tablecells", tone: .neutral, title: "Exporter pour Excel", subtitle: "Pas encore prêt")
                 }
                 if let url = jsonURL {
                     ShareLink(item: url) {

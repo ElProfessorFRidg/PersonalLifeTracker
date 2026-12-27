@@ -24,7 +24,7 @@ struct WidgetsModuleView: View {
             ToolHeadline(headline)
         } content: {
             if !isOn {
-                PLTBanner(kind: .info, title: "Module désactivé", message: "Les widgets restent vides.", actionTitle: "L'activer",
+                PLTBanner(kind: .info, title: "Fonction éteinte", message: "Les widgets restent vides.", actionTitle: "L'activer",
                           action: { modules.setEnabled(LiveActivityService.moduleID, true) })
             }
             stateSection

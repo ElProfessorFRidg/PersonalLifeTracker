@@ -121,7 +121,7 @@ struct FolderBackupView: View {
                 PLTRow(symbol: "folder", title: "Dossier", value: folderName, showsChevron: true, action: { open(.folder) })
                 PLTRow(symbol: "xmark.circle", tone: .danger, title: "Ne plus utiliser ce dossier", action: { asksForget = true })
             }
-            PLTRow(symbol: "square.and.arrow.down", title: "Importer un export JSON",
+            PLTRow(symbol: "square.and.arrow.down", title: "Importer un export",
                    showsChevron: true, showsSeparator: false, action: { open(.file) })
         }
     }

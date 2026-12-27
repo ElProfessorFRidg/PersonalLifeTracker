@@ -485,7 +485,7 @@ enum ConventionPackValidator {
                 errors.append(.invalidOvertimeBands("aucune tranche"))
             }
             for (index, band) in o.bands.enumerated() {
-                if !isValidPercent(band.percent) { errors.append(.percentOutOfRange(rule: "heures au-delà du seuil", value: band.percent)) }
+                if !isValidPercent(band.percent) { errors.append(.percentOutOfRange(rule: "heures sup", value: band.percent)) }
                 let isLast: Bool = index == o.bands.count - 1
                 if let limit = band.overMinutes {
                     if limit <= 0 { errors.append(.invalidOvertimeBands("une tranche a une durée nulle ou négative")) }
@@ -494,7 +494,7 @@ enum ConventionPackValidator {
                     errors.append(.invalidOvertimeBands("seule la dernière tranche peut être sans limite"))
                 }
             }
-            checkSource(rule: "heures au-delà du seuil", source: o.source, date: o.sourceDate, into: &errors)
+            checkSource(rule: "heures sup", source: o.source, date: o.sourceDate, into: &errors)
         }
         if let c = rules.complementary {
             for value in [c.firstPercent, c.beyondPercent] where !isValidPercent(value) {
