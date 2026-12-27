@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 27 décembre
+- Corrigé : l'app pouvait se fermer quand un texte commençait par une heure ou un guillemet suivi d'un jour, par exemple « 14:00 samedi ».
+- Corriger le passé : cours et taf le même jour ne se mélangent plus, « hier matin » ne touche pas à l'après-midi, « rallonge ma session d'hier de 30 min » marche, « de 22h à 6h cette nuit » part de la veille.
 - « J'échange samedi contre dimanche » déplace le créneau avec ses heures, « malade depuis lundi » part bien du lundi d'avant, « samedi off » ne prend plus dans tes congés payés.
 - Enlever des créneaux d'une phrase vise exactement les bons jours : « sauf samedi » garde samedi, « demain ni samedi » enlève les deux, « mercredi prochain » n'est pas aujourd'hui, et « ma banque est fermée » ne touche plus à ton taf.
 - Demande-moi : « désactive les rappels » ouvre les notifications, « ajoute un deuxième boulot » ouvre Emploi.

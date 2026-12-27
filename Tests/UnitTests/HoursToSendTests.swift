@@ -139,4 +139,28 @@ final class HoursToSendTests: XCTestCase {
         XCTAssertNil(PlanChange.read("Supprime tout mon planning", facts: facts, now: now, calendar: calendar))
         XCTAssertEqual(BigDays.read("Je suis en vacances dans 3 semaines", now: now, calendar: calendar)?.name, "Vacances")
     }
+
+    /// Corriger le passé vise la bonne session, ou rien : cours et taf le même jour, moitié de journée, plusieurs jours.
+    func testAPastCorrectionAimsAtTheRightSession() {
+        let now: Date = at(2027, 1, 13)
+        var facts: AppFacts = AppFacts()
+        func session(_ activity: ActivityType, _ day: Int, _ start: Int, _ end: Int) -> SessionFact {
+            return SessionFact(activity: activity, start: makeDate(calendar, 2027, 1, day, start, 0), end: makeDate(calendar, 2027, 1, day, end, 0))
+        }
+        // Le taf le matin, les cours l'après-midi : la dernière session n'est pas la bonne.
+        facts.sessions = [session(.work, 12, 8, 12), session(.education, 12, 14, 18)]
+        func read(_ text: String) -> VoiceChange? {
+            guard case .change(let change)? = AskReading.correction(text, facts: facts, now: now, calendar: calendar) else { return nil }
+            return change
+        }
+        for text in ["J'ai pas bossé hier", "J'ai pas bossé hier matin"] {
+            XCTAssertEqual(read(text)?.sessionID, facts.sessions[0].id, text)
+            XCTAssertEqual(read(text)?.action, .delete, text)
+        }
+        XCTAssertEqual(read("J'ai bossé 5h hier")?.sessionID, facts.sessions[0].id)
+        XCTAssertEqual(read("J'ai pas eu cours hier")?.sessionID, facts.sessions[1].id)
+        for text in ["J'ai pas bossé hier soir", "J'ai pas bossé la semaine dernière", "Supprime tout sauf hier", "Supprime toutes mes sessions"] { XCTAssertNil(read(text), text) }
+        XCTAssertEqual(read("Rallonge ma session d'hier de 30 min")?.action, .setEnd(makeDate(calendar, 2027, 1, 12, 18, 30)))
+        XCTAssertEqual(read("J'ai bossé de 22h à 6h cette nuit")?.action, .create(start: makeDate(calendar, 2027, 1, 12, 22, 0), end: makeDate(calendar, 2027, 1, 13, 6, 0), activity: .work))
+    }
 }

@@ -9,6 +9,13 @@ final class AskMomentTests: XCTestCase {
         XCTAssertEqual(DonneesText.label("à 18 m près"), "à 18 m près")
     }
 
+    /// Un signe, un chiffre ou une espace avant le jour : l'app se fermait.
+    func testALabelWithADayAfterASignStaysAsItIs() {
+        for text in ["14:00 samedi", "« samedi » est pris", " lundi", "16 samedi", "(dimanche)", "+2 vendredi 9h"] { XCTAssertEqual(DonneesText.label(text), text) }
+        XCTAssertEqual(DonneesText.label("12, mardi."), "12, mardi")
+        XCTAssertEqual(DonneesText.label(""), "")
+    }
+
     func testALabelHasNoFinalStop() {
         XCTAssertEqual(DonneesText.label("Aucun conflit connu."), "Aucun conflit connu")
         XCTAssertEqual(DonneesText.label("Prévu au taf.\nPont : pose le 7 mai."), "Prévu au taf\nPont : pose le 7 mai")

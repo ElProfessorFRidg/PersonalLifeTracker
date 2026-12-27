@@ -151,15 +151,36 @@ enum VoiceRules {
 
     private static func remove(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {
         // « J'ai pas bossé hier » ne vise jamais tes cours, ni « j'ai pas eu cours » ton taf.
-        var said: ActivityType? = nil
-        if DonneesText.hasStem(words, ["cours", "lycee", "fac", "classe"]) { said = .education }
-        if DonneesText.hasStem(words, ["boss", "travail", "taf", "boulot", "shift"]) { said = said == nil ? .work : nil }
         var facts: AppFacts = facts
-        if let activity = said { facts.sessions = facts.sessions.filter { $0.activity == activity } }
+        if let activity = activity(words) { facts.sessions = facts.sessions.filter { $0.activity == activity } }
+        // « Tout sauf hier », « la semaine dernière » : plusieurs jours, rien n'est supprimé d'un coup.
+        if !Set(words).isDisjoint(with: ["sauf", "tout", "tous", "toutes", "semaine", "semaines", "mois", "annee"]) { return .failure("Une session à la fois. Dis-moi quel jour.") }
+        // « Hier matin » ne vise pas la session de l'après-midi.
+        if let part = part(words) { facts.sessions = facts.sessions.filter { isIn(part, $0, calendar: calendar) } }
         guard let s = target(words, facts: facts, now: now, calendar: calendar) else { return .failure("Je trouve aucune session à supprimer ce jour-là.") }
         let hours: String = s.end.map { ", de \(Formatting.clock(s.start, calendar: calendar)) à \(Formatting.clock($0, calendar: calendar))" } ?? ", en cours"
         return .change(VoiceChange(sessionID: s.id, action: .delete,
                                    summary: "Je supprime ta session de \(s.activity.title.lowercased()) du \(DonneesText.day(s.start, calendar: calendar))\(hours) ?"))
+    }
+
+    /// Le taf ou les cours, si la phrase le dit.
+    private static func activity(_ words: [String]) -> ActivityType? {
+        let isStudy: Bool = DonneesText.hasStem(words, ["cours", "lycee", "classe"]) || words.contains("fac")
+        let isWork: Bool = DonneesText.hasStem(words, ["boss", "travail", "taf", "boulot", "shift"])
+        return isStudy == isWork ? nil : (isWork ? .work : .education)
+    }
+
+    /// « Hier matin », jamais « 1 h du matin ».
+    private static func part(_ words: [String]) -> String? {
+        for (index, word) in words.enumerated() where ["matin", "aprem", "soir"].contains(word) && !(index > 0 && words[index - 1] == "du") { return word }
+        return nil
+    }
+
+    private static func isIn(_ part: String, _ session: SessionFact, calendar: Calendar) -> Bool {
+        let start: Int = calendar.component(.hour, from: session.start)
+        if part == "matin" { return start < 12 }
+        if part == "aprem" { return start >= 11 && start < 18 }
+        return start >= 16 || session.end.map { calendar.component(.hour, from: $0) >= 19 || calendar.component(.hour, from: $0) < 6 } ?? true
     }
 
     /// « fini 20 minutes plus tard », « commencé une demi-heure plus tôt » : minutes, négatives pour « plus tôt ».
@@ -178,8 +199,9 @@ enum VoiceRules {
         let length: String = "\\d{1,3} ?(?:min(?:utes?)?|mn)|(?:\\d{1,2}|une) ?h(?:eures?)?(?: ?[0-5]\\d| et demie?)?|une demi[- ]heure|un quart d'heure"
         // « Ajoute 8h à 11h » est une plage.
         guard times(text).count < 2,
-              let m = DonneesText.matches("\\b(r?ajoute|enleve|retire)r?(?:[- ]moi)? (\(length))(?! ?\\d)\\b", in: text).first else { return nil }
-        return moved(m[2] + (m[1].hasSuffix("ajoute") ? " de plus" : " de moins"))
+              let m = DonneesText.matches("\\b(r?ajoute|enleve|retire)r?(?:[- ]moi)? (\(length))(?! ?\\d)\\b", in: text).first
+                  ?? DonneesText.matches("\\b(rallonge|raccourcis|raccourci)r?\\b.{0,30}? (?:de |d')(\(length))(?! ?\\d)\\b", in: text).first else { return nil }
+        return moved(m[2] + (m[1].hasSuffix("ajoute") || m[1] == "rallonge" ? " de plus" : " de moins"))
     }
 
     private static let spentWords: Set<String> = ["j", "ai", "fait", "bosse", "travaille", "taffe", "que", "n", "seulement", "hier", "avant", "dernier", "ce", "matin", "soir", "aprem", "midi", "aujourd", "hui",
@@ -255,7 +277,10 @@ enum VoiceRules {
             // « Ce matin » : pas la session de l'après-midi.
             let noon: Date = at(12 * 60, on: day, calendar: calendar)
             let isMorning: Bool = words.contains("ce") && words.contains("matin")
-            return facts.sessions.last(where: { calendar.isDate($0.start, inSameDayAs: day) && $0.start <= now && (!isMorning || $0.start < noon) })
+            let all: [SessionFact] = facts.sessions.filter { calendar.isDate($0.start, inSameDayAs: day) && $0.start <= now && (!isMorning || $0.start < noon) }
+            // Cours et taf le même jour : « j'ai bossé 6h hier » parle du taf.
+            let said: [SessionFact] = activity(words).map { (one: ActivityType) in all.filter { $0.activity == one } } ?? []
+            return said.last ?? all.last
         }
         if let running = facts.running { return running }
         return facts.sessions.last(where: { $0.start <= now && now.timeIntervalSince($0.start) <= 36 * 3600 })
@@ -316,7 +341,11 @@ enum VoiceRules {
 
     private static func create(from a: Clock, to b: Clock, words: [String], facts: AppFacts, now: Date, calendar: Calendar,
                                pause: Int?) -> VoiceResult {
-        let day: Date = namedDay(words, now: now, calendar: calendar) ?? calendar.startOfDay(for: now)
+        let named: Date? = namedDay(words, now: now, calendar: calendar)
+        // « De 22h à 6h cette nuit », dit le matin, ou « de 19h à 23h » dit après minuit : ça a commencé la veille.
+        let isOver: Bool = named == nil && a.hour * 60 + a.minute > calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+            && (b.hour < a.hour || calendar.component(.hour, from: now) < 5)
+        let day: Date = named ?? calendar.date(byAdding: .day, value: isOver ? -1 : 0, to: calendar.startOfDay(for: now)) ?? now
         // « De 5h à 9h ce soir » : 17 h à 21 h.
         let isLate: Bool = (words.contains("soir") || words.contains("aprem")) && !words.contains("matin") && a.hour < 12 && a.hour > 0 && !a.isPadded && b.hour < 12 && !b.isPadded
         let first: Int = a.hour * 60 + a.minute + (isLate ? 720 : 0)

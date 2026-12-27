@@ -143,10 +143,10 @@ enum DonneesText {
 
     /// Une étiquette d'une seule phrase ne finit pas par un point. « 5 janv. » garde le sien, deux phrases aussi.
     /// Et une étiquette qui commence par un jour prend sa majuscule.
-    static func label(_ text: String) -> String {
-        if let first = text.split(whereSeparator: { !$0.isLetter }).first, weekdays.contains(String(first)) {
-            return label(capitalized(text))
-        }
+    static func label(_ raw: String) -> String {
+        // Le jour en tout premier seulement : « 14 h, samedi » n'a pas de majuscule à prendre.
+        let first: String = String(raw.prefix { $0.isLetter })
+        let text: String = weekdays.contains(first) ? capitalized(raw) : raw
         if !text.contains(".") { return text }
         return text.components(separatedBy: "\n").map { (line: String) -> String in
             guard line.hasSuffix("."), !line.hasSuffix("..") else { return line }
