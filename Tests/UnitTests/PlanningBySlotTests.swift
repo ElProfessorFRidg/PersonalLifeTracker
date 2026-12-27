@@ -298,4 +298,14 @@ final class PlanningBySlotTests: XCTestCase {
         XCTAssertEqual(days(read("samedi 10h-18h, le camion arrive à 11h")), ["16 10-18"])
         XCTAssertEqual(days(read("samedi 9h-17h, tu pars à 16h si c'est calme")), ["16 9-17"])
     }
+
+    /// Une adresse et un endroit ne sont ni des dates ni des collègues.
+    func testAPlaceIsNotADay() {
+        for text in ["Samedi 16 au magasin de la rue du 8 mai, 9h-17h", "RDV samedi place du 14 juillet, 9h-17h", "Samedi 9h-17h au 14 rue du 11 novembre 1918", "Samedi 16 rue Pasteur 9h-17h", "Samedi 16 au 12 avenue de Paris 9h-17h"] {
+            XCTAssertEqual(days(read(text)), ["16 9-17"], text)
+        }
+        XCTAssertEqual(days(read("Samedi 16 au magasin, lundi 9-17")), ["16 9-17", "18 9-17"])
+        XCTAssertEqual(days(read("samedi au lundi 9-17")), ["16 9-17", "17 9-17", "18 9-17"])
+        XCTAssertEqual(days(read("Boutique rue Gambetta : jeudi 9-12, vendredi 9-12")), ["14 9-12", "15 9-12"])
+    }
 }

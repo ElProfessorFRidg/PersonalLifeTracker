@@ -39,7 +39,7 @@ enum PlanningMessageParser {
     /// `known` : créneaux déjà notés, pour « mêmes horaires que la semaine dernière ».
     /// « 2main », « dmain », « ajd » : le jour écrit en SMS.
     static func spelled(_ raw: String) -> String {
-        var text: String = sameDays(withoutThanks(withoutNamedSam(raw)))
+        var text: String = sameDays(withoutThanks(withoutNamedSam(withoutStreetDates(raw))))
         for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui"),
                                 // « Lun. 18/01 » : le point ne coupe pas le jour de sa date.
                                 ("(?i)(?<![\\d\\p{L}] |\\p{L}|\\d)\\b(lun|mar|mer|jeu|ven|sam|dim)\\.\\s*(?=\\d{1,2}\\s?/)", "$1 "),
@@ -70,6 +70,14 @@ enum PlanningMessageParser {
         let pattern: String = isSet ? "(?i)" + day : "(?is)^(?:(?!\\d{1,2} ?(?:h|:|-)).)*?" + day
         guard after.range(of: pattern, options: .regularExpression) != nil else { return text }
         return text.replacingCharacters(in: name, with: "")
+    }
+
+    /// « Au 14 rue du 11 novembre 1918 », « place du 14 juillet » : une adresse, pas une date.
+    static func withoutStreetDates(_ text: String) -> String {
+        let street: String = "rue|avenue|av\\.?|boulevard|bd|place|quai|square|impasse|esplanade|rond-point|pont|quartier"
+        let months: String = "janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre"
+        return text.replacingOccurrences(of: "(?i)\\b(?:au )?(?:\\d{1,3}(?: bis| ter)?,? )?(?:\(street)) du \\d{1,2}(?:er)? (?:\(months))(?: 1[89]\\d\\d)?\\b", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "(?<!\\b[lLtTmMsS]a )(?:\\b[Aa][Uu] \\d{1,3}(?: bis| ter)?,? )?\\b(?i:\(street))(?: (?i:de la|de|du|des))?(?: (?!(?i:\(dayNames)|\(months))\\b)(?:d'|l')?\\p{Lu}[\\p{L}'\u{2019}-]+){1,3}", with: "", options: .regularExpression)
     }
 
     /// « Merci pour vendredi, dimanche 10-18 » : vendredi est passé, il ne prend pas ces heures.

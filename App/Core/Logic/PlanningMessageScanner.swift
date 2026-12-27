@@ -415,7 +415,7 @@ struct MessageScanner {
         case "et": return take(m, .and)
         // « Pas samedi mais dimanche 9h-13h » : ce qui suit repart de zéro.
         case "mais": return take(m, .comma)
-        case "au", "a", "jusqu'a", "jusqu'au": return take(m, tokens.last?.isDay == true ? .to : .word)
+        case "au", "a", "jusqu'a", "jusqu'au": return take(m, tokens.last?.isDay == true && !leadsToPlace(m) ? .to : .word)
         case "sauf", "hors", "excepte": return take(m, .except)
         case "idem", "pareil": return take(m, .same)
         case "entre":
@@ -429,6 +429,13 @@ struct MessageScanner {
             return true
         }
         return take(m, .word)
+    }
+
+    /// « Samedi au magasin, lundi 9-17 » : un endroit, pas « du samedi au lundi ».
+    private func leadsToPlace(_ m: NSTextCheckingResult) -> Bool {
+        let rest: String = folded.substring(from: m.range.location + m.range.length)
+        let places: String = "magasin|boutique|drive|depot|entrepot|caisses?|rayon|accueil|reserve|resto|restaurant|bar|cafe|salon|hotel|club|centre|marche|stand|poste|bureau|taf|taff|boulot|travail|lieu|stock|siege|comptoir|sav|cuisine|plonge|salle|terrasse|labo|quai|\\d{1,3} (?:bis |ter )?(?:rue|avenue|boulevard|bd|place|quai|impasse|chemin|allee)"
+        return rest.range(of: "^\\s+(?:la |le |l')?(?:\(places))\\b", options: .regularExpression) != nil
     }
 
     /// Le reste de la ligne commence par une heure, un repos ou deux-points : « L 9h-13h », « Me : repos ».

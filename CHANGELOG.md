@@ -28,6 +28,7 @@
 - Demande-moi : « où je note mes pourboires ? », « où est l'emploi du temps ? », « montre-moi mon récap » ouvrent le bon écran.
 - Une phrase : « demain appeler la banque », « le 20 rendre les livres » deviennent une chose à faire. « Dentiste mardi » demande l'heure, phrase prête dans le champ.
 - Message collé : « Bonjour Sam » n'est plus lu comme un samedi, « merci pour vendredi » non plus. « Idem samedi et dimanche », « vendredi 9h-13h au lieu de samedi » et « tu arrives à 16h, tu finis à 22h » sont lus.
+- Message collé : une adresse (« rue du 8 mai », « 12 avenue Foch ») n'est plus prise pour une date ni pour un collègue.
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
 - Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.
