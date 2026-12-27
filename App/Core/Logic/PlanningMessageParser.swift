@@ -47,9 +47,41 @@ enum PlanningMessageParser {
                                 ("(?im)^(\\W*(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\\.?)\\s+(?=(?:1[3-9]|2\\d|3[01])\\s?/\\s?1[0-2]\\s*:?\\s*$)", "$1 le ")] {
             text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
         }
-        text = wholeWeek(withoutLengths(text))
+        text = wholeWeek(withoutLengths(numberedDays(text)))
         text = nextDays(text.replacingOccurrences(of: "(?i)\\b(repos|off)\\s+le\\s+lendemain\\b", with: "le lendemain $1", options: .regularExpression))
         return rangesInWords(dayList(spans(halfDays(lengths(early(lengthsInBrackets(columns(weekEnds(legend(englishMonths(text)))))))))))
+    }
+
+    /// « Semaine du 18/01 : 18: 9h-17h, 19: repos, 20: 9h-13h » : des numéros de jour. Une heure ne laisse pas d'espace après « : ».
+    private static func numberedDays(_ text: String) -> String {
+        guard let regex = try? NSRegularExpression(pattern: "(?i)(^|[,;:.\\n(]|\\s[-–/|])[ \\t]*(?:j ?|le )?(\\d{1,2})\\s?:[ \\t]+(?=(?:de )?\\d{1,2}\\s?(?:h|:|[-–])|repos|off|cong|rien|libre|fermeture|ouverture)") else { return text }
+        let found: [NSTextCheckingResult] = regex.matches(in: text, range: NSRange(text.startIndex..., in: text))
+        let days: [Int] = found.compactMap { Range($0.range(at: 2), in: text).flatMap { Int(text[$0]) } }
+        // Au moins deux jours qui se suivent, un seul retour au début du mois.
+        guard days.count >= 2, days.count == found.count, days.allSatisfy({ (1...31).contains($0) }), zip(days, days.dropFirst()).allSatisfy({ $0 != $1 }), zip(days, days.dropFirst()).filter({ $0 > $1 }).count <= 1 else { return text }
+        let first: (day: Int, month: Int)? = headerDate(text)
+        var result: String = text
+        for (match, day) in zip(found, days).reversed() {
+            guard let whole = Range(match.range, in: text) else { continue }
+            // Le mois en lettres : « 19/1 » se lirait de 19 h à 1 h.
+            let month: String = first.map { " " + DonneesText.months[(day < $0.day ? $0.month % 12 : $0.month - 1)] } ?? ""
+            result.replaceSubrange(whole, with: "\nle \(day)\(month) ")
+        }
+        // Le titre « du 18 au 24 janvier » ne donne plus les heures de la première ligne à toute la période.
+        let names: String = DonneesText.months.joined(separator: "|") + "|fevrier|aout|decembre"
+        return result.replacingOccurrences(of: "(?i)^([^\n]*?)\\bdu \\d{1,2}(?:er)?(?: (?:\(names))| ?/ ?\\d{1,2})? au \\d{1,2}(?:er)?(?: ?/ ?\\d{1,2}| (?:\(names)))?(?: 20\\d{2})?", with: "$1", options: .regularExpression)
+    }
+
+    /// « Semaine du 18/01 », « du 18 au 24 janvier » : le premier jour, avec son mois.
+    private static func headerDate(_ text: String) -> (day: Int, month: Int)? {
+        let folded: String = DonneesText.fold(text)
+        if let found = DonneesText.matches("\\bdu (\\d{1,2})\\s?/\\s?(\\d{1,2})\\b", in: folded).first, let day = Int(found[1]), let month = Int(found[2]), (1...31).contains(day), (1...12).contains(month) { return (day, month) }
+        let names: [String] = DonneesText.months.map { DonneesText.fold($0) }
+        guard let found = DonneesText.matches("\\bdu (\\d{1,2})(?:er)?(?: (\(names.joined(separator: "|"))))?(?: au \\d{1,2} (\(names.joined(separator: "|"))))?\\b", in: folded).first, let day = Int(found[1]), (1...31).contains(day) else { return nil }
+        if let index = names.firstIndex(of: found[2]) { return (day, index + 1) }
+        guard let index = names.firstIndex(of: found[3]), let last = DonneesText.matches(" au (\\d{1,2}) ", in: folded).first.flatMap({ Int($0[1]) }) else { return nil }
+        // « Du 28 au 3 février » commence en janvier.
+        return (day, last < day ? (index + 11) % 12 + 1 : index + 1)
     }
 
     /// « La semaine prochaine tu es du matin 6h-14h » : sans jour nommé, du lundi au vendredi.

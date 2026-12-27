@@ -366,4 +366,18 @@ final class PlanningMessageParserTests: XCTestCase {
         XCTAssertEqual(reading("Vendredi 15 9h-13h, jeudi 14h-18h"), "15 9-13, 14 14-18")
         XCTAssertEqual(reading("Pas de taf cette semaine sauf samedi 9h-13h"), "16 9-13")
     }
+
+    func testDaysAsPlainNumbers() {
+        XCTAssertEqual(reading("Pour la semaine du 18/01 : 18: 9h-17h, 19: repos, 20: 9h-13h, 22: 14h-21h"), "18 9-17, 20 9-13, 22 14-21, 19 off")
+        // Le titre ne remplit pas toute la période.
+        XCTAssertEqual(reading("Planning du 18 au 24 janvier : 18: 9h-17h, 19: repos, 20: 9h-13h"), "18 9-17, 20 9-13, 19 off")
+        XCTAssertEqual(reading("Planning du 28 au 3 février\n28 : 9h-17h\n29 : repos\n1 : 10h-18h"), "28 9-17, 1 10-18, 29 off")
+        XCTAssertEqual(reading("Samedi\nMatin : 9h-13h\n18:00 - 22:00"), "16 9-13 18-22")
+    }
+
+    func testDaysInOneLetterAboveTheHours() {
+        XCTAssertEqual(reading("L 18  M 19  M 20\n9h-13h  14h-18h  OFF"), "18 9-13, 19 14-18, 20 off")
+        XCTAssertEqual(reading("M 20  J 21  V 22\n9h-13h  14h-18h  OFF"), "20 9-13, 21 14-18, 22 off")
+        XCTAssertEqual(reading("| L 18 | M 19 | M 20 | J 21 |\n| 9h-13h | OFF | 14h-18h | OFF |"), "18 9-13, 20 14-18, 19 off, 21 off")
+    }
 }

@@ -7,12 +7,35 @@ enum PastedTable {
     private static let rest: String = "(?i)^(?:repos|off|cp|rtt|rh|cong[ée]s?|absente?|maladie|cours|[ée]cole|cfa|formation)$"
 
     /// Autant de lignes à la sortie qu'à l'entrée. Sans tableau, le texte ne change pas.
-    static func flattened(_ text: String) -> String {
+    static func flattened(_ raw: String) -> String {
+        let text: String = raw.components(separatedBy: "\n").map { lettered($0) }.joined(separator: "\n")
         for separator in ["\t", "|", ";"] where text.contains(separator) {
             if let result = flattened(text, separator: separator) { return result }
         }
-        if text.contains("   "), let tabbed = tabbed(text), let result = flattened(tabbed, separator: "\t") { return result }
-        return text
+        if text.contains("  "), let tabbed = tabbed(text), let result = flattened(tabbed, separator: "\t") { return result }
+        return raw
+    }
+
+    /// « L 18  M 19  M 20 », « L  M  M  J  V » : les jours en une lettre, seuls sur leur ligne, remis en entier.
+    private static func lettered(_ line: String) -> String {
+        let pattern: String = "(?<![\\p{L}\\d])([LMJVSD])\\.?(?: ?(\\d{1,2}))?(?![\\p{L}\\d])"
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return line }
+        let found: [NSTextCheckingResult] = regex.matches(in: line, range: NSRange(line.startIndex..., in: line))
+        guard (3...7).contains(found.count), regex.stringByReplacingMatches(in: line, range: NSRange(line.startIndex..., in: line), withTemplate: "").allSatisfy({ " \t|;,".contains($0) }) else { return line }
+        let letters: String = found.compactMap { Range($0.range(at: 1), in: line).map { String(line[$0]) } }.joined()
+        let numbers: Int = found.filter { $0.range(at: 2).location != NSNotFound }.count
+        // Une semaine se lit dans l'ordre : « LMMJV » n'a qu'une place dans « LMMJVSD ».
+        let week: String = "LMMJVSDLMMJVSD"
+        guard numbers == 0 || numbers == found.count, let place = week.range(of: letters) else { return line }
+        let first: Int = week.distance(from: week.startIndex, to: place.lowerBound)
+        let names: [String] = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+        var result: String = line
+        for (index, match) in found.enumerated().reversed() {
+            guard let whole = Range(match.range, in: line) else { continue }
+            let number: String = Range(match.range(at: 2), in: line).map { " " + line[$0] } ?? ""
+            result.replaceSubrange(whole, with: names[(first + index) % 7] + number)
+        }
+        return result
     }
 
     /// Des colonnes alignées par des espaces. Une ligne qui n'a pas une case par jour reste telle quelle : on ne devine pas la colonne.
