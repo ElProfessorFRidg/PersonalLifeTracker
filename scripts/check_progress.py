@@ -55,6 +55,12 @@ for line in (root/"App/Core/Logic/News.swift").read_text(encoding="utf-8").split
     if title and len(title.group(1)) > 52:
         errs.append(f"nouveauté trop longue ({len(title.group(1))} signes, 52 au plus) : {title.group(1)}")
 for w in warns: print("avertissement:", w)
+# Une réponse qui nomme une fonction absente du registre aurait un bouton sans effet.
+known = set(re.findall(r'id: "([a-z_]+)", title:', (root/'App/Core/Modules/ModuleRegistryData.swift').read_text(encoding='utf-8')))
+for path in sorted((root/'App').rglob('*.swift')):
+    for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+        for name in re.findall(r'(?:reply\(|moduleID: |turnOn\()[^\n]*?"([a-z]+_[a-z_]+)"', line):
+            if name not in known: errs.append(f"{path.relative_to(root)}:{number} fonction inconnue : {name}")
 for e in errs: print("ERREUR:", e)
 print("statuts:", counts)
 sys.exit(1 if errs else 0)

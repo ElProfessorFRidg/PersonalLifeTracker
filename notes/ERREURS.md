@@ -195,3 +195,4 @@ Jours en rangées et gens en colonnes : le lecteur mélangeait les colonnes sans
 - 26/12 : commit local lancé en même temps que les tests, donc avec un test rouge (« Tom te remplace samedi 14h-18h et toi… », une espace avalée par le motif d'heure). Règle : lire le résultat des tests d'abord, enregistrer ensuite, jamais dans le même envoi.
 
 - 27/12 : « Toute la semaine prochaine repos » enlevait la semaine en cours (« toute la semaine » était lu avant « prochaine »). Pour chaque phrase qui retire des jours, vérifier la date exacte, pas seulement qu'il y a sept jours.
+- 27/12 : une réponse renvoyait vers « leave_now », une fonction qui n'existe pas (la vraie est `travel_departure`). `check_progress.py` refuse maintenant un nom inconnu dans une réponse.

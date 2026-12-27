@@ -215,6 +215,8 @@ final class AskEverydayTests: XCTestCase {
         XCTAssertEqual(ask("mets en pause").moduleID, "vacation_mode")
         XCTAssertEqual(ask("j'ai pas reçu de notif").moduleID, "smart_notifications")
         for text in ["désactive les rappels", "coupe les rappels", "enlève le rappel de pause"] { XCTAssertEqual(ask(text).moduleID, "smart_notifications", text) }
+        for text in ["je pars dans 5 min", "départ dans 10 min", "il faut que je parte à 8h"] { XCTAssertEqual(ask(text).moduleID, "travel_departure", text) }
+        XCTAssertEqual(ask("j'arrive dans 10 min").moduleID, "work_messages")
         for text in ["ajoute un deuxième boulot", "j'ai un nouvel employeur", "je veux ajouter mon autre taf"] { XCTAssertEqual(ask(text).page, .employment, text) }
     }
 
