@@ -575,10 +575,19 @@ enum PlanningMessageParser {
             ("(?i)(?<![\\d/.:h-])(\\d{1,2})([-/])(\\d{1,2})\\2(\\d{1,2})\\2(\\d{1,2})(?=\\s+\(month))", "$1, $3, $4, $5"),
             ("(?i)(?<![\\d/.:h-])(\\d{1,2})([-/])(\\d{1,2})\\2(\\d{1,2})(?=\\s+\(month))", "$1, $3, $4"),
             ("(?i)\\bles\\s+(\\d{1,2})([-/])(\\d{1,2})\\2(\\d{1,2})\\s*:?\\s+(?=(?:de\\s+)?\\d{1,2}\\s?h)", "les $1, $3 et $4 : "),
+            // « Les samedis 16, 23 et 30 » : ceux-là, pas tous les samedis.
+            ("(?i)\\bles\\s+(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s\\s+(?=\\d{1,2}\\s*(?:,|et\\b)\\s*\\d{1,2})", "les "),
             // « Les 18, 19 et 21 9h-17h » : le dernier jour ne se colle pas à l'heure.
-            ("(?i)\\b(les?\\s+\\d{1,2}(?:\\s*(?:,|et|&)\\s*\\d{1,2})+)\\s+(?=(?:de\\s+)?\\d{1,2}\\s?h)", "$1 : "),
+            ("(?i)\\b(les?\\s+\\d{1,2}(?:\\s*(?:,|et|&)\\s*\\d{1,2})+)\\s+(?=(?:de\\s+)?\\d{1,2}\\s?(?:h|-|–))", "$1 : "),
+            ("(?<![\\d/-])(\\d{1,2}/\\d{1,2})\\s?-\\s?(\\d{1,2}/\\d{1,2})\\s?-\\s?(\\d{1,2}/\\d{1,2})(?![\\d/])", "$1, $2, $3"),
+            ("(?i)(week-?end[^\\n]{0,30}\\d\\s?h?)\\s*,?\\s*les\\s+(?:deux|2)\\s+jours\\b", "$1"),
             ("(?<![\\d/.:h-])(\\d{1,2})-(0[1-9]|1[0-2])-(20\\d{2})(?!\\d)", "$1/$2/$3")
         ]
+        // « Le week-end du 16 » : samedi et dimanche.
+        var text: String = text
+        while let found = DonneesText.matches("(?i)\\b(?:le |ce )?week[- ]?end du (\\d{1,2})(?= |$)(?! ?(?:au|/))", in: text).first, let first = Int(found[1]), (1...27).contains(first) {
+            text = text.replacingOccurrences(of: found[0], with: "les \(first) et \(first + 1)")
+        }
         return rules.reduce(text) { (line: String, rule: (String, String)) -> String in line.replacingOccurrences(of: rule.0, with: rule.1, options: .regularExpression) }
     }
 
@@ -1057,7 +1066,9 @@ struct MessageReader {
 
     /// Un mois absent se cherche autour de la semaine choisie.
     private func near(month: Int?) -> Date {
-        return calendar.date(byAdding: .day, value: 3, to: monday) ?? monday
+        // « Le 30 », dit le 13 : ce mois-ci, pas le mois dernier. Une semaine passée choisie à la main se cherche autour d'elle.
+        let isAhead: Bool = month == nil && monday.addingTimeInterval(3 * 86_400) >= PlanningRules.weekStart(for: now, calendar: calendar)
+        return calendar.date(byAdding: .day, value: isAhead ? 8 : 3, to: monday) ?? monday
     }
 
     private func weekday(_ letter: Character) -> Int? {
@@ -1079,7 +1090,7 @@ struct MessageReader {
     }
 
     private mutating func moveToWeek(number: Int, year: Int?) {
-        let around: Date = near(month: nil)
+        let around: Date = near(month: 1)
         let base: Int = calendar.component(.year, from: around)
         let years: [Int] = year.map { [$0] } ?? [base - 1, base, base + 1]
         let options: [Date] = years.compactMap { ScheduleTextParser.numberedWeek(in: "semaine \(number)/\($0)", calendar: calendar) }

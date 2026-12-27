@@ -7,7 +7,8 @@ final class PlanningBySlotTests: XCTestCase {
 
     private func read(_ text: String, names: [String] = []) -> PlanningMessageParser.Result {
         let now: Date = makeDate(calendar, 2027, 1, 13, 11, 0)
-        let week: Date = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
+        // Le lundi, comme dans l'app : la semaine de ce calendrier commence un dimanche.
+        let week: Date = PlanningRules.weekStart(for: now, calendar: calendar)
         return PlanningMessageParser.read(text, week: week, calendar: calendar, now: now, guessesWeek: true, names: names)
     }
 
@@ -188,9 +189,9 @@ final class PlanningBySlotTests: XCTestCase {
         let line: PlanningMessageParser.Result = read("Planning : L 9-17 M 9-17 Me R J 14-20 V 14-20 S 9-13 D R")
         XCTAssertEqual(days(line), ["11 9-17", "12 9-17", "14 14-20", "15 14-20", "16 9-13"])
         XCTAssertEqual(line.cancelled.map { calendar.component(.day, from: $0) }, [13, 17])
-        XCTAssertEqual(days(read("L: 0900-1700, Ma: 1400-2000")), ["11 9-17", "12 14-20"])
+        XCTAssertEqual(days(read("L: 0900-1700, Ma: 1400-2000")), ["18 9-17", "19 14-20"])
         XCTAssertEqual(days(read("Jeu 21 : 14h..20h")), ["21 14-20"])
-        XCTAssertEqual(days(read("Année 2026-2027 : lundi 9h-17h")), ["11 9-17"])
+        XCTAssertEqual(days(read("Année 2026-2027 : lundi 9h-17h")), ["18 9-17"])
         XCTAssertEqual(days(read("Tu ouvres samedi à 7h et tu fermes à 14h")), ["16 7-14"])
     }
 
@@ -430,7 +431,13 @@ final class PlanningBySlotTests: XCTestCase {
             XCTAssertEqual(days(read(text)), ["18 9-17", "19 9-17", "21 9-17"], text)
         }
         XCTAssertEqual(days(read("18-01-2027 9h-17h")), ["18 9-17"])
+        XCTAssertEqual(days(read("18/01-19/01-21/01 9h-17h")), ["18 9-17", "19 9-17", "21 9-17"])
+        XCTAssertEqual(days(read("Les samedis 16, 23 et 30 9h-17h")), ["16 9-17", "23 9-17", "30 9-17"])
+        XCTAssertEqual(days(read("Le week-end du 16 9h-17h")), ["16 9-17", "17 9-17"])
+        XCTAssertEqual(days(read("Le 18 et 19 9-17")), ["18 9-17", "19 9-17"])
         XCTAssertEqual(days(read("18/01/27 9h-17h")), ["18 9-17"])
+        // « Le 30 », dit le 13 janvier : ce mois-ci, pas le 30 décembre.
+        XCTAssertEqual(read("Le 30 9h-17h").entries.first.map { calendar.component(.month, from: $0.day) }, 1)
         // Un début lundi, une fin mardi : pas une journée de douze heures.
         XCTAssertEqual(days(read("Ouverture 9h lundi, fermeture 21h mardi")), [])
         XCTAssertEqual(days(read("Samedi de neuf heures et demie à dix-huit heures")), ["16 9-18"])
