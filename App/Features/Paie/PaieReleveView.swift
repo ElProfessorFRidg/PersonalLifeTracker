@@ -5,6 +5,8 @@ import SwiftData
 /// C'est une estimation d'après tes sessions. Écran poussé depuis PaieView.
 struct PaieReleveView: View {
     let contract: Contract
+    /// Le jour où la paie se clôture, 0 pour le mois entier.
+    var closingDay: Int = 0
 
     @Environment(\.palette) private var palette
     @Environment(AppSettings.self) private var settings
@@ -19,11 +21,16 @@ struct PaieReleveView: View {
     private var calendar: Calendar { return Calendar.current }
 
     private var isCurrentMonth: Bool {
-        return calendar.isDate(monthStart, equalTo: Date(), toGranularity: .month)
+        let current: DateInterval = ArgentPeriod.interval(containing: Date(), closingDay: closingDay, calendar: calendar)
+        return calendar.isDate(monthStart, equalTo: ArgentPeriod.closingMonth(of: current, calendar: calendar), toGranularity: .month)
+    }
+
+    private var period: DateInterval? {
+        return closingDay > 0 ? ArgentPeriod.interval(closingMonth: monthStart, closingDay: closingDay, calendar: calendar) : nil
     }
 
     /// Le mois et les semaines autour, rien d'autre.
-    private var sessions: [WorkSession] { return PaieMois.near(monthStart, context: context, calendar: calendar).sessions }
+    private var sessions: [WorkSession] { return PaieMois.near(monthStart, period: period, context: context, calendar: calendar).sessions }
 
     private func buildStatement() -> HoursStatement {
         let ctx: PaieRulesContext = PaieRulesContext.load(contract: contract)
@@ -34,6 +41,7 @@ struct PaieReleveView: View {
                                            rules: ctx.rules,
                                            employerName: contract.employer?.name ?? "",
                                            packName: ctx.pack.name,
+                                           period: period,
                                            now: Date(), calendar: calendar)
     }
 
@@ -42,13 +50,13 @@ struct PaieReleveView: View {
             .onAppear {
                 if hasOpened { return }
                 hasOpened = true
-                monthStart = PaieMois.opening(context: context, calendar: calendar)
+                monthStart = PaieMois.opening(closingDay: closingDay, context: context, calendar: calendar)
             }
     }
 
     private var page: some View {
         let st: HoursStatement = buildStatement()
-        let text: String = HoursStatementBuilder.text(st, calendar: calendar)
+        let text: String = HoursStatementBuilder.text(st, period: period, calendar: calendar)
         let key: String = "\(st.year)-\(st.month)-\(st.totalSeconds)-\(st.days.count)-\(st.sessionCount)-\(settings.calculationBase.rawValue)"
         return FonctionPage(title: "Relevé d'heures", hero: {
             ReponseHero(label: st.base.title, value: st.days.isEmpty ? "Aucune session" : Formatting.duration(seconds: st.totalSeconds),
@@ -72,7 +80,7 @@ struct PaieReleveView: View {
     }
 
     private var monthNavigator: some View {
-        DOPeriodNav(title: PaieFormat.monthTitle(monthStart, calendar: calendar), previousLabel: "Mois précédent", nextLabel: "Mois suivant",
+        DOPeriodNav(title: PaieFormat.periodTitle(monthStart, period: period, calendar: calendar), previousLabel: "Mois précédent", nextLabel: "Mois suivant",
                     canGoForward: !isCurrentMonth) { (delta: Int) in
             shiftMonth(delta)
         }
@@ -101,7 +109,7 @@ struct PaieReleveView: View {
     }
 
     private func openReview() {
-        reviewWeek = PaieData.firstToReview(sessions, monthStart: monthStart, calendar: calendar) ?? monthStart
+        reviewWeek = PaieData.firstToReview(sessions, monthStart: period?.start ?? monthStart, calendar: calendar) ?? monthStart
     }
 
     private func daysSection(_ st: HoursStatement) -> some View {
@@ -144,7 +152,7 @@ struct PaieReleveView: View {
 
     private func totalsSection(_ st: HoursStatement) -> some View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Totaux du mois")
+            PLTSectionHeader(title: period == nil ? "Totaux du mois" : "Totaux de la période")
             PLTListGroup {
                 ForEach(0..<PayCategory.allCases.count, id: \.self) { i in
                     let c: PayCategory = PayCategory.allCases[i]

@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 27 décembre
+- Paie et relevé d'heures suivent ta période de paie (« Janvier, du 21 au 20 ») : montant, courbe, heures de nuit, export.
 - Début janvier, Bilans s'ouvre sur décembre et sur ton année 2026, et la Carte de l'année sur tes douze derniers mois : plus d'écran vide le 1er.
 - « Ma paie va du 21 au 20 » règle ta période d'une phrase. « Tes heures », « Vérifie ta fiche » et le PDF la suivent.
 - Le 1er du mois, le PDF de tes heures s'ouvre sur le mois qui vient de finir, plus sur un mois vide.

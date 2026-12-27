@@ -40,12 +40,15 @@ struct PaieMois {
     }
 
     /// Deux calculs au plus : le mois réel, et le même avec le planning si le mois est en cours.
+    /// `period` : les dates de la paie quand elle ne va pas du 1er au dernier jour.
     static func compute(contract: Contract, sessions: [WorkSession], payRates: [PayRate], shifts: [PlannedShift],
-                        monthStart: Date, base: CalculationBase, netRatio: Double, basis: ArgentPayBasisData = ArgentPayBasisData.load(),
+                        monthStart: Date, period: DateInterval? = nil, base: CalculationBase, netRatio: Double, basis: ArgentPayBasisData = ArgentPayBasisData.load(),
                         now: Date, calendar: Calendar) -> PaieMois {
         let comps: DateComponents = calendar.dateComponents([.year, .month], from: monthStart)
         // Le mois et ses semaines entamées suffisent : deux ans d'heures ne se relisent pas à chaque ouverture.
-        let near: DateInterval = PaieMois.window(monthStart, calendar: calendar)
+        let monthEnd: Date = calendar.date(byAdding: .month, value: 1, to: monthStart) ?? monthStart
+        let paid: DateInterval = period ?? DateInterval(start: monthStart, end: monthEnd)
+        let near: DateInterval = PaieMois.window(paid, calendar: calendar)
         let sessions: [WorkSession] = sessions.filter { $0.startDate < near.end && ($0.endDate ?? now) > near.start }
         let shifts: [PlannedShift] = shifts.filter { $0.start < near.end && $0.end > near.start }
         let context: PaieRulesContext = PaieRulesContext.load(contract: contract)
@@ -55,22 +58,21 @@ struct PaieMois {
             ShiftFact(id: s.uid, start: s.start, end: s.end, activity: s.activity, employerID: s.employerUID)
         }, leaves: leaves, sessions: worked, contract: contract, now: now)
         let inputs: [PaySessionInput] = worked + paidLeave
-        let monthEnd: Date = calendar.date(byAdding: .month, value: 1, to: monthStart) ?? monthStart
-        let leaveSeconds: Int = paidLeave.filter { $0.start >= monthStart && $0.start < monthEnd }
+        let leaveSeconds: Int = paidLeave.filter { $0.start >= paid.start && $0.start < paid.end }
             .reduce(0) { $0 + Int(($1.end ?? $1.start).timeIntervalSince($1.start)) }
         let rates: [PayRateEntry] = PaieData.rateEntries(contract: contract, payRates: payRates)
         let ratio: Decimal = PayMath.decimal(PayPreferences.clampedRatio(netRatio))
 
         func detail(_ list: [PaySessionInput]) -> PayDetailResult {
             return PayCalculator.monthDetail(year: comps.year ?? 0, month: comps.month ?? 1, sessions: list, rates: rates,
-                                             base: base, netRatio: ratio, rules: context.rules, premiums: context.premiums,
+                                             base: base, netRatio: ratio, rules: context.rules, premiums: context.premiums, period: period,
                                              now: now, calendar: calendar)
         }
 
         let real: PayDetailResult = detail(inputs)
         var projection: PayDetailResult? = nil
         var coming: [PaySessionInput] = []
-        if calendar.isDate(monthStart, equalTo: now, toGranularity: .month) {
+        if paid.start <= now, now < paid.end {
             coming = planned(shifts, contract: contract, leaves: leaves, counted: Set(paidLeave.map { $0.id }), now: now)
             if !coming.isEmpty { projection = detail(inputs + coming) }
         }
@@ -88,18 +90,18 @@ struct PaieMois {
         config.netRatio = ratio
         config.isMonthly = isMonthly(contract, basis: basis)
         func monthly(_ job: ArgentJob) -> ArgentMonthlyStatement? {
-            return ArgentMonthlyPay.statement(job: job, config: config, base: base, interval: DateInterval(start: monthStart, end: monthEnd),
+            return ArgentMonthlyPay.statement(job: job, config: config, base: base, interval: paid,
                                               now: now, calendar: calendar)
         }
-        let curve: PayCumulativeCurve = PayDailyCumulative.curve(detail: real, projection: projection, monthStart: monthStart,
+        let curve: PayCumulativeCurve = PayDailyCumulative.curve(detail: real, projection: projection, monthStart: paid.start,
                                                                  today: now, calendar: calendar)
         return PaieMois(contract: contract, context: context, detail: real, curve: curve, paidLeaveSeconds: leaveSeconds, monthly: monthly(job),
                         monthlyEndCents: coming.isEmpty ? nil : monthly(job.adding(coming))?.estimate.netCents)
     }
 
     /// Les sessions et créneaux utiles au mois, lus seuls : le reste de l'historique ne passe pas en mémoire.
-    static func near(_ monthStart: Date, context: ModelContext, calendar: Calendar) -> (sessions: [WorkSession], shifts: [PlannedShift]) {
-        let span: DateInterval = window(monthStart, calendar: calendar)
+    static func near(_ monthStart: Date, period: DateInterval? = nil, context: ModelContext, calendar: Calendar) -> (sessions: [WorkSession], shifts: [PlannedShift]) {
+        let span: DateInterval = window(period ?? FactPeriods.month(monthStart, calendar: calendar), calendar: calendar)
         let to: Date = span.end
         let from: Date = span.start.addingTimeInterval(-7 * 86_400)
         let shifts: FetchDescriptor<PlannedShift> = FetchDescriptor<PlannedShift>(
@@ -108,17 +110,17 @@ struct PaieMois {
     }
 
     /// Le mois à ouvrir : celui qui vient de finir tant que le nouveau n'a pas de taf.
-    static func opening(context: ModelContext, now: Date = Date(), calendar: Calendar) -> Date {
-        let span: DateInterval = DateInterval(start: FactPeriods.month(now, calendar: calendar, offset: -1).start, end: FactPeriods.month(now, calendar: calendar).end)
+    static func opening(closingDay: Int = 0, context: ModelContext, now: Date = Date(), calendar: Calendar) -> Date {
+        let span: DateInterval = DateInterval(start: ArgentPeriod.interval(containing: now, closingDay: closingDay, offset: -1, calendar: calendar).start,
+                                              end: ArgentPeriod.interval(containing: now, closingDay: closingDay, calendar: calendar).end)
         let found: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>.near(span))) ?? []
-        return OpeningMonth.start(workStarts: found.filter { $0.activity == .work }.map { $0.startDate }, now: now, calendar: calendar)
+        return OpeningMonth.start(workStarts: found.filter { $0.activity == .work }.map { $0.startDate }, closingDay: closingDay, now: now, calendar: calendar)
     }
 
     /// Deux semaines de chaque côté du mois : la semaine des heures en plus, et un arrondi qui déborde.
-    static func window(_ monthStart: Date, calendar: Calendar) -> DateInterval {
-        let end: Date = calendar.date(byAdding: .month, value: 1, to: monthStart) ?? monthStart
-        return DateInterval(start: calendar.date(byAdding: .day, value: -14, to: monthStart) ?? monthStart,
-                            end: calendar.date(byAdding: .day, value: 14, to: end) ?? end)
+    static func window(_ period: DateInterval, calendar: Calendar) -> DateInterval {
+        return DateInterval(start: calendar.date(byAdding: .day, value: -14, to: period.start) ?? period.start,
+                            end: calendar.date(byAdding: .day, value: 14, to: period.end) ?? period.end)
     }
 
     /// Le même salaire chaque mois, d'après ton choix ou tes fiches de paie.

@@ -877,12 +877,13 @@ enum HoursStatementBuilder {
                       rules: ConventionRules,
                       employerName: String,
                       packName: String,
+                      period: DateInterval? = nil,
                       now: Date,
                       calendar: Calendar) -> HoursStatement {
         let empty = HoursStatement(year: year, month: month, base: base, days: [], categoryTotals: [:], overtimeSeconds: 0,
                                    totalSeconds: 0, sessionCount: 0, doubtSessionCount: 0, liveSessionCount: 0,
                                    unconfirmedSessionCount: 0, employerName: employerName, packName: packName)
-        guard let bounds = PayCalculator.monthBounds(year: year, month: month, calendar: calendar) else { return empty }
+        guard let bounds = period.map({ (start: $0.start, end: $0.end) }) ?? PayCalculator.monthBounds(year: year, month: month, calendar: calendar) else { return empty }
         let weekStart: Date = PayRules.weekStart(of: bounds.start, calendar: calendar)
         let intervals: [PayInterval] = PayRules.retainedIntervals(sessions: sessions, base: base, now: now, calendar: calendar,
                                                                   window: (start: weekStart, end: bounds.end))
@@ -980,9 +981,9 @@ enum HoursStatementBuilder {
     }
 
     /// Texte à partager : une ligne par jour, les catégories non nulles, puis les totaux.
-    static func text(_ st: HoursStatement, calendar: Calendar) -> String {
+    static func text(_ st: HoursStatement, period: DateInterval? = nil, calendar: Calendar) -> String {
         var lines: [String] = []
-        lines.append("Relevé d'heures, " + monthTitle(year: st.year, month: st.month))
+        lines.append("Relevé d'heures, " + monthTitle(year: st.year, month: st.month) + (period.flatMap { HoursToSend.span($0, calendar: calendar) }.map { ", " + $0 } ?? ""))
         lines.append("ESTIMATION. " + disclaimer)
         if !st.employerName.isEmpty { lines.append("Employeur : " + st.employerName) }
         lines.append("Règles : " + st.packName)

@@ -21,7 +21,12 @@ enum PaieFormat {
         return f
     }
 
-    /// "Novembre 2026"
+    /// "Novembre 2026", ou "Novembre, du 21 au 20" avec une période de paie réglée.
+    static func periodTitle(_ month: Date, period: DateInterval?, calendar: Calendar) -> String {
+        guard let span = period.flatMap({ HoursToSend.span($0, calendar: calendar) }) else { return monthTitle(month, calendar: calendar) }
+        return DonneesText.capitalized(DonneesText.months[max(0, min(11, calendar.component(.month, from: month) - 1))]) + ", " + span
+    }
+
     static func monthTitle(_ date: Date, calendar: Calendar) -> String {
         let text: String = formatter("LLLL yyyy", calendar: calendar).string(from: date)
         return text.prefix(1).uppercased() + String(text.dropFirst())
@@ -103,6 +108,7 @@ struct PaiePage<Top: View>: View {
     @State private var exportFailed: Bool = false
     /// Relu quand tu changes le choix : l'écran suit tout de suite.
     @State private var basis: ArgentPayBasisData = ArgentPayBasisData.load()
+    @State private var closings: ArgentPeriodData = ArgentPeriodData.load()
 
     private let isRoot: Bool
     private let tone: PLTTone
@@ -129,13 +135,15 @@ struct PaiePage<Top: View>: View {
     }
 
     private func compute(_ contract: Contract) -> PaieMois {
-        let near = PaieMois.near(monthStart, context: context, calendar: calendar)
-        return PaieMois.compute(contract: contract, sessions: near.sessions, payRates: payRates, shifts: near.shifts, monthStart: monthStart,
+        let span: DateInterval? = period(contract)
+        let near = PaieMois.near(monthStart, period: span, context: context, calendar: calendar)
+        return PaieMois.compute(contract: contract, sessions: near.sessions, payRates: payRates, shifts: near.shifts, monthStart: monthStart, period: span,
                                 base: settings.calculationBase, netRatio: netRatioStored, basis: basis, now: Date(), calendar: calendar)
     }
 
     private var isCurrentMonth: Bool {
-        return calendar.isDate(monthStart, equalTo: Date(), toGranularity: .month)
+        let current: DateInterval = ArgentPeriod.interval(containing: Date(), closingDay: closing(selectedContract), calendar: calendar)
+        return calendar.isDate(monthStart, equalTo: ArgentPeriod.closingMonth(of: current, calendar: calendar), toGranularity: .month)
     }
 
     private var showsAmountsToggle: Bool {
@@ -149,14 +157,34 @@ struct PaiePage<Top: View>: View {
 
     private var monthTitle: String { return PaieFormat.monthTitle(monthStart, calendar: calendar) }
 
+    /// « Janvier 2027 », ou « Janvier, du 21 au 20 » avec une période de paie réglée.
+    private var periodTitle: String {
+        return PaieFormat.periodTitle(monthStart, period: selectedContract.flatMap { period($0) }, calendar: calendar)
+    }
+
+    /// Jour de clôture de cet employeur, 0 pour le mois entier.
+    private func closing(_ contract: Contract?) -> Int {
+        guard modules.isActive("pay_period") else { return 0 }
+        return closings.closingDay(contract?.employer?.uid.uuidString ?? "none")
+    }
+
+    /// Nil : du 1er au dernier jour.
+    private func period(_ contract: Contract) -> DateInterval? {
+        let day: Int = closing(contract)
+        return day > 0 ? ArgentPeriod.interval(closingMonth: monthStart, closingDay: day, calendar: calendar) : nil
+    }
+
     // MARK: Corps
 
     var body: some View {
         page
             .onAppear {
-                if !hasOpened {
+                let known: ArgentPeriodData = closings
+                closings = ArgentPeriodData.load()
+                // La période vient d'être réglée : le mois ouvert n'est plus forcément le bon.
+                if !hasOpened || known != closings {
                     hasOpened = true
-                    monthStart = PaieMois.opening(context: context, calendar: calendar)
+                    monthStart = PaieMois.opening(closingDay: closing(selectedContract), context: context, calendar: calendar)
                 }
                 basis = ArgentPayBasisData.load()
                 PaieTauxActions.followInternship(context: context)
@@ -320,7 +348,7 @@ struct PaiePage<Top: View>: View {
     }
 
     private var monthNavigator: some View {
-        DOPeriodNav(title: monthTitle, previousLabel: "Mois précédent", nextLabel: "Mois suivant",
+        DOPeriodNav(title: periodTitle, previousLabel: "Mois précédent", nextLabel: "Mois suivant",
                     canGoForward: !isCurrentMonth) { (delta: Int) in
             shiftMonth(delta)
         }
@@ -358,7 +386,8 @@ struct PaiePage<Top: View>: View {
     }
 
     private func openReview() {
-        reviewWeek = PaieData.firstToReview(PaieMois.near(monthStart, context: context, calendar: calendar).sessions, monthStart: monthStart, calendar: calendar) ?? monthStart
+        let reviewed: DateInterval? = selectedContract.flatMap { period($0) }
+        reviewWeek = PaieData.firstToReview(PaieMois.near(monthStart, period: reviewed, context: context, calendar: calendar).sessions, monthStart: reviewed?.start ?? monthStart, calendar: calendar) ?? monthStart
     }
 
     /// Le taux manquant part du début du contrat, ou de la première session si elle est d'avant.
@@ -560,7 +589,7 @@ struct PaiePage<Top: View>: View {
                 }
                 .buttonStyle(.pltRow)
                 NavigationLink {
-                    PaieReleveView(contract: contract)
+                    PaieReleveView(contract: contract, closingDay: closing(contract))
                 } label: {
                     PLTRow(symbol: "doc.text", tone: .accent, title: "Relevé d'heures",
                            showsChevron: true, showsSeparator: false)

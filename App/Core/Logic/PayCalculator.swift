@@ -350,9 +350,11 @@ enum PayCalculator {
                       rates: [PayRateEntry],
                       base: CalculationBase,
                       netRatio: Decimal,
+                      period: DateInterval? = nil,
                       now: Date,
                       calendar: Calendar) -> PayMonthResult {
-        let bounds: (start: Date, end: Date) = monthBounds(year: year, month: month, calendar: calendar)
+        // Une paie du 21 au 20 : ses dates remplacent celles du mois.
+        let bounds: (start: Date, end: Date) = period.map { (start: $0.start, end: $0.end) } ?? monthBounds(year: year, month: month, calendar: calendar)
             ?? (start: Date(timeIntervalSince1970: 0), end: Date(timeIntervalSince1970: 0))
 
         var inputs: [DaySessionInput] = []
@@ -503,11 +505,12 @@ extension PayCalculator {
                             netRatio: Decimal,
                             rules: ConventionRules,
                             premiums: [PayPremium],
+                            period: DateInterval? = nil,
                             now: Date,
                             calendar: Calendar) -> PayDetailResult {
         let basis: PayMonthResult = PayCalculator.month(year: year, month: monthNumber, sessions: sessions, rates: rates,
-                                                        base: base, netRatio: netRatio, now: now, calendar: calendar)
-        guard let bounds = monthBounds(year: year, month: monthNumber, calendar: calendar) else {
+                                                        base: base, netRatio: netRatio, period: period, now: now, calendar: calendar)
+        guard let bounds = period.map({ (start: $0.start, end: $0.end) }) ?? monthBounds(year: year, month: monthNumber, calendar: calendar) else {
             return PayDetailResult(month: basis, rules: PayRulesResult.empty, premiums: PremiumsResult.empty,
                                    baseGrossCents: basis.grossCents, grossCents: basis.grossCents, netCents: basis.netCents)
         }
