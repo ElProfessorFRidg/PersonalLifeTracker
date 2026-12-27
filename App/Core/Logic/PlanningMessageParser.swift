@@ -433,6 +433,8 @@ enum PlanningMessageParser {
             ("(?im)^\\W*ann[ée]e\\s+(?:scolaire\\s+)?20\\d\\d\\s?[-/–]\\s?(?:20)?\\d\\d\\s*[:,]?", ""),
             // « En plus de samedi, tu peux faire dimanche 10h-14h ? » : le samedi ne change pas.
             ("(?i)\\ben\\s+plus\\s+(?:de\\s+|du\\s+)(?:ton\\s+)?\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH/-]))?\\s*,?\\s+(?=[^\\n]*\(weekday))", ""),
+            // « Ouverture 9h lundi, fermeture 21h mardi » : deux jours, pas une journée de douze heures.
+            ("(?i)\\b(ouverture[^\\n,]*\\b\(weekday))\\s*,\\s*(?=fermeture[^\\n,]*\\b\(weekday))", "$1\n"),
             // « Prends ton samedi », « Tom te remplace samedi » : tu ne viens pas.
             ("(?i)\\b(?:prends|prend|pose)\\s+(?:ton|ta|votre)\\s+(\(weekday)|(?:journ[ée]e|soir[ée]e)\\s+(?:de\\s+|du\\s+)?\(weekday))(?!\\s+(?:\\d|de\\s+\\d))", "repos $1"),
             ("(?i)\\b(?:\\p{L}+|on)\\s+(?:te|vous)\\s+remplace(?:ra|ront|nt)?\\s+(?:le\\s+)?(\(weekday)|demain)(?:\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à)\\s?\(hour))?(?<!\\s)(?!\\s+(?:\\d|de\\s+\\d))", "repos $1"),
@@ -566,9 +568,23 @@ enum PlanningMessageParser {
 
     private static let letterNames: [String] = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 
+    /// « 18-19-21 janvier », « les 18/19/21 9h-17h » : trois jours, pas une date. « 18-01-2027 » en est une.
+    private static func dayLists(_ text: String) -> String {
+        let month: String = "(?:janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)"
+        let rules: [(String, String)] = [
+            ("(?i)(?<![\\d/.:h-])(\\d{1,2})([-/])(\\d{1,2})\\2(\\d{1,2})\\2(\\d{1,2})(?=\\s+\(month))", "$1, $3, $4, $5"),
+            ("(?i)(?<![\\d/.:h-])(\\d{1,2})([-/])(\\d{1,2})\\2(\\d{1,2})(?=\\s+\(month))", "$1, $3, $4"),
+            ("(?i)\\bles\\s+(\\d{1,2})([-/])(\\d{1,2})\\2(\\d{1,2})\\s*:?\\s+(?=(?:de\\s+)?\\d{1,2}\\s?h)", "les $1, $3 et $4 : "),
+            // « Les 18, 19 et 21 9h-17h » : le dernier jour ne se colle pas à l'heure.
+            ("(?i)\\b(les?\\s+\\d{1,2}(?:\\s*(?:,|et|&)\\s*\\d{1,2})+)\\s+(?=(?:de\\s+)?\\d{1,2}\\s?h)", "$1 : "),
+            ("(?<![\\d/.:h-])(\\d{1,2})-(0[1-9]|1[0-2])-(20\\d{2})(?!\\d)", "$1/$2/$3")
+        ]
+        return rules.reduce(text) { (line: String, rule: (String, String)) -> String in line.replacingOccurrences(of: rule.0, with: rule.1, options: .regularExpression) }
+    }
+
     static func read(_ raw: String, week: Date, calendar: Calendar, now: Date = Date(), guessesWeek: Bool = false,
                      names: [String] = [], known: [DateInterval] = []) -> Result {
-        let raw: String = PlanningLines.inEight(PlanningLines.datedLetters(PlanningChatLog.recent(SpokenNumbers.digits(raw), calendar: calendar), now: now, calendar: calendar), now: now, calendar: calendar)
+        let raw: String = PlanningLines.inEight(PlanningLines.datedLetters(PlanningChatLog.recent(dayLists(SpokenNumbers.digits(raw)), calendar: calendar), now: now, calendar: calendar), now: now, calendar: calendar)
         if let move = PlanningDayMove.find(raw, known: known, now: now, calendar: calendar) {
             var output: Result = move.rest.contains(where: { $0.isLetter }) ? read(move.rest, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known) : Result()
             for one in move.to where !output.entries.contains(where: { $0.day == one.day }) {

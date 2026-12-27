@@ -423,4 +423,16 @@ final class PlanningBySlotTests: XCTestCase {
         XCTAssertNil(PlanningAdjust.read("Vendredi c'est 16h", known: known, now: now, calendar: calendar))
         XCTAssertNil(PlanningAdjust.read("Vendredi plutôt 22h", known: known, now: now, calendar: calendar))
     }
+
+    /// Trois jours écrits à la suite : aucun ne se perd.
+    func testDaysInARow() {
+        for text in ["18-19-21 janvier 9h-17h", "18/19/21 janvier 9h-17h", "Les 18, 19 et 21 9h-17h", "les 18-19-21 9h-17h", "18, 19, 21 janvier 9h-17h"] {
+            XCTAssertEqual(days(read(text)), ["18 9-17", "19 9-17", "21 9-17"], text)
+        }
+        XCTAssertEqual(days(read("18-01-2027 9h-17h")), ["18 9-17"])
+        XCTAssertEqual(days(read("18/01/27 9h-17h")), ["18 9-17"])
+        // Un début lundi, une fin mardi : pas une journée de douze heures.
+        XCTAssertEqual(days(read("Ouverture 9h lundi, fermeture 21h mardi")), [])
+        XCTAssertEqual(days(read("Samedi de neuf heures et demie à dix-huit heures")), ["16 9-18"])
+    }
 }

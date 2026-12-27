@@ -59,6 +59,7 @@
 - « Mamie m'a donné 50 € », « supprime le dernier frais », « ajoute 50 € à mon objectif voyage », « je finis dans une demi-heure » : l'app sait quoi répondre.
 - « 9 h et demie », « 21 h moins le quart », « midi et quart » se lisent dans les plannings, les corrections, les rendez-vous et les rappels. Avant, « 20 h moins le quart » devenait 20 h.
 - « Rdv jeudi à midi » se note à 12:00, plus à 12:30.
+- Plannings : « 18-19-21 janvier 9h-17h » et « les 18, 19 et 21 9h-17h » notent les trois jours. Avant, il en manquait un ou deux.
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
 - Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.

@@ -56,6 +56,7 @@ enum News {
             NewsItem(id: "said_bought", title: "« J'ai acheté le lait » coche ta liste", symbol: "cart.fill", moduleID: "shopping_list"),
             NewsItem(id: "began_at", title: "« J'ai commencé à 9h » démarre ta session à 9 h", symbol: "play.circle.fill", moduleID: "ask_assistant"),
             NewsItem(id: "spoken_numbers", title: "« De neuf heures à midi » : lu, même en lettres", symbol: "waveform", moduleID: "voice_corrections"),
+            NewsItem(id: "days_in_a_row", title: "« Les 18, 19 et 21 9h-17h » : trois jours notés", symbol: "calendar.badge.plus", moduleID: "planning_text"),
             NewsItem(id: "in_your_place", title: "« Samedi c'est Tom qui te remplace » : jour enlevé", symbol: "person.2.fill", moduleID: "planning_text"),
             NewsItem(id: "past_line", title: "« 5 janvier 9h-12h » : l'oubli est noté", symbol: "clock.badge.checkmark", moduleID: "voice_corrections"),
             NewsItem(id: "copied_table", title: "Un tableau copié se lit comme un planning", symbol: "tablecells", moduleID: "planning_text"),
