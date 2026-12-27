@@ -262,4 +262,40 @@ final class PlanningBySlotTests: XCTestCase {
             XCTAssertEqual(result.cancelled.map { calendar.component(.day, from: $0) }, [20], text)
         }
     }
+
+    /// « Bonjour Sam » est un prénom, « salut sam 10-18 » reste samedi.
+    func testSamIsSometimesSomeone() {
+        XCTAssertEqual(days(read("Bonjour Sam, voici vos horaires : le 15/01 de 08h00 à 12h00, le 16/01 de 14h00 à 19h00")), ["15 8-12", "16 14-19"])
+        XCTAssertEqual(days(read("Salut Sam tu bosses vendredi 17-21 et dimanche 10-18")), ["15 17-21", "17 10-18"])
+        XCTAssertEqual(days(read("Salut Sam, demain 14h-18h ça te va ?")), ["14 14-18"])
+        for text in ["salut sam 10-18 et dim 10-18", "Salut, sam 10-18 et dim 10-18", "Salut Sam et dim 10-18"] { XCTAssertEqual(days(read(text)), ["16 10-18", "17 10-18"], text) }
+        XCTAssertEqual(days(read("Salut Sam 14-18 ?")), ["16 14-18"])
+        // Vendredi est passé.
+        XCTAssertEqual(days(read("Merci Sam pour vendredi, dimanche 10-18")), ["17 10-18"])
+        XCTAssertEqual(days(read("Merci pour samedi 10-18")), ["16 10-18"])
+    }
+
+    func testTheSameHoursThenTheirDays() {
+        for text in ["Samedi 10-18, idem dimanche et lundi", "samedi 10-18 mêmes horaires dimanche lundi", "samedi 10-18 pareil pour dimanche et lundi"] {
+            XCTAssertEqual(days(read(text)), ["16 10-18", "17 10-18", "18 10-18"], text)
+        }
+        XCTAssertEqual(days(read("samedi 10-18, idem dimanche, lundi 9-12")), ["16 10-18", "17 10-18", "18 9-12"])
+        XCTAssertEqual(days(read("vendredi 9-12, idem samedi 14-18")), ["15 9-12", "16 14-18"])
+        XCTAssertEqual(read("samedi 10-18, idem dimanche, lundi repos").cancelled.map { calendar.component(.day, from: $0) }, [18])
+    }
+
+    /// Le jour remplacé part, avec ses anciennes heures.
+    func testNewHoursOnAnotherDay() {
+        for text in ["vendredi 9-13 au lieu de samedi", "vendredi 9-13 au lieu de samedi 10-18", "vendredi au lieu de samedi 9-13", "vendredi 9h-13h à la place de samedi"] {
+            XCTAssertEqual(days(read(text)), ["15 9-13"], text)
+            XCTAssertEqual(read(text).cancelled.map { calendar.component(.day, from: $0) }, [16], text)
+        }
+        XCTAssertTrue(read("samedi 14h-18h au lieu de 10h-18h").cancelled.isEmpty)
+    }
+
+    func testADayBetweenTheWordAndItsHour() {
+        for text in ["Tu commences samedi à 8h et tu pars à 14h", "Tu fais l'ouverture samedi donc 8h, et tu pars à 14h", "samedi tu arrives à 8h et on finit à 14h"] { XCTAssertEqual(days(read(text)), ["16 8-14"], text) }
+        XCTAssertEqual(days(read("samedi 10h-18h, le camion arrive à 11h")), ["16 10-18"])
+        XCTAssertEqual(days(read("samedi 9h-17h, tu pars à 16h si c'est calme")), ["16 9-17"])
+    }
 }

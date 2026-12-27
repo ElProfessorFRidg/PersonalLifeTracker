@@ -39,7 +39,7 @@ enum PlanningMessageParser {
     /// `known` : créneaux déjà notés, pour « mêmes horaires que la semaine dernière ».
     /// « 2main », « dmain », « ajd » : le jour écrit en SMS.
     static func spelled(_ raw: String) -> String {
-        var text: String = raw
+        var text: String = sameDays(withoutThanks(withoutNamedSam(raw)))
         for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui"),
                                 // « Lun. 18/01 » : le point ne coupe pas le jour de sa date.
                                 ("(?i)(?<![\\d\\p{L}] |\\p{L}|\\d)\\b(lun|mar|mer|jeu|ven|sam|dim)\\.\\s*(?=\\d{1,2}\\s?/)", "$1 "),
@@ -53,6 +53,39 @@ enum PlanningMessageParser {
         text = wholeWeek(withoutLengths(numberedDays(text)))
         text = nextDays(text.replacingOccurrences(of: "(?i)\\b(repos|off)\\s+le\\s+lendemain\\b", with: "le lendemain $1", options: .regularExpression))
         return rangesInWords(dayList(spans(halfDays(lengths(early(lengthsInBrackets(columns(weekEnds(legend(englishMonths(text)))))))))))
+    }
+
+    private static let dayNames: String = "(?:lun(?:di)?|mar(?:di)?|mer(?:credi)?|jeu(?:di)?|ven(?:d|dredi)?|sam(?:edi)?|dim(?:anche)?)"
+
+    /// « Bonjour Sam, le 15/01 de 8h à 12h » : un prénom. « Salut, sam 10-18 » et « salut sam 10-18 » restent samedi.
+    static func withoutNamedSam(_ text: String) -> String {
+        guard let regex = try? NSRegularExpression(pattern: "(?i)\\b(bonjour|bonsoir|salut|slt|coucou|cc|hello|hey|bjr|yo|merci|cher|chère)[ \\t]+(sam)\\b[ \\t]*+(,|!|\\n)?+\\s*+(?!et\\b|&|/|-|\\+|puis\\b|ou\\b|\\d|matin|soir|aprem|:)"),
+              let found = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let name = Range(found.range(at: 2), in: text), let whole = Range(found.range, in: text) else { return text }
+        let isSet: Bool = found.range(at: 3).location != NSNotFound
+        guard isSet || text[name] == "Sam" else { return text }
+        // Un autre jour doit porter les heures. Sans virgule, il vient avant elles.
+        let after: String = String(text[whole.upperBound...])
+        let day: String = "\\b(?:\(dayNames)s?|demain|aujourd'hui|le \\d{1,2}|\\d{1,2}/\\d{1,2})\\b"
+        let pattern: String = isSet ? "(?i)" + day : "(?is)^(?:(?!\\d{1,2} ?(?:h|:|-)).)*?" + day
+        guard after.range(of: pattern, options: .regularExpression) != nil else { return text }
+        return text.replacingCharacters(in: name, with: "")
+    }
+
+    /// « Merci pour vendredi, dimanche 10-18 » : vendredi est passé, il ne prend pas ces heures.
+    static func withoutThanks(_ text: String) -> String {
+        let list: String = "(?:le |ce )?(?:\(dayNames)|hier|week-?end)(?: (?:matin|soir|dernier))?(?: et (?:le )?\(dayNames))?"
+        return text.replacingOccurrences(of: "(?i)\\bmerci\\b(?:[ \\t]+(?!pour\\b)\\p{L}+){0,2}[ \\t]+pour[ \\t]+\(list)(?=[ \\t]*[,.!;\\n])", with: "merci", options: .regularExpression)
+    }
+
+    /// « Vendredi 16h-20h, idem samedi et dimanche » : le mot vient avant ses jours.
+    static func sameDays(_ text: String) -> String {
+        let list: String = "(?:le |ce )?\(dayNames)(?:(?: ?, ?| et | & | )(?:le )?\(dayNames)\\b)*"
+        guard let regex = try? NSRegularExpression(pattern: "(?i)(\\d ?h?\\d{0,2}[^\\n\\d]{0,12}?)\\b(?:idem|pareil|(?:la )?m[êe]me chose|(?:les )?m[êe]mes horaires)(?: pour| que)?[ \\t]+(\(list))\\b(?!\\.? ?\\d|[^\\n,.;]{0,12}(?:\\d ?h|repos|off))"),
+              let found = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let whole = Range(found.range, in: text), let before = Range(found.range(at: 1), in: text), let days = Range(found.range(at: 2), in: text) else { return text }
+        let named: String = String(text[days]).replacingOccurrences(of: "(?i)\\b(\(dayNames))\\b", with: "$1 idem", options: .regularExpression)
+        return text.replacingCharacters(in: whole, with: String(text[before]) + " " + named)
     }
 
     /// « Semaine du 18/01 : 18: 9h-17h, 19: repos, 20: 9h-13h » : des numéros de jour. Une heure ne laisse pas d'espace après « : ».
@@ -317,8 +350,8 @@ enum PlanningMessageParser {
         let month: String = "((?:janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)[a-zéû]*)"
         let weekday: String = "(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)"
         let day: String = "\\b(?:lun|mar(?!ch|qu)|mer(?!ci\\b)|jeu(?!ne)|ven|sam|dim|demain|apr[eè]s)"
-        let first: String = "\\b(?:d[ée]but|arriv[ée]e|rdv|rendez-vous|commences?|d[ée]butes?|embauches?|attendue?s?|(?:[êe]tre|sois|soyez)\\s+l[àa]|ouverture|ouvres|ouvrez|viens|viendras|venir|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
-        let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?|repars|repart|repartez|fermeture|fermes|fermez)\\b"
+        let first: String = "\\b(?:d[ée]but|arriv[ée]e|arrives?|arrivez|rdv|rendez-vous|commences?|d[ée]butes?|embauches?|attendue?s?|(?:[êe]tre|sois|soyez)\\s+l[àa]|ouverture|ouvres|ouvrez|viens|viendras|venir|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
+        let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?|repars|repart|repartez|tu\\s+pars|vous\\s+partez|fermeture|fermes|fermez)\\b"
         // Minutes rondes seulement : « 16.11 - 22.11 » reste deux dates.
         let minutes: String = "(00|15|20|25|30|35|40|45|50|55)"
         let hour: String = "\\d{1,2}\\s?(?:h|:)?\\s?(?:\\d{2})?"
@@ -447,6 +480,8 @@ enum PlanningMessageParser {
             // « Samedi à 9h ? Tu fais jusqu'à 17h ».
             // « Demain 7h pile, on finit vers 15h ».
             ("(?i)(\\b(?:\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH/-]))?|demain|aujourd'hui)[^\\n\\d]{0,12}?)\(time)((?:(?!\(day))[^\\n\\d]){1,25}?)\(last)(?:(?!\(day))[^\\n\\d]){0,20}?\(time)", "$1$2-$4$3"),
+            // « Tu commences samedi à 8h et tu pars à 14h » : le seul jour de la ligne, entre le mot et son heure.
+            ("(?im)^((?:(?!\(day))[^\\n\\d])*?)\(first)((?:(?!\(day))[^\\n\\d]){0,20}?)(\(day)\\p{L}*)((?:(?!\(day))[^\\n\\d]){0,12}?)\(time)((?:(?!\(day))[^\\n\\d]){0,30}?)\(last)(?:(?!\(day))[^\\n\\d]){0,20}?\(time)", "$1 $2 $3 $5-$7"),
             // « RDV à 9h samedi, jusqu'à 14h » : le seul jour de la ligne.
             ("(?im)^((?:(?!\(day))[^\\n\\d])*?)\\bà\\s+\(time)([^\\n\\d]{1,40}?)\\bjusqu['’](?:à|a|au)\\s+\(time)", "$1 $3 $2-$4"),
             // « 9h30 pile demain, jusqu'à 18h30 ».
@@ -516,6 +551,14 @@ enum PlanningMessageParser {
                 output.entries.append(Entry(id: output.entries.count, day: one.day, ranges: [one.range], isGuessed: move.isGuessed))
             }
             output.cancelled += move.from.filter { !output.cancelled.contains($0) }
+            return output
+        }
+        if let old = PlanningDayMove.replaced(raw, week: week, guessesWeek: guessesWeek, now: now, calendar: calendar) {
+            var output: Result = read(old.rest, week: week, calendar: calendar, now: now, guessesWeek: guessesWeek, names: names, known: known)
+            // Rien de lu à la place : l'ancien jour reste.
+            if !output.entries.isEmpty {
+                output.cancelled += old.days.filter { (day: Date) -> Bool in !output.cancelled.contains(day) && !output.entries.contains { $0.day == day } }
+            }
             return output
         }
         let closing: ClosingHours.Filled = ClosingHours.filled(raw, known: known, calendar: calendar)

@@ -74,6 +74,32 @@ struct PlanningDayMove {
         return nil
     }
 
+    /// « Vendredi 9h-13h au lieu de samedi 10h-18h » : les nouvelles heures sont écrites. Le texte sans l'ancien jour, et cet ancien jour.
+    static func replaced(_ text: String, week: Date, guessesWeek: Bool, now: Date, calendar: Calendar) -> (rest: String, days: [Date])? {
+        let hour: String = "\\d{1,2} ?(?:h|:)? ?(?:[0-5]\\d)?"
+        let old: String = "(?i)[ \\t]*\\(?\\b(?:au lieu d[eu]|[àa] la place d[eu]|plut[ôo]t que)[ \\t]+(?:le |ton )?\(day)\\b"
+        guard let regex = try? NSRegularExpression(pattern: old + "([ \\t]+(?:de )?\(hour)[ \\t]*(?:-|–|à|a)[ \\t]*\(hour))?"), let monday = calendar.dateInterval(of: .weekOfYear, for: week)?.start else { return nil }
+        var lines: [String] = []
+        var days: [Date] = []
+        for line in text.components(separatedBy: "\n") {
+            guard line.contains(where: { $0.isNumber }), let found = regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
+                  let whole = Range(found.range, in: line), let word = Range(found.range(at: 1), in: line) else { lines.append(line); continue }
+            let name: String = DonneesText.fold(String(line[word]))
+            let before: String = String(line[..<whole.lowerBound])
+            // Les heures d'avant sont les nouvelles : celles qui suivent partent avec l'ancien jour.
+            let hasNew: Bool = before.contains(where: { $0.isNumber })
+            let cut: String.Index = hasNew ? whole.upperBound : (Range(found.range(at: 2), in: line)?.lowerBound ?? whole.upperBound)
+            let index: Int? = DonneesText.weekdays.firstIndex(of: name).map { ($0 + 6) % 7 }
+            let chosen: Date? = guessesWeek || index == nil ? date(name, now: now, calendar: calendar) : index.flatMap { calendar.date(byAdding: .day, value: $0, to: monday) }
+            guard let oldDay = chosen else { lines.append(line); continue }
+            lines.append(before + line[cut...])
+            days.append(oldDay)
+        }
+        let rest: String = lines.joined(separator: "\n")
+        if days.isEmpty || regex.firstMatch(in: rest, range: NSRange(rest.startIndex..., in: rest)) != nil { return nil }
+        return (rest, days)
+    }
+
     private static func date(_ word: String, now: Date, calendar: Calendar) -> Date? {
         let today: Date = calendar.startOfDay(for: now)
         if word == "demain" { return calendar.date(byAdding: .day, value: 1, to: today) }

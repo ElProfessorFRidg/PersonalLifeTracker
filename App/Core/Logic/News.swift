@@ -52,6 +52,7 @@ enum News {
     static let editions: [NewsEdition] = [
         NewsEdition(title: "27 décembre", items: [
             NewsItem(id: "ask_how", title: "« Comment je note… ? » : la phrase, prête à écrire", symbol: "pencil.line", moduleID: "ask_assistant"),
+            NewsItem(id: "first_name_sam", title: "« Bonjour Sam » n'est plus un samedi", symbol: "text.bubble.fill", moduleID: "planning_text"),
             NewsItem(id: "capital_days", title: "Un tableau « LUN MAR MER » collé : lu juste", symbol: "tablecells.fill", moduleID: "planning_text"),
             NewsItem(id: "month_total", title: "« J'aurai fait combien d'heures fin janvier ? »", symbol: "sum", moduleID: "ask_assistant"),
             NewsItem(id: "holiday_leave", title: "Congés : un férié fermé ne te coûte plus un jour", symbol: "beach.umbrella.fill", moduleID: "leave"),
