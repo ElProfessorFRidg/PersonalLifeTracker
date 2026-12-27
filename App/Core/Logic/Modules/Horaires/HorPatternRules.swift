@@ -91,7 +91,7 @@ enum HorPatternRules {
 
     static func explanation(_ p: HorPattern) -> String {
         let what: String = p.period == 1 ? "Tes semaines se ressemblent" : "Ton planning revient toutes les \(p.period) semaines"
-        return "\(what) : correspondance \(p.matches) sur \(p.compared)."
+        return "\(what) : \(p.matches) sur \(p.compared)."
     }
 
     static func describe(_ slot: HorSlot) -> String { return describe([slot]) }

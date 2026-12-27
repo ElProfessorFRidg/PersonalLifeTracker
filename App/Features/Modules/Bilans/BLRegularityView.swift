@@ -17,7 +17,7 @@ struct BLRegularityView: View {
         FonctionPage(title: "Régularité", hero: {
             ReponseHero(label: isReady ? "Arrivée, par rapport au prévu" : "Sessions confirmées",
                         value: isReady ? arrivalText(r) : "\(r.sample) sur \(BilansStats.minimumSample)",
-                        note: isReady ? "Médiane sur \(DonneesText.plural(r.plannedSample, "créneau", "créneaux"))" : nil)
+                        note: isReady ? "D'habitude, sur \(DonneesText.plural(r.plannedSample, "créneau", "créneaux"))" : nil)
             if !isReady { PLTSegmentBar(done: r.sample, total: BilansStats.minimumSample) }
             pickers
         }, content: {

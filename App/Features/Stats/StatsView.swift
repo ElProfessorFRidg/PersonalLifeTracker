@@ -509,7 +509,7 @@ struct StatsView: View {
 
     private var basePicker: some View {
         PLTCard {
-            PLTPickerRow("Base de calcul", selection: Binding<CalculationBase>(get: { settings.calculationBase },
+            PLTPickerRow("Compter en", selection: Binding<CalculationBase>(get: { settings.calculationBase },
                                                                               set: { (base: CalculationBase) in
                                                                                   settings.calculationBase = base
                                                                                   LiveActivityService.sessionDidChange()

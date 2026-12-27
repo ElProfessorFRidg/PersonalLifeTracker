@@ -18,6 +18,7 @@
 - Message collé : « Planning du 18 au 24 janvier : 18: 9h-17h, 19: repos » ne remplit plus toute la semaine, chaque numéro garde ses heures.
 - Planning collé en tableau : une ligne « L 18  M 19  M 20 » donne chaque heure au bon jour.
 - Les fonctions portent des noms simples : « Widgets et écran verrouillé », « Vérifier ma fiche de paie », « Cours ou taf ». Les anciens mots les retrouvent toujours.
+- Réglages et paie : « Compter en heures pleines ou exactes » à la place de « Base de calcul ». Régularité, Habitudes de planning : des phrases normales à la place de « Médiane » et « Motif ».
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
 - Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.

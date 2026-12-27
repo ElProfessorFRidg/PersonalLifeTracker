@@ -158,7 +158,7 @@ struct ProofPackView: View {
                 ToolHeadline("Aucune session de taf terminée sur ces dates")
             } else {
                 PLTHeroFigure(Formatting.duration(minutes: r.countedMinutes))
-                PLTHeroCaption("\(DonneesText.plural(r.rows.count, "session", "sessions")) de taf, base : \(r.baseTitle.lowercased())")
+                PLTHeroCaption("\(DonneesText.plural(r.rows.count, "session", "sessions")) de taf, en \(r.baseTitle.lowercased())")
             }
         } content: {
             if failed { PLTBanner(kind: .error, title: "Le PDF n'a pas pu être créé", message: "Vérifie la place libre sur ton iPhone.") }

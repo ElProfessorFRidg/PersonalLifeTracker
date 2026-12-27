@@ -448,7 +448,7 @@ struct PaiePage<Top: View>: View {
                 PaieTicketLien(label: r.base == .fullHours ? "Heures comptées" : "Heures exactes", value: Formatting.duration(seconds: r.retainedSeconds))
             }
             .buttonStyle(.pltTap)
-            .accessibilityHint("Modifier la base")
+            .accessibilityHint("Changer pour heures pleines ou exactes")
         } else {
             PaieMoisLignes(mois: mois)
         }
@@ -713,7 +713,7 @@ struct PaiePage<Top: View>: View {
                     }
                 }
                 PLTCard {
-                    PLTPickerRow("Base de calcul", selection: Binding<CalculationBase>(get: { settings.calculationBase },
+                    PLTPickerRow("Compter en", selection: Binding<CalculationBase>(get: { settings.calculationBase },
                                                                                       set: { settings.calculationBase = $0 })) {
                         ForEach(CalculationBase.allCases) { (b: CalculationBase) in
                             Text(b.title).tag(b)

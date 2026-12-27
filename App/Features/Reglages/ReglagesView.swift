@@ -287,13 +287,13 @@ struct ReglagesView: View {
                 }
                 .accessibilityElement(children: .combine)
                 HStack(spacing: Theme.Spacing.s) {
-                    Text("Base de calcul")
+                    Text("Compter en")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.textSecondary)
                     Spacer(minLength: Theme.Spacing.s)
-                    PLTIconButton(systemName: "info.circle", label: "Infos : base de calcul") { showBaseInfo = true }
+                    PLTIconButton(systemName: "info.circle", label: "Heures pleines ou exactes ?") { showBaseInfo = true }
                 }
-                Picker("Base de calcul", selection: baseBinding) {
+                Picker("Compter en", selection: baseBinding) {
                     ForEach(CalculationBase.allCases) { b in
                         Text(b.title).tag(b)
                     }

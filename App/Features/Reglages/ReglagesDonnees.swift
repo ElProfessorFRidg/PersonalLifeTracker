@@ -28,7 +28,7 @@ struct BaseCalculSheet: View {
 
     var body: some View {
         NavigationStack {
-            PLTScreen(title: "Base de calcul") {
+            PLTScreen(title: "Pleines ou exactes ?") {
                 PLTListGroup {
                     PLTRow(title: "Heures pleines",
                            subtitle: "17:56 compte comme 18 h. Entre :15 et :45, c'est toi qui choisis.")

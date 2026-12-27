@@ -43,10 +43,10 @@ struct HorPatternView: View {
             }
         } else {
             PLTHeroScreen(title: "Habitudes de planning") {
-                ToolHeadline(rejected > 0 ? "Motif rejeté" : "Pas de motif net")
+                ToolHeadline(rejected > 0 ? "T'as dit non" : "Tes semaines changent tout le temps")
             } content: {
                 if rejected > 0 {
-                    Button("Le proposer de nouveau") { rejected = 0 }.buttonStyle(.pltSecondary)
+                    Button("Regarder à nouveau") { rejected = 0 }.buttonStyle(.pltSecondary)
                 } else {
                     HorImportButton()
                 }
@@ -72,13 +72,13 @@ struct HorPatternView: View {
             }
             if let result = result { ToolNote(result) }
         } bar: {
-            Button(missing.isEmpty && !slots.isEmpty ? "Rien à ajouter" : "Ajouter à mon planning") { confirming = true }
+            Button(missing.isEmpty && !slots.isEmpty ? "Déjà dans ton planning" : "Ajouter à mon planning") { confirming = true }
                 .buttonStyle(.pltPrimary)
                 .disabled(missing.isEmpty)
                 .confirmationDialog("Ajouter ces créneaux prévus ?", isPresented: $confirming, titleVisibility: .visible) {
                     Button("Ajouter") { apply(missing) }
                 }
-            Button("Ce n'est pas un motif") { rejected = pattern.period }
+            Button("C'est pas mes horaires") { rejected = pattern.period }
                 .buttonStyle(.pltSecondary)
         }
     }
