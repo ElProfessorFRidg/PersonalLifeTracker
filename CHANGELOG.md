@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 27 décembre
+- Message du chef : « pas la peine de venir samedi », « reste chez toi », « Tom prend ton samedi », « je te donne ton samedi » retirent le créneau ; « pas la peine de venir avant 11h » le raccourcit. « Tom fait samedi 9h-15h et toi 15h-19h » : seules tes heures. « L 9-17 M 9-17 Me R », « 0900-1700 », « tu ouvres à 7h et tu fermes à 14h » se lisent aussi.
 - Paie et relevé d'heures suivent ta période de paie (« Janvier, du 21 au 20 ») : montant, courbe, heures de nuit, export.
 - Début janvier, Bilans s'ouvre sur décembre et sur ton année 2026, et la Carte de l'année sur tes douze derniers mois : plus d'écran vide le 1er.
 - « Ma paie va du 21 au 20 » règle ta période d'une phrase. « Tes heures », « Vérifie ta fiche » et le PDF la suivent.

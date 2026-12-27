@@ -224,8 +224,8 @@ enum PlanningMessageParser {
         let month: String = "((?:janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)[a-zéû]*)"
         let weekday: String = "(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)"
         let day: String = "\\b(?:lun|mar(?!ch|qu)|mer(?!ci\\b)|jeu(?!ne)|ven|sam|dim|demain|apr[eè]s)"
-        let first: String = "\\b(?:d[ée]but|arriv[ée]e|rdv|rendez-vous|commences?|d[ée]butes?|embauches?|attendue?s?|(?:[êe]tre|sois|soyez)\\s+l[àa]|ouverture|viens|viendras|venir|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
-        let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?|repars|repart|repartez|fermeture)\\b"
+        let first: String = "\\b(?:d[ée]but|arriv[ée]e|rdv|rendez-vous|commences?|d[ée]butes?|embauches?|attendue?s?|(?:[êe]tre|sois|soyez)\\s+l[àa]|ouverture|ouvres|ouvrez|viens|viendras|venir|prends?\\s+(?:ton|le|votre)\\s+(?:poste|service)|prise\\s+de\\s+(?:poste|service))\\b"
+        let last: String = "\\b(?:fin|d[ée]part|sortie|finis|finit|termines?|d[ée]bauches?|repars|repart|repartez|fermeture|fermes|fermez)\\b"
         // Minutes rondes seulement : « 16.11 - 22.11 » reste deux dates.
         let minutes: String = "(00|15|20|25|30|35|40|45|50|55)"
         let hour: String = "\\d{1,2}\\s?(?:h|:)?\\s?(?:\\d{2})?"
@@ -246,6 +246,21 @@ enum PlanningMessageParser {
             // « Ton shift de samedi de 10h à 18h a été annulé » : rien à ajouter.
             ("(?i)(?:\\bde\\s+)?(?<!\\d)\(hour)\\s?(?:-|–|→|/|à|a)\\s?\(hour)(?=[^\\n\\d.,;]{0,25}?(?<!pas )\\b(?:annul[ée]|supprim[ée])e?s?(?!\\p{L}))", " "),
             ("(?im)(?:\\bannulation|^\\W*annul[ée]e?s?)(?!\\p{L})([^\\n\\d.,;]{0,40}\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH]|\\s?[-–])(?:/\\d{1,2}|\\s+\(month))?)?)\\s*:?\\s*(?:de\\s+)?\(hour)\\s?(?:-|–|→|/|à|a)\\s?\(hour)", "annulé$1"),
+            // « 0900-1700 » : l'heure sans séparateur. « 2026-2030 » reste des années.
+            ("(?<![\\d/.:,-])(?!20[2-9]\\d\\s?[-–]\\s?20[2-9]\\d)([01]\\d|2[0-3])([0-5][05])\\s?[-–]\\s?([01]\\d|2[0-3])([0-5][05])(?![\\d/:-])", "$1h$2-$3h$4"),
+            // « Elle fait ton vendredi », « Tom prend ton samedi 10h-18h » : c'est le sien maintenant.
+            ("(?i)\\b(?:\\p{L}+)\\s+(?:fait|prend|fera|prendra|r[ée]cup[èe]re)\\s+(?:ton|ta|votre)\\s+(?:(?:shift|cr[ée]neau|service|journ[ée]e|soir[ée]e)\\s+d[eu]\\s+)?(\(weekday))(?:\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à)\\s?\(hour))?(?<!\\s)(?!\\s+(?:\\d|de\\s+\\d))", "repos $1"),
+            ("(?<=[h\\d])\\s?(?:\\.{2,}|…)\\s?(?=\\d)", "-"),
+            // « Je te donne ton samedi » : cadeau, pas un créneau.
+            ("(?i)\\b(?:(?:je|on)\\s+(?:te|vous)\\s+(?:donne|offre|laisse|rends?)|tu\\s+as)\\s+(?:ton|ta|votre)\\s+(?:journ[ée]e\\s+(?:de\\s+)?)?(\(weekday))(?!\\s+(?:\\d|de\\s+\\d|:|matin|soir|aprem))", "repos $1"),
+            // « Pas la peine de venir samedi avant 11h » : tu viens, plus tard.
+            ("(?i)\\b(?:(?:pas\\s+la\\s+peine|pas\\s+besoin|inutile|pas\\s+oblig[ée]e?)\\s+(?:de\\s+|d['’]\\s*)?(?:venir|toi|arriver|passer)|(?:viens|arrives?)\\s+pas)\\b([^\\n\\d.;,]{0,25}?)\\s*\\bavant\\s+(?=\\d{1,2}\\s?h|midi)", "$1 tu commences à "),
+            // « Tom bosse samedi, tu fais dimanche 9h-15h », « Tom fait samedi 9h-15h et toi 15h-19h » : seules les tiennes restent.
+            ("(?m)^(?!(?i:tu|on|je|il|elle|qui|toi)\\s)(?:\\p{Lu}\\p{Ll}+)\\s+(?i:fait|bosse|travaille|prend|fera|prendra|vient|est\\s+l[àa])\\s+(?:(?i:le)\\s+)?((?i:\(weekday))(?:\\s+\\d{1,2}(?![\\d:hH/-]))?)(?:\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à)\\s?\(hour))?\\s*(?:,|(?i:et|mais))+\\s*(?=(?i:tu|toi)\\b(?!\\s+(?i:aussi))[^\\n]*(?i:\(weekday)))", ""),
+            ("(?m)^(?!(?i:tu|on|je|il|elle|qui|toi)\\s)(?:\\p{Lu}\\p{Ll}+)\\s+(?i:fait|bosse|travaille|prend|fera|prendra|vient|est\\s+l[àa])\\s+(?:(?i:le)\\s+)?((?i:\(weekday))(?:\\s+\\d{1,2}(?![\\d:hH/-]))?)\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à)\\s?\(hour)\\s*(?:,|(?i:et|mais))+\\s*(?=(?i:tu|toi)\\b(?!\\s+(?i:aussi)))", "$1 "),
+            // « Tom fait samedi 9h-15h » : ses heures.
+            ("(?m)^(?!(?i:tu|on|je|il|elle|qui|toi)\\s)(\\p{Lu}\\p{Ll}+)\\s+(?i:fait|bosse|travaille|prend|fera|prendra)\\s+(?=(?i:le\\s+)?(?i:\(weekday))(?:\\s+\\d{1,2})?\\s+(?:de\\s+)?\(hour)\\s?(?:-|–|/|à)\\s?\(hour)\\W*$)", "$1 : "),
+            ("(?im)^\\W*ann[ée]e\\s+(?:scolaire\\s+)?20\\d\\d\\s?[-/–]\\s?(?:20)?\\d\\d\\s*[:,]?", ""),
             // « En plus de samedi, tu peux faire dimanche 10h-14h ? » : le samedi ne change pas.
             ("(?i)\\ben\\s+plus\\s+(?:de\\s+|du\\s+)(?:ton\\s+)?\(weekday)(?:\\s+\\d{1,2}(?![\\d:hH/-]))?\\s*,?\\s+(?=[^\\n]*\(weekday))", ""),
             // « Prends ton samedi », « Tom te remplace samedi » : tu ne viens pas.
@@ -336,7 +351,7 @@ enum PlanningMessageParser {
 
     private static let letterDay: NSRegularExpression? = try? NSRegularExpression(
         // « S2 : » est la semaine 2, pas un samedi. « M - » est un repos.
-        pattern: "(?<![\\p{L}\\d'’])(?!S\\d{1,2}\\s*:?\\s+\\p{L})(Lu|Ma|Me|Je|Ve|Sa|Di|LU|MA|ME|JE|VE|SA|DI|lu|ma|me|je|ve|sa|di|[LMJVSD])\\s*:?\\s*(?:(?=(?:\\d{1,2}(?:/\\d{1,2})?\\s+)?(?:\\d{1,2}\\s?(?:h|:|-)|(?i:repos|off|rh|cp|cong[ée]s?)\\b))|([-–—xX])(?=\\s*(?:[/,;|]|$)))")
+        pattern: "(?<![\\p{L}\\d'’])(?!S\\d{1,2}\\s*:?\\s+\\p{L})(Lu|Ma|Me|Je|Ve|Sa|Di|LU|MA|ME|JE|VE|SA|DI|lu|ma|me|je|ve|sa|di|[LMJVSD])\\s*:?\\s*(?:(?=(?:\\d{1,2}(?:/\\d{1,2})?\\s+)?(?:\\d{1,2}\\s?(?:h|:|-)|(?i:repos|off|rh|cp|cong[ée]s?)\\b))|([-–—xX](?=\\s*(?:[/,;|]|$))|R(?=\\s|[/,;|]|$)))")
 
     /// « L 9h-12h M 9h-12h M repos J 14h-18h » sur une seule ligne : chaque lettre devient son jour. Une lettre par ligne est déjà lue.
     private static func lettersInLine(_ raw: String) -> String {

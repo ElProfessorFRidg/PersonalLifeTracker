@@ -2,8 +2,8 @@ import Foundation
 
 /// « Finalement tu commences à 11h samedi au lieu de 10h » : une seule heure, le reste vient du créneau déjà noté ce jour-là. Pur.
 enum PlanningAdjust {
-    private static let starts: String = "\\b(?:commenc\\w*|vien\\w*|venir|venez|arriv\\w*|debut\\w*|demarr\\w*|embauch\\w*|prend\\w* (?:ton |le |votre )?(?:poste|service)|a partir de)\\b"
-    private static let ends: String = "\\b(?:fini\\w*|termin\\w*|pars|partir|partiras|sors|debauch\\w*|jusqu'?a|(?<!la )ferme(?:s|z|ture)?\\s+a)\\b"
+    private static let starts: String = "\\b(?:commenc\\w*|vien\\w*|venir|venez|arriv\\w*|debut\\w*|demarr\\w*|embauch\\w*|(?:rdv|rendez[- ]vous)(?! (?:chez|avec|med|dent|kine|a la banque|pour un|perso))|ouvr(?:es?|ez|iras?)|prend\\w* (?:ton |le |votre )?(?:poste|service)|a partir de)\\b"
+    private static let ends: String = "\\b(?:fini\\w*|termin\\w*|pars|partir|partiras|sors|debauch\\w*|fin(?= (?:a |vers )?\\d)|jusqu'?a|(?<!la )ferme(?:s|z|ture)?\\s+(?:(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain)\\s+)?a)\\b"
 
     static func read(_ line: String, known: [DateInterval], now: Date, calendar: Calendar) -> (day: Date, range: ShiftTimeRange)? {
         let folded: String = DonneesText.fold(line).replacingOccurrences(of: "’", with: "'")

@@ -136,4 +136,47 @@ final class PlanningBySlotTests: XCTestCase {
         }
         XCTAssertEqual(read("Absence validée le 22/01").cancelled.map { calendar.component(.day, from: $0) }, [22])
     }
+
+    /// Ce que le chef écrit pour dire « ne viens pas » ou « c'est quelqu'un d'autre ».
+    func testNotComingIsSaidInManyWays() {
+        for text in ["Pas la peine de venir samedi", "Reste chez toi samedi", "Plus obligé de venir samedi", "Tom prend ton samedi 10h-18h",
+                     "Léa récupère ton créneau de samedi", "Je te donne ton samedi", "Viens pas samedi"] {
+            XCTAssertEqual(read(text).cancelled.map { calendar.component(.day, from: $0) }, [16], text)
+            XCTAssertTrue(read(text).entries.isEmpty, text)
+        }
+        XCTAssertTrue(read("Pas la peine de venir samedi avant 11h").cancelled.isEmpty)
+        XCTAssertTrue(read("Pas besoin de toi samedi avant 11h").cancelled.isEmpty)
+    }
+
+    func testTheHoursOfSomeoneElseAreNotMine() {
+        XCTAssertEqual(days(read("Tom fait samedi 9h-15h et toi 15h-19h")), ["16 15-19"])
+        XCTAssertEqual(days(read("Tom bosse samedi, tu fais dimanche 9h-15h")), ["17 9-15"])
+        XCTAssertEqual(days(read("Tom vient samedi, toi aussi 9h-15h")), ["16 9-15"])
+        let swap: PlanningMessageParser.Result = read("Échange : tu fais le samedi de Léa 9h-15h et elle fait ton vendredi")
+        XCTAssertEqual(days(swap), ["16 9-15"])
+        XCTAssertEqual(swap.cancelled.map { calendar.component(.day, from: $0) }, [15])
+    }
+
+    func testShortWritings() {
+        let line: PlanningMessageParser.Result = read("Planning : L 9-17 M 9-17 Me R J 14-20 V 14-20 S 9-13 D R")
+        XCTAssertEqual(days(line), ["11 9-17", "12 9-17", "14 14-20", "15 14-20", "16 9-13"])
+        XCTAssertEqual(line.cancelled.map { calendar.component(.day, from: $0) }, [13, 17])
+        XCTAssertEqual(days(read("L: 0900-1700, Ma: 1400-2000")), ["11 9-17", "12 14-20"])
+        XCTAssertEqual(days(read("Jeu 21 : 14h..20h")), ["21 14-20"])
+        XCTAssertEqual(days(read("Année 2026-2027 : lundi 9h-17h")), ["11 9-17"])
+        XCTAssertEqual(days(read("Tu ouvres samedi à 7h et tu fermes à 14h")), ["16 7-14"])
+    }
+
+    func testOpeningAndClosingMoveOneEnd() {
+        let now: Date = makeDate(calendar, 2027, 1, 13, 11, 0)
+        let known: [DateInterval] = [DateInterval(start: makeDate(calendar, 2027, 1, 16, 10, 0), end: makeDate(calendar, 2027, 1, 16, 18, 0))]
+        func hours(_ text: String) -> String {
+            let found = PlanningAdjust.read(text, known: known, now: now, calendar: calendar)
+            return "\((found?.range.startMinutes ?? 0) / 60)-\((found?.range.endMinutes ?? 0) / 60)"
+        }
+        XCTAssertEqual(hours("Tu ouvres samedi à 7h"), "7-18")
+        XCTAssertEqual(hours("Tu fermes samedi à 20h"), "10-20")
+        XCTAssertEqual(hours("On ferme plus tôt samedi, fin 17h"), "10-17")
+        XCTAssertEqual(hours("RDV 9h samedi"), "9-18")
+    }
 }

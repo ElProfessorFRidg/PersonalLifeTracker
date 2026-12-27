@@ -100,7 +100,7 @@ struct MessageScanner {
     private static let andJoint = make("\\s*et\\s*(?=\\d|mi)")
     private static let relative = make("(apres[- ]demain)|(demain)\\b|(aujourd'?hui|auj\\b|ce\\s+soir|ce\\s+matin|ce\\s+midi|cet?\\s+aprem|cet\\s+apres[- ]midi)")
     /// « Pas besoin de toi samedi », « tu bosses pas lundi » : le jour n'est pas travaillé.
-    private static let notNeeded = make("(?:pas (?:besoin(?: de toi)?|de (?:taf|boulot|travail|shift|service))|(?:bosses?|bosseras|travailles?|travailleras|viens|viendras) (?:pas|rien))\\b")
+    private static let notNeeded = make("(?:pas (?:besoin(?: de toi)?|de (?:taf|boulot|travail|shift|service))|(?:bosses?|bosseras|travailles?|travailleras|viens|viendras) (?:pas|rien)|(?:pas la peine|inutile) de (?:venir|passer)|(?:pas|plus) oblige d[e\'] ?(?:venir|passer)|restes? chez toi)\\b(?! avant\\b| plus tot\\b)")
     private static let nextOne = make("(?:prochaine?|qui vient)\\b")
     private static let firstPart = make("[a-z]{3,}(?=-)")
     private static let words = make("[a-z][a-z'-]*")
