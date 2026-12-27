@@ -106,6 +106,9 @@ struct PersonalMoment: Equatable {
                 .replacingOccurrences(of: "\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s\\b", with: "$1", options: options)
                 .replacingOccurrences(of: "\\s+jusqu.*$", with: "", options: options)
         }
+        spoken = spoken.replacingOccurrences(of: "(\\d{1,2} ?h ?\\d{0,2}) ?jusqu['\u{2019}][àa] ", with: "$1 à ", options: options)
+        // « Cours jusqu'à 17h demain » : une fin sans début.
+        if spoken.range(of: "\\bjusqu", options: options) != nil, DonneesText.matches("\\d{1,2} ?(?:h|:)", in: spoken.lowercased()).count < 2 { return nil }
         // « Muscu lundi et jeudi 18h » : la même heure, plusieurs jours.
         let words: [String] = DonneesText.words(spoken)
         let named: [String] = DonneesText.weekdays.filter { words.contains($0) }

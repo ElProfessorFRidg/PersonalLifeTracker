@@ -34,7 +34,8 @@ enum AskSource {
                                                                     interval: interval, now: now, calendar: calendar)
                                },
                                money: { amounts.text(Int(($0 * 100).rounded())) })
-        return AskTopics.orClosest(answer, question: text)
+        let memos: [BLMemo] = answer.understood && answer.moduleID != "place_memos" ? [] : BLMemosView.store.load(defaultValue: [])
+        return AskTopics.orClosest(AskMemos.better(than: answer, question: text, memos: memos, now: now, calendar: calendar), question: text)
     }
 }
 

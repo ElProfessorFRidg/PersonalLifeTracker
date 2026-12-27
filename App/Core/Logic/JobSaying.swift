@@ -18,6 +18,7 @@ enum JobSaying {
 
     /// Un seul montant, dit avec « paie », « salaire », « virement », ou « j'ai touché … ce mois ».
     static func paid(_ text: String) -> Int? {
+        if let whole = plainPay(text) { return whole }
         let words: [String] = DonneesText.words(text)
         let set: Set<String> = Set(words)
         // « Paie 620 € » : le mot et le montant, rien d'autre. « Paie 2027 » parle d'une année.
@@ -30,6 +31,16 @@ enum JobSaying {
         let found: [[String]] = DonneesText.matches("(?<![\\d.,])(\\d{1,2} \\d{3}|\\d{2,5})(?:[.,](\\d{1,2}))?(?![\\d.,/h])", in: text)
         guard found.count == 1, let cents = ArgentParse.cents(found[0][0].replacingOccurrences(of: " ", with: "")), (2_000...1_500_000).contains(cents) else { return nil }
         return cents
+    }
+
+    /// « J'ai reçu 480 € », « on m'a payé 480 euros » : une grosse somme, et rien d'autre.
+    private static func plainPay(_ text: String) -> Int? {
+        let line: String = DonneesText.fold(text).replacingOccurrences(of: "\u{2019}", with: "'")
+        let deed: String = "j'ai recu|j'ai ete payee?|je viens d'etre payee?|on m'a (?:paye|vire|verse)|ils m'ont (?:paye|vire|verse)"
+        guard let found = DonneesText.matches("^(?:\(deed))(?: de| a)? (\\d{1,2} \\d{3}|\\d{3,4})(?:[.,](\\d{1,2}))? ?(?:€|e|euros?|balles)(?: ce mois(?:-| )?(?:ci)?)?$", in: line).first, found.count > 1 else { return nil }
+        let whole: Int = (Int(found[1].replacingOccurrences(of: " ", with: "")) ?? 0) * 100
+        let decimals: String = found.count > 2 ? found[2] : ""
+        return whole < 10_000 ? nil : whole + (decimals.count == 1 ? (Int(decimals) ?? 0) * 10 : (Int(decimals) ?? 0))
     }
 
     /// Le mois que cette paie règle : ta date de paie, sinon le mois d'avant jusqu'au 15.
@@ -111,6 +122,10 @@ enum JobSaying {
         // « Mémo pour le taf : prendre mon badge » : c'est demandé, le reste se garde tel quel.
         if let found = DonneesText.matches("(?i)^(?:m[ée]mo|pense[- ]b[êe]te)\\s*:?\\s+(?:pour (?:le|la|mon|ma) (?:magasin|taf|boulot|travail|boite)\\s*:?\\s+)?(?!de |du |des )(.{3,80})$", in: text).first, found.count > 1, !text.contains("?") {
             return DonneesText.capitalized(found[1].trimmingCharacters(in: .whitespaces))
+        }
+        // « Mon matricule c'est 88123 », « mon numéro de badge est 4512 ».
+        if let found = DonneesText.matches("(?i)^(?:mon |le )?((?:num[ée]ro (?:de |du )?)?(?:badge|matricule|salari[ée]|vestiaire|identifiant))(?: du taf| salari[ée])?\\s*(?:c['’]est|est|:)?\\s+(?:le )?([a-z]{0,3}\\d{3,10})$", in: text).first, found.count > 2 {
+            return DonneesText.capitalized(found[1]) + " " + found[2]
         }
         let words: [String] = DonneesText.words(text)
         let set: Set<String> = Set(words)

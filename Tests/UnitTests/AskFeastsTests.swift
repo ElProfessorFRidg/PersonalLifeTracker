@@ -232,7 +232,8 @@ final class AskFeastsTests: XCTestCase {
         XCTAssertEqual(read("J'ai acheté un sandwich 6,50"), .expense(cents: 650, category: "Repas"))
         XCTAssertEqual(read("J'ai acheté une lampe 25 €"), .expense(cents: 2500, category: nil))
         XCTAssertEqual(read("J'ai payé mon loyer 400 euros"), .expense(cents: 40000, category: "Loyer"))
-        XCTAssertNil(read("J'ai été payé 400 euros"))
+        // Reçu, pas dépensé.
+        XCTAssertEqual(read("J'ai été payé 400 euros"), .paid(cents: 40000))
         XCTAssertNil(read("On m'a pas payé 40 euros"))
     }
 

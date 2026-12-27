@@ -200,6 +200,9 @@ struct AskNear {
     private func things() -> AskAnswer? {
         if words.contains("quoi"), has("achet"), !has("cadeau") { return reply("Ta liste est rangée par rayon.", nil, "shopping_list") }
         if words.contains("repas"), has("coute", "cout", "depens") { return reply("Tes repas notés sont dans Frais.", nil, "expenses") }
+        if words.contains("matricule") || words.contains("identifiant") || says("numero de badge", "numero de mon badge", "numero de vestiaire"), words.contains("quoi") || words.contains("quel") || words.contains("retrouve") || words.first == "mon" {
+            return reply("Il est dans tes mémos, si tu l'as noté.", nil, "place_memos")
+        }
         if words.contains("code"), has("casier", "vestiaire", "alarme", "porte", "badge", "wifi", "immeuble", "coffre") { return reply("Il est dans tes mémos, si tu l'as noté.", nil, "place_memos") }
         if !hasGrades, has("moyenne"), !has("heure", "gagn", "boss", "travail", "taf", "semaine", "mois", "jour", "paie", "euro", "dors", "sommeil", "bac") {
             return reply("Dis-moi « 14 en maths », je compte la suite.", nil, "grades")

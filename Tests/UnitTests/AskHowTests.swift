@@ -107,4 +107,18 @@ final class AskHowTests: XCTestCase {
             XCTAssertNotEqual(read(phrase), .question, line)
         }
     }
+
+    func testThePayAndTheBadgeAreNoted() {
+        for (line, cents) in [("j'ai reçu 480 €", 48_000), ("on m'a payé 480 euros", 48_000), ("j'ai été payé 612,40 €", 61_240)] {
+            guard case .wish(.paid(let read)) = read(line) else { XCTFail(line); continue }
+            XCTAssertEqual(read, cents, line)
+        }
+        for line in ["j'ai reçu 20 €", "j'ai reçu 480 messages", "on m'a payé 480 € au lieu de 520 €"] { if case .wish(.paid) = read(line) { XCTFail(line) } }
+        guard case .wish(.memo(let memo)) = read("mon matricule c'est 88123") else { return XCTFail("matricule") }
+        XCTAssertEqual(memo, "Matricule 88123")
+        // Une fin sans début n'est pas un moment.
+        if case .wish(.moment) = read("j'ai cours jusqu'à 17h demain") { XCTFail("cours") }
+        guard case .wish(.moment(let foot)) = read("foot de 18h jusqu'à 20h samedi") else { return XCTFail("foot") }
+        XCTAssertEqual(foot.name, "Foot")
+    }
 }
