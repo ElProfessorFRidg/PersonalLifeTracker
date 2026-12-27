@@ -213,13 +213,14 @@ enum TravelDepartureRules {
 
     /// Corps de la notification (exemple de la spec 35).
     static func notificationBody(departure: Date, travelSeconds: Int, shiftStart: Date, activity: ActivityType, calendar: Calendar) -> String {
-        let noun: String = activity == .education ? "ton cours" : "ton poste"
+        let road: Int = minutesCeil(travelSeconds)
+        let then: String = "\(activity == .education ? "ton cours est" : "tu commences") à \(Formatting.clock(shiftStart, calendar: calendar))."
         return "Faut y aller, il est \(Formatting.clock(departure, calendar: calendar)). "
-            + "T'as \(minutesCeil(travelSeconds)) min de route et tu prends \(noun) à \(Formatting.clock(shiftStart, calendar: calendar))."
+            + (road > 0 ? "T'as \(road) min de route, \(then)" : DonneesText.capitalized(then))
     }
 
     /// Phrase de retard probable, sans promettre une précision que l'API ne garantit pas.
-    static func lateText(arrival: Date, calendar: Calendar) -> String {
-        return "Tu vas arriver vers \(Formatting.clock(arrival, calendar: calendar)), préviens ton chef ?"
+    static func lateText(arrival: Date, activity: ActivityType = .work, calendar: Calendar) -> String {
+        return "Tu vas arriver vers \(Formatting.clock(arrival, calendar: calendar))\(activity == .work ? ", préviens ton chef ?" : ".")"
     }
 }

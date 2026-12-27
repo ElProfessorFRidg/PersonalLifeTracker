@@ -103,4 +103,15 @@ final class HomeTravelTests: XCTestCase {
         XCTAssertEqual(TravelDepartureRules.nextShift(shifts: shifts, now: now, hours: TravelDepartureRules.laterHours), shifts[1])
         XCTAssertNil(TravelDepartureRules.nextShift(shifts: [shifts[3]], now: now, hours: TravelDepartureRules.laterHours))
     }
+
+    func testDepartureNotificationText() {
+        let cal: Calendar = TestCalendar.paris
+        let start: Date = makeDate(cal, 2027, 1, 14, 9, 0)
+        let leaving: Date = makeDate(cal, 2027, 1, 14, 8, 38)
+        XCTAssertEqual(TravelDepartureRules.notificationBody(departure: leaving, travelSeconds: 720, shiftStart: start, activity: .work, calendar: cal),
+                       "Faut y aller, il est 08:38. T'as 12 min de route, tu commences à 09:00.")
+        XCTAssertEqual(TravelDepartureRules.notificationBody(departure: leaving, travelSeconds: 0, shiftStart: start, activity: .education, calendar: cal),
+                       "Faut y aller, il est 08:38. Ton cours est à 09:00.")
+        XCTAssertFalse(TravelDepartureRules.lateText(arrival: start, activity: .education, calendar: cal).contains("chef"))
+    }
 }

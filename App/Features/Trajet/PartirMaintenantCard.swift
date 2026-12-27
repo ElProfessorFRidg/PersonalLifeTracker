@@ -182,7 +182,7 @@ private struct PartirMaintenantContent: View {
                 PLTHeroFigure(Formatting.clock(departure, calendar: calendar))
             }
             if late > 0 && leaveNow {
-                Text(TravelDepartureRules.lateText(arrival: arrival, calendar: calendar))
+                Text(TravelDepartureRules.lateText(arrival: arrival, activity: shift.activity, calendar: calendar))
                     .font(.headline)
                     .foregroundStyle(palette.heroOver)
             }
