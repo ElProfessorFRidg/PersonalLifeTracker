@@ -334,4 +334,17 @@ final class PlanningBySlotTests: XCTestCase {
         XCTAssertEqual(days(read("Samedi 9h-13h, dimanche pareil")), ["16 9-13", "17 9-13"])
         XCTAssertEqual(days(read("18.01. 08:00-16:30\n19.01. repos\n20.01. 12:00-20:00")), ["18 8-16", "20 12-20"])
     }
+
+    /// Une liste de mois avec « R », un jour cité avant, une ligne de total.
+    func testMonthListsAndTotals() {
+        let month = self.read("Janvier 2027\n18 14h-21h\n19 R\n20 14h-21h\n22 R")
+        XCTAssertEqual(days(month), ["18 14-21", "20 14-21"])
+        XCTAssertEqual(month.cancelled.map { calendar.component(.day, from: $0) }, [19, 22])
+        XCTAssertEqual(days(read("Disponibilités demandées : samedi 16 et dimanche 17\nTu fais samedi 16 de 10h à 15h")), ["16 10-15"])
+        XCTAssertEqual(days(read("Samedi\net dimanche 9h-13h")), ["16 9-13", "17 9-13"])
+        let sheet = self.read("18/01 lundi 08:30 12:30 13:30 17:30 8:00\n20/01 mercredi REPOS 0:00\nTotal semaine 8:00")
+        XCTAssertEqual(sheet.skippedLines, [])
+        XCTAssertEqual(days(sheet), ["18 8-12 13-17"])
+        XCTAssertEqual(days(read("Total semaine 35h : samedi 9-17")), ["16 9-17"])
+    }
 }

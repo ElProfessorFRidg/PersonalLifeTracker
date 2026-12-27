@@ -86,7 +86,7 @@ enum PlanningLines {
                 month = clean.range(of: names + "(?: 20\\d{2})?", options: [.regularExpression, .caseInsensitive]).map { String(clean[$0]) }
                 return ""
             }
-            guard let month, let day = clean.range(of: "^\\d{1,2}(?:er)?(?=\\s*(?::|-|–|\\s)\\s*(?:de\\s+)?(?:\\d{1,2}\\s?(?:h|:)|repos|off))", options: [.regularExpression, .caseInsensitive]) else { return line }
+            guard let month, let day = clean.range(of: "^\\d{1,2}(?:er)?(?=\\s*(?::|-|–|\\s)\\s*(?:de\\s+)?(?:\\d{1,2}\\s?(?:h|:)|repos|off|r\\s*$|rh\\b|cp\\b))", options: [.regularExpression, .caseInsensitive]) else { return line }
             // « 9 : 30 » serait une heure, pas le 9.
             if matches(clean, "^\\d{1,2}\\s*:\\s*\\d{2}(?!\\s?(?:h|:))") { return line }
             let rest: String = String(clean[day.upperBound...]).replacingOccurrences(of: "^\\s*[:–-]\\s*", with: " : ", options: .regularExpression)

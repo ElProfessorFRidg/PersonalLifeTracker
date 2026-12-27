@@ -38,6 +38,7 @@
 - Demande-moi : « je peux aller en soirée samedi ? » répond au lieu de noter un grand jour. « Depuis quand j'ai pas eu de repos ? » et « combien de jours sans bosser ? » ont leur réponse.
 - Une phrase suffit : « j'ai acheté le lait » coche tes courses, « le contrôle de maths est reporté à mardi » déplace le devoir, « mets 30 € dans mon épargne » et « ma paie est de 512 € » se notent.
 - Demande-moi : « y a des fériés en mai ? » les donne avec leur jour, et l'écriture SMS passe mieux (« jprend combien de temp pour rentré »).
+- Planning collé : dans une liste de mois, « 19 R » est un repos ; une ligne « Total semaine 16:00 » n'est plus à relire.
 - Paie : « Heures sup » et « Au-delà de 35 h » à la place de « Au-delà du seuil », « Exporter pour Excel » à la place de « CSV ».
 - Congés : un férié où ton taf ferme ne se retire plus de ton solde, et le 1er mai jamais. L'app le sait en regardant tes sessions des fériés passés. Les meilleures dates à poser en tiennent compte.
 - « Ce week-end je bosse pas » enlève samedi et dimanche, « week-end off » pose les deux jours.

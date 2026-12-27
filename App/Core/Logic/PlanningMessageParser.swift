@@ -47,6 +47,8 @@ enum PlanningMessageParser {
                                 ("(?i)(\\b(?:horaires?\\s+d['’]ouverture|(?:magasin|resto|restaurant|boutique|bar)\\s+(?:est\\s+|sera\\s+)?ouver(?:t|te)|(?:magasin|resto|restaurant|boutique|bar)\\s+ouvre)\\b(?:(?!\\b(?:tu|toi|vous|je|on|t['’])\\b)[^\\n\\d.,;!]){0,40}?)(?:de\\s+|à\\s+)?\\d{1,2}\\s?(?:h|:)\\s?(?:[0-5]\\d)?(?:\\s?(?:-|–|→|/|à|a)\\s?\\d{1,2}\\s?(?:h|:)?\\s?(?:[0-5]\\d)?)?", "$1"),
                                 // « 18.01. 08:00-16:30 » : une date écrite avec des points.
                                 ("(?m)^([^\\p{L}\\d\\n]*\\d{1,2})\\.(0\\d|1[0-2])\\.(?=[ \\t]+\\S)", "$1/$2 :"),
+                                // « Total semaine 16:00 », « Repos 0:00 » : rien à relire.
+                                ("(?im)^(\\W*total)\\b[^\\d\\n]*\\d{1,3}(?: ?[:h] ?\\d{0,2})?[ \\t]*(?:heures?)?[ \\t]*$", "$1"), ("(?i)\\b(repos|off|rh|cp)[ \\t]+0{1,2} ?[:h] ?(?:00)?(?!\\d)", "$1"),
                                 // « Jeudi 24/12 » seul sur sa ligne : personne ne bosse de 24 h à 12 h.
                                 ("(?im)^(\\W*(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\\.?)\\s+(?=(?:1[3-9]|2\\d|3[01])\\s?/\\s?1[0-2]\\s*:?\\s*$)", "$1 le ")] {
             text = text.replacingOccurrences(of: pattern, with: word, options: .regularExpression)
@@ -1277,7 +1279,8 @@ struct MessageReader {
             let useful: [MessageToken] = tokens.filter { $0.isDay || $0.isRange }
             isRangeFirst = (useful.first?.isRange ?? false) && useful.contains { $0.isDay }
             isAddressed = tokens.contains(.second)
-            startsWithDay = tokens.first?.isDay ?? false
+            // « Tu fais samedi 16 de 10h à 15h » ouvre aussi sur son jour ; « et dimanche » continue la ligne d'avant.
+            startsWithDay = tokens.first?.isDay ?? false || (tokens.first != .and && useful.first?.isDay ?? false)
             var name: String? = nil
             var rest: [MessageToken] = tokens
             if case .name(let first)? = tokens.first {
