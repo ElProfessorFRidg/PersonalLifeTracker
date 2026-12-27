@@ -18,7 +18,7 @@ struct LeaveWish: Equatable {
     /// Nil sans mot de congé, sans date, pour une question ou pour une phrase qui dit autre chose.
     static func read(_ text: String, now: Date, calendar: Calendar) -> LeaveWish? {
         if text.contains("?") { return nil }
-        let said: [String] = DonneesText.words(text)
+        let said: [String] = wholeWeekEnd(DonneesText.words(text))
         // « Mets-moi en repos vendredi » pose un jour. « Je suis en repos vendredi » le raconte.
         let isOrder: Bool = said.contains("repos") && ["mets", "met", "pose", "note"].contains(said.first ?? "")
         let words: [String] = said.filter { !(isOrder && ["repos", "moi"].contains($0)) }
@@ -36,6 +36,13 @@ struct LeaveWish: Equatable {
         let length: Int = calendar.dateComponents([.day], from: dates.first, to: dates.last).day ?? 0
         guard length >= 0, length < longest else { return nil }
         return LeaveWish(first: dates.first, last: dates.last, kind: kind)
+    }
+
+    /// « Week-end off » : samedi et dimanche.
+    private static func wholeWeekEnd(_ words: [String]) -> [String] {
+        let text: String = words.joined(separator: " ")
+        guard !words.contains(where: { DonneesText.weekdays.contains($0) || ["prochain", "deux", "tous", "chaque", "mon"].contains($0) }), let range = text.range(of: "\\b(?:tout )?(?:ce |le )?week ?end\\b", options: .regularExpression) else { return words }
+        return DonneesText.words(text.replacingCharacters(in: range, with: "samedi et dimanche"))
     }
 
     private static func isKnown(_ word: String) -> Bool {

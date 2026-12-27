@@ -81,4 +81,18 @@ final class PersonWishTests: XCTestCase {
         XCTAssertEqual(JobSaying.contractEnd("mon dernier jour de taf c'est le 5 mars", contract: short, now: now, calendar: cal), makeDate(cal, 2027, 3, 5, 0, 0))
         XCTAssertNil(JobSaying.contractEnd("mon dernier jour c'est quand", contract: short, now: now, calendar: cal))
     }
+
+    func testAWholeWeekEndOff() {
+        let cal: Calendar = TestCalendar.paris
+        let now: Date = makeDate(cal, 2027, 1, 13, 11, 0)
+        let leave: LeaveWish? = LeaveWish.read("Week-end off", now: now, calendar: cal)
+        XCTAssertEqual(leave?.first, makeDate(cal, 2027, 1, 16, 0, 0))
+        XCTAssertEqual(leave?.last, makeDate(cal, 2027, 1, 17, 0, 0))
+        XCTAssertEqual(leave?.kind, .other)
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [15, 16, 17, 23].map { ShiftFact(start: makeDate(cal, 2027, 1, $0, 9, 0), end: makeDate(cal, 2027, 1, $0, 13, 0), activity: .work) }
+        XCTAssertEqual(PlanChange.read("ce week-end je bosse pas", facts: facts, now: now, calendar: cal)?.shifts.map { cal.component(.day, from: $0.start) }, [16, 17])
+        XCTAssertNotEqual(PlanChange.read("je bosse pas ce week-end sauf dimanche", facts: facts, now: now, calendar: cal)?.shifts.count, 2)
+        XCTAssertNil(PlanChange.read("est-ce que je bosse pas ce week-end ?", facts: facts, now: now, calendar: cal))
+    }
 }
