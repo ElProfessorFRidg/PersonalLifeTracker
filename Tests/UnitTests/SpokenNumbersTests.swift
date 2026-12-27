@@ -22,6 +22,10 @@ final class SpokenNumbersTests: XCTestCase {
     func testMoneyInWords() {
         XCTAssertEqual(SpokenNumbers.digits("quinze euros au resto"), "15 euros au resto")
         XCTAssertEqual(SpokenNumbers.digits("cent vingt euros"), "120 euros")
+        XCTAssertEqual(SpokenNumbers.digits("douze euros cinquante de l'heure"), "12,50 euros de l'heure")
+        XCTAssertEqual(SpokenNumbers.digits("12 euros 50"), "12,50 euros")
+        XCTAssertEqual(SpokenNumbers.digits("payé 12 € 20 heures"), "payé 12 € 20 heures")
+        XCTAssertEqual(SpokenNumbers.digits("j'ai eu douze sur vingt en philo"), "j'ai eu 12 sur 20 en philo")
         XCTAssertEqual(SpokenNumbers.digits("quatre-vingt-dix-neuf euros"), "99 euros")
         XCTAssertEqual(SpokenNumbers.digits("soixante-quinze euros"), "75 euros")
         XCTAssertEqual(SpokenNumbers.digits("deux mille cinq cents euros"), "2500 euros")

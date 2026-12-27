@@ -17,6 +17,8 @@ enum AskMiss {
         if ["j ai recu mon salaire", "j ai touche mon salaire", "mon salaire est tombe", "ma paie est tombee", "ma paye est tombee", "j ai recu ma paye", "la paie est tombee", "la paye est tombee"].contains(words.joined(separator: " ")) {
             return AskAnswer(text: "Combien ?", basis: nil, understood: true, moduleID: "pay_reconciliation", example: "paie 480 €")
         }
+        // « J'ai pris deux pauses » : il manque leur durée.
+        if says("pauses"), says("j ai pris", "j ai fait"), !words.contains("combien"), !has("droit", "paye") { return reply("De combien ? Dis « pause de 20 min », une par une.", "breaks") }
         // Rien ne tourne : le bouton Arrêter ou Pause n'existe pas.
         if [" arrete la session ", " stoppe la session ", " stop la session ", " arrete ma session ", " termine la session ", " arrete le chrono "].contains(text) || (words.first == "lance" || words.first == "mets") && has("pause") && !says("en pause") && !has("creneau", "samedi", "dimanche") {
             return reply("Aucune session en cours.", "breaks")

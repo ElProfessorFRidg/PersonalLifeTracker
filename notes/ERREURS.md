@@ -208,3 +208,4 @@ Jours en rangées et gens en colonnes : le lecteur mélangeait les colonnes sans
 - 27/12 : « dans combien de jours le bac » répondait « Pas noté » après l'ajout des dates jamais notées. Vu par la comparaison des 4100 questions, avant l'envoi. Une réponse « pas noté » doit laisser passer tout ce que l'app sait dater seule.
 - 27/12 : « Tom vient à ta place samedi, toi tu fais vendredi 9h-13h » posait aussi samedi 9h-13h. Corrigé. Et la référence des tableaux copiés (`bn.out`) contenait des erreurs de compilation : toujours lire les premières lignes d'une référence avant de s'y fier.
 - 27/12 : « j'ai commencé à 9h » le matin, sans session en cours, proposait de changer le début de la session de la veille. Une phrase sans jour parle d'aujourd'hui avant de parler d'hier.
+- 27/12 : « 12 euros 50 de l'heure » donnait un taux de 50 € : le dernier nombre collé à « de l'heure » gagnait. Pour chaque montant, essayer aussi « 12 euros 50 » et le montant en lettres.

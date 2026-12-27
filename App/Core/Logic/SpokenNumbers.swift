@@ -15,8 +15,10 @@ enum SpokenNumbers {
 
     static func digits(_ text: String) -> String {
         let folded: String = DonneesText.fold(text)
-        guard ["heure", "minute", "min", "euro", "balles", "€"].contains(where: { folded.contains($0) }) else { return text }
+        guard ["heure", "minute", "min", "euro", "balles", "€", " sur "].contains(where: { folded.contains($0) }) else { return text }
+        // « 12 euros 50 » : les centimes rejoignent leur montant, sinon « 50 de l'heure » se lit seul.
         let read: String = text.components(separatedBy: "\n").map { line($0) }.joined(separator: "\n")
+            .replacingOccurrences(of: "(?i)\\b(\\d{1,5}) ?(euros?|€) ([0-9]{2})(?: centimes?)?\\b(?! ?(?:euro|€|h\\b|heure|min|jour|fois|%|/|:|,))", with: "$1,$3 $2", options: .regularExpression)
         guard folded.contains("une heure") else { return read }
         // « De 19 heures à une heure », « une heure du matin » : l'horloge. « Une heure de pause » reste une durée.
         return read.replacingOccurrences(of: "(?i)(\\d ?h(?:eures?)?(?: ?\\d{2})? (?:à|a|jusqu['\u{2019}]à) )une heure\\b", with: "$11 heure", options: .regularExpression)
@@ -49,8 +51,11 @@ enum SpokenNumbers {
             let start: Int = run.range.lowerBound
             if start > 0, !ends(plain[start - 1]), runs.contains(where: { $0.range.upperBound == start }) { continue }
             let isCounted: Bool = next < plain.count && units.contains(bare(plain[next]))
+            // « Douze sur vingt » : une note.
+            let isGrade: Bool = next + 1 < plain.count && plain[next] == "sur" && (["vingt", "dix", "20", "10"].contains(bare(plain[next + 1])))
+                || start > 1 && plain[start - 1] == "sur" && (run.value == 20 || run.value == 10) && value([plain[start - 2][...]]) != nil
             let isOpening: Bool = next + 1 < plain.count && ["a", "et"].contains(plain[next]) && taken.contains(next + 1)
-            if isCounted || isOpening || isMinutes(run, after: plain) { taken.insert(run.range.lowerBound) }
+            if isCounted || isGrade || isOpening || isMinutes(run, after: plain) { taken.insert(run.range.lowerBound) }
         }
         for run in runs.reversed() where taken.contains(run.range.lowerBound) {
             let last: String = parts[run.range.upperBound - 1]

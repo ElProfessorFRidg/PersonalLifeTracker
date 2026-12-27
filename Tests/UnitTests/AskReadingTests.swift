@@ -164,6 +164,7 @@ final class AskReadingTests: XCTestCase {
     func testSmallTypos() {
         let fixed: [(String, String)] = [
             ("resto 12e50", "resto 12,50 €"), ("resto 12€50", "resto 12,50 €"), ("pourboir 5", "pourboire 5"), ("achete du pain", "acheter du pain"),
+            ("le ciné m'a coûté 9€", "ciné 9€"), ("ça m'a coûté 20 euros", "dépense 20 euros"), ("combien ça m'a coûté", "combien ça m'a coûté"),
             ("prends du repos", "prends du repos"), ("bus 38 12e arrondissement", "bus 38 12e arrondissement"), ("mets-moi en congé du 8 au 12", "en congé du 8 au 12"),
             ("tu peux me noter que j'ai dépensé 15 €", "j'ai dépensé 15 €"), ("je suis bien arrivé", "je suis arrivé"), ("pourboires du mois", "combien de pourboires ce mois-ci")
         ]

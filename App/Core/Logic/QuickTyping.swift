@@ -109,6 +109,9 @@ enum QuickTyping {
         ("^(?:mes )?d[eé]penses (?:de la|cette) semaine$", "combien j'ai dépensé cette semaine"),
         ("^(?:mes )?d[eé]penses (?:du|ce|de ce) mois(?:-ci)?$", "combien j'ai dépensé ce mois-ci"),
         ("^(?:mes )?(?:frais|d[eé]penses) (du \\d.+|en .+|d['’]hier)$", "combien j'ai dépensé $1"),
+        // « Le ciné m'a coûté 9 € » : le frais, sans l'histoire.
+        ("^[cç]a m['\u{2019}]a co[uû]t[eé] (\\d{1,4}(?:[.,]\\d{1,2})? ?(?:€|euros?|balles))(?: hier| aujourd['\u{2019}]hui)?$", "dépense $1"),
+        ("^(?:le |la |l['\u{2019}]|les |mon |ma |mes )?([\\p{L} -]{2,25}?) (?:m['\u{2019}](?:a|ont)|a|ont) co[uû]t[eé]e?s? (\\d{1,4}(?:[.,]\\d{1,2})? ?(?:€|euros?|balles))$", "$1 $2"),
         ("^(?:mes |les )?(?:pourboires?|tips) (?:de la|cette) semaine$", "combien de pourboires cette semaine"),
         ("^(?:mes |les )?(?:pourboires?|tips) (?:du|ce|de ce) mois(?:-ci)?$", "combien de pourboires ce mois-ci"),
         ("^(?:mes |quels |les )?devoirs (?:pour|de) (demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|la semaine prochaine)$", "j'ai quoi comme devoirs $1"),
