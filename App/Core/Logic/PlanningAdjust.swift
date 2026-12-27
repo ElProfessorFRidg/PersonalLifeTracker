@@ -22,6 +22,11 @@ enum PlanningAdjust {
             isStart = old == from
             isEnd = old == to || folded.range(of: "\\bde (?:plus|moins)\\b|\\b(?:r?ajout\\w*|enlev\\w*|retir\\w*)\\s+(?:\\d|une )", options: .regularExpression) != nil
         }
+        // « Vendredi c'est 16h finalement » : le début, tant que cette heure tombe avant la fin prévue.
+        if !isStart && !isEnd, let only = folded.range(of: "^\\W*(?:finalement |du coup |en fait )?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain)(?: \\d{1,2}(?! ?[h:]))?,? (?:finalement |plutot |du coup |en fait )?(?:c'est |ca sera |ce sera )?(?:plutot |a )?\\d{1,2} ?h ?(?:[0-5]\\d)?(?: finalement| plutot| du coup| en fait)?\\W*$", options: .regularExpression),
+           folded[only].range(of: "finalement|plutot|du coup|en fait", options: .regularExpression) != nil, let time = clocks(folded).first, abs(time - from) <= 240, time < to {
+            isStart = true
+        }
         // « On décale samedi d'une heure », « on avance demain de 30 min » : le créneau entier, d'autant.
         if !isStart && !isEnd, let move = shifted(folded) {
             guard from + move >= 0, from + move < 1440 else { return nil }

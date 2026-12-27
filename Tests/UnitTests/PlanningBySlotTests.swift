@@ -397,4 +397,30 @@ final class PlanningBySlotTests: XCTestCase {
         XCTAssertEqual(two.people, ["Équipe-A", "Équipe-B"])
         XCTAssertEqual(days(read("Équipe A\nlundi 18 6h-14h")), ["18 6-14"])
     }
+
+    /// « Tom bosse à ta place » : ton jour s'enlève, celui d'à côté reste.
+    func testSomeoneInYourPlace() {
+        func off(_ text: String) -> [Int] { return read(text).cancelled.map { calendar.component(.day, from: $0) } }
+        for text in ["Samedi c'est Tom qui bosse à ta place", "Tom fait ton service samedi", "Samedi Léa prend ton créneau", "Finalement samedi c'est Léa qui te remplace"] {
+            XCTAssertEqual(off(text), [16], text)
+        }
+        XCTAssertEqual(off("Tom vient à ta place samedi, toi tu fais vendredi 9h-13h"), [16])
+        XCTAssertEqual(days(read("Tom vient à ta place samedi, toi tu fais vendredi 9h-13h")), ["15 9-13"])
+        for text in ["Qui prend ton service samedi ?", "Si Tom vient à ta place samedi, préviens-moi", "Samedi personne fait ton service", "Samedi tu prends ton service à 10h"] {
+            XCTAssertEqual(off(text), [], text)
+        }
+    }
+
+    /// « Vendredi c'est 16h finalement » : le début change, la fin prévue reste.
+    func testOneNewHour() {
+        let now: Date = makeDate(calendar, 2027, 1, 13, 11, 0)
+        let known: [DateInterval] = [DateInterval(start: makeDate(calendar, 2027, 1, 15, 17, 0), end: makeDate(calendar, 2027, 1, 15, 21, 0))]
+        for text in ["Vendredi c'est 16h finalement", "Finalement vendredi 16h", "Vendredi plutôt 16h"] {
+            let range: ShiftTimeRange? = PlanningAdjust.read(text, known: known, now: now, calendar: calendar)?.range
+            XCTAssertEqual(range?.startMinutes, 16 * 60, text)
+            XCTAssertEqual(range?.endMinutes, 21 * 60, text)
+        }
+        XCTAssertNil(PlanningAdjust.read("Vendredi c'est 16h", known: known, now: now, calendar: calendar))
+        XCTAssertNil(PlanningAdjust.read("Vendredi plutôt 22h", known: known, now: now, calendar: calendar))
+    }
 }
