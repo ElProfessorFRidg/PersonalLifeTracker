@@ -154,6 +154,7 @@ final class ContratModulesTests: XCTestCase {
         let overlaps = ContratWork.overlaps(facts: facts, since: day(1, 0), now: day(20, 0))
         XCTAssertEqual(overlaps.count, 1)
         XCTAssertEqual(overlaps.first?.minutes, 60)
+        XCTAssertEqual(overlaps.first?.sessionID, facts.sessions[1].id)
     }
 
     func testCounters() {

@@ -68,6 +68,12 @@ struct CTMultiEmployerView: View {
         return result
     }
 
+    private func session(_ id: UUID?) -> WorkSession? {
+        guard let id = id else { return nil }
+        let wanted: FetchDescriptor<WorkSession> = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.uid == id })
+        return try? context.fetch(wanted).first
+    }
+
     @ViewBuilder
     private func alerts(_ facts: AppFacts) -> some View {
         let now: Date = Date()
@@ -76,6 +82,13 @@ struct CTMultiEmployerView: View {
         ForEach(overlaps.prefix(5)) { o in
             PLTBanner(kind: .warning, title: o.planned ? "Deux créneaux se chevauchent" : "Deux sessions se chevauchent",
                       message: "\(DonneesText.capitalized(DonneesText.nearDay(o.start, calendar: Calendar.current))) à \(Formatting.clock(o.start, calendar: Calendar.current)), pendant \(Formatting.duration(minutes: o.minutes)).")
+            if o.planned {
+                NavigationLink { PlanningView() } label: { Text("Voir mon planning") }
+                    .buttonStyle(.pltSecondary)
+            } else if let session = session(o.sessionID) {
+                NavigationLink { SessionDetailView(session: session) } label: { Text("Corriger la session") }
+                    .buttonStyle(.pltSecondary)
+            }
         }
         if week >= ContratLaw.adultWeeklyAverageMaxHours * 60 {
             PLTBanner(kind: .warning, title: "Grosse semaine : \(Formatting.duration(minutes: week))",

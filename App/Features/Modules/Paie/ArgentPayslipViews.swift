@@ -7,10 +7,12 @@ import UIKit
 struct ArgentPayslipView: View {
     /// Fiche déjà lue ailleurs : partagée avec l'app, ou donnée à l'import de planning.
     var received: PayslipReading? = nil
+    /// Mois ouvert : -1, la dernière période finie.
+    var startOffset: Int = -1
 
     var body: some View {
         ArgentScreen(title: "Vérifier ma fiche", payslip: received) { (ctx: ArgentContext) in
-            ArgentPayslipBody(ctx: ctx, received: received)
+            ArgentPayslipBody(ctx: ctx, received: received, startOffset: startOffset)
         }
     }
 }
@@ -24,7 +26,7 @@ private struct ArgentPayslipBody: View {
     let ctx: ArgentContext
     let received: PayslipReading?
     @State private var data: ArgentPayslipData = ArgentPayslipData.load()
-    @State private var offset: Int = -1
+    @State private var offset: Int
     @State private var hasReceived: Bool = false
     @State private var fields: [String] = Array(repeating: "", count: 7)
     @State private var message: String = ""
@@ -32,6 +34,12 @@ private struct ArgentPayslipBody: View {
     @State private var isReading: Bool = false
     /// Ce que la photo a donné, posé dans les champs du bon mois.
     @State private var read: PayslipReading? = nil
+
+    init(ctx: ArgentContext, received: PayslipReading?, startOffset: Int) {
+        self.ctx = ctx
+        self.received = received
+        _offset = State(initialValue: startOffset)
+    }
 
     private static let labels: [String] = ["Heures payées", "Taux horaire brut", "Salaire de base",
                                            "Total des majorations", "Total des primes", "Brut total", "Net à payer avant impôt"]
@@ -238,9 +246,6 @@ private struct ArgentReconciliationBody: View {
     @AppStorage("plt.pay_reconciliation.hours") private var thresholdHours: Int = 1
     let ctx: ArgentContext
     @State private var data: ArgentPayslipData = ArgentPayslipData.load()
-    @State private var paidText: String = ""
-    @State private var isTyping: Bool = false
-    @State private var offset: Int = -1
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
     private var closingDay: Int { return ctx.closingDay(periodActive: modules.isActive("pay_period")) }
@@ -280,12 +285,17 @@ private struct ArgentReconciliationBody: View {
         }, content: {
             warning(list)
             months(recent)
-            entry
+            if recent.isEmpty {
+                NavigationLink { ArgentPayslipView() } label: { Text("Saisir une fiche") }
+                    .buttonStyle(.pltSecondary)
+            }
             dossier(list)
             ArgentNote("Congés et lissages non comptés : un écart peut être normal.")
         }, settings: {
             alertCard
         })
+        // Retour de « Vérifier ma fiche » : la fiche saisie là-bas compte ici.
+        .onAppear { data = ArgentPayslipData.load() }
     }
 
     @ViewBuilder
@@ -294,12 +304,13 @@ private struct ArgentReconciliationBody: View {
             PLTListGroup {
                 ForEach(Array(recent.enumerated()), id: \.element.key) { (index: Int, row: ArgentReconciliationRow) in
                     // Du plus récent au plus ancien : la première ligne est la période d'avant, -1.
-                    PLTRow(title: DonneesText.capitalized(row.title), subtitle: hoursText(row), value: row.gapMinutes.map { signed($0) } ?? "Saisir",
-                           showsSeparator: row.key != recent.last?.key, isValuePlaceholder: row.gapMinutes == nil) {
-                        if offset != -(index + 1) { paidText = "" }
-                        offset = -(index + 1)
-                        isTyping = true
+                    NavigationLink {
+                        ArgentPayslipView(startOffset: -(index + 1))
+                    } label: {
+                        PLTRow(title: DonneesText.capitalized(row.title), subtitle: hoursText(row), value: row.gapMinutes.map { signed($0) } ?? "Saisir",
+                               showsChevron: true, showsSeparator: row.key != recent.last?.key, isValuePlaceholder: row.gapMinutes == nil)
                     }
+                    .buttonStyle(.pltRow)
                 }
             }
         }
@@ -331,31 +342,6 @@ private struct ArgentReconciliationBody: View {
             PLTBanner(kind: .warning, title: sign > 0 ? "Écart qui dure : heures peut-être non payées" : "Écart qui dure : trop-perçu possible",
                       message: "À vérifier avec ton employeur.")
         }
-    }
-
-    private var entry: some View {
-        let month: Date = ArgentPeriod.closingMonth(of: interval(offset), calendar: ctx.calendar)
-        let done: Int = ctx.pay(interval(offset), slips: data).seconds / 60
-        return CTAddForm("Saisir une fiche", isOpen: $isTyping) {
-            PLTStepperRow("Mois", valueText: ArgentPeriod.monthTitle(month, calendar: ctx.calendar), value: $offset, in: -6 ... -1)
-            ArgentField(label: "Heures payées", text: $paidText,
-                        placeholder: data.slips[key(month)]?.paidMinutes.map { ArgentFormat.decimalHours(minutes: $0) }
-                            ?? (done > 0 ? "≈ " + ArgentFormat.decimalHours(minutes: done) : nil))
-            Button("Enregistrer les heures") { savePaid(month) }
-                .buttonStyle(.pltPrimary)
-                .disabled(ArgentParse.minutes(paidText) == nil)
-        }
-    }
-
-    private func savePaid(_ month: Date) {
-        guard let minutes = ArgentParse.minutes(paidText) else { return }
-        var slip: ArgentPayslip = data.slips[key(month)] ?? ArgentPayslip()
-        slip.paidMinutes = minutes
-        data.slips[key(month)] = slip
-        paidText = ""
-        isTyping = false
-        let store: JSONFileStore<ArgentPayslipData> = ArgentStore.file("payslip_check")
-        store.save(data)
     }
 
     @ViewBuilder

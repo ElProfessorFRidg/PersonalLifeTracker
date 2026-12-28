@@ -116,16 +116,22 @@ struct TrajetView: View {
                 .frame(minHeight: 44)
                 PLTStepperRow("Marge de sécurité", valueText: "\(store.settings.marginMinutes) min", value: marginBinding,
                               in: 0...TravelDepartureRules.maxMarginMinutes, step: 5)
-                PLTStepperRow("Sur l'Accueil avant le départ", valueText: "\(store.settings.windowMinutes) min", value: windowBinding,
-                              in: 15...TravelDepartureRules.maxWindowMinutes, step: 15)
-                PLTStepperRow("Trajet si position inconnue", valueText: "\(store.settings.fallbackMinutes) min", value: fallbackBinding,
-                              in: 5...TravelDepartureRules.maxFallbackTravelMinutes, step: 5)
                 Toggle("Notifications", isOn: notifyBinding)
                     .frame(minHeight: 44)
                 if store.settings.notifyByDefault {
                     DOMention(text: "5 prochains départs programmés à chaque ouverture.",
                               detail: "Rouvre cet écran pour programmer les suivants. La durée vient de Plans avec du réseau, sinon d'un calcul à vol d'oiseau, sinon de ton réglage.")
                 }
+                DisclosureGroup("Plus de réglages") {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                        PLTStepperRow("Sur l'Accueil avant le départ", valueText: "\(store.settings.windowMinutes) min", value: windowBinding,
+                                      in: 15...TravelDepartureRules.maxWindowMinutes, step: 15)
+                        PLTStepperRow("Trajet si position inconnue", valueText: "\(store.settings.fallbackMinutes) min", value: fallbackBinding,
+                                      in: 5...TravelDepartureRules.maxFallbackTravelMinutes, step: 5)
+                    }
+                    .padding(.top, Theme.Spacing.s)
+                }
+                .frame(minHeight: 44)
             }
         }
     }

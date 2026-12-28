@@ -134,6 +134,7 @@ struct PaiePrimeFormView: View {
     @State private var endDate: Date
     @State private var anchorDate: Date
     @State private var note: String
+    @State private var showsMore: Bool
     @State private var errorMessage: String? = nil
     @State private var showDeleteDialog: Bool = false
     @State private var isClosed: Bool = false
@@ -168,6 +169,8 @@ struct PaiePrimeFormView: View {
         _endDate = State(initialValue: p?.endDate ?? today)
         _anchorDate = State(initialValue: p?.anchorDate ?? today)
         _note = State(initialValue: p?.note ?? "")
+        // Ce qui est déjà réglé reste visible.
+        _showsMore = State(initialValue: p.map { $0.startDate != nil || $0.endDate != nil || !$0.note.isEmpty || $0.basis != .gross } ?? false)
     }
 
     private var availableFrequencies: [PremiumFrequency] {
@@ -183,8 +186,7 @@ struct PaiePrimeFormView: View {
                 frequencyCard
                 if frequency.supportsCondition { conditionCard }
                 if frequency == .annual || frequency == .oneOff { anchorCard }
-                periodCard
-                basisCard
+                moreCard
                 if let message = errorMessage {
                     PLTBanner(kind: .error, title: "Pas enregistré", message: message)
                 }
@@ -278,8 +280,21 @@ struct PaiePrimeFormView: View {
         }
     }
 
-    private var periodCard: some View {
+    private var moreCard: some View {
         PLTCard {
+            DisclosureGroup("Plus", isExpanded: $showsMore) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                    basisFields
+                    periodFields
+                }
+                .padding(.top, Theme.Spacing.s)
+            }
+            .frame(minHeight: 44)
+        }
+    }
+
+    private var periodFields: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Toggle("Commence à une date", isOn: $hasStart).frame(minHeight: 44)
             if hasStart {
                 DatePicker("À partir du", selection: $startDate, displayedComponents: .date).frame(minHeight: 44)
@@ -291,8 +306,8 @@ struct PaiePrimeFormView: View {
         }
     }
 
-    private var basisCard: some View {
-        PLTCard {
+    private var basisFields: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Picker("Montant", selection: $basis) {
                 ForEach(PremiumBasis.allCases, id: \.self) { (b: PremiumBasis) in
                     Text(b.title).tag(b)

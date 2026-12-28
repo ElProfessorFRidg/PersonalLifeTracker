@@ -20,7 +20,10 @@
 - Import d'un planning : « Enregistrer » valide tout ce que tu as sous les yeux, et dit combien de créneaux restent à corriger.
 - Modifier marche aussi pour un mémo, un échange, un remplacement, une note et une dette. Un devoir et un jour J se suppriment depuis leur fiche.
 - Rendez-vous : un nom suffit, le jour et l'heure se choisissent ensuite. Jusqu'à la paie : le jour et le mois du virement se changent.
-- Une session qui en chevauche une autre ouvre l'autre d'un toucher. Mode vacances arrête la session en cours. Fonctionnalités : toucher une fonction éteinte montre ce qu'elle fait, sans l'allumer.
+- Une fiche de paie se saisit à un seul endroit : dans « Heures payées », toucher un mois ouvre « Vérifier ma fiche » sur ce mois, avec la photo.
+- Convention : toucher une règle ouvre cette règle, plus les six d'un coup. Ajouter une prime et « Pars maintenant » montrent l'essentiel, le reste est sous « Plus ».
+- Une session qui en chevauche une autre ouvre l'autre d'un toucher.
+- « L'app a raté quelque chose ? » dit quand une arrivée a été vue puis écartée, et propose d'agrandir le lieu. Deux boulots qui se chevauchent : un bouton ouvre la session ou le planning. Mode vacances arrête la session en cours. Fonctionnalités : toucher une fonction éteinte montre ce qu'elle fait, sans l'allumer.
 
 ### 27 décembre
 - « Juste passé » compte dans le rodage. Dit deux fois au même endroit, l'app arrête de compter et de demander tes passages courts hors planning ; le journal du Diagnostic les garde.

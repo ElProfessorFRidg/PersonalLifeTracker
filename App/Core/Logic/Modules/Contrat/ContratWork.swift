@@ -16,11 +16,14 @@ struct CTOverlap: Identifiable, Equatable {
     let start: Date
     let minutes: Int
     let planned: Bool
+    /// Session qui commence la dernière, pour l'ouvrir. Nil pour un créneau prévu.
+    var sessionID: UUID? = nil
 }
 
 struct CTWorkSpan: Equatable {
     let start: Date
     let end: Date
+    var id: UUID? = nil
     /// Tes pauses non payées : ni dans la durée du jour, ni dans un bloc sans arrêt.
     var unpaid: [BreakInterval] = []
 
@@ -103,7 +106,7 @@ enum ContratWork {
 
     /// Chevauchements entre sessions de taf, et entre créneaux de taf prévus, qui finissent après `since`.
     static func overlaps(facts: AppFacts, since: Date, now: Date, calendar: Calendar = Calendar.current) -> [CTOverlap] {
-        let done: [CTWorkSpan] = workSessions(facts).map { CTWorkSpan(start: $0.start, end: $0.end ?? now) }
+        let done: [CTWorkSpan] = workSessions(facts).map { CTWorkSpan(start: $0.start, end: $0.end ?? now, id: $0.id) }
         let planned: [CTWorkSpan] = facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.activity == .work }.map { CTWorkSpan(start: $0.start, end: $0.end) }
         return pairs(done, since: since, planned: false) + pairs(planned, since: since, planned: true)
     }
@@ -118,7 +121,7 @@ enum ContratWork {
                 let m: Int = Int(end.timeIntervalSince(sorted[j].start)) / 60
                 if m > 0 {
                     let id: String = "\(planned ? "p" : "s")-\(i)-\(j)-\(Int(sorted[j].start.timeIntervalSince1970))"
-                    result.append(CTOverlap(id: id, start: sorted[j].start, minutes: m, planned: planned))
+                    result.append(CTOverlap(id: id, start: sorted[j].start, minutes: m, planned: planned, sessionID: sorted[j].id))
                 }
                 j += 1
             }

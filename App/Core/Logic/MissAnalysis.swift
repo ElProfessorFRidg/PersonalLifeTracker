@@ -151,6 +151,7 @@ enum MissCauseID: Int, CaseIterable, Equatable {
     case smallRadius
     case largeRadius
     case weakSignal
+    case entryRefused
 }
 
 enum MissFixKind: Equatable {
@@ -417,6 +418,8 @@ enum MissAnalysis {
             return pick(question, arrival: 0, departure: 0, wrong: 0, nothing: 45)
         case .weakSignal:
             return 20
+        case .entryRefused:
+            return pick(question, arrival: 86, departure: 0, wrong: 0, nothing: 0)
         }
     }
 
@@ -472,6 +475,18 @@ enum MissAnalysis {
                 title: "La surveillance a eu une erreur",
                 explanation: "Le journal montre une erreur de surveillance à \(Formatting.clock(failure.date, calendar: cal)). Pendant ce temps, tes lieux n'étaient peut-être plus surveillés.",
                 fix: MissFix(kind: .restartMonitoring, title: "Relancer le suivi"))
+        }
+
+        // Arrivée reçue, mais écartée par l'app.
+        if let refused = events.last(where: { (e: MissEvent) -> Bool in e.kindRaw == "entryRejected" || e.kindRaw == "ignoredShortVisit" }) {
+            let hour: String = Formatting.clock(refused.date, calendar: cal)
+            let isPosition: Bool = refused.kindRaw == "entryRejected"
+            add(.entryRefused, base: .high, capabilityBased: false,
+                title: isPosition ? "Je t'ai cru à côté du lieu" : "Je l'ai pris pour un passage",
+                explanation: isPosition
+                    ? "À \(hour), iOS a signalé ton arrivée, mais ta position tombait en dehors du lieu. Je n'ai donc rien lancé."
+                    : "À \(hour), je t'ai vu dans le lieu, mais trop peu de temps pour lancer une session.",
+                fix: isPosition ? widenFix(radius: input.placeRadius) : nil)
         }
 
         // Actualisation en arrière-plan.

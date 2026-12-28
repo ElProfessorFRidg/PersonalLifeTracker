@@ -297,10 +297,13 @@ struct SchoolBreakEditSheet: View {
                     .frame(minHeight: 44)
                 DatePicker("Dernier jour", selection: $end, in: start..., displayedComponents: [.date])
                     .frame(minHeight: 44)
-                PLTPickerRow("Zone", selection: $zoneValue) {
-                    Text("Toutes").tag("all")
-                    ForEach(SchoolZone.allCases, id: \.rawValue) { (z: SchoolZone) in
-                        Text(z.title).tag(z.rawValue)
+                // Une pause à toi compte dans ta zone, quelle qu'elle soit.
+                if draft.zone != "all" {
+                    PLTPickerRow("Zone", selection: $zoneValue) {
+                        Text("Toutes").tag("all")
+                        ForEach(SchoolZone.allCases, id: \.rawValue) { (z: SchoolZone) in
+                            Text(z.title).tag(z.rawValue)
+                        }
                     }
                 }
             }

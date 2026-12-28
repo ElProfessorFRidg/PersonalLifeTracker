@@ -262,6 +262,10 @@ struct OnboardingPlacePage: View {
             return
         }
         if let known = existing {
+            // Le lieu a changé de place : les mesures d'avant parlent de l'ancien endroit.
+            if PlaceRules.distanceMeters(latitude1: known.latitude, longitude1: known.longitude, latitude2: latitude, longitude2: longitude) > 50 {
+                PlaceSampleRecorder.removeSamples(placeUID: known.uid, in: context)
+            }
             known.name = name
             known.latitude = latitude
             known.longitude = longitude

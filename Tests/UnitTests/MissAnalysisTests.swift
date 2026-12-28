@@ -82,6 +82,17 @@ final class MissAnalysisTests: XCTestCase {
         XCTAssertEqual(result.topCause?.fix?.kind, .widenRadius(10))
     }
 
+    func testRefusedEntryIsNamedFirst() {
+        let refused: MissResult = MissAnalysis.analyze(input(.missedArrival, atTime: goodCaps, events: [event("entryRejected", nov16(14, 1), accuracy: 20)], radius: 100))
+        XCTAssertEqual(refused.topCause?.id, .entryRefused)
+        XCTAssertEqual(refused.topCause?.fix?.kind, .widenRadius(40))
+        let short: MissResult = MissAnalysis.analyze(input(.missedArrival, atTime: goodCaps, events: [event("ignoredShortVisit", nov16(14, 1), accuracy: 20)], radius: 100))
+        XCTAssertEqual(short.topCause?.title, "Je l'ai pris pour un passage")
+        XCTAssertNil(short.topCause?.fix)
+        let departure: MissResult = MissAnalysis.analyze(input(.missedDeparture, atTime: goodCaps, events: [event("entryRejected", nov16(14, 1), accuracy: 20)], radius: 100))
+        XCTAssertFalse(departure.causes.contains { $0.id == .entryRefused })
+    }
+
     func testGoodAccuracyIsNotBlamed() {
         let events: [MissEvent] = [event("regionEntered", nov16(14, 1), accuracy: 20)]
         let result: MissResult = MissAnalysis.analyze(input(.missedDeparture, atTime: goodCaps, events: events, radius: 100))

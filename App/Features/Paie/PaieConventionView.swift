@@ -133,6 +133,13 @@ struct PaieConventionView: View {
 }
 
 /// Règles d'un pack, choix, et surcharge de chaque valeur.
+/// La règle ouverte : la feuille ne montre qu'elle.
+enum PaieRuleFocus: String, Identifiable {
+    case night, sunday, publicHoliday, overtime, minimumRate, cumulation
+
+    var id: String { return rawValue }
+}
+
 struct PaieConventionRulesView: View {
     let employer: Employer
     let pack: ConventionPack
@@ -141,7 +148,7 @@ struct PaieConventionRulesView: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @State private var overrides: ConventionRules
-    @State private var showEditor: Bool = false
+    @State private var editing: PaieRuleFocus? = nil
     @State private var showResetDialog: Bool = false
     @State private var errorMessage: String? = nil
 
@@ -175,8 +182,8 @@ struct PaieConventionRulesView: View {
             toFillSection
             editSection
         }
-        .sheet(isPresented: $showEditor) {
-            PaieRuleOverrideView(pack: pack, overrides: overrides, contractHours: contractHours, onSave: { (rules: ConventionRules) in
+        .sheet(item: $editing) { (focus: PaieRuleFocus) in
+            PaieRuleOverrideView(focus: focus, pack: pack, overrides: overrides, contractHours: contractHours, onSave: { (rules: ConventionRules) in
                 saveOverrides(rules)
             })
         }
@@ -295,9 +302,11 @@ struct PaieConventionRulesView: View {
                         value: eff.overtime == nil ? nil : "")
                 ruleRow(.minimumRate, title: eff.minimumRate?.label ?? "Taux horaire minimal",
                         note: eff.minimumRate.map { ruleNote($0.source, $0.sourceDate, overridden: isTyped(.minimumRate)) },
-                        value: eff.minimumRate.map { PayExport.centsText($0.hourlyCents) + "\u{00A0}€/h" }, last: true)
+                        value: eff.minimumRate.map { PayExport.centsText($0.hourlyCents) + "\u{00A0}€/h" })
+                PLTRow(title: "Deux majorations en même temps", subtitle: eff.cumulationMode.title, showsChevron: true, showsSeparator: false,
+                       action: { editing = .cumulation })
             }
-            Text("Cumul : " + eff.cumulationMode.title.lowercased() + ". " + PaieRuleText.verifyHint)
+            Text(PaieRuleText.verifyHint)
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
@@ -328,13 +337,23 @@ struct PaieConventionRulesView: View {
         }
     }
 
+    private static func focus(_ rule: PackChoice.Rule) -> PaieRuleFocus {
+        switch rule {
+        case .night: return .night
+        case .sunday: return .sunday
+        case .publicHoliday: return .publicHoliday
+        case .minimumRate: return .minimumRate
+        }
+    }
+
     /// Une règle : un menu quand la convention propose des cas, sinon la feuille de saisie. `value` nil : pas encore connue.
     @ViewBuilder
     private func ruleRow(_ rule: PackChoice.Rule?, title: String, note: String?, value: String?, last: Bool = false) -> some View {
         let options: [PackChoice] = rule.map { pack.choices(for: $0) } ?? []
+        let focus: PaieRuleFocus = rule.map { PaieConventionRulesView.focus($0) } ?? .overtime
         if options.isEmpty {
             PLTRow(title: title, subtitle: note, value: value ?? "À renseigner", showsChevron: true, showsSeparator: !last,
-                   isValuePlaceholder: value == nil, action: { showEditor = true })
+                   isValuePlaceholder: value == nil, action: { editing = focus })
         } else {
             Menu {
                 ForEach(options) { (option: PackChoice) in
@@ -347,7 +366,7 @@ struct PaieConventionRulesView: View {
                     }
                 }
                 Divider()
-                Button("Autre valeur") { showEditor = true }
+                Button("Autre valeur") { editing = focus }
                 if let rule = rule, overrides.clearing(rule) != overrides {
                     Button("Effacer mon choix", role: .destructive) { saveOverrides(overrides.clearing(rule)) }
                 }
@@ -398,6 +417,7 @@ struct PaieConventionRulesView: View {
 
 /// Feuille de modification des valeurs d'un pack. Ne garde comme surcharge que ce qui diffère du pack.
 struct PaieRuleOverrideView: View {
+    let focus: PaieRuleFocus
     let pack: ConventionPack
     /// Heures par semaine du contrat, 0 si inconnues.
     let contractHours: Double
@@ -444,24 +464,26 @@ struct PaieRuleOverrideView: View {
         return cal.component(.hour, from: date) * 60 + cal.component(.minute, from: date)
     }
 
-    init(pack: ConventionPack, overrides: ConventionRules, contractHours: Double, onSave: @escaping (ConventionRules) -> Void) {
+    init(focus: PaieRuleFocus, pack: ConventionPack, overrides: ConventionRules, contractHours: Double, onSave: @escaping (ConventionRules) -> Void) {
         self.pack = pack
         self.overrides = overrides
         self.contractHours = contractHours
         self.onSave = onSave
+        self.focus = focus
         let eff: ConventionRules = overrides.merged(over: pack.rules)
-        _nightOn = State(initialValue: eff.night != nil)
+        // Une règle pas encore renseignée s'ouvre allumée : tu viens la remplir.
+        _nightOn = State(initialValue: eff.night != nil || focus == .night)
         _nightStart = State(initialValue: PaieRuleOverrideView.dateFor(minute: eff.night?.startMinute ?? 21 * 60))
         _nightEnd = State(initialValue: PaieRuleOverrideView.dateFor(minute: eff.night?.endMinute ?? 6 * 60))
         _nightPercent = State(initialValue: eff.night.map { (n: PackNightRule) -> String in PaieRuleOverrideView.plain(n.percent) } ?? "")
         nightBands = eff.night?.bands ?? []
         _nightBandPercents = State(initialValue: (eff.night?.bands ?? []).map { (b: PackNightBand) -> String in PaieRuleOverrideView.plain(b.percent) })
-        _sundayOn = State(initialValue: eff.sunday != nil)
+        _sundayOn = State(initialValue: eff.sunday != nil || focus == .sunday)
         _sundayPercent = State(initialValue: eff.sunday.map { (s: PackPercentRule) -> String in PaieRuleOverrideView.plain(s.percent) } ?? "")
-        _holidayOn = State(initialValue: eff.publicHoliday != nil)
+        _holidayOn = State(initialValue: eff.publicHoliday != nil || focus == .publicHoliday)
         _holidayAll = State(initialValue: (eff.publicHoliday?.scope ?? PackHolidayRule.scopeAll) == PackHolidayRule.scopeAll)
         _holidayPercent = State(initialValue: eff.publicHoliday.map { (h: PackHolidayRule) -> String in PaieRuleOverrideView.plain(h.percent) } ?? "")
-        _overtimeOn = State(initialValue: eff.overtime != nil)
+        _overtimeOn = State(initialValue: eff.overtime != nil || focus == .overtime)
         var threshold: String = ""
         var b1h: String = ""
         var b1p: String = ""
@@ -480,20 +502,22 @@ struct PaieRuleOverrideView: View {
         _band1Hours = State(initialValue: b1h)
         _band1Percent = State(initialValue: b1p)
         _band2Percent = State(initialValue: b2p)
-        _minimumOn = State(initialValue: eff.minimumRate != nil)
+        _minimumOn = State(initialValue: eff.minimumRate != nil || focus == .minimumRate)
         _minimumText = State(initialValue: eff.minimumRate.map { (m: PackMinimumRate) -> String in PayExport.centsText(m.hourlyCents) } ?? "")
         _cumulateSum = State(initialValue: eff.cumulationMode == .sum)
     }
 
     var body: some View {
         NavigationStack {
-            PLTScreen(title: "Tes règles") {
-                nightCard
-                sundayCard
-                holidayCard
-                overtimeCard
-                minimumCard
-                cumulCard
+            PLTScreen(title: "Ta règle") {
+                switch focus {
+                case .night: nightCard
+                case .sunday: sundayCard
+                case .publicHoliday: holidayCard
+                case .overtime: overtimeCard
+                case .minimumRate: minimumCard
+                case .cumulation: cumulCard
+                }
                 if let message = errorMessage {
                     PLTBanner(kind: .error, title: "Pas enregistré", message: message)
                 }
