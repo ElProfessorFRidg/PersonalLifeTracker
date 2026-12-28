@@ -41,7 +41,7 @@ struct NotificationPreferencesStore {
     /// Réglages enregistrés, que le module soit actif ou non (pour l'écran).
     func load() -> NotificationPreferences {
         guard let data = defaults.data(forKey: NotificationPreferencesStore.key),
-              let value = try? JSONDecoder().decode(NotificationPreferences.self, from: data) else { return .standard }
+              let value = try? JSONRepair.read(NotificationPreferences.self, from: data, defaultValue: .standard) else { return .standard }
         return value
     }
 
@@ -85,7 +85,7 @@ struct VacationPauseStore {
 
     func load() -> VacationPause? {
         guard let data = defaults.data(forKey: VacationPauseStore.key) else { return nil }
-        return try? JSONDecoder().decode(VacationPause.self, from: data)
+        return try? JSONRepair.read(VacationPause.self, from: data)
     }
 
     func save(_ pause: VacationPause?) {

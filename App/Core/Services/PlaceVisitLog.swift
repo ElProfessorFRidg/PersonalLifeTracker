@@ -8,7 +8,7 @@ struct PlaceVisitLog {
 
     init(defaults: UserDefaults = UserDefaults.standard) {
         let data: Data? = defaults.data(forKey: PlaceVisitLog.key)
-        history = data.flatMap { try? JSONDecoder().decode(PlaceIdentityHistory.self, from: $0) } ?? PlaceIdentityHistory()
+        history = data.flatMap { try? JSONRepair.read(PlaceIdentityHistory.self, from: $0, defaultValue: PlaceIdentityHistory()) } ?? PlaceIdentityHistory()
     }
 
     func visits(_ placeID: UUID) -> [PlaceVisitObservation] {

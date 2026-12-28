@@ -13,7 +13,7 @@ struct ExamModeStore {
 
     func period() -> ExamPeriod? {
         guard let data = defaults.data(forKey: ExamModeStore.periodKey) else { return nil }
-        return try? JSONDecoder().decode(ExamPeriod.self, from: data)
+        return try? JSONRepair.read(ExamPeriod.self, from: data)
     }
 
     func save(_ period: ExamPeriod?) {

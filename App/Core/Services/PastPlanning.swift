@@ -95,7 +95,7 @@ enum PastPlanning {
 
     private static func load(_ defaults: UserDefaults) -> [UUID: PastPlanningRules.Record] {
         guard let data = defaults.data(forKey: key) else { return [:] }
-        return (try? JSONDecoder().decode([UUID: PastPlanningRules.Record].self, from: data)) ?? [:]
+        return (try? JSONRepair.read([UUID: PastPlanningRules.Record].self, from: data)) ?? [:]
     }
 
     private static func save(_ records: [UUID: PastPlanningRules.Record], _ defaults: UserDefaults) {

@@ -56,19 +56,19 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
         super.init()
         do {
             if let data = defaults.data(forKey: Self.key) {
-                candidates = try JSONDecoder().decode([DiscoveredPlace].self, from: data)
+                candidates = try JSONRepair.read([DiscoveredPlace].self, from: data)
             }
             if let data = defaults.data(forKey: Self.pendingKey) {
-                pending = try JSONDecoder().decode([PendingPlaceVisit].self, from: data)
+                pending = try JSONRepair.read([PendingPlaceVisit].self, from: data)
             }
             if let data = defaults.data(forKey: Self.trackKey) {
-                track = try JSONDecoder().decode(PlaceStayTrack.self, from: data)
+                track = try JSONRepair.read(PlaceStayTrack.self, from: data, defaultValue: PlaceStayTrack())
             } else {
                 track.awayAt = Self.lastExit(in: container.mainContext)
             }
             savedTrack = track
             if let data = defaults.data(forKey: Self.knownKey) {
-                known = try JSONDecoder().decode(PlaceIdentityHistory.self, from: data)
+                known = try JSONRepair.read(PlaceIdentityHistory.self, from: data, defaultValue: PlaceIdentityHistory())
             }
         } catch { self.error = "Lecture de l’historique des lieux impossible." }
         manager.delegate = self

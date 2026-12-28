@@ -143,7 +143,7 @@ final class TravelSettingsStore {
     }
 
     func reload() {
-        settings = defaults.data(forKey: TravelSettingsStore.key).flatMap { try? JSONDecoder().decode(TravelSettings.self, from: $0) } ?? TravelSettings()
+        settings = defaults.data(forKey: TravelSettingsStore.key).flatMap { try? JSONRepair.read(TravelSettings.self, from: $0, defaultValue: TravelSettings()) } ?? TravelSettings()
     }
 
     /// Modifie les réglages puis les enregistre.

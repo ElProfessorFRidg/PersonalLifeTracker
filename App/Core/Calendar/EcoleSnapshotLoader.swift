@@ -7,7 +7,7 @@ enum EcoleSnapshotLoader {
 
     static func budgetSettings(_ defaults: UserDefaults = UserDefaults.standard) -> ExamBudgetSettings {
         guard let data = defaults.data(forKey: budgetKey),
-              let value = try? JSONDecoder().decode(ExamBudgetSettings.self, from: data) else { return ExamBudgetSettings() }
+              let value = try? JSONRepair.read(ExamBudgetSettings.self, from: data, defaultValue: ExamBudgetSettings()) else { return ExamBudgetSettings() }
         return value
     }
 

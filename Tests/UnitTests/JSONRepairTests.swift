@@ -52,6 +52,24 @@ final class JSONRepairTests: XCTestCase {
         XCTAssertEqual(box, Box(items: [Item(id: 1, kind: .one)], goal: 7, names: ["a": 1], places: [place: 4], note: "ok"))
     }
 
+    /// Une mise à jour ajoute des champs aux éléments d'une liste : aucun élément ne se perd, et rien n'est dit abîmé.
+    func testNewFieldsInsideAListLoseNothing() throws {
+        struct Detail: Codable, Equatable { var size: Int = 3; var tags: [String] = [] }
+        struct Chore: Codable, Equatable { var id: UUID; var name: String; var isPinned: Bool; var price: Double; var note: String; var detail: Detail; var after: String? }
+        struct Chores: Codable, Equatable { var items: [Chore] = []; var detail: Detail = Detail(size: 5) }
+        let text: String = #"{"items":[{"name":"pain","price":2.5},{"name":"clés"},{"name":"colis","detail":{"size":9}}],"detail":{"tags":["a"]}}"#
+        let file: JSONFileStore<Chores> = try store(text, Chores.self)
+        let read: Chores = file.load(defaultValue: Chores())
+        XCTAssertEqual(read.items.map { $0.name }, ["pain", "clés", "colis"])
+        XCTAssertEqual(read.items.map { $0.price }, [2.5, 0, 0])
+        XCTAssertEqual(read.items.map { $0.detail.size }, [0, 0, 9])
+        XCTAssertEqual(Set(read.items.map { $0.id }).count, 3, "Un identifiant chacun")
+        XCTAssertEqual(read.detail, Detail(size: 5, tags: ["a"]), "Le réglage absent prend sa valeur de départ")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.damagedURL.path))
+        XCTAssertEqual(try JSONRepair.read([Item].self, from: Data(#"[{"kind":"two"},{"kind":"one"}]"#.utf8)).map { $0.kind }, [.two, .one])
+        XCTAssertThrowsError(try JSONRepair.read([Item].self, from: Data("rien".utf8)))
+    }
+
     /// Chaque champ se répare seul : liste, dictionnaire, dictionnaire à clé, nombre.
     func testEachFieldIsRepairedAlone() throws {
         let place: UUID = UUID()

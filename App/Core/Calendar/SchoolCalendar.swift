@@ -52,7 +52,7 @@ struct SchoolCalendarStore {
 
     func userBreaks() -> [SchoolBreak] {
         guard let data = defaults.data(forKey: SchoolCalendarStore.userBreaksKey),
-              let list = try? JSONDecoder().decode([SchoolBreak].self, from: data) else { return [] }
+              let list = try? JSONRepair.read([SchoolBreak].self, from: data) else { return [] }
         return list
     }
 

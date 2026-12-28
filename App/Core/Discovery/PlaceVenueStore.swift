@@ -23,7 +23,7 @@ final class PlaceVenueStore {
 
     init(defaults: UserDefaults = UserDefaults.standard) {
         self.defaults = defaults
-        answers = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode([PlaceVenueAnswer].self, from: $0) } ?? []
+        answers = defaults.data(forKey: Self.key).flatMap { try? JSONRepair.read([PlaceVenueAnswer].self, from: $0) } ?? []
     }
 
     /// nil : jamais cherché ici. Vide : Plans ne connaît rien.

@@ -24,6 +24,8 @@ struct JSONFileStore<Value: Codable> {
         if let decoded = try? JSONDecoder().decode(Value.self, from: data) {
             return decoded
         }
+        // Gardé par une version d'avant, un champ en moins : rien n'est abîmé, pas de copie à côté.
+        if let whole = JSONRepair.completed(from: data, defaultValue: defaultValue) { return whole }
         if (try? Data(contentsOf: damagedURL)) != data { try? data.write(to: damagedURL, options: [.atomic]) }
         return JSONRepair.value(from: data, defaultValue: defaultValue) ?? defaultValue
     }
