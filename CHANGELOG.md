@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 28 décembre
+- « Je suis du matin lundi », « ils ont changé mon samedi », « mon avenant finit quand » : Demande-moi donne la phrase à écrire, à un toucher. « Je suis en 3x8 » ouvre Rotation, « changer de jour » ouvre Échanges.
+- « Je termine à 6h » en pleine nuit change la nuit en cours. « On ferme plus tôt samedi à 15h », « je suis remplacé samedi », « j'ai été augmenté 13 € » et « n'oublie pas mes chaussures » se notent.
 - Ta fiche de paie sert partout : son net devient le montant reçu du mois dans Paie, Jour de paie, le seuil fiscal et Demande-moi, et l'app apprend ta vraie part de net au lieu de 79 %. Un réglage choisi à la main ne bouge pas.
 - Demande-moi connaît les règles d'avant 18 ans : pause, dimanche, jour férié, charges lourdes, bar, accord des parents, job d'été. Il répond aussi sur la colo, le Cesu et l'auto-entreprise.
 - « J'ai livré de 19h à 22h30 », « je garde Léo mercredi 14h 18h » : c'est du taf, noté comme tel. Des heures pas encore passées, dites sans jour, vont à hier.

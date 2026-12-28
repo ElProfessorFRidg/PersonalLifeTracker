@@ -63,7 +63,7 @@ enum Todos {
     /// Un ordre simple avec un jour suffit : « payer le loyer le 5 ».
     private static let verbs: Set<String> = ["lire", "relire", "apprendre", "terminer", "rediger", "payer", "appeler", "rappeler", "rendre", "envoyer", "recuperer", "reserver", "repondre", "imprimer", "signer", "laver", "ranger", "renouveler", "declarer", "deposer", "poster",
                                              "demander", "prendre", "ramener", "rapporter", "apporter", "amener", "faire", "acheter", "chercher", "sortir", "nettoyer", "remplir", "annuler", "resilier", "regler", "virer", "rembourser", "prevenir",
-                                             "ecrire", "finir", "preparer", "charger", "changer", "vider", "arroser", "commander", "retirer", "donner", "passer", "aller", "inscrire", "telecharger", "scanner"]
+                                             "ecrire", "finir", "preparer", "charger", "changer", "vider", "arroser", "commander", "retirer", "donner", "passer", "aller", "inscrire", "telecharger", "scanner", "commander"]
     /// Le taf et les cours ont leur planning.
     private static let elsewhere: [String] = ["boss", "travaill", "taffer", "revis", "dormir", "lever", "coucher", "gagn"]
 
@@ -79,6 +79,8 @@ enum Todos {
     private static func plain(_ said: String) -> String {
         let line: String = noted(said) ?? said
         let text: String = line.replacingOccurrences(of: "\u{2019}", with: "'")
+        // « N'oublie pas mes chaussures » : les prendre.
+        if let found = DonneesText.matches("(?i)^\\s*(?:n')?(?:oublie[rz]?|oublier) pas ((?:mon|ma|mes) .+)$", in: text).first ?? DonneesText.matches("(?i)^\\s*ne pas oublier ((?:mon|ma|mes) .+)$", in: text).first { return "rappelle-moi de prendre " + found[1] }
         guard let found = text.range(of: "^\\s*(?:il )?faut (?:absolument )?que (?:je |j')[^\\s]+", options: [.regularExpression, .caseInsensitive]),
               let verb = DonneesText.words(String(text[found])).last, let infinitive = spoken[verb] else { return line }
         return text.replacingCharacters(in: found, with: "faut \(infinitive)")

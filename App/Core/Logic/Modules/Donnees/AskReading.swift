@@ -101,6 +101,7 @@ enum AskReading: Equatable {
         if !words.contains("combien"), !words.contains("si"), !words.contains("quand"), let index = words.firstIndex(where: { $0 == "bossais" || $0 == "travaillais" || $0 == "taffais" }), index > 0, words[index - 1] == "je" {
             return DonneesText.words("j ai bosse") + words[..<(index - 1)] + words[(index + 1)...]
         }
+        if ["je rebosse quand", "quand je rebosse", "je retravaille quand", "quand est ce que je rebosse"].contains(text) { return DonneesText.words("je recommence quand") }
         // « Je suis de service ce soir ? » : le taf, dit comme en salle.
         if text.contains("suis de service"), let index = words.firstIndex(of: "service") { return DonneesText.words("je bosse") + words[(index + 1)...] }
         if ["c est quand mon prochain week end", "mon prochain week end", "mon prochain week end c est quand", "c est quand mon prochain weekend", "mon prochain weekend"].contains(text) { return DonneesText.words("mon prochain week-end libre") }

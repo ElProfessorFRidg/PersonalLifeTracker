@@ -1,0 +1,71 @@
+import Foundation
+
+/// Une phrase qui annonce sans donner les heures : « je suis du matin lundi », « ils ont changé mon samedi », « je suis en 3x8 ». La réponse dit quoi écrire. Pur.
+struct AskStated {
+    let words: [String]
+    let folded: String
+    let facts: AppFacts
+    let isQuestion: Bool
+    let now: Date
+    let calendar: Calendar
+
+    private func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
+    private func says(_ parts: String...) -> Bool { return parts.contains { (" " + folded + " ").contains(" \($0) ") } }
+    private func reply(_ text: String, _ basis: String? = nil, _ moduleID: String = "") -> AskAnswer {
+        return AskAnswer(text: text, basis: basis, understood: true, moduleID: moduleID)
+    }
+
+    private var named: String? { return words.first { DonneesText.weekdays.contains($0) || $0 == "demain" } }
+    private func isPlanned(_ day: String) -> Bool { return planned(day) != nil }
+    private func planned(_ day: String) -> ShiftFact? {
+        guard let date = AskContext.nextDay([day], now: now, calendar: calendar) else { return nil }
+        return facts.shifts.first { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: date) }
+    }
+
+    func answer() -> AskAnswer? {
+        for one in [rotation, part, changed, swap, amendment] {
+            if let found = one() { return found }
+        }
+        return nil
+    }
+
+    /// « Je suis en 2x8 », « une semaine sur deux je bosse le samedi ».
+    private func rotation() -> AskAnswer? {
+        let isShiftWork: Bool = !Set(words).isDisjoint(with: ["2x8", "3x8", "4x8", "5x8", "2x12"])
+        let isEveryOther: Bool = !isQuestion && says("semaine sur deux", "samedi sur deux", "dimanche sur deux", "week end sur deux", "weekend sur deux") && has("boss", "travail", "taff")
+        guard isShiftWork || isEveryOther, !words.contains("combien"), !has("pay", "prime"), !words.contains(where: { DonneesText.weekdays.contains($0) && says("\($0) sur deux \($0)") }) else { return nil }
+        return reply("Pose tes semaines types une fois, l'app remplit la suite.", nil, "schedule_rotation")
+    }
+
+    /// « Je fais l'ouverture jeudi », sans habitude qui donne l'heure.
+    private func part() -> AskAnswer? {
+        guard !isQuestion, words.first == "je", words.count <= 7, !words.contains("pas"), let day = named else { return nil }
+        let hours: String
+        if says("du matin", "d ouverture", "l ouverture", "de matin") { hours = "7h 14h" }
+        else if says("de fermeture", "la fermeture", "du soir", "de soir", "d apres midi") { hours = "15h 21h" }
+        else if says("de nuit") { hours = "21h 7h" }
+        else { return nil }
+        guard let shift = planned(day) else { return reply("À quelle heure ? Écris « \(day) \(hours) ».") }
+        return reply("\(DonneesText.capitalized(day)) : de \(Formatting.clock(shift.start, calendar: calendar)) à \(Formatting.clock(shift.end, calendar: calendar)).", "Si ça a changé, écris « \(day) \(hours) finalement ».")
+    }
+
+    /// « Ils ont changé mon samedi ».
+    private func changed() -> AskAnswer? {
+        guard !isQuestion, has("chang", "modifi"), let day = named, says("mon \(day)", "mes horaires de \(day)", "mes heures de \(day)", "mon planning de \(day)"), !words.contains(where: { $0.first?.isNumber ?? false }), !says("sans prevenir", "sans me prevenir", "sans me le dire") else { return nil }
+        return reply("C'est quoi les nouvelles heures ? Écris « \(day) 10h 19h\(isPlanned(day) ? " finalement" : "") ».")
+    }
+
+    /// « Je peux changer de jour ? », « changer de créneau avec Léa ».
+    private func swap() -> AskAnswer? {
+        guard says("changer de jour", "changer de creneau", "changer de shift", "changer de service", "changer mon jour", "changer mon creneau"), !has("paie", "paye", "repos") else { return nil }
+        return reply("Choisis le créneau et la personne, le message est prêt.", nil, "shift_swaps")
+    }
+
+    /// « Mon avenant se termine quand ? » : la date n'est notée nulle part, le retour à l'ancien contrat si.
+    private func amendment() -> AskAnswer? {
+        guard words.contains("avenant"), words.contains("quand") || has("fini", "termin", "fin", "jusqu") else { return nil }
+        let hours: Double = facts.contract(on: now, calendar: calendar)?.weeklyHours ?? 0
+        let back: String = hours >= 1 ? HoursChange.text(hours).replacingOccurrences(of: "\u{00A0}", with: " ").replacingOccurrences(of: " h", with: "h") : "24h"
+        return reply("La date est sur ton avenant. Pour la noter, écris « mon contrat repasse à \(back) le 1er mars ».")
+    }
+}

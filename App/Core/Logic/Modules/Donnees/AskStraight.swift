@@ -100,6 +100,10 @@ struct AskStraight {
 
     /// « Ils m'ont enlevé une heure sur ma paie. »
     private func takenHours() -> AskAnswer? {
+        // « Mon chef m'a mis des heures en moins ».
+        if says("heures en moins", "heure en moins"), has("mis", "compt", "not", "pay") || has("paie", "salaire", "fiche"), !words.contains("combien"), !words.contains("je") {
+            return reply("Compare avec les heures que t'as notées. Le message est prêt.", "T'as 3 ans pour réclamer. À vérifier", "work_messages", message: .pay)
+        }
         guard says("m ont enleve", "m a enleve", "ont enleve", "m ont retire", "m a retire", "ont retire", "m ont sucre", "m a sucre", "m ont pas compte", "m a pas compte", "ont pas compte"),
               has("heure", "jour", "dimanche", "minute"), has("paie", "paye", "salaire", "fiche", "bulletin") else { return nil }
         return reply("Compare avec les heures que t'as notées. Le message est prêt.", "T'as 3 ans pour réclamer. À vérifier", "work_messages", message: .pay)

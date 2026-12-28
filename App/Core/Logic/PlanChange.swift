@@ -9,7 +9,7 @@ struct PlanChange: Equatable {
 
     // MARK: Lire
 
-    private static let cancels: [String] = [" annule ", " annulee ", " annuler ", " supprime ", " enleve ", " retire ", " bosse pas ", " bosse plus ", " pas bosser ", " plus bosser ", " pas de taf ", " pas de taff ", " pas de boulot ", " suis libere ", " suis liberee ", " y vais pas ", " y vais plus ", " y vas pas ", " travaille pas ", " travaille plus ", " tombe a l eau ", " c est mort ", " est mort ", " plus mon creneau ", " plus mon taf ", " saute ", " me remplace ", " me remplacent ", " prend mon creneau ", " prend mon shift ", " prend mon service "]
+    private static let cancels: [String] = [" annule ", " annulee ", " annuler ", " supprime ", " enleve ", " retire ", " bosse pas ", " bosse plus ", " pas bosser ", " plus bosser ", " pas de taf ", " pas de taff ", " pas de boulot ", " suis libere ", " suis liberee ", " y vais pas ", " y vais plus ", " y vas pas ", " travaille pas ", " travaille plus ", " tombe a l eau ", " c est mort ", " est mort ", " plus mon creneau ", " plus mon taf ", " saute ", " me remplace ", " me remplacent ", " prend mon creneau ", " prend mon shift ", " prend mon service ", " suis remplace ", " suis remplacee "]
     private static let slides: [String] = [" decale ", " decalee ", " deplace ", " deplacee ", " repousse ", " repoussee ", " avance ", " avancee ", " recule ", " reculee ", " passe ", " change "]
     private static let earlier: [String] = [" avance ", " avancee ", " plus tot "]
     /// Une demande, une condition ou un autre sujet : rien à changer.
@@ -77,7 +77,8 @@ struct PlanChange: Equatable {
         let isSlide: Bool = slides.contains { text.contains($0) }
         var setsStart: Bool = DonneesText.hasStem(words, ["commenc", "debut", "embauch"])
         // « J'arrête à 18h », « je me casse à 18h ».
-        let isLeaving: Bool = !DonneesText.matches(" (?:j arrete|je me casse|je sors du taf|je pars du taf) (?:a |vers )?\\d", in: text).isEmpty
+        let isLeaving: Bool = !DonneesText.matches(" (?:j arrete|je me casse|je sors du taf|je pars du taf|je reste jusqu) (?:a |vers )?\\d", in: text).isEmpty
+            || !DonneesText.matches(" on ferme (?:plus (?:tot|tard) |exceptionnellement )?(?:\(day) |ce soir )?(?:plus (?:tot|tard) )?a \\d{1,2}h", in: text).isEmpty
         var setsEnd: Bool = isLeaving || DonneesText.hasStem(words, ["fini", "termin", "debauch"])
         let isNews: Bool = words.contains("finalement") || text.contains(" en fait ") || text.contains(" plutot ") || old != nil
         guard isSlide || setsStart || setsEnd || isNews else { return nil }
@@ -170,11 +171,18 @@ struct PlanChange: Equatable {
         if !isWork, let subject = words.lazy.compactMap({ (word: String) -> String? in word.count >= 4 || word == "svt" || word == "ses" || word == "eps" ? Homeworks.subject(word, among: QuickWish.usualSubjects) : nil }).first {
             return on(list).filter { (one: ShiftFact) -> Bool in DonneesText.words(one.note).contains { Homeworks.subject($0, among: [subject]) != nil } }
         }
-        if day != nil { return on(list) }
+        if let day = day {
+            // « Je finis à 8h aujourd'hui », en pleine nuit commencée hier.
+            if on(list).isEmpty, calendar.isDate(day, inSameDayAs: now), DonneesText.hasStem(words, ["fini", "termin"]), let running = list.first(where: { $0.start <= now }) { return [running] }
+            return on(list)
+        }
         // « Je finis à 15h » : celui d'aujourd'hui. « Annule mon prochain taf » : le suivant.
         if text.contains(" prochain ") && (isWork || isStudy) { return Array(list.prefix(1)) }
         let saysMe: Bool = text.contains(" je commence ") || text.contains(" je finis ") || text.contains(" je termine ") || text.contains(" j embauche ") || text.contains(" je debauche ") || text.contains(" j arrete ") || text.contains(" je me casse ")
-        return saysMe ? list.filter { calendar.isDate($0.start, inSameDayAs: now) } : []
+        // « Je termine à 6h », dit à 3 h : la nuit en cours, commencée hier.
+        let stays: Bool = text.contains(" je reste jusqu ")
+        if saysMe && !text.contains(" je commence ") && !text.contains(" j embauche ") || stays, let running = list.first(where: { $0.start <= now }) { return [running] }
+        return saysMe || stays ? list.filter { calendar.isDate($0.start, inSameDayAs: now) } : []
     }
 
     private static func interval(_ one: ShiftFact, text: String, newDay: Date?, isSlide: Bool, setsStart: Bool, setsEnd: Bool, calendar: Calendar) -> DateInterval? {
