@@ -148,7 +148,7 @@ private struct ArgentSavingsBody: View {
 
     private var addCard: some View {
         CTAddForm(editing == nil ? "Nouvel objectif" : "Modifier l'objectif", isOpen: $isAdding) {
-            ArgentField(label: "Nom", text: $name, keyboard: .default)
+            ArgentField(label: "Nom", text: $name, keyboard: .default, placeholder: GoalWish.plainName)
             if editing == nil { PLTHints(text: $name, known: [], common: ArgentSavingsBody.ideas) }
             ArgentField(label: "Montant visé", text: $targetText)
             ArgentField(label: "Mis de côté par mois", text: $monthlyText)
@@ -158,7 +158,7 @@ private struct ArgentSavingsBody: View {
             }
             Button(editing == nil ? "Ajouter l'objectif" : "Enregistrer") { create() }
                 .buttonStyle(.pltPrimary)
-                .disabled(name.isEmpty || (ArgentParse.cents(targetText) ?? 0) <= 0)
+                .disabled((ArgentParse.cents(targetText) ?? 0) <= 0)
         }
         .onChange(of: isAdding) { if !isAdding { clear() } }
     }
@@ -183,14 +183,16 @@ private struct ArgentSavingsBody: View {
 
     private func create() {
         guard let target = ArgentParse.cents(targetText), target > 0 else { return }
+        let typed: String = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title: String = typed.isEmpty ? GoalWish.plainName : typed
         let monthly: Int = ArgentParse.cents(monthlyText) ?? 0
         if let i = data.goals.firstIndex(where: { $0.id == editing }) {
-            data.goals[i].name = name
+            data.goals[i].name = title
             data.goals[i].targetCents = target
             data.goals[i].monthlyCents = monthly
             data.goals[i].targetDate = hasDate ? date : nil
         } else {
-            data.goals.append(ArgentGoal(name: name, targetCents: target, monthlyCents: monthly, targetDate: hasDate ? date : nil))
+            data.goals.append(ArgentGoal(name: title, targetCents: target, monthlyCents: monthly, targetDate: hasDate ? date : nil))
         }
         isAdding = false
         save()

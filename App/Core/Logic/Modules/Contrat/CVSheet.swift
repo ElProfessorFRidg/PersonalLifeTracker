@@ -113,7 +113,7 @@ struct CVSheet: Equatable {
     var missing: String? {
         if name.isEmpty { return "ton nom" }
         if contacts.isEmpty { return "un téléphone ou un e-mail" }
-        if let job = jobs.first(where: { $0.role.isEmpty }) { return "ton poste chez \(job.place)" }
+        if let job = jobs.first(where: { $0.role.isEmpty }) { return job.place.isEmpty ? "ton poste" : "ton poste chez \(job.place)" }
         if jobs.isEmpty && schools.isEmpty { return "une expérience ou une formation" }
         return nil
     }

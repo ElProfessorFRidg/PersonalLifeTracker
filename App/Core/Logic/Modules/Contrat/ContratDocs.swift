@@ -165,7 +165,8 @@ enum ContratDocs {
     static func experienceExport(measured: [String], past: [CTExperience]) -> String {
         var lines: [String] = measured
         for e in past {
-            var line: String = "\(e.role), \(e.organisation)"
+            // Un baby-sitting n'a pas d'entreprise.
+            var line: String = [e.role, e.organisation].filter { !$0.isEmpty }.joined(separator: ", ")
             if !e.period.isEmpty { line += " (\(e.period))" }
             if !e.missions.isEmpty { line += " : \(e.missions)" }
             lines.append(line)

@@ -118,7 +118,7 @@ struct CTExperienceView: View {
             PLTSectionHeader(title: "Expérience")
             PLTListGroup {
                 ForEach(sheet.jobs) { (job: CVEntry) in
-                    PLTRow(title: job.role.isEmpty ? job.place : "\(job.role), \(job.place)", subtitle: job.period.isEmpty ? nil : job.period,
+                    PLTRow(title: [job.role, job.place].filter { !$0.isEmpty }.joined(separator: ", "), subtitle: job.period.isEmpty ? nil : job.period,
                            value: job.role.isEmpty ? "Ton poste" : nil, showsChevron: true, isValuePlaceholder: true) { part = .job(job.id) }
                 }
                 PLTRow(symbol: "plus", title: "Ajouter une expérience", showsSeparator: false) { part = .newJob }
@@ -296,7 +296,7 @@ private struct CVForm: View {
                 dismiss()
             }
             .buttonStyle(.pltPrimary)
-            .disabled(experience.role.isEmpty || experience.organisation.isEmpty)
+            .disabled(experience.role.isEmpty && experience.organisation.isEmpty)
         } else {
             CTDeleteButton(what: "cette expérience") {
                 isRemoved = true

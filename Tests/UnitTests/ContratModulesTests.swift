@@ -292,6 +292,7 @@ final class ContratModulesTests: XCTestCase {
     }
 
     func testExperienceExportKeepsMeasuredAndManualLines() {
+        XCTAssertEqual(ContratDocs.experienceExport(measured: [], past: [CTExperience(role: "Baby-sitting", organisation: "", period: "2026", missions: "")]), "Baby-sitting (2026)")
         let past = [CTExperience(role: "Stage", organisation: "Atelier Nord", period: "juin", missions: "accueil")]
         let text = ContratDocs.experienceExport(measured: ["10 h de travail"], past: past)
         XCTAssertEqual(text, "10 h de travail\nStage, Atelier Nord (juin) : accueil")

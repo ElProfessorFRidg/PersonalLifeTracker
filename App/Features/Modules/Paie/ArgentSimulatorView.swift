@@ -150,6 +150,8 @@ private struct ArgentSimulatorBody: View {
         }
     }
 
+    private var plainName: String { return "Scénario \(data.scenarios.count + 1)" }
+
     private var scenarios: some View {
         PLTCard {
             PLTSectionHeader(title: "Scénarios")
@@ -171,14 +173,15 @@ private struct ArgentSimulatorBody: View {
                     .accessibilityLabel("Supprimer le scénario \(s.name)")
                 }
             }
-            ArgentField(label: "Nom du scénario", text: $name, keyboard: .default)
+            ArgentField(label: "Nom du scénario", text: $name, keyboard: .default, placeholder: plainName)
             Button("Enregistrer") {
-                data.scenarios.append(ArgentScenario(name: name, slots: slots, rate: simulatedRate))
+                let typed: String = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                data.scenarios.append(ArgentScenario(name: typed.isEmpty ? plainName : typed, slots: slots, rate: simulatedRate))
                 name = ""
                 save()
             }
             .buttonStyle(.pltSecondary)
-            .disabled(name.isEmpty || (slots.isEmpty && simulatedRate == nil))
+            .disabled(slots.isEmpty && simulatedRate == nil)
         }
     }
 
