@@ -18,7 +18,7 @@ enum AskSource {
         var known: AppFacts = facts.withClassDays(from: now, days: 15, calendar: calendar)
         // « Je suis libre samedi ? » : l'agenda de l'iPhone aussi. Ailleurs, ses événements passeraient pour tes rendez-vous.
         if DonneesText.hasStem(DonneesText.words(text), ["libre", "dispo"]) { known.shifts = (known.shifts + AppFacts.agenda()).sorted { $0.start < $1.start } }
-        let answer: AskAnswer = AskRules.answer(text, facts: known, now: now, calendar: calendar,
+        let read: AskAnswer = AskRules.answer(text, facts: known, now: now, calendar: calendar,
                                netRatio: PayPreferences.netRatio(defaults: UserDefaults.standard) * 100, payday: payday,
                                classes: ClassDayReader.classes(facts: facts, from: now, days: 15, calendar: calendar),
                                team: ModuleStore.isActive("team_swaps", in: UserDefaults.standard) ? EchStores.team.load(defaultValue: []) : nil,
@@ -39,6 +39,7 @@ enum AskSource {
                                                                     now: now, calendar: calendar)
                                },
                                money: { amounts.text(Int(($0 * 100).rounded())) })
+        let answer: AskAnswer = AskUsual.completed(read, question: text, facts: known, now: now, calendar: calendar)
         let memos: [BLMemo] = answer.understood && answer.moduleID != "place_memos" ? [] : BLMemosView.store.load(defaultValue: [])
         return AskTopics.orClosest(AskMemos.better(than: answer, question: text, memos: memos, now: now, calendar: calendar), question: text)
     }
