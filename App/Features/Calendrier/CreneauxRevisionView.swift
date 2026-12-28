@@ -136,6 +136,7 @@ struct CreneauxRevisionView: View {
                                                       from: now, days: config.horizonDays, calendar: calendar)
         var busy: [StudyBusy] = facts.withoutLeaveShifts(calendar: calendar).shifts.map { StudyBusy(start: $0.start, end: $0.end) }
         busy += facts.sessions.map { StudyBusy(start: $0.start, end: $0.end ?? now) }
+        busy += LivedShifts.likely(facts, from: now, days: config.horizonDays, now: now, calendar: calendar).map { StudyBusy(start: $0.start, end: $0.end) }
         busy += classes.map { StudyBusy(start: $0.start, end: $0.end) }
         var exams: [StudyExam] = []
         if modules.isActive("exam_mode"), let period = snapshot.examPeriod {

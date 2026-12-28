@@ -42,7 +42,8 @@ struct AskDays {
     /// « Je peux réviser quand ? » : le premier vrai trou, taf, cours et rendez-vous retirés.
     private func studyTime() -> AskAnswer? {
         guard has("revis", "bosser mes cours") || says("mes devoirs", "etudier"), words.contains("quand") || says("quel moment", "a quelle heure", "un creneau", "un trou", "du temps", "le temps"), !has("prochain", "rendre") else { return nil }
-        let taken: [StudyBusy] = facts.shifts.map { StudyBusy(start: $0.start, end: $0.end) } + classes.map { StudyBusy(start: $0.start, end: $0.end) }
+        let work: [ShiftFact] = facts.shifts + LivedShifts.likely(facts, from: now, days: StudySlotConfig().horizonDays, now: now, calendar: calendar)
+        let taken: [StudyBusy] = work.map { StudyBusy(start: $0.start, end: $0.end) } + classes.map { StudyBusy(start: $0.start, end: $0.end) }
         let slots: [StudySlot] = StudySlotsRules.slots(now: now, busy: taken, exams: [], config: StudySlotConfig(), calendar: calendar)
         // « Demain » ou « samedi » : ce jour-là, pas le premier trou venu.
         let asked: Date? = AskContext.nextDay(words, now: now, calendar: calendar)

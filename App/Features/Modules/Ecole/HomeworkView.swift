@@ -61,7 +61,7 @@ private struct HomeworkBody: View {
         }
         .onAppear {
             classes = ClassDayReader.classes(facts: facts, from: now, days: Homeworks.horizonDays, calendar: calendar)
-            lessons = AppFacts().withOwnTimes().shifts
+            lessons = AppFacts().withOwnTimes().shifts + LivedShifts.likely(facts, from: now, days: Homeworks.horizonDays, now: now, calendar: calendar)
             grades = GradesData.load()
             // Un devoir a pu être coché depuis la concentration.
             data = Homeworks.trimmed(HomeworkData.load(), now: now)

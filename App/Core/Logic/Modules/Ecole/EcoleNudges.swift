@@ -77,6 +77,7 @@ enum EcoleNudges {
         busy += classes.map { StudyBusy(start: $0.start, end: $0.end) }
         var config: StudySlotConfig = StudySlotConfig()
         config.horizonDays = 2
+        busy += LivedShifts.likely(facts, from: now, days: config.horizonDays, now: now, calendar: calendar).map { StudyBusy(start: $0.start, end: $0.end) }
         let exams: [StudyExam] = period.exams.map { StudyExam(title: $0.title, start: $0.start) }
         guard let slot = StudySlotsRules.slots(now: now, busy: busy, exams: exams, config: config, calendar: calendar).first
         else { return nil }

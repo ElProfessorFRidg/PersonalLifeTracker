@@ -31,17 +31,10 @@ enum AskUsual {
         return found
     }
 
-    /// Tes créneaux d'habitude dans cette période, une semaine au plus. Une semaine qui a déjà du taf au planning n'en a pas besoin.
-    static func usual(in asked: DateInterval?, facts: AppFacts, now: Date, calendar: Calendar) -> [ShiftFact] {
-        let from: Date = max(asked?.start ?? now, now)
-        let to: Date = asked?.end ?? .distantFuture
-        if to <= now { return [] }
-        let planned: Set<Date> = Set(facts.shifts.filter { $0.activity == .work }.map { PlanningRules.weekStart(for: $0.start, calendar: calendar) })
-        let last: Date? = facts.lastDay()
-        return PlanningHabits.upcoming(shifts: LivedShifts.habits(facts, now: now, calendar: calendar), leaves: facts.leaves, from: from, days: 7, now: now, calendar: calendar)
-            .filter { (one: ShiftFact) -> Bool in
-                return one.start < to && !planned.contains(PlanningRules.weekStart(for: one.start, calendar: calendar))
-                    && facts.isHired(on: one.start, now: now, calendar: calendar) && (last.map { one.start < $0.addingTimeInterval(86_400) } ?? true)
-            }
+    /// Tes créneaux d'habitude dans cette période, une semaine au plus.
+    private static func usual(in asked: DateInterval?, facts: AppFacts, now: Date, calendar: Calendar) -> [ShiftFact] {
+        let end: Date = asked?.end ?? .distantFuture
+        if end <= now { return [] }
+        return LivedShifts.likely(facts, from: max(asked?.start ?? now, now), days: 7, now: now, calendar: calendar).filter { $0.start < end }
     }
 }

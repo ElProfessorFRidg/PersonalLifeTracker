@@ -27,6 +27,16 @@ enum LivedShifts {
         return lived.isEmpty ? facts.shifts : (facts.shifts + lived).sorted { $0.start < $1.start }
     }
 
+    /// Tes créneaux d'habitude pas encore au planning. Une semaine qui a déjà du taf est crue telle quelle ; rien pendant un congé ni après ton dernier jour.
+    static func likely(_ facts: AppFacts, from: Date, days: Int, now: Date, calendar: Calendar) -> [ShiftFact] {
+        let planned: Set<Date> = Set(facts.shifts.filter { $0.activity == .work && $0.end > now.addingTimeInterval(-8 * 86_400) }.map { PlanningRules.weekStart(for: $0.start, calendar: calendar) })
+        let over: Date = facts.lastDay()?.addingTimeInterval(86_400) ?? .distantFuture
+        return PlanningHabits.upcoming(shifts: habits(facts, now: now, calendar: calendar), leaves: facts.leaves, from: from, days: days, now: now, calendar: calendar)
+            .filter { (one: ShiftFact) -> Bool in
+                return one.start < over && !planned.contains(PlanningRules.weekStart(for: one.start, calendar: calendar)) && facts.isHired(on: one.start, now: now, calendar: calendar)
+            }
+    }
+
     /// Les mêmes, en plages : « fermeture », « lundi matin », « comme la semaine dernière ».
     static func intervals(_ facts: AppFacts, now: Date, calendar: Calendar) -> [DateInterval] {
         return habits(facts, now: now, calendar: calendar).filter { $0.activity == .work && $0.end > $0.start }.map { DateInterval(start: $0.start, end: $0.end) }

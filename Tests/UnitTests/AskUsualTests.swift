@@ -40,6 +40,14 @@ final class AskUsualTests: XCTestCase {
         }
     }
 
+    /// Réviser le samedi matin ne se propose pas à qui bosse tous les samedis matin.
+    func testStudyTimeAvoidsUsualHours() {
+        let likely: [ShiftFact] = LivedShifts.likely(facts(), from: now, days: 7, now: now, calendar: calendar)
+        XCTAssertEqual(likely.map { $0.start }, [makeDate(calendar, 2027, 1, 9, 9, 0), makeDate(calendar, 2027, 1, 10, 9, 0)])
+        XCTAssertFalse(ask("je peux réviser quand samedi ?", facts()).text.contains("09:00"))
+        XCTAssertFalse(ask("je peux réviser quand samedi ?", facts()).text.contains("10:00"))
+    }
+
     func testAFreeDayStaysFree() {
         XCTAssertEqual(ask("je suis libre lundi ?", facts()).text, "Oui, rien de prévu lundi 11 janvier.")
         XCTAssertFalse(ask("j'ai cours samedi ?", facts()).text.contains("d'habitude"))
