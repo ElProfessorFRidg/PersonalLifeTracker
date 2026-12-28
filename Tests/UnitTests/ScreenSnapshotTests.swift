@@ -2259,6 +2259,38 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// Un dimanche travaillé dont la convention laisse le taux au choix, et la pause payée proposée.
+    func test17PaieAChoisir() {
+        let screens: [(String, (ScreenSnapshotSeedHandles) -> AnyView)] = [
+            ("17b-paie-a-choisir", { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(PaieView()) }),
+            ("17c-pause-payee", { (h: ScreenSnapshotSeedHandles) -> AnyView in AnyView(PaiePrimesView(employer: h.employer)) }),
+            ("17d-primes-a-venir", { (_: ScreenSnapshotSeedHandles) -> AnyView in AnyView(ArgentPremiumPlannerView()) })
+        ]
+        for screen in screens {
+            let results: [ShotResult] = shoot(screen.0, height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+                h.employer.conventionID = "2216"
+                ScreenSnapshotTests.addLastSunday(h)
+                return screen.1(h)
+            }
+            XCTAssertEqual(results.count, 2)
+            assertRendered(results)
+        }
+    }
+
+    /// Le dernier dimanche du mois en cours, ou le premier jour du mois s'il n'y en a pas encore eu.
+    private static func addLastSunday(_ h: ScreenSnapshotSeedHandles) {
+        guard let context = h.tafPlace.modelContext else { return }
+        let calendar: Calendar = Calendar.current
+        let today: Date = calendar.startOfDay(for: Date())
+        let back: Int = calendar.component(.weekday, from: today) - 1
+        guard let sunday = calendar.date(byAdding: .day, value: back == 0 ? -7 : -back, to: today),
+              let from = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: sunday), let to = calendar.date(bySettingHour: 13, minute: 0, second: 0, of: sunday) else { return }
+        let one: WorkSession = WorkSession(activity: .work, start: from, end: to, place: nil, source: .gps)
+        context.insert(one)
+        one.place = h.tafPlace
+        try? context.save()
+    }
+
     /// Deux jobs en même temps : la paie de chacun et le total, la semaine face aux deux contrats.
     func test117DeuxJobs() {
         for name in ["117-deux-jobs-paie", "117b-deux-jobs-stats", "117c-deux-jobs-import"] {

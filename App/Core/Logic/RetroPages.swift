@@ -179,7 +179,7 @@ enum RetroPages {
         pages += [places(f), duo(f), rushHour(f), record(f), f.kind == .year ? calm(f) : nil, nights(f), weekends(f)].compactMap { $0 }
         if let money = gross {
             pages.append(RetroPage(id: "brut", look: .money, art: .pile(f.main, f.pieces(f.mainMinutes), isGold: true), kicker: "Estimation", big: [money],
-                                   text: tips.map { "Brut, sans majoration. Et **\($0)** de pourboires." } ?? "Brut, sans majoration."))
+                                   text: tips.map { "Brut, sans les primes. Et **\($0)** de pourboires." } ?? "Brut, sans les primes."))
         } else if let tips = tips {
             pages.append(RetroPage(id: "brut", look: .money, art: .pile(f.main, f.pieces(f.mainMinutes), isGold: true), kicker: "En plus de ta paie", big: [tips], text: "De pourboires."))
         }

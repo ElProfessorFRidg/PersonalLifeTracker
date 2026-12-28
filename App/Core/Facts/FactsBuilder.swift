@@ -19,6 +19,7 @@ enum FactsBuilder {
                       contracts: [Contract], rates: [PayRate], leaves: [LeaveEntry]) -> AppFacts {
         var f: AppFacts = AppFacts()
         f.base = base
+        f.payRules = .app
         let unpaid: [UUID: [BreakInterval]] = UnpaidBreaks.bySession()
         f.sessions = sessions.map { (s: WorkSession) -> SessionFact in
             return SessionFact(id: s.uid, activity: s.activity, start: s.startDate, end: s.endDate.map { max(s.startDate, $0) },

@@ -172,7 +172,7 @@ final class RetroRulesTests: XCTestCase {
         func made(_ gross: String?, _ tips: String?) -> Retro? {
             return RetroRules.make(.year, interval: interval, facts: known, gross: gross, tips: tips, now: day(12, 24, 9), calendar: cal)
         }
-        XCTAssertEqual(text(made("≈ 512 €", "48 €"), "brut"), "Brut, sans majoration. Et **48 €** de pourboires.")
+        XCTAssertEqual(text(made("≈ 512 €", "48 €"), "brut"), "Brut, sans les primes. Et **48 €** de pourboires.")
         XCTAssertEqual(big(made(nil, "48 €"), "brut"), "48 €")
         XCTAssertNil(page(made(nil, nil), "brut"))
     }

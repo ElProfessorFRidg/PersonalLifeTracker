@@ -84,11 +84,11 @@ struct AskNumbers {
 
     /// « Il me reste combien après mon loyer de 400 ? » : le mois, fait et prévu, moins ce qui part.
     private func afterBill() -> AskAnswer? {
-        guard words.contains("combien"), has("rest"), has("apres", "loyer"), let rate = rate,
+        guard words.contains("combien"), has("rest"), has("apres", "loyer"), rate != nil,
               let bill = words.compactMap({ Double($0) }).filter({ $0 >= 10 && $0 < 100_000 }).max() else { return nil }
         let month: DateInterval = FactPeriods.month(now, calendar: calendar)
-        let ahead: Int = facts.shifts.filter { $0.activity == .work && $0.start > now && $0.start < month.end }.reduce(0) { $0 + $1.minutes }
-        let gross: Double = (facts.grossEstimate(in: month, now: now, calendar: calendar) ?? 0) + rate * Double(ahead) / 60
+        let ahead: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start > now && $0.start < month.end }
+        let gross: Double = (facts.grossEstimate(in: month, now: now, calendar: calendar) ?? 0) + (facts.gross(of: ahead, now: now, calendar: calendar) ?? 0)
         let earned: Double = netRatio.map { gross * $0 / 100 } ?? gross
         if earned <= 0 { return nil }
         let left: Double = earned - bill
@@ -114,6 +114,11 @@ struct AskNumbers {
         let end: Int = to * 60 + (Int(found[4]) ?? 0)
         let length: Int = end > start ? end - start : end + 24 * 60 - start
         guard length > 0, length <= 14 * 60 else { return nil }
+        // Un jour nommé : ses vraies majorations.
+        if facts.payRules != .none, let day = AskContext.nextDay(words, now: now, calendar: calendar), let from = calendar.date(byAdding: .minute, value: start, to: day),
+           let gross = facts.gross(of: [ShiftFact(start: from, end: from.addingTimeInterval(Double(length) * 60))], now: now, calendar: calendar) {
+            return reply("Environ \(pay(gross)), pour \(hours(length)).", facts.dayNote(day, calendar: calendar), "simulator")
+        }
         let isSpecial: Bool = words.contains("dimanche") || has("ferie") || end < start
         return reply("Environ \(pay(rate * Double(length) / 60)), pour \(hours(length)).", isSpecial ? "Sans ta majoration, qui s'ajoute." : "Sans majoration ni prime.", "simulator")
     }
@@ -127,18 +132,31 @@ struct AskNumbers {
         let past: [Int] = same.isEmpty ? ends.suffix(20).map { minutes($0) }.sorted() : same
         guard !past.isEmpty, past[past.count / 2] > 0 else { return nil }
         let length: Int = past[past.count / 2]
-        return reply("Environ \(pay(rate * Double(length) / 60 * 52 / 12)) par mois, à \(hours(length)) chaque \(DonneesText.weekdays[index]).", index == 0 ? "Sans ta majoration, qui s'ajoute." : "Sans majoration ni prime.", "simulator")
+        let one: (gross: Double, note: String) = typical(index, length: length, rate: rate)
+        return reply("Environ \(pay(one.gross * 52 / 12)) par mois, à \(hours(length)) chaque \(DonneesText.weekdays[index]).", one.note, "simulator")
+    }
+
+    /// Une journée type de ce nom, avec ses majorations.
+    private func typical(_ index: Int, length: Int, rate: Double) -> (gross: Double, note: String) {
+        let day: Date = AppFacts.plainDay(index, after: now, calendar: calendar)
+        let same: [SessionFact] = worked.filter { calendar.component(.weekday, from: $0.start) == index + 1 }
+        let shift: ShiftFact = facts.imagined(on: day, minutes: length, like: same.isEmpty ? worked.suffix(20) : same.suffix(10), calendar: calendar)
+        return (facts.gross(of: [shift], isAlone: true, now: now, calendar: calendar) ?? rate * Double(length) / 60, facts.dayNote(day, calendar: calendar))
     }
 
     /// « Combien je vais toucher si je bosse samedi ? » : tes heures prévues ce jour-là, sinon une journée habituelle.
     private func ifIWork() -> AskAnswer? {
         guard words.contains("si"), words.contains("combien"), has("gagn", "touch", "paye", "rapport"), has("boss", "travail", "taf", "viens", "vais"), let rate = rate, !folded.contains(where: { $0.isNumber }),
               let day = AskContext.nextDay(words, now: now, calendar: calendar) else { return nil }
-        let planned: Int = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) }.reduce(0) { $0 + $1.minutes }
+        let slots: [ShiftFact] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) }
+        let planned: Int = slots.reduce(0) { $0 + $1.minutes }
         let past: [Int] = worked.filter { $0.end != nil }.suffix(20).map { minutes($0) }.sorted()
         let length: Int = planned > 0 ? planned : (past.isEmpty ? 0 : past[past.count / 2])
         guard length > 0 else { return nil }
-        return reply("Environ \(pay(rate * Double(length) / 60)) \(DonneesText.day(day, calendar: calendar)), pour \(hours(length)).", planned > 0 ? "D'après ton planning, sans majoration." : "Ta journée habituelle, sans majoration.", "simulator")
+        let shifts: [ShiftFact] = planned > 0 ? slots : [facts.imagined(on: day, minutes: length, like: worked.suffix(20), calendar: calendar)]
+        let gross: Double = facts.gross(of: shifts, now: now, calendar: calendar) ?? rate * Double(length) / 60
+        return reply("Environ \(pay(gross)) \(DonneesText.day(day, calendar: calendar)), pour \(hours(length)).",
+                     facts.payRules == .none ? (planned > 0 ? "D'après ton planning, sans majoration." : "Ta journée habituelle, sans majoration.") : facts.dayNote(day, calendar: calendar), "simulator")
     }
 
     /// « Combien je gagne en 3h ? », « 8h de taf ça fait combien ? »
@@ -190,7 +208,7 @@ struct AskNumbers {
         if a == 0 && b == 0 { return reply("Rien de noté sur les deux.", nil, "self_compare") }
         let word: String = a == b ? "Pareil" : (a > b ? "Plus" : "Moins")
         if has("gagn", "touch", "salaire", "argent"), let one = facts.grossEstimate(in: this, now: now, calendar: calendar), let two = facts.grossEstimate(in: then, now: now, calendar: calendar) {
-            return reply("\(one > two ? "Plus" : (one < two ? "Moins" : "Pareil")) : \(pay(one)), contre \(pay(two)) \(last) au même moment.", "Sans majoration ni prime.", "self_compare",
+            return reply("\(one > two ? "Plus" : (one < two ? "Moins" : "Pareil")) : \(pay(one)), contre \(pay(two)) \(last) au même moment.", "\(DonneesText.capitalized(facts.payNote)).", "self_compare",
                          bars: pair(one, two, { (value: Double) -> String in money(netRatio.map { value * $0 / 100 } ?? value) }))
         }
         return reply("\(word) : \(a == 0 ? "rien" : hours(a)), contre \(b == 0 ? "rien" : hours(b)) \(last) au même moment.", "Tes heures notées.", "self_compare", bars: pair(Double(a), Double(b), { hours(Int($0)) }))
@@ -289,7 +307,9 @@ struct AskNumbers {
             let count: Int = Set(same.map { calendar.startOfDay(for: $0.start) }).count
             if count == 0 { return reply("Aucun \(DonneesText.weekdays[index]) bossé depuis six mois.", nil, "simulator") }
             let mean: Int = same.reduce(0) { $0 + minutes($1) } / count
-            return reply("Environ \(pay(rate * Double(mean) / 60)), pour \(hours(mean)).", index == 0 ? "Ta moyenne du dimanche, sans ta majoration." : "Ta moyenne du \(DonneesText.weekdays[index]).", "simulator")
+            let day: (gross: Double, note: String) = typical(index, length: mean, rate: rate)
+            return reply("Environ \(pay(day.gross)), pour \(hours(mean)).",
+                         facts.payRules == .none ? (index == 0 ? "Ta moyenne du dimanche, sans ta majoration." : "Ta moyenne du \(DonneesText.weekdays[index]).") : day.note, "simulator")
         }
         // « Je gagne combien par jour ? » : ta journée moyenne, à ton taux.
         if says("par jour", "par journee", "en une journee", "une journee de taf", "une journee de travail"), has("gagn", "touch", "vaut", "rapport", "paye"), !words.contains("ai"), let one = facts.contract(on: now, calendar: calendar), let rate = facts.hourlyGross(on: now, contract: one) {
@@ -344,7 +364,7 @@ struct AskNumbers {
         let since: String = "depuis le \(DonneesText.day(first, calendar: calendar)) \(calendar.component(.year, from: first))"
         if has("gagn", "touch") {
             guard let gross = facts.grossEstimate(in: DateInterval(start: first, end: now), now: now, calendar: calendar) else { return nil }
-            return reply("Environ \(pay(gross)) \(since).", "Sans majoration ni prime.", "recaps")
+            return reply("Environ \(pay(gross)) \(since).", "\(DonneesText.capitalized(facts.payNote)).", "recaps")
         }
         return reply("\(hours(worked.reduce(0) { $0 + minutes($1) })) de taf \(since).", DonneesText.plural(worked.count, "session notée", "sessions notées") + ".", "recaps")
     }

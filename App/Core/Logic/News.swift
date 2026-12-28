@@ -51,6 +51,8 @@ enum News {
     /// La plus récente d'abord. À compléter à chaque bêta : `scripts/check_progress.py` compare avec le CHANGELOG.
     static let editions: [NewsEdition] = [
         NewsEdition(title: "28 décembre", items: [
+            NewsItem(id: "same_pay", title: "Le même salaire affiché partout", symbol: "equal.circle.fill", moduleID: "pay"),
+            NewsItem(id: "paid_break", title: "Pause payée et dimanches, prêts à compter", symbol: "cup.and.saucer.fill", moduleID: "pay"),
             NewsItem(id: "extra_rate", title: "Tes heures en plus, au bon taux", symbol: "percent", moduleID: "contract_hours"),
             NewsItem(id: "more_agreements", title: "24 conventions de plus, lues sur Légifrance", symbol: "books.vertical.fill", moduleID: "pay"),
             NewsItem(id: "habits_from_hours", title: "Tes horaires types, même sans planning rentré", symbol: "repeat", moduleID: "pattern_detection"),

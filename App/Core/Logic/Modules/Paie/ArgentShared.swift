@@ -124,18 +124,27 @@ struct ArgentConfig: Equatable {
     var isMonthly: Bool = false
 
     static func load(facts: AppFacts, job: ArgentJob, defaults: UserDefaults = UserDefaults.standard) -> ArgentConfig {
-        let conventionID: String? = facts.employers.first(where: { $0.id == job.contract?.employerID })?.conventionID
-        let pack: ConventionPack = ConventionCatalog.pack(for: conventionID, in: ConventionCatalog.bundled.packs)
-        let overrides: ConventionRules = ConventionOverrides.load(packID: pack.id, defaults: defaults)
+        let pack: ConventionPack = ArgentConfig.pack(facts: facts, contract: job.contract)
         var config: ArgentConfig = ArgentConfig()
-        config.rules = ConventionOverrides.effectiveRules(pack: pack, overrides: overrides, contract: job.contract, history: job.history,
-                                                          calendar: Calendar.current)
+        config.rules = rules(facts: facts, contract: job.contract, history: job.history, calendar: Calendar.current, defaults: defaults)
         config.premiums = PremiumStore.premiums(for: job.employerKey, in: PremiumStore.load(defaults: defaults).premiums)
         config.netRatio = PayMath.decimal(PayPreferences.netRatio(defaults: defaults))
         config.packName = pack.name
         config.isMonthly = ArgentPayBasisData.load().isMonthly(employerKey: job.employerKey, weeklyHours: job.contract?.weeklyHours ?? 0,
                                                                slips: ArgentPayslipData.load())
         return config
+    }
+
+    static func pack(facts: AppFacts, contract: ContractFact?) -> ConventionPack {
+        let conventionID: String? = facts.employers.first(where: { $0.id == contract?.employerID })?.conventionID
+        return ConventionCatalog.pack(for: conventionID, in: ConventionCatalog.bundled.packs)
+    }
+
+    /// Les règles d'un contrat : tes valeurs, puis sa convention.
+    static func rules(facts: AppFacts, contract: ContractFact?, history: [ContractFact], calendar: Calendar, defaults: UserDefaults = UserDefaults.standard) -> ConventionRules {
+        let pack: ConventionPack = ArgentConfig.pack(facts: facts, contract: contract)
+        let overrides: ConventionRules = ConventionOverrides.load(packID: pack.id, defaults: defaults)
+        return ConventionOverrides.effectiveRules(pack: pack, overrides: overrides, contract: contract, history: history, calendar: calendar)
     }
 
     func net(_ grossCents: Int) -> Int {

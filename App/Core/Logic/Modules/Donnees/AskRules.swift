@@ -491,14 +491,10 @@ enum AskRules {
             guard let ratio = netRatio else { return "\(money(gross)) brut" }
             return "\(money(gross * ratio / 100)) net (\(money(gross)) brut)"
         }
-        let basis: String = "Estimation sur tes heures notées, sans majoration ni prime. Ta fiche de paie fait foi."
+        let basis: String = "Estimation sur tes heures notées, \(facts.payNote). Ta fiche de paie fait foi."
         if p.interval.end > now, AskContext.isAhead(words) || AskContext.namesWholeMonth(words, now: now, calendar: calendar) || p.interval.start > now {
             let next: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start >= max(now, p.interval.start) && $0.start < p.interval.end }
-            var ahead: Double = 0
-            for shift in next {
-                guard let c = facts.contract(on: shift.start, placeID: shift.placeID, employerID: shift.employerID, calendar: calendar), let rate = facts.hourlyGross(on: shift.start, contract: c) else { continue }
-                ahead += Double(shift.minutes) / 60 * rate
-            }
+            let ahead: Double = facts.gross(of: next, now: now, calendar: calendar) ?? 0
             let done: Double = facts.grossEstimate(in: p.interval, now: now, calendar: calendar) ?? 0
             // Un mois entier sans planning : les heures du contrat donnent l'ordre de grandeur.
             let days: Double = p.interval.duration / 86_400
@@ -512,7 +508,7 @@ enum AskRules {
             if next.isEmpty, p.interval.start > now { return AskAnswer(text: "Rien de prévu en taf \(p.label)\(farYear(p.interval.start, now: now, calendar: calendar)).", basis: nothing(from: p.interval.start, facts: facts, now: now, calendar: calendar), understood: true) }
             if ahead + done > 0 {
                 return AskAnswer(text: "Environ \(amount(ahead + done)) \(p.label), avec ton planning.",
-                                 basis: "Tes heures notées plus \(DonneesText.plural(next.count, "créneau prévu", "créneaux prévus")), sans majoration ni prime.", understood: true)
+                                 basis: "Tes heures notées plus \(DonneesText.plural(next.count, "créneau prévu", "créneaux prévus")), \(facts.payNote).", understood: true)
             }
         }
         let count: Int = facts.sessions(in: p.interval, activity: .work, now: now).count

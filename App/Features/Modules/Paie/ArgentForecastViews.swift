@@ -152,6 +152,10 @@ private struct ArgentPremiumBody: View {
     @AppStorage("plt.premium_planner.hours") private var chosenHours: Int?
     let ctx: ArgentContext
     @State private var chosen: Set<Date> = []
+    /// Relues après un choix fait ici.
+    @State private var picked: ArgentConfig? = nil
+
+    private var config: ArgentConfig { return picked ?? ctx.config }
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
 
@@ -161,7 +165,7 @@ private struct ArgentPremiumBody: View {
         let startHour: Int = chosenStart ?? usual?.startHour ?? 9
         let hours: Int = chosenHours ?? usual?.hours ?? 6
         let days: [ArgentSpecialDay] = ArgentPremiumPlanner.days(from: ctx.now, count: 60, startHour: startHour, hours: hours,
-                                                                 job: ctx.job, config: ctx.config, calendar: ctx.calendar)
+                                                                 job: ctx.job, config: config, calendar: ctx.calendar)
         let mine: [ArgentSpecialDay] = days.filter { !$0.planned.isEmpty }
         let others: [ArgentSpecialDay] = Array(days.filter { $0.planned.isEmpty && $0.extraGrossCents > 0 }.prefix(8))
         let isKnown: Bool = days.contains(where: { $0.extraGrossCents > 0 })
@@ -169,6 +173,8 @@ private struct ArgentPremiumBody: View {
         FonctionPage(title: "Primes à venir", hero: {
             hero(mine, total: total, isKnown: isKnown)
         }, content: {
+            PaieOpenRates(days: (mine.isEmpty ? days : mine).map { $0.day }, pack: ArgentConfig.pack(facts: ctx.facts, contract: ctx.job.contract), rules: config.rules,
+                          onChange: { picked = ArgentConfig.load(facts: ctx.facts, job: ctx.job) })
             if !mine.isEmpty { plannedList(mine, isKnown: isKnown) }
             if !others.isEmpty { dayList(others, title: mine.isEmpty ? "Tu travailles quels jours ?" : "Et si tu travaillais aussi ?") }
             if !isKnown { ArgentConventionLink(employerKey: ctx.job.employerKey) }
@@ -185,7 +191,7 @@ private struct ArgentPremiumBody: View {
     private func hero(_ mine: [ArgentSpecialDay], total: Int, isKnown: Bool) -> some View {
         if isKnown {
             ReponseHero(label: mine.isEmpty ? "En plus de tes heures normales" : "En plus, avec ton planning",
-                        value: money.about(ctx.config.net(total)), note: "Net, brut " + money.text(total))
+                        value: money.about(config.net(total)), note: "Net, brut " + money.text(total))
         } else if mine.isEmpty {
             ReponseHero(label: "En plus de tes heures normales", value: "Aucune majoration connue", note: "Dimanches et jours fériés")
         } else {
@@ -200,7 +206,7 @@ private struct ArgentPremiumBody: View {
             PLTSectionHeader(title: "À ton planning")
             PLTListGroup {
                 ForEach(mine, id: \.day) { (d: ArgentSpecialDay) in
-                    PLTRow(title: name(d), subtitle: hoursText(d), value: isKnown ? "+" + money.text(d.extraGrossCents) + " brut" : nil,
+                    PLTRow(title: name(d), subtitle: hoursText(d), value: d.extraGrossCents > 0 ? "+" + money.text(d.extraGrossCents) + " brut" : nil,
                            showsSeparator: d.day != mine.last?.day)
                 }
             }
@@ -311,7 +317,7 @@ private struct ArgentLiveBody: View {
                     .frame(width: 190)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, Theme.Spacing.m)
-                ArgentNote("Net estimé, sans les majorations.")
+                ArgentNote("Net estimé, \(ctx.facts.payNote).")
             })
         } else {
             PLTScreen(title: "Gains en direct") {
@@ -325,8 +331,9 @@ private struct ArgentLiveBody: View {
                            note: "\(DonneesText.capitalized(DonneesText.nearDay(next.start, calendar: ctx.calendar))), \(Formatting.clock(next.start, calendar: ctx.calendar)) à \(Formatting.clock(next.end, calendar: ctx.calendar))")
     }
 
-    /// Un créneau entier, au net de l'heure.
+    /// Un créneau entier, ses majorations comprises.
     private func worth(_ shift: ShiftFact) -> Int {
+        if let gross = ctx.facts.gross(of: [shift], now: ctx.now, calendar: ctx.calendar) { return ctx.config.net(PayMath.roundedCents(PayMath.decimal(gross))) }
         return shift.minutes * PriceInHours.netHourlyCents(job: ctx.job, config: ctx.config, now: ctx.now, calendar: ctx.calendar) / 60
     }
 

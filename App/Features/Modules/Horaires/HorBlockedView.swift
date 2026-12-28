@@ -168,7 +168,7 @@ struct HorBlockedView: View {
                  : "\(DonneesText.plural(hit.count, "créneau touché", "créneaux touchés")), \(Formatting.duration(minutes: total)) de taf")
                 .font(.headline)
             if let amount = gross(hit, facts: facts) {
-                Text("≈ \(settings.privateMoney(amount)) brut en moins, sans majoration")
+                Text("≈ \(settings.privateMoney(amount)) brut en moins")
                     .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -176,13 +176,7 @@ struct HorBlockedView: View {
     }
 
     private func gross(_ shifts: [ShiftFact], facts: AppFacts) -> Double? {
-        var total: Double = 0
-        for s in shifts {
-            guard let contract = facts.contract(on: s.start, placeID: s.placeID, employerID: s.employerID, calendar: Calendar.current),
-                  let rate = facts.hourlyGross(on: s.start, contract: contract) else { continue }
-            total += Double(s.minutes) / 60 * rate
-        }
-        return total > 0 ? total : nil
+        return facts.gross(of: shifts, now: Date(), calendar: Calendar.current).flatMap { $0 > 0 ? $0 : nil }
     }
 
     @ViewBuilder

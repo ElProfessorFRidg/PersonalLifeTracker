@@ -106,7 +106,7 @@ struct AskPurse {
         }.filter { $0.gross > 0 }
         guard let best = earned.max(by: { $0.gross < $1.gross }) else { return span.map { reply("J'ai aucune heure de taf notée \($0.label).", nil, "") } }
         return reply("\(DonneesText.capitalized(ArgentPeriod.monthTitle(best.month.start, calendar: calendar))) : environ \(money(best.gross.rounded())) brut.",
-                     earned.count > 1 ? "Sur \(DonneesText.plural(earned.count, "mois travaillé", "mois travaillés")), sans majoration." : "Sans majoration.", "recaps")
+                     earned.count > 1 ? "Sur \(DonneesText.plural(earned.count, "mois travaillé", "mois travaillés")), \(facts.rateNote)." : "\(DonneesText.capitalized(facts.rateNote)).", "recaps")
     }
 
     /// « Quel jour je gagne le plus ? » : le jour de la semaine où tu fais le plus d'heures, en brut.
@@ -114,17 +114,23 @@ struct AskPurse {
         guard says("quel jour"), says("le plus", "le mieux"), has("gagn", "rapport", "paye", "paie") else { return nil }
         let from: Date = calendar.date(byAdding: .day, value: -56, to: calendar.startOfDay(for: now)) ?? now
         var minutes: [Int: Int] = [:]
+        // Un dimanche majoré peut battre un samedi plus long.
+        var earned: [Int: Double] = [:]
         var days: [Int: Set<Date>] = [:]
         for one in facts.sessions where one.activity == .work && one.start >= from {
             guard let end = one.end else { continue }
             let weekday: Int = calendar.component(.weekday, from: one.start)
             minutes[weekday, default: 0] += Int(end.timeIntervalSince(one.start) / 60)
+            let shift: ShiftFact = ShiftFact(start: one.start, end: end, placeID: one.placeID)
+            earned[weekday, default: 0] += facts.gross(of: [shift], isAlone: true, now: now, calendar: calendar) ?? 0
             days[weekday, default: []].insert(calendar.startOfDay(for: one.start))
         }
-        let average: [(weekday: Int, minutes: Int)] = minutes.map { (weekday: $0.key, minutes: $0.value / max(1, days[$0.key]?.count ?? 1)) }
-        guard average.count > 1, let best = average.max(by: { $0.minutes == $1.minutes ? $0.weekday > $1.weekday : $0.minutes < $1.minutes }),
-              let contract = facts.contract(on: now, calendar: calendar), let rate = facts.hourlyGross(on: now, contract: contract) else { return nil }
-        return reply("Le \(DonneesText.weekdays[best.weekday - 1]) : environ \(money((Double(best.minutes) / 60 * rate).rounded())) brut.",
-                     "\(Formatting.duration(minutes: best.minutes)) en moyenne sur 8 semaines, sans majoration.", "self_compare")
+        let average: [(weekday: Int, minutes: Int, gross: Double)] = minutes.map { (key: Int, value: Int) -> (weekday: Int, minutes: Int, gross: Double) in
+            let count: Int = max(1, days[key]?.count ?? 1)
+            return (weekday: key, minutes: value / count, gross: ((earned[key] ?? 0) / Double(count)).rounded())
+        }
+        guard average.count > 1, let best = average.max(by: { $0.gross == $1.gross ? $0.weekday > $1.weekday : $0.gross < $1.gross }), best.gross > 0 else { return nil }
+        return reply("Le \(DonneesText.weekdays[best.weekday - 1]) : environ \(money(best.gross)) brut.",
+                     "\(Formatting.duration(minutes: best.minutes)) en moyenne sur 8 semaines, \(facts.rateNote).", "self_compare")
     }
 }

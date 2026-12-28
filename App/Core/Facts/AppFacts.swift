@@ -137,6 +137,8 @@ struct AppFacts: Equatable {
     var rates: [RateFact] = []
     var leaves: [LeaveFact] = []
     var base: CalculationBase = .fullHours
+    /// Lues seulement quand un montant est demandé (`WorkPay`).
+    var payRules: PayRulesSource = .none
 
     var running: SessionFact? { return sessions.last(where: { $0.isRunning }) }
 
@@ -209,14 +211,28 @@ struct AppFacts: Equatable {
         return known?.hourlyGross ?? contract.hourlyGross
     }
 
-    /// Brut estimé du taf fait dans l'intervalle, sans majoration ni prime. nil si aucun taux n'est connu.
+    /// Brut estimé du taf fait dans l'intervalle, majorations connues comprises (`payRules`), sans les primes. nil si aucun taux n'est connu.
     func grossEstimate(in interval: DateInterval, now: Date, calendar: Calendar) -> Double? {
         var total: Double = 0
         var found: Bool = false
-        for s in sessions where s.activity == .work && s.isConfirmed && s.overlaps(interval, now: now) {
+        // Les jours d'avant dans la même semaine disent où commencent les heures en plus.
+        let monday: Date = PayRules.weekStart(of: interval.start, calendar: calendar)
+        let wide: DateInterval = DateInterval(start: min(monday, interval.start), end: interval.end)
+        var jobs: [UUID: (contract: ContractFact, sessions: [SessionFact])] = [:]
+        for s in sessions where s.activity == .work && s.isConfirmed && s.overlaps(wide, now: now) {
             guard let c = contract(on: s.start, placeID: s.placeID, calendar: calendar), let rate = hourlyGross(on: s.start, contract: c) else { continue }
+            let key: UUID = c.employerID ?? c.id
+            jobs[key] = (contract: c, sessions: (jobs[key]?.sessions ?? []) + [s])
+            if !s.overlaps(interval, now: now) { continue }
             found = true
             total += Double(s.countedSeconds(in: interval, base: base, now: now, calendar: calendar)) / 3600 * rate
+        }
+        if payRules != .none, found {
+            let from: Date = calendar.startOfDay(for: interval.start)
+            for job in jobs.values {
+                total += majoration(payIntervals(job.sessions, in: interval, now: now, calendar: calendar), contract: job.contract,
+                                    from: from, to: interval.end, calendar: calendar)
+            }
         }
         return found ? total : nil
     }

@@ -38,7 +38,8 @@
     ],
     "toFill": [
       "Jours fériés travaillés, sauf le 1er mai : à ton choix, un repos payé de même durée ou les heures payées en plus (article 5.14).",
-      "Pause payée : 5 % du temps de travail effectif, en plus (article 5.2).",
+      "Pause payée : 5 % du temps de travail effectif, sur une ligne à part de ta fiche (article 5.2).",
+      "Prime annuelle dès un an d'ancienneté : ton salaire de base de novembre, sauf 13e mois au moins égal (article 3.6).",
       "Travailleur de nuit : repos en plus, 1 à 2 jours par an (article 5.11).",
       "Niveaux 1A à 3B et 4A : le SMIC."
     ],
@@ -85,6 +86,15 @@
         "sourceDate": "2026-12-23"
       }
     },
+    "premiums": [
+      {
+        "name": "Pause payée",
+        "percent": 5,
+        "note": "Si ta pause n'est pas déjà dans tes heures",
+        "source": "Convention IDCC 2216, article 5.2 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ],
     "choices": [
       {
         "rule": "sunday",

@@ -123,7 +123,7 @@ struct EchOfferView: View {
             warnings(offered, constraints: c)
             OfferChat(received: message.trimmingCharacters(in: .whitespacesAndNewlines), replies: replies(offered, constraints: c))
             check
-            impact(facts, date: offered.start, minutes: minutes, before: before)
+            impact(facts, offered: offered, minutes: minutes, before: before)
             messageField
             Button("Lire le message") { read(facts) }.buttonStyle(.pltText)
         } bar: {
@@ -152,11 +152,11 @@ struct EchOfferView: View {
     }
 
     /// La semaine avec ce créneau, comparée au contrat, et ce qu'il rapporte.
-    private func impact(_ facts: AppFacts, date: Date, minutes: Int, before: Int) -> some View {
-        let contract: ContractFact? = facts.contract(on: date, calendar: Calendar.current)
+    private func impact(_ facts: AppFacts, offered: EchBusy, minutes: Int, before: Int) -> some View {
+        let date: Date = offered.start
         let quota: Int = Int((facts.weekContract(on: date, calendar: Calendar.current)?.weeklyHours ?? 0) * 60)
         let after: Int = before + minutes
-        let gross: Double? = contract.flatMap { facts.hourlyGross(on: date, contract: $0) }.map { Double(minutes) / 60 * $0 }
+        let gross: Double? = facts.gross(of: [ShiftFact(start: offered.start, end: offered.end)], now: Date(), calendar: Calendar.current)
         return PLTCard {
             Text("Ta semaine").font(.subheadline)
             ToolFigure(Formatting.duration(minutes: after), unit: quota > 0 ? "sur \(Formatting.duration(minutes: quota))" : nil)
@@ -166,7 +166,7 @@ struct EchOfferView: View {
                 Text("Dépasse ton contrat de \(Formatting.duration(minutes: after - quota))").font(.subheadline.weight(.semibold))
             }
             if let gross = gross {
-                Text("≈ \(settings.privateMoney(gross)) brut, sans majoration").font(.subheadline)
+                Text("≈ \(settings.privateMoney(gross)) brut").font(.subheadline)
             }
         }
     }

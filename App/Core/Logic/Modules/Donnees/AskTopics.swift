@@ -247,7 +247,7 @@ struct AskTopics {
             let earned: [Double] = months.compactMap { facts.grossEstimate(in: $0, now: now, calendar: calendar) }.filter { $0 > 0 }
             if earned.isEmpty { return nil }
             return reply("Environ \(JobPerks.euros(Int((earned.reduce(0, +) / Double(earned.count)).rounded()) * 100)) brut par mois.",
-                         "Moyenne sur \(DonneesText.plural(earned.count, "mois fini", "mois finis")), sans majoration.", "recaps")
+                         "Moyenne sur \(DonneesText.plural(earned.count, "mois fini", "mois finis")), \(facts.rateNote).", "recaps")
         }
         return nil
     }

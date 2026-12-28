@@ -87,6 +87,18 @@ enum ContratWork {
         var seconds: [UUID?: Int] = [:]
         var gross: [UUID?: Double] = [:]
         var missing: Set<UUID?> = []
+        var own: [UUID: [SessionFact]] = [:]
+        let monday: Date = PayRules.weekStart(of: interval.start, calendar: calendar)
+        let wide: DateInterval = DateInterval(start: min(monday, interval.start), end: interval.end)
+        if facts.payRules != .none {
+            for s in workSessions(facts) where s.overlaps(wide, now: now) {
+                guard let id = employerID(of: s, facts: facts, placeMemory: placeMemory, now: now, calendar: calendar) else { continue }
+                // Ce total compte aussi ce qui reste à confirmer.
+                var counted: SessionFact = s
+                counted.isConfirmed = true
+                own[id, default: []].append(counted)
+            }
+        }
         for s in workSessions(facts) where s.overlaps(interval, now: now) {
             let employer: UUID? = employerID(of: s, facts: facts, placeMemory: placeMemory, now: now, calendar: calendar)
             let done: Int = s.countedSeconds(in: interval, base: facts.base, now: now, calendar: calendar)
@@ -96,6 +108,12 @@ enum ContratWork {
             } else {
                 missing.insert(employer)
             }
+        }
+        // Dimanche, nuit, férié et heures en plus, comme dans Paie.
+        for (id, sessions) in own where gross[id] != nil {
+            guard let contract = facts.contracts.last(where: { $0.employerID == id && $0.start < interval.end }) else { continue }
+            gross[id, default: 0] += facts.majoration(facts.payIntervals(sessions, in: interval, now: now, calendar: calendar), contract: contract,
+                                                      from: interval.start, to: interval.end, calendar: calendar)
         }
         let rows: [CTEmployerTotal] = seconds.map { (key: UUID?, value: Int) -> CTEmployerTotal in
             let name: String = facts.employers.first(where: { $0.id == key })?.name ?? "Non rattaché"

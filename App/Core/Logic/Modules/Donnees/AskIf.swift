@@ -41,15 +41,17 @@ struct AskIf {
         if end <= start { end = calendar.date(byAdding: .day, value: 1, to: end) ?? end }
         let minutes: Int = Int(end.timeIntervalSince(start) / 60)
         guard minutes > 0, minutes <= 16 * 60 else { return nil }
-        func pay(_ minutes: Int) -> String {
-            let gross: Double = Double(minutes) / 60 * rate
+        func worth(_ to: Date) -> Double {
+            return facts.gross(of: [ShiftFact(start: start, end: to, placeID: shift?.placeID, employerID: shift?.employerID)], now: now, calendar: calendar) ?? to.timeIntervalSince(start) / 3600 * rate
+        }
+        func pay(_ gross: Double) -> String {
             return netRatio.map { "\(money(gross * $0 / 100)) net" } ?? "\(money(gross)) brut"
         }
-        let total: String = "\(Formatting.duration(minutes: minutes)) aujourd'hui, environ \(pay(minutes))"
-        let basis: String = "Pause pas enlevée, sans majoration. Estimation."
+        let total: String = "\(Formatting.duration(minutes: minutes)) aujourd'hui, environ \(pay(worth(end)))"
+        let basis: String = "Pause pas enlevée, \(facts.rateNote). Estimation."
         guard let planned = shift?.end, planned != end else { return reply("\(total).", basis, "simulator") }
         let gap: Int = Int(end.timeIntervalSince(planned) / 60)
-        return reply("\(pay(abs(gap))) \(gap > 0 ? "de plus" : "de moins"), pour \(Formatting.duration(minutes: abs(gap))).", "\(total). \(basis)", "simulator")
+        return reply("\(pay(abs(worth(end) - worth(planned)))) \(gap > 0 ? "de plus" : "de moins"), pour \(Formatting.duration(minutes: abs(gap))).", "\(total). \(basis)", "simulator")
     }
 
     /// « Combien j'aurai fait ce soir ? » : ce qui est fait, plus ce qui reste.
@@ -61,8 +63,13 @@ struct AskIf {
         guard done + ahead > 0 else { return reply("Pas de taf aujourd'hui.", nil) }
         let hours: String = Formatting.duration(minutes: done + ahead)
         guard has("gagn"), let rate = rate, rate > 0 else { return reply("\(hours) aujourd'hui.", "\(DonneesText.doneAndAhead(done, ahead)).") }
-        let gross: Double = Double(done + ahead) / 60 * rate
-        return reply("Environ \(netRatio.map { "\(money(gross * $0 / 100)) net" } ?? "\(money(gross)) brut"), pour \(hours).", "Sans majoration. Estimation.", "simulator")
+        let next: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.end > now && $0.start < today.end }
+        let plain: Double = Double(done + ahead) / 60 * rate
+        // Ce qui est fait compte déjà ses majorations ; le reste du créneau aussi.
+        let sure: Double? = facts.grossEstimate(in: DateInterval(start: today.start, end: today.end), now: now, calendar: calendar)
+        let left: Double? = next.isEmpty ? 0 : facts.gross(of: next.map { ShiftFact(id: $0.id, start: max($0.start, now), end: $0.end, placeID: $0.placeID, employerID: $0.employerID) }, now: now, calendar: calendar)
+        let gross: Double = facts.payRules == .none ? plain : (sure.flatMap { (a: Double) -> Double? in left.map { a + $0 } } ?? plain)
+        return reply("Environ \(netRatio.map { "\(money(gross * $0 / 100)) net" } ?? "\(money(gross)) brut"), pour \(hours).", "\(DonneesText.capitalized(facts.rateNote)). Estimation.", "simulator")
     }
 
     /// « Si je fais 25h cette semaine je touche combien ? » : ces 25 h, pas celles du planning.

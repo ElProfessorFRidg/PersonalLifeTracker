@@ -58,11 +58,10 @@ struct AskNow {
         }
         let label: String = moment.map { $0.name == "cet apres midi" ? "cet après-midi" : $0.name } ?? "aujourd'hui"
         guard let first = found.first else { return moment == nil ? nil : reply("Rien de prévu en taf \(label).", AskNow.planning) }
-        guard let contract = facts.contract(on: first.start, placeID: first.placeID, employerID: first.employerID, calendar: calendar),
-              let rate = facts.hourlyGross(on: first.start, contract: contract) else { return nil }
+        guard let gross = facts.gross(of: found, now: min(now, first.start), calendar: calendar) else { return nil }
         let minutes: Int = found.reduce(0) { $0 + $1.minutes }
-        return reply("Environ \(money(rate * Double(minutes) / 60)) brut \(label), pour \(Formatting.duration(minutes: minutes)).",
-                     "\(AskNow.planning) Sans majoration ni prime.", "live_earnings")
+        return reply("Environ \(money(gross)) brut \(label), pour \(Formatting.duration(minutes: minutes)).",
+                     "\(AskNow.planning) \(DonneesText.capitalized(facts.payNote)).", "live_earnings")
     }
 
     /// « Je commence à quelle heure ? », « je bosse quand ? » pendant le service : c'est maintenant.
@@ -106,9 +105,10 @@ struct AskNow {
         let minutes: Int = Int(now.timeIntervalSince(shift.start) / 60)
         let since: String = "depuis \(Formatting.clock(shift.start, calendar: calendar))"
         if has("gagn") {
-            guard let contract = facts.contract(on: shift.start, placeID: shift.placeID, employerID: shift.employerID, calendar: calendar),
-                  let rate = facts.hourlyGross(on: shift.start, contract: contract) else { return nil }
-            return reply("Environ \(money(rate * Double(minutes) / 60)) brut \(since).", "\(AskNow.planning) Pas encore noté.", "live_earnings")
+            var done: ShiftFact = shift
+            done.end = now
+            guard let gross = facts.gross(of: [done], now: now, calendar: calendar) else { return nil }
+            return reply("Environ \(money(gross)) brut \(since).", "\(AskNow.planning) Pas encore noté.", "live_earnings")
         }
         return reply("\(Formatting.duration(minutes: minutes)) \(since).", "\(AskNow.planning) Pas encore noté.", "end_of_day_countdown")
     }

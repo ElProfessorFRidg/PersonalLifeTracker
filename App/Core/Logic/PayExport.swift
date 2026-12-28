@@ -49,6 +49,23 @@ struct PayExportDocument: Codable, Equatable {
     var unconfirmedSessionCount: Int
     var rates: [PayExportRate]
     var days: [PayExportDay]
+    /// Majorations et primes comptées dans `grossCents` et `netCents`. Absentes d'un vieux fichier.
+    var extras: [PayExportExtra]? = nil
+}
+
+/// Une ligne en plus des heures : majoration ou prime.
+struct PayExportExtra: Codable, Equatable {
+    var label: String
+    /// Vide pour une prime.
+    var seconds: Int?
+    var cents: Int
+}
+
+/// Le total de l'écran Paie, avec ce qui s'ajoute aux heures.
+struct PayExportTotal: Equatable {
+    var extras: [PayExportExtra]
+    var grossCents: Int
+    var netCents: Int
 }
 
 enum PayExport {
@@ -84,7 +101,7 @@ enum PayExport {
         return text
     }
 
-    static func makeDocument(result: PayMonthResult, currencyCode: String, exportedAt: Date, calendar: Calendar) -> PayExportDocument {
+    static func makeDocument(result: PayMonthResult, total: PayExportTotal? = nil, currencyCode: String, exportedAt: Date, calendar: Calendar) -> PayExportDocument {
         var rates: [PayExportRate] = []
         for line in result.rateLines {
             rates.append(PayExportRate(hourlyGross: decimalText(line.hourlyGross), seconds: line.seconds, grossCents: line.grossCents))
@@ -116,14 +133,15 @@ enum PayExport {
                                  exactSeconds: result.exactSeconds,
                                  fullHoursSeconds: result.fullHoursSeconds,
                                  unratedSeconds: result.unratedSeconds,
-                                 grossCents: result.grossCents,
-                                 netCents: result.netCents,
+                                 grossCents: total?.grossCents ?? result.grossCents,
+                                 netCents: total?.netCents ?? result.netCents,
                                  sessionCount: result.sessionCount,
                                  doubtSessionCount: result.doubtSessionCount,
                                  liveSessionCount: result.liveSessionCount,
                                  unconfirmedSessionCount: result.unconfirmedSessionCount,
                                  rates: rates,
-                                 days: days)
+                                 days: days,
+                                 extras: total?.extras)
     }
 
     // MARK: JSON
@@ -218,6 +236,9 @@ enum PayExport {
         lines.append(row(["Total heure exacte (h)", hoursText(seconds: doc.exactSeconds)]))
         for r in doc.rates {
             lines.append(row(["Brut estimé au taux " + commaDecimal(r.hourlyGross), hoursText(seconds: r.seconds), centsText(r.grossCents)]))
+        }
+        for one in doc.extras ?? [] {
+            lines.append(row([one.label, one.seconds.map { hoursText(seconds: $0) } ?? "", centsText(one.cents)]))
         }
         lines.append(row(["Brut estimé total", centsText(doc.grossCents)]))
         lines.append(row(["Net estimé, ratio " + commaDecimal(doc.netRatio), centsText(doc.netCents)]))

@@ -63,13 +63,9 @@ struct ClassWorkView: View {
 
     private func gains(_ c: ClassWorkConflict, facts: AppFacts, now: Date) -> String {
         var parts: [String] = [Formatting.duration(minutes: c.shift.minutes)]
-        if let contract = facts.contract(on: c.shift.start, placeID: c.shift.placeID, employerID: c.shift.employerID, calendar: calendar),
-           let rate = facts.hourlyGross(on: c.shift.start, contract: contract) {
-            let gross: Double = Double(c.shift.minutes) / 60 * rate
+        if let gross = facts.gross(of: [c.shift], now: now, calendar: calendar) {
             let net: Double = gross * PayPreferences.netRatio(defaults: UserDefaults.standard)
-            parts.append("≈ \(appSettings.privateMoney(net)) net (estimation, sans majoration)")
-        } else {
-            parts.append("salaire inconnu")
+            parts.append("≈ \(appSettings.privateMoney(net)) net estimé")
         }
         if let contract = facts.weekContract(on: c.shift.start, calendar: calendar), contract.weeklyHours > 0 {
             let week: DateInterval = FactPeriods.week(c.shift.start, calendar: calendar)

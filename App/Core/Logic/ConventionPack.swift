@@ -321,6 +321,28 @@ struct PackChoice: Codable, Equatable, Identifiable {
     }
 }
 
+/// Une prime prévue par la convention, en pourcentage du brut du mois. Proposée dans Primes, jamais ajoutée seule.
+struct PackPremium: Codable, Equatable, Identifiable {
+    var name: String
+    var percent: Double
+    /// Quand elle ferait double emploi avec tes heures.
+    var note: String?
+    var source: String
+    var sourceDate: String?
+
+    var id: String { return name }
+
+    func premium(for employerKey: String) -> PayPremium {
+        return PayPremium(employerKey: employerKey, name: name, kind: .autre, amountType: .percentOfGross, percent: percent, frequency: .monthly, note: source)
+    }
+
+    /// Celles que t'as pas encore, d'après leur nom.
+    static func missing(_ all: [PackPremium], in mine: [PayPremium]) -> [PackPremium] {
+        let known: Set<String> = Set(mine.map { DonneesText.fold($0.name) })
+        return all.filter { !known.contains(DonneesText.fold($0.name)) }
+    }
+}
+
 // MARK: - Pack
 
 struct ConventionPack: Codable, Equatable, Identifiable {
@@ -341,6 +363,7 @@ struct ConventionPack: Codable, Equatable, Identifiable {
     var toFill: [String]
     var rules: ConventionRules
     var choices: [PackChoice]
+    var premiums: [PackPremium]
 
     init(id: String,
          name: String,
@@ -354,7 +377,8 @@ struct ConventionPack: Codable, Equatable, Identifiable {
          sourceURLs: [String] = [],
          toFill: [String] = [],
          rules: ConventionRules = ConventionRules(),
-         choices: [PackChoice] = []) {
+         choices: [PackChoice] = [],
+         premiums: [PackPremium] = []) {
         self.id = id
         self.name = name
         self.idcc = idcc
@@ -368,6 +392,7 @@ struct ConventionPack: Codable, Equatable, Identifiable {
         self.toFill = toFill
         self.rules = rules
         self.choices = choices
+        self.premiums = premiums
     }
 
     func choices(for rule: PackChoice.Rule) -> [PackChoice] {
@@ -375,7 +400,7 @@ struct ConventionPack: Codable, Equatable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, idcc, sector, keywords, summary, validFrom, verifiedOn, sourceNote, sourceURLs, toFill, rules, choices
+        case id, name, idcc, sector, keywords, summary, validFrom, verifiedOn, sourceNote, sourceURLs, toFill, rules, choices, premiums
     }
 
     init(from decoder: Decoder) throws {
@@ -393,6 +418,7 @@ struct ConventionPack: Codable, Equatable, Identifiable {
         self.toFill = try c.decodeIfPresent([String].self, forKey: .toFill) ?? []
         self.rules = try c.decodeIfPresent(ConventionRules.self, forKey: .rules) ?? ConventionRules()
         self.choices = try c.decodeIfPresent([PackChoice].self, forKey: .choices) ?? []
+        self.premiums = try c.decodeIfPresent([PackPremium].self, forKey: .premiums) ?? []
     }
 
     /// Vrai si le pack n'a jamais été vérifié sur une source officielle.
@@ -552,6 +578,10 @@ enum ConventionPackValidator {
         for choice in pack.choices {
             if choice.title.isEmpty || choice.source.isEmpty { errors.append(.missingSource(rule: choice.rule.rawValue)) }
             errors.append(contentsOf: validate(rules: choice.applied(to: ConventionRules())))
+        }
+        for one in pack.premiums {
+            if one.name.isEmpty || one.source.isEmpty { errors.append(.missingSource(rule: "prime")) }
+            if !isValidPercent(one.percent) { errors.append(.percentOutOfRange(rule: "prime", value: one.percent)) }
         }
         return errors
     }

@@ -53,12 +53,9 @@ struct AskPlain {
         guard done > 0 else { return reply("Rien de noté à l'été \(year).") }
         let time: String = Formatting.duration(minutes: done)
         guard has("gagn", "argent", "touch") else { return reply("\(time) de taf à l'été \(year).", "Juillet et août, tes heures notées.") }
-        let gross: Double = facts.sessions.filter { $0.activity == .work }.reduce(0) { (sum: Double, s: SessionFact) -> Double in
-            guard let contract = facts.contract(on: s.start, placeID: s.placeID, calendar: calendar), let rate = facts.hourlyGross(on: s.start, contract: contract) else { return sum }
-            return sum + rate * Double(s.countedSeconds(in: period, base: facts.base, now: now, calendar: calendar)) / 3600
-        }
+        let gross: Double = facts.grossEstimate(in: period, now: now, calendar: calendar) ?? 0
         guard gross > 0 else { return reply("\(time) de taf à l'été \(year). Il me manque ton taux d'alors.", "Juillet et août, tes heures notées.", "pay") }
-        return reply("Environ \(money(gross)) brut à l'été \(year), pour \(time).", "Juillet et août, sans majoration ni prime.", "pay")
+        return reply("Environ \(money(gross)) brut à l'été \(year), pour \(time).", "Juillet et août, \(facts.payNote).", "pay")
     }
 
     /// « Combien je perds si je loupe demain ? » : le créneau de ce jour, au taux du contrat.
@@ -71,12 +68,12 @@ struct AskPlain {
         }
         let same: [ShiftFact] = ahead.filter { calendar.isDate($0.start, inSameDayAs: first.start) }
         let hours: Double = same.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) / 3600 }
-        guard let contract = facts.contract(on: first.start, calendar: calendar), let rate = facts.hourlyGross(on: first.start, contract: contract) else { return nil }
+        guard let gross = facts.gross(of: same, now: now, calendar: calendar) else { return nil }
         // Un congé payé ne fait rien perdre.
         if says("si je pose", "si je prends") {
-            return reply("Rien en congé payé. Sans solde, environ \(money(rate * hours)) brut.", "\(DonneesText.capitalized(DonneesText.day(first.start, calendar: calendar))), \(Formatting.duration(minutes: Int((hours * 60).rounded()))). Estimation.", "leave")
+            return reply("Rien en congé payé. Sans solde, environ \(money(gross)) brut.", "\(DonneesText.capitalized(DonneesText.day(first.start, calendar: calendar))), \(Formatting.duration(minutes: Int((hours * 60).rounded()))). Estimation.", "leave")
         }
-        return reply("Environ \(money(rate * hours)) brut, \(DonneesText.day(first.start, calendar: calendar)).", "\(Formatting.duration(minutes: Int((hours * 60).rounded()))) pas payées. Estimation.", "pay")
+        return reply("Environ \(money(gross)) brut, \(DonneesText.day(first.start, calendar: calendar)).", "\(Formatting.duration(minutes: Int((hours * 60).rounded()))) pas payées. Estimation.", "pay")
     }
 
     /// « Il manque 30 euros sur ma paie » : à vérifier, pas un prix à atteindre.
@@ -242,10 +239,10 @@ struct AskPlain {
     /// « Donne-moi une raison d'y aller » : ce que ça rapporte, et quand c'est fini.
     private func whyGo() -> AskAnswer? {
         guard says("une raison d y aller", "une bonne raison", "pourquoi j irais", "pourquoi y aller", "pourquoi je bosse", "a quoi ca sert de bosser") else { return nil }
-        guard let next = facts.shifts.filter({ $0.activity == .work && $0.end > now }).min(by: { $0.start < $1.start }), let contract = facts.contract(on: next.start, calendar: calendar), let rate = facts.hourlyGross(on: next.start, contract: contract) else {
+        guard let next = facts.shifts.filter({ $0.activity == .work && $0.end > now }).min(by: { $0.start < $1.start }), let gross = facts.gross(of: [next], now: now, calendar: calendar) else {
             return reply("Aucune : t'as rien de prévu.")
         }
-        return reply("Environ \(money(rate * next.end.timeIntervalSince(next.start) / 3600)) brut, et à \(Formatting.clock(next.end, calendar: calendar)) c'est plié.", "Estimation, d'après ton planning.")
+        return reply("Environ \(money(gross)) brut, et à \(Formatting.clock(next.end, calendar: calendar)) c'est plié.", "Estimation, d'après ton planning.")
     }
 
     /// Une nouvelle, pas une question : l'endroit où elle se note.

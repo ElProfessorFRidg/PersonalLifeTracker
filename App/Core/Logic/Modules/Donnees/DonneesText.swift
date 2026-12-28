@@ -19,6 +19,12 @@ enum DonneesText {
     /// Index = `weekday` du calendrier moins 1.
     static let weekdays: [String] = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"]
 
+    /// « 5 % », « 7,5 % ».
+    static func percentText(_ value: Double) -> String {
+        let number: String = value == value.rounded() ? "\(Int(value))" : String(value).replacingOccurrences(of: ".", with: ",")
+        return number + "\u{00A0}%"
+    }
+
     /// Minuscules, sans accents, apostrophes droites, espaces simples.
     static func fold(_ text: String) -> String {
         let plain: String = text

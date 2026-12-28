@@ -80,10 +80,10 @@ struct AskEveryday {
     private func motivation() -> AskAnswer {
         let ahead: ShiftFact? = facts.shifts.filter { $0.activity == .work && $0.end > now }.min { $0.start < $1.start }
         let rest: String? = nextFreeDay.map { "Ton prochain jour libre : \(day($0))." }
-        guard let next = ahead, let contract = facts.contract(on: now, calendar: calendar), let rate = facts.hourlyGross(on: now, contract: contract), rate > 0 else {
+        guard let next = ahead, let gross = facts.gross(of: [next], now: now, calendar: calendar), gross > 0 else {
             return reply(ahead == nil ? "Rien de prévu en taf. Profite." : "Ça va passer vite.", rest, "")
         }
-        let euros: Int = Int((rate * Double(next.minutes) / 60).rounded())
+        let euros: Int = Int(gross.rounded())
         return reply("Ton prochain créneau, c'est environ \(euros)\u{00A0}€ brut.", rest ?? "\(Formatting.duration(minutes: next.minutes)) et c'est plié.", "")
     }
 
@@ -175,6 +175,11 @@ struct AskEveryday {
 
     private func paidBreak() -> AskAnswer? {
         guard has("pause"), has("paye"), !words.contains("combien"), !words.contains("ai") else { return nil }
+        // Ta convention le dit : plus besoin d'un « si ».
+        if let one = facts.contract(on: now, calendar: calendar), facts.payRules != .none,
+           let paid = ArgentConfig.pack(facts: facts, contract: one).premiums.first(where: { DonneesText.fold($0.name).contains("pause") }) {
+            return reply("Oui, \(DonneesText.percentText(paid.percent)) de ton temps de taf en plus, sur une ligne à part de ta fiche.", "\(paid.source) À vérifier", "pay")
+        }
         return reply("Seulement si tu restes à la disposition du taf, ou si ta convention le prévoit.", "À vérifier", "breaks")
     }
 

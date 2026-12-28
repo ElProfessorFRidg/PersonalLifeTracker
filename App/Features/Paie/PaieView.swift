@@ -106,6 +106,8 @@ struct PaiePage<Top: View>: View {
     @State private var jsonURL: URL? = nil
     @State private var csvURL: URL? = nil
     @State private var exportFailed: Bool = false
+    /// Change quand une majoration vient d'être choisie : les règles se relisent.
+    @State private var ratesVersion: Int = 0
     /// Relu quand tu changes le choix : l'écran suit tout de suite.
     @State private var basis: ArgentPayBasisData = ArgentPayBasisData.load()
     @State private var closings: ArgentPeriodData = ArgentPeriodData.load()
@@ -137,6 +139,7 @@ struct PaiePage<Top: View>: View {
     }
 
     private func compute(_ contract: Contract) -> PaieMois {
+        _ = ratesVersion
         let span: DateInterval? = period(contract)
         let near = PaieMois.near(monthStart, period: span, context: context, calendar: calendar)
         return PaieMois.compute(contract: contract, sessions: near.sessions, payRates: payRates, shifts: near.shifts, monthStart: monthStart, period: span,
@@ -279,7 +282,7 @@ struct PaiePage<Top: View>: View {
 
     private func estimate(_ mois: PaieMois, jobs: [PaieMois]) -> some View {
         let r: PayMonthResult = mois.detail.month
-        let key: String = "\(r.year)-\(r.month)-\(r.grossCents)-\(r.netCents)-\(r.retainedSeconds)-\(r.exactSeconds)-\(r.sessionCount)-\(r.doubtSessionCount)-\(settings.currencyCode)-\(settings.calculationBase.rawValue)"
+        let key: String = "\(r.year)-\(r.month)-\(r.grossCents)-\(r.netCents)-\(r.retainedSeconds)-\(r.exactSeconds)-\(r.sessionCount)-\(r.doubtSessionCount)-\(mois.grossCents)-\(mois.netCents)-\(settings.currencyCode)-\(settings.calculationBase.rawValue)"
         return PLTHeroScreen(title: "Paie", isRoot: isRoot, tone: tone, hero: {
             top
             monthNavigator
@@ -295,6 +298,7 @@ struct PaiePage<Top: View>: View {
                 breakdownSection(mois)
             }
             flagsSection(r, contract: mois.contract)
+            PaieOpenRates(days: r.days.filter { $0.retainedSeconds > 0 }.map { $0.day }, pack: mois.context.pack, rules: mois.context.rules, onChange: { ratesVersion += 1 })
             minimumRateSection(r, mois.context)
             if isCurrentMonth { OwedMoneyCard(isMasked: hideAmounts && !revealed) }
             SmartStrip(spot: .pay, saidModules: isCurrentMonth ? saidByOwed : [])
@@ -304,7 +308,7 @@ struct PaiePage<Top: View>: View {
             sourcesSection
         })
         .task(id: key) {
-            prepareExports(r)
+            prepareExports(mois)
         }
     }
 
@@ -580,7 +584,7 @@ struct PaiePage<Top: View>: View {
                         PaiePrimesView(employer: employer)
                     } label: {
                         PLTRow(symbol: "gift", tone: .accent, title: "Primes et indemnités",
-                               value: ctx.premiums.isEmpty ? "Aucune" : "\(ctx.premiums.count)",
+                               value: premiumsValue(ctx),
                                showsChevron: true)
                     }
                     .buttonStyle(.pltRow)
@@ -600,6 +604,12 @@ struct PaiePage<Top: View>: View {
                 .buttonStyle(.pltRow)
             }
         }
+    }
+
+    private func premiumsValue(_ ctx: PaieRulesContext) -> String {
+        let missing: Int = PackPremium.missing(ctx.pack.premiums, in: ctx.premiums).count
+        if missing > 0 { return "\(missing) à ajouter" }
+        return ctx.premiums.isEmpty ? "Aucune" : "\(ctx.premiums.count)"
     }
 
     // MARK: Export
@@ -628,19 +638,34 @@ struct PaiePage<Top: View>: View {
                     PLTRow(symbol: "curlybraces", tone: .neutral, title: "Exporter en JSON", subtitle: "Pas encore prêt", showsSeparator: false)
                 }
             }
-            Text(isMonthly ? "Tes heures faites, pas le salaire du mois." : "Sans les majorations ni les primes.")
-                .font(.footnote)
-                .foregroundStyle(palette.textSecondary)
+            if isMonthly {
+                Text("Tes heures faites, pas le salaire du mois.")
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
+            }
         }
     }
 
-    private func prepareExports(_ r: PayMonthResult) {
+    /// Les mêmes lignes que le ticket. Au mois, le fichier ne donne que les heures.
+    private func exportTotal(_ mois: PaieMois) -> PayExportTotal? {
+        if mois.monthly != nil { return nil }
+        let majorations: [PayExportExtra] = mois.detail.rules.lines.map { (line: PayRuleLine) -> PayExportExtra in
+            PayExportExtra(label: "Majoration, " + PaieRuleText.lineTitle(line, rules: mois.context.rules), seconds: line.seconds, cents: line.majorationCents)
+        }
+        let premiums: [PayExportExtra] = mois.detail.premiums.lines.map { (line: PremiumLine) -> PayExportExtra in
+            PayExportExtra(label: "Prime, \(line.name) (\(line.basis.title.lowercased()))", seconds: nil, cents: line.cents)
+        }
+        return PayExportTotal(extras: majorations + premiums, grossCents: mois.grossCents, netCents: mois.netCents)
+    }
+
+    private func prepareExports(_ mois: PaieMois) {
+        let r: PayMonthResult = mois.detail.month
         if !r.hasAnySession {
             jsonURL = nil
             csvURL = nil
             return
         }
-        let doc: PayExportDocument = PayExport.makeDocument(result: r, currencyCode: settings.currencyCode,
+        let doc: PayExportDocument = PayExport.makeDocument(result: r, total: exportTotal(mois), currencyCode: settings.currencyCode,
                                                             exportedAt: Date(), calendar: calendar)
         do {
             jsonURL = try PayExport.writeJSONFile(doc)

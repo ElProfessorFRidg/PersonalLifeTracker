@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### 28 décembre
+- Le même salaire partout : les récaps, « Demande-moi », les échanges, « Plusieurs employeurs », les propositions refusées et « Taf et cours » comptent maintenant les mêmes majorations que l'écran Paie, au lieu du taux seul.
+- Paie : un dimanche ou un férié travaillé dont ta convention prévoit plusieurs taux te demande le tien sur place, en un toucher, au lieu de « Majorations inconnues ». Pareil dans « Primes à venir ».
+- Pause payée : dans les supermarchés (convention 2216), les 5 % du temps de travail se proposent dans « Primes et indemnités », et « ma pause est payée ? » a sa vraie réponse. À vérifier sur ta fiche.
+- Export de la paie : les majorations et les primes ont leurs lignes, et le total est celui de l'écran.
+- Avant de signer : le taux du contrat photographié se compare au minimum de sa convention, à ton niveau.
+- Gains en direct : le prochain service compte ses majorations.
 - Fiche d'un lieu : toucher une session dans « Dernières sessions » ne bloque plus l'app.
 - Fiche d'un lieu : tes sessions passent devant les réglages, tes heures par semaine sont en barres, et « Toutes les sessions » les range par mois avec leur total.
 - Session : l'argent et la semaine se lisent avant les réglages, et « D'habitude ici » donne ta durée courante dans ce lieu.

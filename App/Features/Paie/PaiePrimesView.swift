@@ -36,6 +36,7 @@ struct PaiePrimesView: View {
                 PLTBanner(kind: .error, title: "Prime pas enregistrée, réessaie")
             }
             listSection
+            plannedSection
             Button("Ajouter une prime") { formRequest = PaiePremiumFormRequest(premium: nil) }
                 .buttonStyle(.pltPrimary)
                 .disabled(loadFailed)
@@ -93,6 +94,32 @@ struct PaiePrimesView: View {
                 }
             }
         }
+    }
+
+    /// Prévues par ta convention, pas encore dans ta liste.
+    @ViewBuilder
+    private var plannedSection: some View {
+        let pack: ConventionPack = ConventionCatalog.pack(for: employer.conventionID, in: ConventionCatalog.bundled.packs)
+        let missing: [PackPremium] = loadFailed ? [] : PackPremium.missing(pack.premiums, in: mine)
+        if !missing.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTSectionHeader(title: "Prévu par ta convention")
+                ForEach(missing) { (one: PackPremium) in
+                    PLTCard {
+                        PLTRow(title: one.name, subtitle: one.note, value: "+" + PaieRuleText.percent(one.percent), showsSeparator: false)
+                        Button("Ajouter à ma paie") { add(one) }
+                            .buttonStyle(.pltSecondary)
+                        ArgentNote("\(one.source) À vérifier.")
+                    }
+                }
+            }
+        }
+    }
+
+    private func add(_ one: PackPremium) {
+        let premium: PayPremium = one.premium(for: employerKey)
+        upsert(premium)
+        undoCenter?.register(message: "\(one.name) ajoutée") { remove(premium.id) }
     }
 
     private func row(_ p: PayPremium, showsSeparator: Bool) -> some View {

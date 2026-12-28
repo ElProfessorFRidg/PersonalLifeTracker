@@ -122,7 +122,7 @@ struct BLRecapsView: View {
         if r.streak > 1 { list.append(("Plus longue série", "\(r.streak) jours d'affilée")) }
         if let place = r.topPlace { list.append(("Lieu principal", place)) }
         if modules.isActive("pay"), let gross = facts.grossEstimate(in: interval, now: Date(), calendar: calendar) {
-            list.append(("Brut estimé, sans majoration", "≈\u{00A0}" + settings.privateMoney(gross)))
+            list.append((BLRecapsLabels.gross, "≈\u{00A0}" + settings.privateMoney(gross)))
         }
         if modules.isActive("tips") {
             let tips: Int = Tips.total(TipsData.load().tips, in: interval)
@@ -132,7 +132,7 @@ struct BLRecapsView: View {
     }
 
     private func shareText(_ cards: [(String, String)]) -> String {
-        let hidden: Set<String> = hideSensitive ? ["Lieu principal", "Brut estimé, sans majoration", "Pourboires"] : []
+        let hidden: Set<String> = hideSensitive ? ["Lieu principal", BLRecapsLabels.gross, "Pourboires"] : []
         let body: [String] = cards.filter { !hidden.contains($0.0) }.map { "\($0.0) : \($0.1)" }
         return (["Mon bilan, \(title)"] + body).joined(separator: "\n")
     }
@@ -144,5 +144,6 @@ struct BLRecapsView: View {
 }
 
 private enum BLRecapsLabels {
+    static let gross: String = "Brut estimé, sans les primes"
     static let longest: String = "Journée la plus longue"
 }

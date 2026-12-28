@@ -11,6 +11,8 @@ struct CTContractCheckView: View {
     @State private var start: Date = Date()
     @State private var end: Date = Date().addingTimeInterval(90 * 86_400)
     @State private var trialDays: Int = 0
+    /// Le niveau choisi dans la convention du contrat lu.
+    @State private var level: String = ""
     @State private var saved: Bool = false
     @State private var reading: ContractReading? = nil
     @State private var isReading: Bool = false
@@ -65,6 +67,7 @@ struct CTContractCheckView: View {
 
     private func use(_ found: ContractReading) {
         reading = found
+        level = ""
         saved = false
         for id in found.present { statuses[id] = "present" }
         sorted.removeAll { found.present.contains($0) }
@@ -79,6 +82,14 @@ struct CTContractCheckView: View {
         return PayCalculator.parseAmount(rateText).map { PayMath.double($0) }
     }
 
+    /// La convention écrite sur le contrat photographié.
+    private var agreement: ConventionPack? {
+        guard let found = reading, found.kind != .stage, found.kind != .apprentissage else { return nil }
+        let packs: [ConventionPack] = ConventionCatalog.bundled.packs
+        if let code = found.idcc { return packs.first { $0.idcc.flatMap { Int($0) } == code } }
+        return found.convention.flatMap { ConventionCatalog.named($0, in: packs) }
+    }
+
     private var rateCard: some View {
         PLTCard {
             ArgentField(label: "Taux horaire brut proposé", text: $rateText,
@@ -89,6 +100,18 @@ struct CTContractCheckView: View {
                 PLTBanner(kind: below ? .warning : .info,
                           title: below ? "Sous le SMIC général" : "Au moins égal au SMIC",
                           message: "\(settings.formatMoney(ContratLaw.smicHourlyGross)) brut depuis le \(ContratLaw.smicSince). Autre minimum possible avant 18 ans, en alternance ou à Mayotte.")
+            }
+            let levels: [PackChoice] = agreement?.choices(for: .minimumRate) ?? []
+            if !levels.isEmpty {
+                PLTPickerRow("Ton niveau", selection: $level) {
+                    Text("Pas précisé").tag("")
+                    ForEach(levels) { (one: PackChoice) in Text(one.title).tag(one.id) }
+                }
+                if let least = levels.first(where: { $0.id == level }), let cents = least.hourlyCents, let value = rate {
+                    let isBelow: Bool = Int((value * 100).rounded()) < cents
+                    PLTBanner(kind: isBelow ? .warning : .info, title: isBelow ? "Sous le minimum de ta convention" : "Au moins le minimum de ta convention",
+                              message: "\(least.source) À vérifier")
+                }
             }
             CTSourceLink(source: reading?.kind == .stage ? InternPay.source : ContratLaw.smicSource)
         }
