@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Demande-moi : « je peux dormir combien cette nuit ? » part de la fin de ta soirée, « combien d'heures avant la fin du mois ? » compte ton planning, et « je mange quand ce soir ? », « je peux faire une sieste ? », « j'ai pointé ? », « pourquoi j'ai touché moins ? », « combien j'ai gagné cet été ? » ont leur réponse.
 - « Autoriser les notifications » a sa croix dans Bilans, Fériés, Ta fin de semaine, Fin de journée, Départ en vacances et Règles selon l'âge : fermé une fois, fermé partout. Un rappel que tu as allumé toi-même dit toujours s'il ne peut pas sonner.
 - « Ajouter mon domicile » a sa croix : un toucher, et plus aucun écran ne te le demande. Tu peux toujours l'ajouter dans Lieux.
 - Équilibre, Fiabilité, Charge à venir : ils s'ouvrent sur la période qui a quelque chose à montrer. Le lundi, plus d'écran vide avec un bouton pour voir la semaine dernière.

@@ -110,6 +110,7 @@ enum AskRules {
             AskKept(words: words, folded: folded, facts: seen, blocks: blocks, kept: kept, now: now, calendar: calendar, money: money).answer()
         }) { return known }
 
+        if let evening = AskEvening(words: words, folded: folded, facts: seen, now: now, calendar: calendar).answer() { return evening }
         if let current = withoutActuallyEscaping(money, do: { (money: @escaping (Double) -> String) -> AskAnswer? in
             AskNow(words: words, folded: folded, facts: seen, now: now, calendar: calendar, money: money).answer()
         }) { return current }

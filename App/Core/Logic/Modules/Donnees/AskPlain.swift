@@ -17,13 +17,49 @@ struct AskPlain {
     private var isWork: Bool { return has("shift", "taf", "boulot", "job", "travail", "service", "creneau", "boss") }
 
     func answer() -> AskAnswer? {
-        for one in [missedShift, forgotten, road, shortPay, whereSlips, pauseRule, papers, slipHours, twoMonths, planReceived, addedHours, clockedWrong, bus, nightWalk, whyGo, aboutMe, newRate, told] {
+        for one in [whyLess, summer, missedShift, forgotten, road, shortPay, whereSlips, pauseRule, papers, slipHours, twoMonths, planReceived, addedHours, clockedWrong, bus, nightWalk, whyGo, aboutMe, newRate, told] {
             if let found = one() { return found }
         }
         return nil
     }
 
     // MARK: L'argent
+
+    /// « Pourquoi j'ai touché moins ? » : les heures des deux derniers mois finis disent souvent pourquoi.
+    private func whyLess() -> AskAnswer? {
+        guard words.contains("pourquoi"), words.contains("moins"), has("touch", "gagn", "paye", "paie", "recu", "salaire") else { return nil }
+        let last: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -1)
+        let before: DateInterval = FactPeriods.month(now, calendar: calendar, offset: -2)
+        let gap: Int = minutes(in: before) - minutes(in: last)
+        if gap > 30, minutes(in: last) > 0 {
+            return reply("\(Formatting.duration(minutes: gap)) de taf en moins en \(monthName(last.start)) qu'en \(monthName(before.start)).", "Tes heures notées. Compare ta fiche pour être sûr.", "payslip_check")
+        }
+        if minutes(in: last) == 0 || minutes(in: before) == 0 { return reply("Compare ta fiche à tes heures, ligne par ligne.", "Il me manque un des deux derniers mois.", "payslip_check") }
+        return reply("Tes heures n'ont pas baissé. Compare ta fiche ligne par ligne.", "Primes, impôt et jours pas payés changent le net.", "payslip_check")
+    }
+
+    /// « Combien j'ai gagné cet été ? » : juillet et août, les derniers passés ou en cours.
+    private func summer() -> AskAnswer? {
+        guard words.contains("combien"), says("cet ete", "l ete dernier", "pendant l ete"), has("gagn", "argent", "touch", "fait", "boss", "travail", "heure"), !words.contains("si") else { return nil }
+        // Un été qui n'a pas commencé : rien à compter, et surtout pas ce mois-ci.
+        if words.contains("vais") {
+            return calendar.component(.month, from: now) < 7 ? reply("Trop tôt : ton planning va pas jusqu'à l'été.", "Essaie avec tes heures dans le simulateur.", "simulator") : nil
+        }
+        let thisYear: Int = calendar.component(.year, from: now)
+        let year: Int = calendar.component(.month, from: now) >= 7 && !says("l ete dernier") ? thisYear : thisYear - 1
+        guard let first = calendar.date(from: DateComponents(year: year, month: 7, day: 1)), let end = calendar.date(from: DateComponents(year: year, month: 9, day: 1)) else { return nil }
+        let period: DateInterval = DateInterval(start: first, end: end)
+        let done: Int = minutes(in: period)
+        guard done > 0 else { return reply("Rien de noté à l'été \(year).") }
+        let time: String = Formatting.duration(minutes: done)
+        guard has("gagn", "argent", "touch") else { return reply("\(time) de taf à l'été \(year).", "Juillet et août, tes heures notées.") }
+        let gross: Double = facts.sessions.filter { $0.activity == .work }.reduce(0) { (sum: Double, s: SessionFact) -> Double in
+            guard let contract = facts.contract(on: s.start, placeID: s.placeID, calendar: calendar), let rate = facts.hourlyGross(on: s.start, contract: contract) else { return sum }
+            return sum + rate * Double(s.countedSeconds(in: period, base: facts.base, now: now, calendar: calendar)) / 3600
+        }
+        guard gross > 0 else { return reply("\(time) de taf à l'été \(year). Il me manque ton taux d'alors.", "Juillet et août, tes heures notées.", "pay") }
+        return reply("Environ \(money(gross)) brut à l'été \(year), pour \(time).", "Juillet et août, sans majoration ni prime.", "pay")
+    }
 
     /// « Combien je perds si je loupe demain ? » : le créneau de ce jour, au taux du contrat.
     private func missedShift() -> AskAnswer? {

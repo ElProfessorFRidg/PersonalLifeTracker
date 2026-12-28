@@ -33,7 +33,7 @@ struct AskAsides {
 
     /// « À quelle heure je peux manger ce soir ? » : avant ou après ce qui est posé.
     private func dinner() -> AskAnswer? {
-        guard words.contains("manger") || words.contains("diner"), says("quelle heure"), words.contains("soir"), !has("pause") else { return nil }
+        guard has("mang", "dine"), says("quelle heure") || words.contains("quand"), words.contains("soir"), !words.contains("ai"), !has("pause") else { return nil }
         let base: Date = calendar.startOfDay(for: now)
         let day: Date = words.contains("demain") ? calendar.date(byAdding: .day, value: 1, to: base) ?? base : base
         guard let open = calendar.date(bySettingHour: 18, minute: 30, second: 0, of: day), let close = calendar.date(bySettingHour: 22, minute: 0, second: 0, of: day) else { return nil }

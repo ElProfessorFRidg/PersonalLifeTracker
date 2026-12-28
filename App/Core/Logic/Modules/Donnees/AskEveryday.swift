@@ -68,7 +68,8 @@ struct AskEveryday {
         if says("j ai faim", "j ai la dalle") { return reply("Va manger, le reste attend.") }
         if says("je m ennuie", "jm ennuie", "je me fais chier", "je me fais iech") { return reply("Va voir ton récap, il y a des chiffres que tu devines pas.", nil, "recaps") }
         if ["ptn", "putain", "merde", "fait chier", "ca saoule", "relou"].contains(folded) { return reply("Souffle un coup. Je peux faire quoi ?") }
-        if says("je suis fatigue", "je suis fatiguee", "je suis creve", "je suis crevee", "je suis mort", "je suis morte", "j en peux plus", "je suis ko", "je suis epuise", "je suis epuisee") {
+        if says("je suis fatigue", "je suis fatiguee", "je suis creve", "je suis crevee", "je suis mort", "je suis morte", "j en peux plus", "je suis ko", "je suis epuise", "je suis epuisee")
+            || ["trop fatigue", "trop fatiguee", "fatigue", "fatiguee", "creve", "crevee", "trop creve", "trop crevee", "epuise", "epuisee"].contains(folded) {
             guard let next = nextFreeDay else { return reply("Souffle un peu.", nil, "rest_alert") }
             return reply("Tiens bon. Ton prochain jour libre : \(day(next)).", nil, "rest_alert")
         }
