@@ -76,6 +76,15 @@ final class SendHoursReminderRulesTests: XCTestCase {
         XCTAssertEqual(negative, SendHoursReminderSettings(dayOfMonth: 0, hour: 0, minute: 0))
     }
 
+    /// Contrat fini le 15 janvier : l'envoi de fin janvier reste utile, celui de février non.
+    func testNoReminderLongAfterTheLastDay() {
+        let cal: Calendar = TestCalendar.paris
+        let dates: [Date] = [makeDate(cal, 2026, 12, 31, 18, 0), makeDate(cal, 2027, 1, 31, 18, 0), makeDate(cal, 2027, 2, 28, 18, 0)]
+        XCTAssertEqual(SendHoursReminderRules.useful(dates, lastDay: nil, calendar: cal), dates)
+        XCTAssertEqual(SendHoursReminderRules.useful(dates, lastDay: makeDate(cal, 2027, 1, 15), calendar: cal), Array(dates.prefix(2)))
+        XCTAssertEqual(SendHoursReminderRules.useful(dates, lastDay: makeDate(cal, 2026, 10, 1), calendar: cal), [])
+    }
+
     func testBodyHasNoNumberAndNoEmDash() {
         XCTAssertNil(SendHoursReminderRules.body.rangeOfCharacter(from: CharacterSet.decimalDigits))
         XCTAssertFalse(SendHoursReminderRules.body.contains("\u{2014}"))

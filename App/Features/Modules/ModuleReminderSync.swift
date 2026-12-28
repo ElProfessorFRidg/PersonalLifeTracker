@@ -29,6 +29,11 @@ enum ModuleReminderSync {
         await QuotaReminder.sync(facts: facts, now: now, calendar: calendar)
         await WakeAlarmService.sync(facts: facts, now: now, calendar: calendar)
         await LatePlanningReminderStore.sync(facts: facts, now: now, calendar: calendar)
+        // Contrat fini, prolongé ou nouveau : l'envoi des heures s'arrête ou reprend.
+        if SendHoursReminderScheduler.lastDay != facts.lastDay() {
+            SendHoursReminderScheduler.lastDay = facts.lastDay()
+            await SendHoursReminderScheduler().reschedule(enabled: ModuleFlag.isEnabled("send_hours_reminder"), now: now, calendar: calendar)
+        }
         if ModuleFlag.isEnabled(MissedShiftReminder.moduleID) { await MissedShiftReminder.sync(facts: facts, now: now, calendar: calendar) }
         await LateEndReminder.sync(facts: facts, now: now, calendar: calendar)
         if ModuleFlag.isEnabled("weekend_preview") { await weekend(facts: facts, now: now, calendar: calendar) }

@@ -22,6 +22,15 @@ extension AppFacts {
         return !contracts(on: day, calendar: calendar).isEmpty || contracts(on: now, calendar: calendar).isEmpty
     }
 
+    /// Ton dernier jour, quand tous tes contrats en ont un et que t'as rien bossé ni prévu après. Nil : ça continue.
+    func lastDay() -> Date? {
+        if contracts.isEmpty || contracts.contains(where: { $0.end == nil }) { return nil }
+        guard let end = contracts.compactMap({ $0.end }).max() else { return nil }
+        let after: Date = end.addingTimeInterval(86_400)
+        if sessions.contains(where: { $0.activity == .work && $0.start > after }) || shifts.contains(where: { $0.activity == .work && $0.start > after }) { return nil }
+        return end
+    }
+
     /// Des créneaux proposés, sans le taf d'après ton dernier jour. Les cours restent.
     func whileHired(_ items: [HorPlanned], now: Date, calendar: Calendar) -> [HorPlanned] {
         return items.filter { $0.activity != .work || isHired(on: $0.start, now: now, calendar: calendar) }

@@ -119,6 +119,7 @@ final class LeaveIdeasTests: XCTestCase {
         let far: Date = makeDate(cal, 2027, 3, 5, 18, 0)
         let items: [HorPlanned] = [ActivityType.work, .education].map { HorPlanned(start: far, end: far.addingTimeInterval(3600), activity: $0) }
         XCTAssertEqual(ending.whileHired(items, now: now, calendar: cal).map { $0.activity }, [.education])
+        XCTAssertNotNil(ending.lastDay())
         ending.contracts.append(ContractFact(kind: .cdi, start: makeDate(cal, 2027, 2, 27, 0, 0), end: nil, weeklyHours: 9, hourlyGross: nil))
         XCTAssertEqual(best(ending), best(facts))
         XCTAssertTrue(facts.isHired(on: last, now: now, calendar: cal))

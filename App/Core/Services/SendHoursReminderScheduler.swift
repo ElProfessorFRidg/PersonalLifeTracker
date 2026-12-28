@@ -37,6 +37,12 @@ struct SendHoursReminderScheduler {
 
     // MARK: Notifications
 
+    /// La fin de ton dernier contrat, gardée par la synchro des rappels, qui a les données. Nil : tu bosses toujours.
+    static var lastDay: Date? {
+        get { return UserDefaults.standard.object(forKey: "plt.contracts.lastDay") as? Date }
+        set { UserDefaults.standard.set(newValue, forKey: "plt.contracts.lastDay") }
+    }
+
     private static var allIdentifiers: [String] {
         var ids: [String] = []
         for i in 0..<slotCount { ids.append(identifierPrefix + String(i)) }
@@ -66,9 +72,8 @@ struct SendHoursReminderScheduler {
         if !enabled { return }
         let allowed: Bool = await isAuthorized()
         if !allowed { return }
-        let dates: [Date] = SendHoursReminderRules.upcomingFireDates(after: now,
-                                                                     count: SendHoursReminderScheduler.slotCount,
-                                                                     settings: settings, calendar: calendar)
+        let next: [Date] = SendHoursReminderRules.upcomingFireDates(after: now, count: SendHoursReminderScheduler.slotCount, settings: settings, calendar: calendar)
+        let dates: [Date] = SendHoursReminderRules.useful(next, lastDay: SendHoursReminderScheduler.lastDay, calendar: calendar)
         for (index, date) in dates.enumerated() {
             let content: UNMutableNotificationContent = UNMutableNotificationContent()
             content.title = SendHoursReminderRules.title(for: date, calendar: calendar)

@@ -64,6 +64,13 @@ enum SendHoursReminderRules {
         return result
     }
 
+    /// Le contrat est fini : un dernier envoi pour les dernières heures, puis plus rien.
+    static func useful(_ dates: [Date], lastDay: Date?, calendar: Calendar) -> [Date] {
+        guard let last = lastDay, let limit = calendar.date(byAdding: .month, value: 1, to: last) else { return dates }
+        let after: [Date] = dates.filter { $0 > last && $0 <= limit }
+        return dates.filter { $0 <= last } + after.prefix(1)
+    }
+
     /// Prochaine date strictement après `now`, nil si introuvable.
     static func nextFireDate(after now: Date, settings: SendHoursReminderSettings, calendar: Calendar) -> Date? {
         return upcomingFireDates(after: now, count: 1, settings: settings, calendar: calendar).first
