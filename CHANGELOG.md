@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Revue de la semaine : elle s'ouvre là où il reste à vérifier. Le lundi matin, c'est la semaine qui vient de finir, plus une page vide.
 - Accueil : un récap que tu viens d'ouvrir reste à revoir en une ligne, même quand le suivant arrive. Avant, « Ta semaine » prenait la place de « Ton année ».
 - Planning : la barre de la semaine dessine le prévu en pointillés, comme les jauges. Les hachures ne veulent plus dire qu'un conflit.
 - En plein service : « je suis pas au taf » propose d'enlever la session en cours, « un client m'a donné 5 € » note le pourboire, « j'ai cassé un verre » dit ce qu'on n'a pas le droit de te retirer.

@@ -20,7 +20,7 @@ enum ModuleScreens {
         case "pay": return AnyView(PaieView())
         case "contract_hours": return AnyView(ContratHeuresView())
         case "leave": return AnyView(CongesView())
-        case "weekly_review", "missing_hours": return AnyView(WeeklyReviewView(week: Date()))
+        case "weekly_review", "missing_hours": return AnyView(WeeklyReviewView())
         case "send_hours_reminder": return AnyView(SendHoursReminderScreen())
         case "undo_safety": return AnyView(InstantanesView())
         case "detection_help": return AnyView(DepannageView(session: nil))

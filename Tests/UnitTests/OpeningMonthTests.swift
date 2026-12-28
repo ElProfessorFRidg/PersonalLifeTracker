@@ -37,4 +37,27 @@ final class OpeningMonthTests: XCTestCase {
         XCTAssertEqual(seconds(nil), 12 * 3600)
         XCTAssertEqual(december.start, makeDate(cal, 2026, 11, 21, 0, 0))
     }
+
+    /// Lundi 28 décembre 2026 : la semaine qui vient de finir, tant que la nouvelle n'a rien à vérifier.
+    func testTheReviewOpensWhereSomethingWaits() {
+        let now: Date = makeDate(cal, 2026, 12, 28, 14, 0)
+        let last: Date = makeDate(cal, 2026, 12, 21, 0, 0)
+        let current: Date = makeDate(cal, 2026, 12, 28, 0, 0)
+        func session(_ day: Int, confirmed: Bool) -> SessionFact {
+            return SessionFact(start: makeDate(cal, 2026, 12, day, 8, 0), end: makeDate(cal, 2026, 12, day, 12, 0), isConfirmed: confirmed)
+        }
+        func opening(_ sessions: [SessionFact], shifts: [ShiftFact] = []) -> Date {
+            var facts: AppFacts = AppFacts()
+            facts.sessions = sessions
+            facts.shifts = shifts
+            return OpeningWeek.start(facts: facts, now: now, calendar: cal)
+        }
+        XCTAssertEqual(opening([]), current)
+        XCTAssertEqual(opening([session(22, confirmed: true)]), last)
+        XCTAssertEqual(opening([session(22, confirmed: false), session(28, confirmed: true)]), last)
+        XCTAssertEqual(opening([session(22, confirmed: true), session(28, confirmed: true)]), current)
+        XCTAssertEqual(opening([session(22, confirmed: false), session(28, confirmed: false)]), current)
+        let missed: ShiftFact = ShiftFact(start: makeDate(cal, 2026, 12, 28, 8, 0), end: makeDate(cal, 2026, 12, 28, 12, 0))
+        XCTAssertEqual(opening([session(22, confirmed: false)], shifts: [missed]), current)
+    }
 }

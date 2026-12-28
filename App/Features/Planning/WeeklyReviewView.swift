@@ -5,12 +5,13 @@ struct WeeklyReviewView: View {
     @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
     @Environment(AppSettings.self) private var settings
-    @State private var week: Date
+    /// Nil tant que l'écran vient de s'ouvrir sans semaine demandée.
+    @State private var chosen: Date?
     @State private var isAdding: Bool = false
     @State private var errorMessage: String? = nil
 
-    init(week: Date = Date()) {
-        _week = State(initialValue: PlanningRules.weekStart(for: week, calendar: PlanningSupport.calendar))
+    init(week: Date? = nil) {
+        _chosen = State(initialValue: week.map { PlanningRules.weekStart(for: $0, calendar: PlanningSupport.calendar) })
     }
 
     static func needsReview(_ session: WorkSession) -> Bool {
@@ -19,10 +20,14 @@ struct WeeklyReviewView: View {
 
     var body: some View {
         // Relue quand une session s'ajoute ou s'en va.
-        FactsReader { (_: AppFacts) in page }
+        FactsReader { (facts: AppFacts) in
+            let week: Date = chosen ?? OpeningWeek.start(facts: facts, now: Date(), calendar: PlanningSupport.calendar)
+            // La semaine reste la même quand sa dernière session vient d'être confirmée.
+            page(week).onAppear { chosen = week }
+        }
     }
 
-    private var page: some View {
+    private func page(_ week: Date) -> some View {
         let calendar = PlanningSupport.calendar
         let end = PlanningRules.shiftWeek(week, by: 1, calendar: calendar)
         let near: [WorkSession] = (try? context.fetch(FetchDescriptor<WorkSession>.near(DateInterval(start: week, end: end)))) ?? []
@@ -39,12 +44,12 @@ struct WeeklyReviewView: View {
                     .foregroundStyle(palette.heroOn)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: Theme.Spacing.s)
-                arrow("chevron.left", label: "Semaine précédente", by: -1)
-                arrow("chevron.right", label: "Semaine suivante", by: 1)
+                arrow("chevron.left", label: "Semaine précédente", from: week, by: -1)
+                arrow("chevron.right", label: "Semaine suivante", from: week, by: 1)
                     .disabled(end > Date())
                     .opacity(end > Date() ? 0.4 : 1)
             }
-            .pltPeriodSwipe(canGoForward: end <= Date()) { (delta: Int) in week = PlanningRules.shiftWeek(week, by: delta, calendar: calendar) }
+            .pltPeriodSwipe(canGoForward: end <= Date()) { (delta: Int) in chosen = PlanningRules.shiftWeek(week, by: delta, calendar: calendar) }
             if !pending.isEmpty {
                 PLTHeroFigure("\(pending.count)", suffix: pending.count == 1 ? "session à vérifier" : "sessions à vérifier")
             }
@@ -66,18 +71,18 @@ struct WeeklyReviewView: View {
                 }
             }
         }
-        .sheet(isPresented: $isAdding) { SessionAjoutView(suggestedInterval: firstDay) }
+        .sheet(isPresented: $isAdding) { SessionAjoutView(suggestedInterval: firstDay(week)) }
     }
 
     /// Une semaine passée : la session s'ajoute là, pas aujourd'hui.
-    private var firstDay: DateInterval? {
+    private func firstDay(_ week: Date) -> DateInterval? {
         let calendar = PlanningSupport.calendar
         guard PlanningRules.shiftWeek(week, by: 1, calendar: calendar) <= Date(), let start = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: week) else { return nil }
         return DateInterval(start: start, duration: 3 * 3600)
     }
 
-    private func arrow(_ symbol: String, label: String, by delta: Int) -> some View {
-        Button(action: { week = PlanningRules.shiftWeek(week, by: delta, calendar: PlanningSupport.calendar) }) {
+    private func arrow(_ symbol: String, label: String, from week: Date, by delta: Int) -> some View {
+        Button(action: { chosen = PlanningRules.shiftWeek(week, by: delta, calendar: PlanningSupport.calendar) }) {
             PLTHeroIcon(systemName: symbol)
         }
         .buttonStyle(.pltTap)
