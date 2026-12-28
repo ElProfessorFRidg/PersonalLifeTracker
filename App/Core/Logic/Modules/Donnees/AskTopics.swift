@@ -234,7 +234,7 @@ struct AskTopics {
             let count: Int = Set(mine.map { FactPeriods.week($0.start, calendar: calendar).start }).count
             return reply(count == 0 ? "Aucun week-end travaillé \(period.label)." : "\(DonneesText.plural(count, "week-end travaillé", "week-ends travaillés")) \(period.label).", "Samedi, dimanche ou les deux.", "weekly_balance")
         }
-        if folded.contains("le plus tard"), has("fini", "termin", "sort") {
+        if folded.contains("le plus tard"), has("fini", "termin", "sort") || words.contains("ai") && has("boss", "travail") {
             // Après minuit, c'est encore le soir de la veille.
             func hour(_ end: Date) -> Int { return (calendar.component(.hour, from: end) + 19) % 24 * 60 + calendar.component(.minute, from: end) }
             let ended: [(start: Date, end: Date)] = done.compactMap { (s: SessionFact) in s.end.map { (start: s.start, end: $0) } }

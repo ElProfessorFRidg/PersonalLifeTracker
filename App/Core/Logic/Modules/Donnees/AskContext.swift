@@ -97,17 +97,17 @@ struct AskContext {
     // MARK: Réponses
 
     func special() -> AskAnswer? {
-        if words.contains("reste") && !words.contains("ans") || folded.contains("encore a faire") || folded.contains("avant que je fini") || folded.contains("avant la fin") { return left() }
+        if words.contains("reste") && !words.contains("ans") || folded.contains("encore a faire") || folded.contains("avant que je fini") || folded.contains("avant la fin") || folded.contains("d ici la fin") { return left() }
         if folded.contains("quel jour") || folded.contains("jour le plus charge") || folded.contains("journee la plus chargee"), folded.contains("plus") { return busiest() }
         if words.contains("avant"), words.contains("heures"), let day = nextNamedDay { return before(day) }
         if DonneesText.hasStem(words, ["moyenne"]) { return average() }
-        if words.contains("sup") || DonneesText.hasStem(words, ["supplementaire", "complementaire"]) { return overtime() }
+        if words.contains("sup") || DonneesText.hasStem(words, ["supplementaire", "complementaire"]) || ["heures en plus", "heures en trop"].contains(where: { folded.contains($0) }) && words.contains("ai") || folded.contains("fait en trop") { return overtime() }
         if folded.contains("derniere fois") { return last() }
         // « Quel jour je peux voir mes potes ? »
         let meets: Bool = words.contains("voir") && DonneesText.hasStem(words, ["pote", "ami", "copain", "copine", "famille", "parents"])
         if meets, folded.contains("quel jour") || words.contains("peux") && !words.contains("quand") { return free() }
         if words.contains("libre") || words.contains("libres") || words.contains("repos") || words.contains("off") || words.contains("tranquille") { return free() }
-        if words.contains("combien"), words.contains("jours") || words.contains("sessions") || words.contains("fois") { return count() }
+        if words.contains("combien"), words.contains("jours") || words.contains("sessions") || words.contains("fois"), !folded.contains("combien d heures"), !folded.contains("derniers jours") || folded.contains("combien de jours") { return count() }
         if words.contains("combien"), words.contains("creneaux") || words.contains("shifts") || words.contains("services"), let slots = slotCount() { return slots }
         if Self.namesPlanning(words) { return AskRules.planning(words + (words.contains("planning") ? [] : ["planning"]), facts: facts, now: now, calendar: calendar) }
         return nil
@@ -219,11 +219,16 @@ struct AskContext {
         }
         let p: AskPeriod = AskRules.period(words.filter { $0 != "reste" }, now: now, calendar: calendar)
             ?? AskPeriod(interval: FactPeriods.week(now, calendar: calendar), label: "cette semaine")
-        let ahead: Int = facts.shifts.filter { $0.activity == kind && $0.end > now && $0.start >= p.interval.start && $0.start < p.interval.end }
-            .reduce(0) { $0 + $1.minutesLeft(now) }
+        let coming: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.end > now && $0.start >= p.interval.start && $0.start < p.interval.end }
+        let ahead: Int = coming.reduce(0) { $0 + $1.minutesLeft(now) }
         let done: Int = facts.minutes(in: p.interval, activity: kind, now: now, calendar: calendar)
         let basis: String = "\(done > 0 ? "\(Formatting.duration(minutes: done)) faites" : "Rien de fait") \(p.label)."
         if ahead == 0 { return AskAnswer(text: "Plus rien de prévu \(p.label).", basis: basis, understood: true) }
+        // « Combien de jours de taf il me reste ce mois » : des jours, pas seulement des heures.
+        if folded.contains("combien de jours") {
+            let days: Int = Set(coming.map { calendar.startOfDay(for: $0.start) }).count
+            return AskAnswer(text: "Encore \(DonneesText.plural(days, "jour", "jours")) de \(kind == .work ? "taf" : "cours") \(p.label), \(Formatting.duration(minutes: ahead)).", basis: basis, understood: true)
+        }
         return AskAnswer(text: "Encore \(Formatting.duration(minutes: ahead)) prévues \(p.label).", basis: basis, understood: true)
     }
 

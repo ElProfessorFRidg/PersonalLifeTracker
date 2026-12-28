@@ -45,7 +45,9 @@ struct AskPlain {
 
     /// « Il manque 30 euros sur ma paie » : à vérifier, pas un prix à atteindre.
     private func shortPay() -> AskAnswer? {
-        guard has("manqu"), !has("heure"), says("sur ma paie", "sur ma paye", "sur mon salaire", "sur ma fiche", "sur ma fiche de paie", "dans ma paie", "a ma paie", "sur mon virement") else { return nil }
+        // « On m'a payé 480 € au lieu de 520 € » : pareil.
+        let isLess: Bool = says("au lieu de") && has("paye", "paie", "recu", "touche", "verse") && !words.contains("h") && words.filter { Int($0) != nil }.count == 2
+        guard isLess || has("manqu"), !has("heure"), isLess || says("sur ma paie", "sur ma paye", "sur mon salaire", "sur ma fiche", "sur ma fiche de paie", "dans ma paie", "a ma paie", "sur mon virement") else { return nil }
         return reply("Compare ta fiche à tes heures, puis réclame par écrit.", "T'as 3 ans pour le faire. À vérifier", "payslip_check", message: .pay)
     }
 
@@ -217,7 +219,7 @@ struct AskPlain {
         if says("c etait l enfer", "c etait horrible", "journee de merde", "journee pourrie", "sale journee", "journee horrible", "c etait la merde", "c etait une galere") { return reply("Aïe. Souffle une minute, c'est fini.", nil, "rough_day") }
         if words.first == "reveil", words.count <= 5, words.contains(where: { $0.first?.isNumber == true }) { return reply("Ton réveil se règle ici.", nil, "wake_alarm") }
         if !asking.isDisjoint(with: words) { return nil }
-        if hasNumber, says("mon jour de paie", "jour de paie", "je suis paye le", "je suis payee le", "la paie tombe le", "ma paie tombe le") { return reply("Choisis-le ici, je compte les jours.", nil, "pay_date") }
+        if hasNumber, says("mon jour de paie", "jour de paie", "je suis paye le", "je suis payee le", "la paie tombe le", "ma paie tombe le", "mon salaire arrive le", "mon salaire tombe le", "ma paie arrive le", "je suis paye tous les", "je suis payee tous les") { return reply("Choisis-le ici, je compte les jours.", nil, "pay_date") }
         if hasNumber, says("j ai recu", "j ai touche", "ma paie de", "ma paye de", "mon salaire de"), has("euro", "balle") || folded.contains("€"), !has("pourboire", "tips", "mamie", "papi", "papy", "parent", "mere", "pere", "maman", "papa", "cadeau", "noel", "anniv", "vinted", "bourse", "caf", "rembours") { return reply("Vérifie ici si le compte y est.", nil, "payslip_check") }
         if says("je commence chez", "je commence a bosser chez", "je suis pris chez", "je suis prise chez", "j ai ete pris chez", "j ai ete prise chez", "je demarre chez") { return reply("Bien joué ! Une photo du contrat remplit tout.", page: .employment) }
         return nil

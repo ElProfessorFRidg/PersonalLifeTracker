@@ -4,8 +4,44 @@ import Foundation
 enum AskSpan {
     private static let past: Set<String> = ["ai", "etais", "avais", "gagnais", "bossais"]
 
+    private static let counts: [String] = ["un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"]
+
+    /// « Les 7 derniers jours », « ces trois derniers mois », « les 2 prochaines semaines » : depuis ou jusqu'à ce jour-là.
+    private static func rolling(_ text: String, now: Date, calendar: Calendar) -> AskPeriod? {
+        let number: String = "(\\d{1,2}|\(counts.joined(separator: "|")))"
+        let side: String = "(dernier|derniere|prochain|prochaine)s?"
+        guard let found = DonneesText.matches(" (?:les|ces|mes|des) (?:\(number) \(side)|\(side) \(number)) (jours?|semaines?|mois) ", in: text).first, found.count > 5 else { return nil }
+        let said: String = found[1].isEmpty ? found[4] : found[1], way: String = found[2].isEmpty ? found[3] : found[2]
+        guard let count = Int(said) ?? counts.firstIndex(of: said).map({ $0 + 1 }), count > 0 else { return nil }
+        let unit: Calendar.Component = found[5].hasPrefix("mois") ? .month : .day
+        let size: Int = found[5].hasPrefix("semaine") ? count * 7 : count
+        let today: Date = calendar.startOfDay(for: now)
+        if way.hasPrefix("prochain") {
+            guard let last = calendar.date(byAdding: unit, value: size, to: today), let end = calendar.date(byAdding: .day, value: 1, to: last) else { return nil }
+            return AskPeriod(interval: DateInterval(start: now, end: end), label: "d'ici le \(DonneesText.day(last, calendar: calendar))")
+        }
+        // Aujourd'hui compte dans « les 7 derniers jours ».
+        guard let back = calendar.date(byAdding: unit, value: -size, to: today), let start = unit == .day ? calendar.date(byAdding: .day, value: 1, to: back) : back else { return nil }
+        return AskPeriod(interval: DateInterval(start: start, end: FactPeriods.day(now, calendar: calendar).end), label: "depuis le \(DonneesText.day(start, calendar: calendar))")
+    }
+
+    /// « Entre Noël et le nouvel an » : deux jours connus par leur nom.
+    private static func betweenNames(_ words: [String], now: Date, calendar: Calendar) -> AskPeriod? {
+        guard let from = words.firstIndex(of: "entre"), let and = words[from...].firstIndex(of: "et"), and > from + 1, and + 1 < words.count else { return nil }
+        let first: [String] = Array(words[(from + 1)..<and]), second: [String] = Array(words[(and + 1)...])
+        func named(_ part: [String], _ at: Date, _ future: Bool) -> Date? {
+            return AskContext.namesDay(" " + part.joined(separator: " ") + " ") ? AskContext.namedDay(part, now: at, calendar: calendar, future: future) : nil
+        }
+        let near: [Date] = [false, true].compactMap { named(first, now, $0) }
+        guard let start = past.isDisjoint(with: words) ? near.min(by: { abs($0.timeIntervalSince(now)) < abs($1.timeIntervalSince(now)) }) : near.first,
+              let last = named(second, start, true), last > start, last.timeIntervalSince(start) < 100 * 86_400, let end = calendar.date(byAdding: .day, value: 1, to: last) else { return nil }
+        let interval: DateInterval = DateInterval(start: start, end: end)
+        return AskPeriod(interval: interval, label: label(interval, calendar: calendar))
+    }
+
     static func read(_ words: [String], now: Date, calendar: Calendar) -> AskPeriod? {
         let text: String = " " + words.joined(separator: " ") + " "
+        if let found = rolling(text, now: now, calendar: calendar) ?? betweenNames(words, now: now, calendar: calendar) { return found }
         let months: String = DonneesText.months.map { DonneesText.fold($0) }.joined(separator: "|")
         let days: String = "(?:(?:\(DonneesText.weekdays.joined(separator: "|"))) )?"
         let pattern: String = "(?: du| de| entre le| entre) \(days)(\\d{1,2})(?:er)?(?: (\(months)))?(?: (20\\d\\d))? (?:au|jusqu au|et le|et|a) \(days)(\\d{1,2})(?:er)?(?: (\(months)))?(?: (20\\d\\d))? (?!h |heures? )"

@@ -52,6 +52,56 @@ final class AskNightShiftTests: XCTestCase {
         XCTAssertTrue(said("je peux refuser des heures en plus").contains("moins de 3 jours"))
     }
 
+    /// La période nommée est la bonne : la semaine du 4, d'ici Noël, samedi de 14 h à 18 h.
+    func testNamedSpans() {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 12, 1, 0, 0), weeklyHours: 20, hourlyGross: 10)]
+        facts.sessions = [SessionFact(start: at(5, 9), end: at(5, 15)), SessionFact(start: at(11, 9), end: at(11, 11))]
+        facts.shifts = [ShiftFact(start: at(15, 18), end: at(15, 22)), ShiftFact(start: at(20, 7), end: at(20, 15))]
+        func said(_ question: String) -> AskAnswer { return AskRules.answer(question, facts: facts, now: at(12, 10), calendar: cal, money: { "\(Int($0)) €" }) }
+        XCTAssertEqual(said("combien j'ai bossé la semaine du 4 janvier ?").text, "6 h de taf la semaine du lundi 4 janvier.")
+        XCTAssertEqual(said("je bosse combien la semaine du 18 ?").text, "8 h de taf prévues la semaine du lundi 18 janvier.")
+        XCTAssertEqual(said("combien de jours de taf avant noël ?").text, "2 jours de taf avant le samedi 25 décembre, 12 h.")
+        XCTAssertEqual(said("combien de jours de taf avant noël ?").basis, "Ton planning s'arrête le mercredi 20 janvier.")
+        XCTAssertTrue(said("combien si je bosse samedi 14h 18h").text.contains("40 €"), said("combien si je bosse samedi 14h 18h").text)
+    }
+
+    /// Un mot connu dans la question ne suffit pas : la réponse parle bien de ce qui est demandé.
+    func testAnswersStayOnTheSubject() {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 12, 1, 0, 0), weeklyHours: 5, hourlyGross: 10)]
+        facts.sessions = [SessionFact(start: at(5, 9), end: at(5, 16)), SessionFact(start: at(11, 9), end: at(11, 11))]
+        facts.shifts = [ShiftFact(start: at(12, 9), end: at(12, 21)), ShiftFact(start: at(16, 9), end: at(16, 17))]
+        func said(_ question: String) -> AskAnswer { return AskRules.answer(question, facts: facts, now: at(12, 10), calendar: cal, money: { "\(Int($0)) €" }) }
+        XCTAssertEqual(said("combien de jours avant la fin de mon cdd").text, "Ton contrat n'a pas de fin notée.")
+        XCTAssertEqual(said("combien de jours avant mon contrôle").text, "Pas noté. Écris sa date, je compte les jours.")
+        XCTAssertEqual(said("combien d'heures en plus j'ai fait").text, "2 h au-dessus de ton contrat ce mois-ci.")
+        XCTAssertEqual(said("on m'a payé 480 € au lieu de 520 €").moduleID, "payslip_check")
+        XCTAssertEqual(said("combien d'heures entre samedi et mardi").text, "Rien de prévu en taf mardi 19 janvier.")
+        XCTAssertEqual(said("combien entre le 1er et le 10 janvier").text, "7 h de taf du 1er au 10 janvier.")
+        XCTAssertEqual(said("mon salaire arrive le 31").moduleID, "pay_date")
+        XCTAssertEqual(said("combien je touche à la fin de mon cdd ?").basis, "Le tien est noté en CDI. À vérifier")
+    }
+
+    /// « Les 7 derniers jours », « les deux derniers mois », « entre Noël et le nouvel an » : la vraie période, pas le mois en cours.
+    func testRollingSpans() {
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 11, 1, 0, 0), weeklyHours: 20, hourlyGross: 10)]
+        func day(_ m: Int, _ d: Int, _ hours: Int) -> SessionFact { return SessionFact(start: makeDate(cal, m == 1 ? 2027 : 2026, m, d, 9, 0), end: makeDate(cal, m == 1 ? 2027 : 2026, m, d, 9 + hours, 0)) }
+        facts.sessions = [day(11, 2, 3), day(11, 20, 4), day(12, 5, 6), day(12, 26, 5), day(1, 7, 2)]
+        facts.shifts = [ShiftFact(start: at(16, 9), end: at(16, 17)), ShiftFact(start: at(23, 9), end: at(23, 13))]
+        func said(_ question: String) -> AskAnswer { return AskRules.answer(question, facts: facts, now: at(12, 10), calendar: cal, money: { "\(Int($0)) €" }) }
+        XCTAssertEqual(said("combien d'heures les 7 derniers jours").text, "2 h de taf depuis le mercredi 6 janvier.")
+        XCTAssertEqual(said("combien j'ai gagné les deux derniers mois").text, "Environ 170 € brut depuis le jeudi 12 novembre.")
+        XCTAssertEqual(said("combien j'ai fait entre Noël et le nouvel an").text, "5 h de taf du 25 au 31 décembre.")
+        XCTAssertEqual(said("il me reste combien de jours de taf ce mois").text, "Encore 2 jours de taf ce mois-ci, 12 h.")
+        XCTAssertEqual(said("je bosse combien d'heures d'ici la fin du mois").text, "Encore 12 h prévues ce mois-ci.")
+        XCTAssertEqual(said("je bosse combien de samedis ce mois-ci").text, "2 samedis au taf ce mois-ci.")
+        XCTAssertEqual(said("quel est le mois où j'ai le moins bossé").text, "7 h en novembre 2026.")
+        XCTAssertTrue(said("combien je vais avoir à la fin du mois").text.hasPrefix("Environ 140 €"), said("combien je vais avoir à la fin du mois").text)
+        XCTAssertEqual(said("raconte ma semaine").text, "J'ai aucune heure de taf notée cette semaine.")
+    }
+
     /// Une session à confirmer ne gonfle aucun total, mais une prévision la garde.
     func testWaitingSessionsStayOutOfTotals() {
         let now: Date = at(15, 16)

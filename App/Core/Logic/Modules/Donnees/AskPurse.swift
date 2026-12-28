@@ -89,7 +89,7 @@ struct AskPurse {
 
     /// « Le mois où j'ai le plus gagné » : sur un an, au taux de chaque mois.
     private func bestMonth() -> AskAnswer? {
-        guard words.contains("mois"), says("le plus", "le mieux", "meilleur mois", "plus gros mois"), has("gagn", "touch", "paye", "paie", "salaire") else { return nil }
+        guard words.contains("mois") && says("le plus", "le mieux", "meilleur mois", "plus gros mois") || says("plus grosse paie", "plus grosse paye", "meilleure paie", "meilleure paye", "plus gros salaire", "meilleur salaire"), has("gagn", "touch", "paye", "paie", "salaire") else { return nil }
         // « En 2026 » : les douze mois de cette année-là.
         let span: AskPeriod? = AskRules.namedSpan(words, now: now, calendar: calendar)
         let earned: [(month: DateInterval, gross: Double)] = (0..<24).compactMap { (back: Int) -> (month: DateInterval, gross: Double)? in

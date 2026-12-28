@@ -35,7 +35,7 @@ struct AskIf {
         guard says("si je fais", "si je bosse", "si je travaille", "si j ai", "si je faisais", "si je taffe"), has("combien", "gagn", "touch", "paye"),
               !says("de plus", "en plus", "par jour", "par nuit", "h par mois", "heures par mois"), !has("nuit", "dimanche", "ferie", "pause", "conge", "trajet"),
               ScheduleTextParser.parseRanges(in: question).isEmpty,
-              let said = DonneesText.matches("(?i)\\b(?:si je|si j['’]ai)\\b[^\\d]{0,14}(\\d{1,3})\\s?(?:h|heures?)\\s?(\\d{2})?\\b(?!\\s*(?:à|-|/)\\s*\\d)", in: question).first, said.count > 2, let hours = Int(said[1]), hours > 0,
+              let said = DonneesText.matches("(?i)\\b(?:si je|si j['’]ai)\\b[^\\d]{0,14}(\\d{1,3})\\s?(?:h|heures?)\\s?(\\d{2})?\\b(?!\\s*(?:à|-|/)?\\s*\\d)", in: question).first, said.count > 2, let hours = Int(said[1]), hours > 0,
               let rate = rate, rate > 0 else { return nil }
         // « 20 h par semaine » : la paie se compte au mois.
         let isWeekly: Bool = says("par semaine", "la semaine", "chaque semaine", "toutes les semaines")

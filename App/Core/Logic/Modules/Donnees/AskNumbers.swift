@@ -47,7 +47,7 @@ struct AskNumbers {
             guard let one = facts.contract(on: now, calendar: calendar) else { return reply("10 % de ta paie, à la fin d'un CDD.", "Pas pour un job de vacances. À vérifier", "leaving_job") }
             return one.kind == .cdd || one.kind == .interim
                 ? reply("10 % de tout ce que t'as gagné, à la fin du contrat.", "Pas pour un job de vacances, ni si tu refuses un CDI. À vérifier", "leaving_job")
-                : reply("Non, elle va avec un CDD ou l'intérim.", "À vérifier", "leaving_job")
+                : reply("Pas de prime de fin : elle va avec un CDD ou l'intérim.", one.kind == .cdi ? "Le tien est noté en CDI. À vérifier" : "À vérifier", "leaving_job")
         }
         if words.contains("apl") || words.contains("bourse") || says("aide au logement", "aides au logement") { return reply("Ça dépend de tes revenus : la simulation officielle est sur \(!words.contains("bourse") ? "caf.fr" : "messervices.etudiant.gouv.fr").", nil) }
         if has("dispo", "disponibilite"), has("envoy", "envoi", "donner", "transmet") || says("mes dispos", "mes disponibilites"), !words.contains("combien") { return reply("Tes créneaux libres sont prêts à envoyer.", nil, "availability_planner") }
@@ -203,7 +203,9 @@ struct AskNumbers {
     private func record() -> AskAnswer? {
         let isRecord: Bool = has("record") || ((words.contains("plus") || has("pire", "meilleur")) && has("grosse", "gros", "long", "chargee", "pire", "meilleur"))
             || says("quel mois", "quelle semaine") && words.contains("plus") && has("boss", "travail", "taf") && !has("gagn", "dimanche", "nuit")
-        guard isRecord, !has("affile", "suite", "conge", "vacance", "pose", "repos", "pont", "date", "moment") else { return nil }
+        // « Le mois où j'ai le moins bossé » : le mois en cours n'est pas fini, il ne compte pas.
+        let isLeast: Bool = says("le moins") && words.contains("mois") && words.contains("ai") && has("boss", "travail", "taf")
+        guard isRecord || isLeast, !has("affile", "suite", "conge", "vacance", "pose", "repos", "pont", "date", "moment") else { return nil }
         // « Mon meilleur mois de 2026 » : seulement cette année-là.
         let span: AskPeriod? = AskRules.namedSpan(words, now: now, calendar: calendar)
         let list: [SessionFact] = worked.filter { (s: SessionFact) -> Bool in span.map { s.start >= $0.interval.start && s.start < $0.interval.end } ?? true }
@@ -216,6 +218,15 @@ struct AskNumbers {
             totals[key, default: 0] += minutes(s)
         }
         let ranked: [(key: Date, value: Int)] = totals.sorted { ($0.value, $0.key) > ($1.value, $1.key) }
+        if isLeast {
+            let done: [(key: Date, value: Int)] = ranked.filter { (one: (key: Date, value: Int)) -> Bool in
+                // Le premier mois noté, pris en route, n'est pas entier non plus.
+                guard one.key < FactPeriods.month(now, calendar: calendar).start, let first = worked.map({ $0.start }).min() else { return false }
+                return first < one.key || calendar.component(.day, from: first) <= 7 || !calendar.isDate(first, equalTo: one.key, toGranularity: .month)
+            }
+            guard done.count > 1, let least = done.last else { return reply("Il me faut au moins deux mois finis.", nil, "recaps") }
+            return reply("\(hours(least.value)) en \(DonneesText.months[calendar.component(.month, from: least.key) - 1]) \(calendar.component(.year, from: least.key)).", "Sur \(done.count) mois finis.", "recaps")
+        }
         guard let best = ranked.first else { return nil }
         // Le podium : les trois premières, la meilleure en haut.
         let podium: [AskBar] = ranked.count < 2 ? [] : ranked.prefix(3).enumerated().map { (index: Int, one: (key: Date, value: Int)) -> AskBar in
@@ -379,6 +390,10 @@ enum AskShort {
         guard !bare.isEmpty, bare.count <= 3 else { return nil }
         if bare == ["resume", "semaine"] || bare == ["bilan", "semaine"] { return "combien j'ai bossé cette semaine" }
         if bare == ["resume", "mois"] || bare == ["bilan", "mois"] { return "combien j'ai bossé ce mois" }
+        if bare == ["raconte", "semaine"] || bare == ["raconte", "moi", "semaine"] { return "combien j'ai bossé cette semaine" }
+        if bare == ["raconte", "mois"] || bare == ["raconte", "moi", "mois"] { return "combien j'ai bossé ce mois" }
+        if bare == ["prochaine", "semaine"] || bare == ["semaine", "prochaine"], words.contains("ma") { return "j'ai quoi la semaine prochaine" }
+        if bare == ["ferie"] || bare == ["feries"] || bare == ["prochain", "ferie"] { return "c'est quand le prochain férié" }
         if bare == ["journee"], words.contains("ma") { return "j'ai quoi aujourd'hui" }
         if bare == ["semaine"], words.contains("ma") { return "j'ai quoi cette semaine" }
         if bare == ["week", "end"] || bare == ["weekend"] { return "j'ai quoi ce week-end" }

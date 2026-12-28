@@ -16,7 +16,7 @@ struct AskStraight {
     }
 
     func answer() -> AskAnswer? {
-        for one in [tillTheEnd, monthTotal, monthMissing, nextOnes, trueRate, pauseTime, takenHours, payDay, elsewhere, homeTonight, sameTime, wifi, edgeDay, moreHours, restBetween, readSlip, otherHours, contractOver, kilometres, sleepEnough, forgottenBreak] {
+        for one in [tillTheEnd, monthTotal, monthMissing, nextOnes, trueRate, pauseTime, takenHours, payDay, elsewhere, homeTonight, sameTime, wifi, edgeDay, moreHours, beforeDay, restBetween, readSlip, otherHours, contractOver, kilometres, sleepEnough, forgottenBreak] {
             if let found = one() { return found }
         }
         return nil
@@ -57,7 +57,7 @@ struct AskStraight {
         guard says("fin du contrat", "fin de mon contrat", "fin du cdd", "fin de mon cdd", "fin de la mission", "fin de ma mission"), words.contains("combien"), has("rest", "avant", "encore"),
               has("heure", "jour", "semaine", "creneau", "shift", "service"), !has("prime", "conge", "gagn", "touch"),
               let contract = facts.job(on: now, calendar: calendar) else { return nil }
-        guard let end = contract.end else { return has("jour") ? nil : reply("Ton contrat n'a pas de fin notée.", nil, page: .employment) }
+        guard let end = contract.end else { return has("jour") && has("contrat") ? nil : reply("Ton contrat n'a pas de fin notée.", nil, page: .employment) }
         let left: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end)).day ?? 0
         if left < 0 { return nil }
         let day: String = DonneesText.day(end, calendar: calendar)
@@ -140,6 +140,20 @@ struct AskStraight {
         return reply("Non, rien ne se chevauche \(name).", "D'après ton planning et ton emploi du temps.")
     }
 
+    /// « Combien de jours de taf avant Noël ? », « combien d'heures avant le 25 ? » : ce qui est prévu d'ici là.
+    private func beforeDay() -> AskAnswer? {
+        guard words.contains("combien"), words.contains("avant"), has("jour", "heure", "service", "creneau", "shift"), has("taf", "boss", "travail", "boulot", "service", "creneau", "shift"), !has("contrat", "conge", "vacance", "prevenir", "delai"),
+              let index = words.firstIndex(of: "avant"), let day = AskContext.namedDay(Array(words[(index + 1)...]), now: now, calendar: calendar, future: true), day > now else { return nil }
+        let work: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.end > now }
+        let ahead: [ShiftFact] = work.filter { $0.start < day }
+        let limit: String = "avant le \(DonneesText.day(day, calendar: calendar))"
+        // Un planning s'arrête souvent bien avant : le dire, sinon le compte paraît faux.
+        let basis: String = work.map { $0.start }.max().map { $0 < day ? "Ton planning s'arrête le \(DonneesText.day($0, calendar: calendar))." : "D'après ton planning dans l'app." } ?? "Aucun planning noté."
+        if ahead.isEmpty { return reply("Aucun jour de taf prévu \(limit).", basis) }
+        let days: Int = Set(ahead.map { calendar.startOfDay(for: $0.start) }).count
+        return reply("\(DonneesText.plural(days, "jour", "jours")) de taf \(limit), \(Formatting.duration(minutes: ahead.reduce(0) { $0 + $1.minutesLeft(now) })).", basis)
+    }
+
     /// « Je peux bosser plus cette semaine ? » : où t'en es, face au maximum d'une semaine.
     private func moreHours() -> AskAnswer? {
         guard words.contains("peux") || words.contains("puis"), words.contains("plus"), has("boss", "travail", "heure"), !has("gagn", "paye", "chef", "patron", "contrat", "pas", "combien", "suppl", "complem", "refus", "non"),
@@ -189,6 +203,10 @@ struct AskStraight {
               let first = DonneesText.weekdayDate([days[0]], now: now, calendar: calendar, future: true),
               let second = (1...6).compactMap({ calendar.date(byAdding: .day, value: $0, to: first) }).first(where: { DonneesText.weekdays[calendar.component(.weekday, from: $0) - 1] == days[1] }) else { return nil }
         let work: [ShiftFact] = facts.shifts.filter { $0.activity == .work }
+        // Un des deux jours sans taf : le dire, pas compter les heures d'un seul.
+        for day in [first, second] where !work.contains(where: { calendar.isDate($0.start, inSameDayAs: day) }) {
+            return reply("Rien de prévu en taf \(DonneesText.day(day, calendar: calendar)).", "D'après ton planning dans l'app.", "rest_alert")
+        }
         guard let end = work.filter({ calendar.isDate($0.start, inSameDayAs: first) }).map({ $0.end }).max(),
               let start = work.filter({ calendar.isDate($0.start, inSameDayAs: second) }).map({ $0.start }).min(), start > end else { return nil }
         let rest: Int = Int(start.timeIntervalSince(end) / 60)
