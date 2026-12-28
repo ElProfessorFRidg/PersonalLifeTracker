@@ -59,10 +59,12 @@ struct OwedMoneyCard: View {
         let slips: ArgentPayslipData = ArgentPayslipData.load()
         var gap: Int = 0
         var netPerHour: Int = 0
+        let extra: Int = modules.isActive("extra_time") ? OwedMoney.extraMinutes(CTExtraTimeView.store.load(defaultValue: []), slips: slips, calendar: calendar) : 0
         // Sans fiche saisie, rien à comparer : six mois de paie ne sont pas recalculés pour rien.
-        if slips.slips.values.contains(where: { $0.paidMinutes != nil }), let rate = PayRateRules.current(job.rates, on: now, calendar: calendar) {
+        let hasSlip: Bool = slips.slips.values.contains(where: { $0.paidMinutes != nil })
+        if hasSlip || extra > 0, let rate = PayRateRules.current(job.rates, on: now, calendar: calendar) {
             let ctx: ArgentContext = ArgentContext(facts: facts, job: job, config: ArgentConfig.load(facts: facts, job: job), now: now, calendar: calendar)
-            gap = ArgentReconciliation.totalGapMinutes(ctx.reconciliation(slips: slips, closingDay: ctx.closingDay(periodActive: modules.isActive("pay_period"))))
+            if hasSlip { gap = ArgentReconciliation.totalGapMinutes(ctx.reconciliation(slips: slips, closingDay: ctx.closingDay(periodActive: modules.isActive("pay_period")))) }
             netPerHour = PayMath.roundedCents(rate.hourlyGross * ctx.config.netRatio)
         }
         let birth: Date? = birthStamp == 0 ? nil : Date(timeIntervalSince1970: birthStamp)
@@ -70,6 +72,6 @@ struct OwedMoneyCard: View {
         let netShort: Int = short.map { ArgentConfig.load(facts: facts, job: job).net($0.grossCents) } ?? 0
         return OwedMoney.lines(gapMinutes: gap, netPerHour: netPerHour, expenses: modules.isActive("expenses") ? ArgentExpensesData.load().expenses : [],
                                travel: modules.isActive("travel_cost") ? ArgentTravelData.load() : ArgentTravelData(), weeklyHours: job.contract?.weeklyHours ?? 0,
-                               smicCents: netShort)
+                               smicCents: netShort, extraMinutes: extra)
     }
 }

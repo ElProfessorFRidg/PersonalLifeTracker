@@ -598,6 +598,20 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(lines.first?.detail.replacingOccurrences(of: "\u{00A0}", with: " "), "3 h d'écart")
     }
 
+    func testExtraTimeSaidUnpaidIsOwedOnlyOnce() {
+        let entries: [CTExtraEntry] = [CTExtraEntry(date: d(2026, 11, 12), label: "Rangement", minutes: 40, paid: "no"),
+                                       CTExtraEntry(date: d(2026, 12, 3), label: "Briefing", minutes: 60, paid: "no"),
+                                       CTExtraEntry(date: d(2026, 12, 4), label: "Briefing", minutes: 30, paid: "yes"),
+                                       CTExtraEntry(date: d(2026, 12, 5), label: "Briefing", minutes: 15)]
+        XCTAssertEqual(OwedMoney.extraMinutes(entries, slips: ArgentPayslipData(), calendar: cal), 100)
+        var slip: ArgentPayslip = ArgentPayslip()
+        slip.paidMinutes = 2400
+        XCTAssertEqual(OwedMoney.extraMinutes(entries, slips: ArgentPayslipData(slips: ["none|2026-11": slip]), calendar: cal), 60)
+        let lines = OwedMoney.lines(gapMinutes: 0, netPerHour: 900, expenses: [], travel: ArgentTravelData(), weeklyHours: 12, extraMinutes: 60)
+        XCTAssertEqual(lines.map { $0.moduleID }, ["extra_time"])
+        XCTAssertEqual(lines.first?.cents, 900)
+    }
+
     /// 12,00 € au lieu de 12,31 € en novembre, puis de 12,51 € en décembre.
     func testSmicGapFollowsEachDate() {
         var job: ArgentJob = ArgentJob()

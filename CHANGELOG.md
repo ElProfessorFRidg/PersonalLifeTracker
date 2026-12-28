@@ -13,6 +13,7 @@
 - Paie : heures sup comparées au contrat de la semaine en question, prime annuelle versée le bon mois, primes par session comptées une fois.
 - Heures : Accueil, Statistiques, Paie, Mon contrat et Demande-moi donnent le même total, à la seconde près. Une nuit se partage à minuit partout.
 - Primes : une nuit de 20 h à 2 h ne compte qu'un panier, et la prime du soir continue après minuit.
+- Paie : « On te doit » compte aussi les minutes en plus que t'as notées « Non payé ».
 - Congés : le solde ne retombe plus à zéro le 1er juin, ce qui reste de l'année d'avant est gardé.
 - Fin de mois et seuil d'impôt comptent tous tes jobs.
 - Supprimer un lieu ou un employeur range aussi ses créneaux et ses trajets, et « Annuler » remet tout. Un employeur avec un contrat se supprime.
