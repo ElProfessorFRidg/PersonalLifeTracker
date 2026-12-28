@@ -555,7 +555,9 @@ struct SmartMoment {
     func discoveries(seen: Set<String>, hidden: Set<String>, hasWidget: Bool) -> [SmartPick] {
         let done: [SessionFact] = facts.sessions.filter { $0.isConfirmed && $0.end != nil && ($0.activity == .work || $0.activity == .education) }
         guard let first = done.first else { return [] }
-        let weeks: Int = Int(now.timeIntervalSince(first.start) / 604_800)
+        // Les semaines où t'as vraiment quelque chose, celle en cours à part : après un contrat fini, elles n'avancent plus.
+        let thisWeek: Date = FactPeriods.week(now, calendar: calendar).start
+        let weeks: Int = Set(done.filter { $0.start < thisWeek }.map { FactPeriods.week($0.start, calendar: calendar).start }).count
         let count: String = DonneesText.plural(done.count, "session", "sessions")
         var pool: [SmartPick] = []
         let coming: Int = work.filter { $0.start > now }.count
