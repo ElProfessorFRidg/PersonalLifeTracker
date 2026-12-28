@@ -74,6 +74,7 @@ struct AskTopics {
 
     private func leaving() -> AskAnswer? {
         if has("chomage") {
+            if has("entrepreneur", "autoentrepreneur") { return reply("Pas sur ce que tu gagnes en auto-entrepreneur : tu n'y cotises pas.", "Tes contrats de salarié comptent toujours. À vérifier", "leaving_job") }
             if has("demission") { return reply("Non, en principe. Quelques cas l'ouvrent, comme suivre ton conjoint qui déménage.", "À vérifier avec France Travail avant de partir.", "leaving_job") }
             guard let one = contract, let right = JobLossRight.of(contracts: facts.contracts, leaving: one, lastDay: one.end ?? now, leavesEarly: false, calendar: calendar) else {
                 return reply("Il faut \(JobLossRight.neededDays) jours de contrat en deux ans.", "Pas après une démission, sauf exceptions. À vérifier", "leaving_job")

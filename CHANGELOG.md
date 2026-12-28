@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 28 décembre
+- Demande-moi connaît les règles d'avant 18 ans : pause, dimanche, jour férié, charges lourdes, bar, accord des parents, job d'été. Il répond aussi sur la colo, le Cesu et l'auto-entreprise.
+- « J'ai livré de 19h à 22h30 », « je garde Léo mercredi 14h 18h » : c'est du taf, noté comme tel. Des heures pas encore passées, dites sans jour, vont à hier.
 - Outils : la tuile Rotation montre la lettre de ta semaine, Coût du trajet ce que t'as payé ce mois-ci.
 - Deux jobs : « j'ai bossé dimanche de 10h à 14h au Zinc » garde le bon lieu, donc le bon taux (la session restait sans lieu). « Samedi 18h 23h au Zinc » se lit, « je gagne plus où ? » et « je dépasse 48h ? » répondent.
 - Apprenti : « je suis au CFA quand ? », « en entreprise demain ? », heures de CFA comptées à part, jours de CFA au taf, anniversaire et salaire, carte des métiers, changer de patron.

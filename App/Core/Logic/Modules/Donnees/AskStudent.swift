@@ -57,8 +57,8 @@ struct AskStudent {
     }
 
     private func tutoring() -> AskAnswer? {
-        guard says("cours particuliers", "cours particulier", "donne des cours", "donner des cours", "soutien scolaire", "auto entrepreneur", "autoentrepreneur", "micro entrepreneur") else { return nil }
-        if has("entrepreneur", "autoentrepreneur") { return reply("Compte tes heures ici. Ce que tu gagnes se déclare sur autoentrepreneur.urssaf.fr.", "À vérifier") }
+        guard says("cours particuliers", "cours particulier", "donne des cours", "donner des cours", "soutien scolaire", "auto entrepreneur", "autoentrepreneur", "micro entrepreneur") || !Set(words).isDisjoint(with: ["urssaf", "siret", "acre"]) else { return nil }
+        if has("entrepreneur", "autoentrepreneur") || !Set(words).isDisjoint(with: ["urssaf", "siret", "acre"]) { return reply("Compte tes heures ici. Ce que tu gagnes se déclare sur autoentrepreneur.urssaf.fr.", "Chaque mois ou chaque trimestre. À vérifier") }
         if words.contains(where: { $0.hasSuffix("h") && $0.count > 1 }) { return nil }
         return AskAnswer(text: "C'est un taf : ajoute-le dans Emploi, avec ton tarif de l'heure.", basis: nil, understood: true, moduleID: "", page: .employment)
     }

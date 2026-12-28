@@ -90,7 +90,7 @@ enum QuickTyping {
                 out.append(part)
             }
         }
-        return alike(out.joined(separator: " "))
+        return WorkVerbs.plain(alike(out.joined(separator: " ")))
     }
 
     /// « Tu peux noter que j'ai dépensé 15 € », « mets-moi en congé du 8 au 12 » : la demande sans sa politesse.

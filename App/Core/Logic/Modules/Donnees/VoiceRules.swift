@@ -444,8 +444,10 @@ enum VoiceRules {
                                pause: Int?) -> VoiceResult {
         let named: Date? = namedDay(words, now: now, calendar: calendar)
         // « De 22h à 6h cette nuit », dit le matin, ou « de 19h à 23h » dit après minuit : ça a commencé la veille.
+        // « De 19h à 22h30 », dit à 17 h sans nommer le jour : hier aussi.
+        let isBare: Bool = Set(words).isDisjoint(with: ["ce", "soir", "aujourd", "matin", "aprem", "midi", "dej"])
         let isOver: Bool = named == nil && a.hour * 60 + a.minute > calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
-            && (b.hour < a.hour || calendar.component(.hour, from: now) < 5)
+            && (b.hour < a.hour || calendar.component(.hour, from: now) < 5 || isBare)
         let day: Date = named ?? calendar.date(byAdding: .day, value: isOver ? -1 : 0, to: calendar.startOfDay(for: now)) ?? now
         // « De 5h à 9h ce soir » : 17 h à 21 h.
         let isLate: Bool = (words.contains("soir") || words.contains("aprem")) && !words.contains("matin") && a.hour < 12 && a.hour > 0 && !a.isPadded && b.hour < 12 && !b.isPadded
