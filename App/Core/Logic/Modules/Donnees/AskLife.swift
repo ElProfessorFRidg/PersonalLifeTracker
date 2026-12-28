@@ -80,7 +80,7 @@ struct AskLife {
 
     /// « On m'a appelé pour bosser ce soir ».
     private func calledIn() -> AskAnswer? {
-        guard says("on m a appele", "ils m ont appele", "on me rappelle", "on m appelle", "ils m appellent", "mon chef m a appele", "ma cheffe m a appele", "on m a demande de venir", "ils me demandent de venir"), has("boss", "taf", "travail", "ven", "remplac") else { return nil }
+        guard says("on m a rappele", "on m a rappelee", "ils m ont rappele", "ils m ont rappelee", "on m a appelee", "on m a appele", "ils m ont appele", "on me rappelle", "on m appelle", "ils m appellent", "mon chef m a appele", "ma cheffe m a appele", "on m a demande de venir", "ils me demandent de venir"), has("boss", "taf", "travail", "ven", "remplac", "repos") else { return nil }
         return reply("Regarde ce que ça te rapporte avant de répondre.", "T'as le droit de dire non si c'est pas à ton planning. À vérifier", "last_minute_offer")
     }
 

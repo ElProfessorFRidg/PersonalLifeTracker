@@ -97,6 +97,10 @@ enum AskReading: Equatable {
         // « Mercredi je suis de quelle heure à quelle heure ? » : les horaires de ce jour.
         if text.contains("de quelle heure a quelle heure"), !words.contains("cours"), let day = words.first(where: { DonneesText.weekdays.contains($0) || $0 == "demain" }) { return DonneesText.words("je bosse \(day)") }
         if let days = freeDays(text, words: words) { return days }
+        // « Le 31, je bossais ? » : le 31 passé.
+        if !words.contains("combien"), !words.contains("si"), !words.contains("quand"), let index = words.firstIndex(where: { $0 == "bossais" || $0 == "travaillais" || $0 == "taffais" }), index > 0, words[index - 1] == "je" {
+            return DonneesText.words("j ai bosse") + words[..<(index - 1)] + words[(index + 1)...]
+        }
         // « Je suis de service ce soir ? » : le taf, dit comme en salle.
         if text.contains("suis de service"), let index = words.firstIndex(of: "service") { return DonneesText.words("je bosse") + words[(index + 1)...] }
         if ["c est quand mon prochain week end", "mon prochain week end", "mon prochain week end c est quand", "c est quand mon prochain weekend", "mon prochain weekend"].contains(text) { return DonneesText.words("mon prochain week-end libre") }

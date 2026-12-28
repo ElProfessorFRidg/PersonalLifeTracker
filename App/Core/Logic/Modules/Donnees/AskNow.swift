@@ -93,7 +93,7 @@ struct AskNow {
     private func soLong() -> AskAnswer? {
         guard ["ca fait combien de temps que je bosse", "ca fait combien de temps que je travaille", "je bosse depuis combien de temps", "je travaille depuis combien de temps",
                "depuis combien de temps je bosse", "depuis combien de temps je travaille", "je bosse depuis quand", "je suis au taf depuis quand", "je suis au taf depuis combien de temps",
-               "depuis quand je suis au taf"].contains(folded),
+               "depuis quand je suis au taf", "je suis la depuis combien de temps", "je suis la depuis quand", "ca fait combien de temps que je suis la", "depuis combien de temps je suis la"].contains(folded),
               let session = facts.sessions.first(where: { $0.activity == .work && $0.end == nil && $0.start <= now }) else { return nil }
         let minutes: Int = session.countedMinutes(base: facts.base, now: now, calendar: calendar)
         return AskAnswer(text: "\(Formatting.duration(minutes: minutes)), depuis \(Formatting.clock(session.start, calendar: calendar)).", basis: nil, understood: true, moduleID: "end_of_day_countdown")

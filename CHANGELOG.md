@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Demande-moi la nuit : combien de nuits, d'affilée, la plus longue, la dernière, l'heure de la relève, l'astreinte et le repos de sécurité, tes fériés bossés. « Le 31 je bossais ? » parle du 31 passé.
 - « Annuler » aussi après avoir retiré une option du bac ou oublié un code d'horaire.
 - Demande-moi en resto : la coupure compte le midi déjà fait et dit ce qu'il en reste, « j'ai fermé combien de fois » compte les soirs faits, « je suis en repos quand » et « mon prochain week-end » continuent avec tes jours d'habitude quand le planning s'arrête. Réponses sur l'amplitude, les 39 h, l'argent retiré de la paie, un client parti sans payer, les chaussures de sécurité.
 - Demande-moi pour un temps plein : « impôts » ne parle plus du seuil étudiant (le rappel non plus). Réponses sur le congé paternité, maternité, enfant malade, mariage, la prime d'ancienneté, l'entretien, la clause de non-concurrence, la convention, le délai de planning et une boîte qui ferme.
