@@ -763,7 +763,7 @@ enum ConventionOverrides {
     /// Surcharges enregistrées pour ce pack (vides si aucune ou illisibles).
     static func load(packID: String, defaults: UserDefaults) -> ConventionRules {
         guard let data = defaults.data(forKey: key(packID: packID)) else { return ConventionRules() }
-        return (try? JSONDecoder().decode(ConventionRules.self, from: data)) ?? ConventionRules()
+        return (try? JSONRepair.read(ConventionRules.self, from: data, defaultValue: ConventionRules())) ?? ConventionRules()
     }
 
     /// Enregistre des surcharges valides. Renvoie les erreurs (rien n'est écrit s'il y en a). Surcharges vides : supprime la clé.

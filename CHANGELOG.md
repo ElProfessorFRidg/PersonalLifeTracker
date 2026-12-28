@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
-- Mises à jour : un champ ajouté par une nouvelle version ne fait plus perdre les éléments gardés avant (choses à faire, dettes, leçons, réglages, lieux repérés).
+- Mises à jour : si une nouvelle version ajoute un champ, les éléments gardés avant restent tous (choses à faire, dettes, leçons, réglages, lieux repérés).
 - Rappels : « en sortant du taf » sonne aussi quand tu finis tard, une chose à faire un jour plein sonne avant de partir, et l'alerte d'heures du contrat passe pendant un service de nuit. Avant, ces trois-là disparaissaient dans les heures calmes.
 - Départ en vacances : cinq étapes utiles au lieu de sept, et le rappel dit lesquelles restent.
 - Candidatures : la relance attend le lundi quand elle tombe un dimanche.
