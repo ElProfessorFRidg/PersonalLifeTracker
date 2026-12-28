@@ -269,6 +269,7 @@ struct PlanningShiftEditView: View {
         start = draft.start
         end = draft.end
         let last: UUID? = allShifts.last(where: { $0.activity == .work && $0.placeUID != nil })?.placeUID
+            ?? facts?.sessions.last(where: { $0.activity == .work && $0.placeID != nil })?.placeID
         let taf: [Place] = places.filter { $0.type == .taf }
         if let usual = draft.placeID, places.contains(where: { $0.uid == usual }) {
             placeID = usual

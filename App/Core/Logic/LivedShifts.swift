@@ -27,6 +27,11 @@ enum LivedShifts {
         return lived.isEmpty ? facts.shifts : (facts.shifts + lived).sorted { $0.start < $1.start }
     }
 
+    /// Les mêmes, en plages : « fermeture », « lundi matin », « comme la semaine dernière ».
+    static func intervals(_ facts: AppFacts, now: Date, calendar: Calendar) -> [DateInterval] {
+        return habits(facts, now: now, calendar: calendar).filter { $0.activity == .work && $0.end > $0.start }.map { DateInterval(start: $0.start, end: $0.end) }
+    }
+
     /// Une session par créneau : la pause du midi ne coupe pas la journée en deux.
     private static func joined(_ sessions: [SessionFact], calendar: Calendar) -> [ShiftFact] {
         var result: [ShiftFact] = []

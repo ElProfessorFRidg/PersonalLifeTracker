@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
-- Tes horaires types s'apprennent aussi avec tes heures faites : même sans planning rentré, l'app propose tes créneaux, ta semaine et ta rotation. 8 h 52, 9 h 03, 8 h 58 un samedi, c'est ton 9 h. Une semaine qui a un planning garde le sien.
+- Tes horaires types s'apprennent aussi avec tes heures faites : même sans planning rentré, l'app propose tes créneaux, ta semaine et ta rotation. 8 h 52, 9 h 03, 8 h 58 un samedi, c'est ton 9 h. Une semaine qui a un planning garde le sien. « Mêmes horaires que la semaine dernière » et « samedi fermeture » les lisent aussi.
 - Régularité s'ouvre sur les cours quand t'as que des cours. Une proposition de l'Accueil ne compte plus les semaines vides.
 - Demande-moi : « je suis malade » ne propose plus d'effacer ta dernière session, « 2h sup samedi » rallonge la session, « j'ai mangé 45 min hier » note la pause, « j'arrête le taf » donne les bonnes démarches. Et des réponses justes pour « vacances de février quand », « net de 12,02 », « je veux un CDI », « certificat de travail », « mon total depuis le début ».
 - Ancien taf ou jour de congé : y passer en client ne lance plus de session de taf. Une courte visite n'est pas comptée, une longue te demande. Si t'y rebosses, un seul « oui » suffit et tout reprend.

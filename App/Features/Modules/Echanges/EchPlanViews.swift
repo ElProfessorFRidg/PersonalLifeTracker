@@ -166,7 +166,7 @@ struct EchProposalView: View {
         if let old = UserDefaults.standard.object(forKey: "plt.plan_proposals.avoidSunday") as? Bool { return old }
         let calendar: Calendar = Calendar.current
         let sunday: Date = PlanningRules.days(ofWeekStarting: targetMonday(), calendar: calendar).last ?? targetMonday()
-        return !PlanningHabits.knows(sunday, shifts: facts.shifts, now: Date(), calendar: calendar)
+        return !PlanningHabits.knows(sunday, shifts: LivedShifts.habits(facts, now: Date(), calendar: calendar), now: Date(), calendar: calendar)
     }
 
     private func line(_ slot: EchBusy) -> String {

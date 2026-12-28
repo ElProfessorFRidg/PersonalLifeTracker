@@ -323,8 +323,12 @@ enum IntentActions {
             let context: ModelContext = try IntentStore.sharedContainer().mainContext
             let known: [PlannedShift] = try context.fetch(FetchDescriptor<PlannedShift>(sortBy: [SortDescriptor(\PlannedShift.start, order: .reverse)])).filter { $0.activity == .work }
             let last: PlannedShift? = known.first { $0.placeUID != nil }
+            // Jamais de planning rentré : le lieu de ta dernière session de taf.
+            let facts: AppFacts? = last != nil ? nil : try? FactsBuilder.load(context: context, base: AppSettings().calculationBase)
+            let place: UUID? = last?.placeUID ?? facts?.sessions.last(where: { $0.activity == .work && $0.placeID != nil })?.placeID
+            let employer: UUID? = last?.employerUID ?? facts?.contract(on: Date(), placeID: place, calendar: Calendar.current)?.employerID
             let missing: [DateInterval] = slots.filter { (slot: DateInterval) -> Bool in !known.contains { $0.start == slot.start && $0.end == slot.end } }
-            let created: [PlannedShift] = missing.map { PlannedShift(start: $0.start, end: $0.end, activity: .work, placeUID: last?.placeUID, employerUID: last?.employerUID) }
+            let created: [PlannedShift] = missing.map { PlannedShift(start: $0.start, end: $0.end, activity: .work, placeUID: place, employerUID: employer) }
             PlanningJobs.assign(created, context: context)
             PlanningActions.add(created, message: "", context: context, undo: nil)
             return IntentDialogs.shiftsAdded(created.count)

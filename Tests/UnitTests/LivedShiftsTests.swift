@@ -46,6 +46,15 @@ final class LivedShiftsTests: XCTestCase {
         XCTAssertEqual(LivedShifts.habits(facts, now: now, calendar: calendar).map { $0.minutes }, [480])
     }
 
+    /// « Comme la semaine dernière » et « samedi fermeture », sans planning rentré.
+    func testMessagesReadYourRealHours() {
+        let monday: Date = makeDate(calendar, 2026, 12, 7, 0, 0)
+        let known: [DateInterval] = LivedShifts.intervals(lived, now: now, calendar: calendar)
+        let same: PlanningMessageParser.Result = PlanningMessageParser.read("Mêmes horaires que la semaine dernière", week: monday, calendar: calendar, now: now, guessesWeek: true, known: known)
+        XCTAssertEqual(same.entries.flatMap { $0.ranges }.map { [$0.startMinutes, $0.endMinutes] }, [[540, 900]])
+        XCTAssertEqual(ClosingHours.open(known, weekday: 5, calendar: calendar), 540)
+    }
+
     func testNothingFromUnconfirmedOrRunning() {
         var facts: AppFacts = AppFacts()
         var doubtful: SessionFact = session(0, (9, 0), (12, 0))

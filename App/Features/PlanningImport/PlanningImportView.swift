@@ -230,7 +230,7 @@ struct PlanningImportView: View {
         acceptedSkippedLines = false
         model.readMessage(String(message.prefix(12_000)), week: messageWeek, guessesWeek: !hasPickedWeek,
                           names: PlanningImportModel.parseNames(profileNames),
-                          known: knownShifts.workSlots.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }, isTyped: isTyped)
+                          known: PlanningImportModel.knownHours(in: context, planned: knownShifts), isTyped: isTyped)
     }
 
     private func keep() {

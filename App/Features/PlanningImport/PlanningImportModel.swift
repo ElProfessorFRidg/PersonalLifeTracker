@@ -219,6 +219,14 @@ final class PlanningImportModel {
         start(image: rotated, names: names, notice: notice, triesOtherOrientations: false)
     }
 
+    /// Ton planning, et tes heures faites les semaines où il n'y en a pas.
+    static func knownHours(in context: ModelContext, planned: [PlannedShift]) -> [DateInterval] {
+        if let facts = try? FactsBuilder.load(context: context, base: AppSettings().calculationBase) {
+            return LivedShifts.intervals(facts, now: Date(), calendar: PlanningSupport.calendar)
+        }
+        return planned.workSlots.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }
+    }
+
     /// `known` : créneaux déjà au planning, pour « mêmes horaires que la semaine dernière ».
     /// `isTyped` : quelques créneaux écrits à la main, ils ne disent rien du reste de la semaine.
     func readMessage(_ text: String, week: Date, guessesWeek: Bool, names: [String], person: String? = nil, known: [DateInterval] = [], isTyped: Bool = false) {

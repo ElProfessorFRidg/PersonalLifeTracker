@@ -24,8 +24,7 @@ enum PlanningJobs {
         let to: Date = now.addingTimeInterval(60 * 86_400)
         return AskJobs.split(facts, now: now, calendar: calendar).compactMap { (job: AskJob) -> PlanningJob? in
             guard let contract = job.facts.contracts.last(where: { $0.employerID != nil }), let employer = contract.employerID else { return nil }
-            let known: [DateInterval] = job.facts.shifts.filter { $0.activity == .work && $0.start > from && $0.start < to && $0.end > $0.start }
-                .map { DateInterval(start: $0.start, end: $0.end) }
+            let known: [DateInterval] = LivedShifts.intervals(job.facts, now: now, calendar: calendar).filter { $0.start > from && $0.start < to }
             return PlanningJob(id: employer, name: job.name, words: job.words, places: contract.placeIDs, known: known)
         }
     }

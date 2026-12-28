@@ -42,7 +42,8 @@ struct PlanningAddView: View {
     private static func defaultPlace(_ facts: AppFacts) -> UUID? {
         let taf: [PlaceFact] = facts.places.filter { $0.type == .taf }
         let last: UUID? = facts.shifts.last(where: { (s: ShiftFact) -> Bool in s.activity == .work && taf.contains(where: { $0.id == s.placeID }) })?.placeID
-        return last ?? (taf.count == 1 ? taf[0].id : nil)
+        let lived: UUID? = facts.sessions.last(where: { (s: SessionFact) -> Bool in s.activity == .work && taf.contains(where: { $0.id == s.placeID }) })?.placeID
+        return last ?? lived ?? (taf.count == 1 ? taf[0].id : nil)
     }
 
     private var calendar: Calendar { return PlanningSupport.calendar }

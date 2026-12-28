@@ -99,7 +99,7 @@ enum QuickWish: Equatable {
         if let wish = named(clean, isRunning: isRunning) { return wish }
         // « Vendredi 14h fermeture » : ton heure de fermeture habituelle.
         if !query.contains("?"), clean.contains("ferm") || clean.contains("close") || clean.contains("ouv") {
-            let known: [DateInterval] = facts.shifts.filter { $0.activity == .work && $0.end > $0.start }.map { DateInterval(start: $0.start, end: $0.end) }
+            let known: [DateInterval] = LivedShifts.intervals(facts, now: now, calendar: calendar)
             let habit: ClosingHours.Filled = ClosingHours.filled(query, known: known, calendar: calendar)
             if !habit.isEmpty, let wish = slots(habit.text, now: now, calendar: calendar) { return wish }
         }
