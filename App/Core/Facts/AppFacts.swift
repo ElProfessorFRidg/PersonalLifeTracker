@@ -38,6 +38,13 @@ struct SessionFact: Identifiable, Equatable {
                                        unpaid: unpaid, now: now, calendar: calendar).seconds
     }
 
+    /// La part faite dans cette période : une nuit se partage à minuit, comme dans Statistiques et Paie.
+    func countedSeconds(in interval: DateInterval, base: CalculationBase, now: Date, calendar: Calendar) -> Int {
+        if !overlaps(interval, now: now) { return 0 }
+        return SessionDurations.worked(base: base, start: start, end: end, chosenStart: chosenStart, chosenEnd: chosenEnd,
+                                       unpaid: unpaid, within: interval, now: now, calendar: calendar).seconds
+    }
+
     /// Pour les listes (`SessionRules`). Tant qu'elle tourne, une session n'a pas d'heure à choisir.
     var listItem: SessionListItem {
         return SessionListItem(id: id, start: start, end: end, activity: activity, isConfirmed: isConfirmed, hasUnresolvedDoubt: end != nil && hasDoubt)
@@ -151,11 +158,11 @@ struct AppFacts: Equatable {
         }
     }
 
-    /// Minutes retenues des sessions qui COMMENCENT dans l'intervalle (une session de nuit compte sur son jour de début).
+    /// Minutes faites dans l'intervalle, additionnées à la seconde : le même total que Statistiques et Paie.
     func minutes(in interval: DateInterval, activity: ActivityType, now: Date, calendar: Calendar) -> Int {
-        return sessions
-            .filter { $0.activity == activity && $0.start >= interval.start && $0.start < interval.end }
-            .reduce(0) { (sum: Int, s: SessionFact) -> Int in sum + s.countedMinutes(base: base, now: now, calendar: calendar) }
+        return sessions.reduce(0) { (sum: Int, s: SessionFact) -> Int in
+            s.activity == activity ? sum + s.countedSeconds(in: interval, base: base, now: now, calendar: calendar) : sum
+        } / 60
     }
 
     func shifts(in interval: DateInterval, activity: ActivityType? = nil) -> [ShiftFact] {
@@ -201,14 +208,14 @@ struct AppFacts: Equatable {
         return known?.hourlyGross ?? contract.hourlyGross
     }
 
-    /// Brut estimé des sessions de taf commencées dans l'intervalle, sans majoration ni prime. nil si aucun taux n'est connu.
+    /// Brut estimé du taf fait dans l'intervalle, sans majoration ni prime. nil si aucun taux n'est connu.
     func grossEstimate(in interval: DateInterval, now: Date, calendar: Calendar) -> Double? {
         var total: Double = 0
         var found: Bool = false
-        for s in sessions where s.activity == .work && s.start >= interval.start && s.start < interval.end {
+        for s in sessions where s.activity == .work && s.overlaps(interval, now: now) {
             guard let c = contract(on: s.start, placeID: s.placeID, calendar: calendar), let rate = hourlyGross(on: s.start, contract: c) else { continue }
             found = true
-            total += Double(s.countedMinutes(base: base, now: now, calendar: calendar)) / 60 * rate
+            total += Double(s.countedSeconds(in: interval, base: base, now: now, calendar: calendar)) / 3600 * rate
         }
         return found ? total : nil
     }

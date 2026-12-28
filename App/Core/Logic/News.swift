@@ -55,6 +55,7 @@ enum News {
             NewsItem(id: "deleted_stays", title: "Une session supprimée ne revient plus", symbol: "trash.fill", moduleID: "reliability_center"),
             NewsItem(id: "long_lunch", title: "Une longue pause le midi, plus aucune question", symbol: "fork.knife", moduleID: "breaks"),
             NewsItem(id: "same_month", title: "Le même mois de paie sur tous les écrans", symbol: "eurosign.circle.fill", moduleID: "pay"),
+            NewsItem(id: "same_hours", title: "Les mêmes heures partout, nuits comprises", symbol: "clock.fill", moduleID: "pay"),
             NewsItem(id: "leave_carried", title: "Tes congés d'avant juin restent comptés", symbol: "sun.max.fill", moduleID: "leave"),
             NewsItem(id: "all_jobs", title: "Fin de mois compte tous tes jobs", symbol: "building.2.fill", moduleID: "month_forecast"),
             NewsItem(id: "swap_edit", title: "Un échange noté se modifie", symbol: "pencil", moduleID: "shift_swaps"),

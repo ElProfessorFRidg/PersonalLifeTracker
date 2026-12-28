@@ -163,26 +163,11 @@ enum DaySummary {
                 - BreaksRules.unpaidSeconds(input.unpaid, from: exactStart, to: exactEnd, now: now)
             exact += exactPart
 
-            if input.end == nil {
-                live = true
-                retained += exactPart
-                continue
-            }
-            switch base {
-            case .exact:
-                retained += exactPart
-            case .fullHours:
-                let rs: Date? = SessionDurations.resolvedBound(exact: input.start, chosen: input.chosenStart, calendar: calendar)
-                let re: Date? = SessionDurations.resolvedBound(exact: rawEnd, chosen: input.chosenEnd, calendar: calendar)
-                if let rs = rs, let re = re {
-                    let s: Date = max(rs, b.start)
-                    let e: Date = min(re, b.end)
-                    retained += seconds(from: s, to: e) - BreaksRules.unpaidSeconds(input.unpaid, from: s, to: e, now: now)
-                } else {
-                    provisional = true
-                    retained += exactPart
-                }
-            }
+            if input.end == nil { live = true }
+            let kept = SessionDurations.worked(base: base, start: input.start, end: input.end, chosenStart: input.chosenStart, chosenEnd: input.chosenEnd,
+                                               unpaid: input.unpaid, within: DateInterval(start: b.start, end: b.end), now: now, calendar: calendar)
+            retained += kept.seconds
+            if kept.isProvisional { provisional = true }
         }
         return ActivityDayTotal(seconds: retained, exactSeconds: exact, sessionCount: count, isProvisional: provisional, hasLive: live)
     }

@@ -11,6 +11,8 @@
 - Réglage d'un lieu : les mesures de plus de trois mois ne comptent plus, celles d'avant un déménagement s'effacent, et la zone proposée ne descend plus sous 80 m.
 - Paie : le net du mois suit le jour de clôture partout (Accueil, Paie, Outils, Demande-moi). Deux jobs, un contrat fini dans le mois, une semaine de congé et un lieu supprimé sont bien comptés.
 - Paie : heures sup comparées au contrat de la semaine en question, prime annuelle versée le bon mois, primes par session comptées une fois.
+- Heures : Accueil, Statistiques, Paie, Mon contrat et Demande-moi donnent le même total, à la seconde près. Une nuit se partage à minuit partout.
+- Primes : une nuit de 20 h à 2 h ne compte qu'un panier, et la prime du soir continue après minuit.
 - Congés : le solde ne retombe plus à zéro le 1er juin, ce qui reste de l'année d'avant est gardé.
 - Fin de mois et seuil d'impôt comptent tous tes jobs.
 - Supprimer un lieu ou un employeur range aussi ses créneaux et ses trajets, et « Annuler » remet tout. Un employeur avec un contrat se supprime.
@@ -22,8 +24,8 @@
 - Rendez-vous : un nom suffit, le jour et l'heure se choisissent ensuite. Jusqu'à la paie : le jour et le mois du virement se changent.
 - Une fiche de paie se saisit à un seul endroit : dans « Heures payées », toucher un mois ouvre « Vérifier ma fiche » sur ce mois, avec la photo.
 - Convention : toucher une règle ouvre cette règle, plus les six d'un coup. Ajouter une prime et « Pars maintenant » montrent l'essentiel, le reste est sous « Plus ».
-- Une session qui en chevauche une autre ouvre l'autre d'un toucher.
-- « L'app a raté quelque chose ? » dit quand une arrivée a été vue puis écartée, et propose d'agrandir le lieu. Deux boulots qui se chevauchent : un bouton ouvre la session ou le planning. Mode vacances arrête la session en cours. Fonctionnalités : toucher une fonction éteinte montre ce qu'elle fait, sans l'allumer.
+- « L'app a raté quelque chose ? » dit quand une arrivée a été vue puis écartée, et propose d'agrandir le lieu. Deux boulots qui se chevauchent : un bouton ouvre la session ou le planning.
+- Une session qui en chevauche une autre ouvre l'autre d'un toucher. Mode vacances arrête la session en cours. Fonctionnalités : toucher une fonction éteinte montre ce qu'elle fait, sans l'allumer.
 
 ### 27 décembre
 - « Juste passé » compte dans le rodage. Dit deux fois au même endroit, l'app arrête de compter et de demander tes passages courts hors planning ; le journal du Diagnostic les garde.

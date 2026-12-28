@@ -13,14 +13,17 @@ struct HoursSessionInput: Equatable {
     /// nil = session en cours (la fin vaut `today`).
     let end: Date?
     let minutes: Int?
+    /// La même durée à la seconde : vingt sessions n'additionnent pas vingt arrondis.
+    let seconds: Int?
     let isConfirmed: Bool
     /// Les heures retenues, quand elles ne sont pas les exactes : dix minutes après minuit arrondies à minuit restent au dimanche.
     let kept: DateInterval?
 
-    init(start: Date, end: Date?, minutes: Int?, isConfirmed: Bool = true, kept: DateInterval? = nil) {
+    init(start: Date, end: Date?, minutes: Int?, seconds: Int? = nil, isConfirmed: Bool = true, kept: DateInterval? = nil) {
         self.start = start
         self.end = end
         self.minutes = minutes
+        self.seconds = seconds ?? minutes.map { $0 * 60 }
         self.isConfirmed = isConfirmed
         self.kept = kept
     }
@@ -253,7 +256,7 @@ enum ContractHoursBalance {
         return start >= from && start < to
     }
 
-    /// Part de `minutes` (durée retenue de la session) qui tombe dans [from, to[, répartie au prorata du temps réel.
+    /// Part de `minutes` (durée retenue de la session, en minutes ou en secondes) qui tombe dans [from, to[, répartie au prorata du temps réel.
     /// Les parts d'une session découpée en plusieurs intervalles consécutifs s'additionnent exactement à `minutes`.
     static func share(minutes: Int, start: Date, end: Date, from: Date, to: Date) -> Int {
         let total: Double = end.timeIntervalSince(start)
@@ -406,7 +409,7 @@ enum ContractHoursBalance {
         // Des heures qui changent en pleine semaine : personne ne sait combien étaient attendues.
         let isPartial: Bool = covered < 7 || (isComplete && hasNewHours)
 
-        var dayDone: [Int] = [Int](repeating: 0, count: 7)
+        var daySeconds: [Int] = [Int](repeating: 0, count: 7)
         var pending: Int = 0
         for s in sessions {
             if s.start > today { continue }
@@ -416,18 +419,16 @@ enum ContractHoursBalance {
                 pending += 1
                 continue
             }
-            guard let m = s.minutes else {
+            guard let done = s.seconds else {
                 pending += 1
                 continue
             }
             for i in 0..<7 {
-                dayDone[i] += share(minutes: m, start: s.kept?.start ?? s.start, end: s.kept?.end ?? effectiveEnd, from: bounds[i], to: bounds[i + 1])
+                daySeconds[i] += share(minutes: done, start: s.kept?.start ?? s.start, end: s.kept?.end ?? effectiveEnd, from: bounds[i], to: bounds[i + 1])
             }
         }
-        var done: Int = 0
-        for v in dayDone {
-            done += v
-        }
+        let dayDone: [Int] = daySeconds.map { $0 / 60 }
+        let done: Int = daySeconds.reduce(0, +) / 60
 
         // Un jour de congé où tu as quand même bossé n'est plus un congé.
         var leaveDays: Int = 0

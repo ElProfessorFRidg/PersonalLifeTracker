@@ -46,7 +46,7 @@ struct TrustReviewList: View {
         let calendar: Calendar = session.calendar
         let end: String = session.endDate.map { Formatting.clock($0, calendar: calendar) } ?? "en cours"
         let when: String = "\(AccueilRules.dayName(session.startDate, now: Date(), calendar: calendar)), \(Formatting.clock(session.startDate, calendar: calendar)) à \(end)"
-        return [when, origin(session), session.hasUnresolvedDoubt ? "Heure à choisir" : nil].compactMap { $0 }.joined(separator: "\n")
+        return [when, origin(session), session.hasUnresolvedDoubt ? (session.isConfirmed ? "Reste l'heure à choisir" : "Heure à choisir") : nil].compactMap { $0 }.joined(separator: "\n")
     }
 
     private func confirm(_ session: WorkSession) {

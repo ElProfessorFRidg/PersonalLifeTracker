@@ -27,11 +27,11 @@ struct AskNight {
         let start: String = Formatting.clock(night.start, calendar: calendar)
         let when: String = night.end.map { "De \(start) à \(Formatting.clock($0, calendar: calendar))" } ?? "Depuis \(start)"
         if DonneesText.hasStem(words, ["gagn", "touch", "paye", "argent", "brut"]) {
-            guard let gross = alone.grossEstimate(in: FactPeriods.day(night.start, calendar: calendar), now: now, calendar: calendar) else { return nil }
+            guard let gross = alone.grossEstimate(in: DateInterval(start: night.start, end: max(night.start, night.end ?? now)), now: now, calendar: calendar) else { return nil }
             return AskAnswer(text: "Environ \(money(gross)) brut cette nuit.", basis: "\(when). Estimation, sans majoration ni prime.", understood: true)
         }
         guard DonneesText.hasStem(words, ["fait", "boss", "travail", "heure", "taf"]) else { return nil }
-        let minutes: Int = alone.minutes(in: FactPeriods.day(night.start, calendar: calendar), activity: .work, now: now, calendar: calendar)
+        let minutes: Int = night.countedMinutes(base: facts.base, now: now, calendar: calendar)
         return AskAnswer(text: "\(Formatting.duration(minutes: minutes)) cette nuit.", basis: "\(when).", understood: true, moduleID: "day_replay")
     }
 }

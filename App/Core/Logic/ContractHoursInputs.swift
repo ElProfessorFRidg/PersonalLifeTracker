@@ -18,11 +18,19 @@ enum ContractHoursInputs {
 
     /// Une heure encore à choisir garde sa durée exacte, comme dans Stats, Planning et Paie : le taf a été fait, seul l'arrondi manque.
     static func sessions(_ sessions: [SessionFact], base: CalculationBase, now: Date, calendar: Calendar) -> [HoursSessionInput] {
-        return sessions.filter { $0.activity == .work }.map { (s: SessionFact) -> HoursSessionInput in
+        return sessions.filter { $0.activity == .work }.flatMap { (s: SessionFact) -> [HoursSessionInput] in
+            // Une nuit confirmée se partage à minuit, pauses comprises : la même part que Stats et Paie.
+            if s.isConfirmed, let end = s.end, end > FactPeriods.day(s.start, calendar: calendar).end {
+                return FactPeriods.days(in: DateInterval(start: s.start, end: end), calendar: calendar).map { (day: Date) -> HoursSessionInput in
+                    let span: DateInterval = FactPeriods.day(day, calendar: calendar)
+                    let done: Int = s.countedSeconds(in: span, base: base, now: now, calendar: calendar)
+                    return HoursSessionInput(start: max(s.start, span.start), end: min(end, span.end), minutes: done / 60, seconds: done)
+                }
+            }
             let kept = SessionDurations.worked(base: base, start: s.start, end: s.end, chosenStart: s.chosenStart,
                                                chosenEnd: s.chosenEnd, unpaid: s.unpaid, now: now, calendar: calendar)
-            return HoursSessionInput(start: s.start, end: s.end, minutes: kept.seconds / 60, isConfirmed: s.isConfirmed,
-                                     kept: base == .fullHours ? fullHours(s, calendar: calendar) : nil)
+            return [HoursSessionInput(start: s.start, end: s.end, minutes: kept.seconds / 60, seconds: kept.seconds, isConfirmed: s.isConfirmed,
+                                      kept: base == .fullHours ? fullHours(s, calendar: calendar) : nil)]
         }
     }
 

@@ -698,6 +698,12 @@ enum PayRules {
         var skipped: [PremiumNotCounted] = []
         var gross: Int = 0
         var net: Int = 0
+        // Une session finie après minuit reste celle de la veille : une journée, une seule soirée.
+        var shifts: [UUID: (start: Date, end: Date)] = [:]
+        for iv in intervals {
+            let known: (start: Date, end: Date) = shifts[iv.id] ?? (start: iv.start, end: iv.end)
+            shifts[iv.id] = (start: min(known.start, iv.start), end: max(known.end, iv.end))
+        }
 
         for p in list {
             if !overlapsPeriod(p, periodStart: periodStart, periodEnd: periodEnd, calendar: calendar) { continue }
@@ -730,7 +736,9 @@ enum PayRules {
                     case .sunday:
                         if isSunday(seg.start, calendar: calendar) { secs += seg.seconds }
                     case .evening:
-                        if let from = eveningInstant(day: seg.day, minute: eveningMinute, calendar: calendar) {
+                        let owner: PayInterval? = intervals.first(where: { $0.start <= seg.start && seg.end <= $0.end })
+                        let began: Date = owner.flatMap { shifts[$0.id]?.start } ?? seg.start
+                        if let from = eveningInstant(day: calendar.startOfDay(for: began), minute: eveningMinute, calendar: calendar) {
                             let a: Date = max(seg.start, from)
                             if seg.end > a { secs += Int(seg.end.timeIntervalSince(a).rounded()) }
                         }
@@ -743,16 +751,16 @@ enum PayRules {
                 // Une pause coupe la session en deux morceaux, pas en deux sessions.
                 var seen: Set<UUID> = []
                 for iv in intervals {
-                    if iv.isAbsence || iv.start < periodStart || iv.start >= periodEnd { continue }
-                    let day: Date = calendar.startOfDay(for: iv.start)
+                    guard !iv.isAbsence, let shift = shifts[iv.id], shift.start >= periodStart, shift.start < periodEnd else { continue }
+                    let day: Date = calendar.startOfDay(for: shift.start)
                     if !isActive(p, day: day, calendar: calendar) { continue }
                     switch p.condition {
                     case .none:
                         seen.insert(iv.id)
                     case .sunday:
-                        if isSunday(iv.start, calendar: calendar) { seen.insert(iv.id) }
+                        if isSunday(shift.start, calendar: calendar) { seen.insert(iv.id) }
                     case .evening:
-                        if let from = eveningInstant(day: day, minute: eveningMinute, calendar: calendar), iv.end > from { seen.insert(iv.id) }
+                        if let from = eveningInstant(day: day, minute: eveningMinute, calendar: calendar), shift.end > from { seen.insert(iv.id) }
                     }
                 }
                 let count: Int = seen.count
@@ -761,22 +769,23 @@ enum PayRules {
                 counted = count > 0
             case .perDay:
                 var days: [Date] = []
-                for seg in segments {
-                    // Un jour de congé payé n'est pas un jour travaillé.
-                    if seg.isAbsence || seg.start < periodStart || seg.start >= periodEnd { continue }
-                    if !isActive(p, day: seg.day, calendar: calendar) { continue }
-                    var matches: Bool = false
-                    switch p.condition {
-                    case .none:
-                        matches = true
-                    case .sunday:
-                        matches = isSunday(seg.start, calendar: calendar)
-                    case .evening:
-                        if let from = eveningInstant(day: seg.day, minute: eveningMinute, calendar: calendar) {
-                            matches = seg.end > from
-                        }
+                if p.condition == .sunday {
+                    for seg in segments {
+                        // Un jour de congé payé n'est pas un jour travaillé.
+                        if seg.isAbsence || seg.start < periodStart || seg.start >= periodEnd { continue }
+                        if !isActive(p, day: seg.day, calendar: calendar) || !isSunday(seg.start, calendar: calendar) { continue }
+                        if !days.contains(seg.day) { days.append(seg.day) }
                     }
-                    if matches && !days.contains(seg.day) { days.append(seg.day) }
+                } else {
+                    for iv in intervals where !iv.isAbsence {
+                        guard let shift = shifts[iv.id], shift.start >= periodStart, shift.start < periodEnd else { continue }
+                        let day: Date = calendar.startOfDay(for: shift.start)
+                        if days.contains(day) || !isActive(p, day: day, calendar: calendar) { continue }
+                        if p.condition == .evening {
+                            guard let from = eveningInstant(day: day, minute: eveningMinute, calendar: calendar), shift.end > from else { continue }
+                        }
+                        days.append(day)
+                    }
                 }
                 cents = days.count * p.amountCents
                 quantity = plural(days.count, "jour", "jours")

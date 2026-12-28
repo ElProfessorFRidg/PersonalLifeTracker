@@ -100,14 +100,16 @@ enum BilansStats {
         var perDay: [Date: Int] = [:]
         var perPlace: [String: Int] = [:]
         var workDays: Set<Date> = []
+        var (work, study): (Int, Int) = (0, 0)
         for s in tracked(facts, in: interval) {
-            let m: Int = s.countedMinutes(base: facts.base, now: now, calendar: calendar)
+            let seconds: Int = s.countedSeconds(base: facts.base, now: now, calendar: calendar)
+            let m: Int = seconds / 60
             let day: Date = calendar.startOfDay(for: s.start)
             if s.activity == .work {
-                r.workMinutes += m
+                work += seconds
                 workDays.insert(day)
             } else {
-                r.studyMinutes += m
+                study += seconds
             }
             r.sessionCount += 1
             perDay[day, default: 0] += m
@@ -115,6 +117,8 @@ enum BilansStats {
             let arrival: Int = minuteOfDay(s.start, calendar: calendar)
             r.earliestArrival = min(r.earliestArrival ?? arrival, arrival)
         }
+        r.workMinutes = work / 60
+        r.studyMinutes = study / 60
         r.workedDays = workDays.count
         var run: Int = 0
         var previous: Date? = nil

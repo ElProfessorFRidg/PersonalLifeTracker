@@ -31,14 +31,15 @@ struct InternPay: Equatable {
         let end: Date? = contract.end.flatMap { calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: $0)) }
         func isHere(_ place: UUID?) -> Bool { return contract.placeIDs.isEmpty || place.map { contract.placeIDs.contains($0) } ?? true }
         let month: DateInterval = FactPeriods.month(now, calendar: calendar)
-        var (minutes, cents, monthCents): (Int, Double, Double) = (0, 0, 0)
+        var (seconds, cents, monthCents): (Int, Double, Double) = (0, 0, 0)
         for s in facts.sessions where s.activity == .work && s.isConfirmed && isHere(s.placeID) && s.start >= start && s.start < (end ?? Date.distantFuture) {
-            let done: Int = s.countedMinutes(base: facts.base, now: now, calendar: calendar)
-            let earned: Double = Double(done) / 60 * Double(rateCents(on: s.start, calendar: calendar))
-            minutes += done
+            let done: Int = s.countedSeconds(base: facts.base, now: now, calendar: calendar)
+            let earned: Double = Double(done) / 3600 * Double(rateCents(on: s.start, calendar: calendar))
+            seconds += done
             cents += earned
             if month.contains(s.start) { monthCents += earned }
         }
+        let minutes: Int = seconds / 60
         let lasts: Bool = calendar.date(byAdding: .month, value: 2, to: start).map { (limit: Date) -> Bool in (end ?? now) > limit } ?? false
         let planned: Int = end.map { (last: Date) -> Int in
             let days: Int = calendar.dateComponents([.day], from: start, to: last).day ?? 0

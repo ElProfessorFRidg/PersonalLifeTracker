@@ -121,7 +121,8 @@ struct AskPlain {
     }
 
     private func minutes(in period: DateInterval) -> Int {
-        return facts.sessions.filter { $0.activity == .work && $0.end != nil && $0.start >= period.start && $0.start < period.end }.reduce(0) { $0 + $1.countedMinutes(base: facts.base, now: now, calendar: calendar) }
+        return facts.sessions.filter { $0.activity == .work && $0.end != nil }
+            .reduce(0) { $0 + $1.countedSeconds(in: period, base: facts.base, now: now, calendar: calendar) } / 60
     }
 
     private func monthName(_ date: Date) -> String { return DonneesText.months[calendar.component(.month, from: date) - 1] }

@@ -111,19 +111,26 @@ enum SessionDurations {
     }
 
     /// Temps compté : durée retenue moins les pauses non payées. Une session en cours (`end` nil) compte son exact jusqu'à `now`.
+    /// `within` : seulement la part faite dans cette période. Une nuit à cheval sur deux jours se partage à minuit.
     static func worked(base: CalculationBase, start: Date, end: Date?, chosenStart: Date?, chosenEnd: Date?,
-                       unpaid: [BreakInterval], now: Date, calendar: Calendar) -> (seconds: Int, isProvisional: Bool) {
-        let rawEnd: Date = end ?? now
-        let kept = retained(base: end == nil ? .exact : base, start: start, end: rawEnd,
-                            chosenStart: chosenStart, chosenEnd: chosenEnd, calendar: calendar)
-        if unpaid.isEmpty { return kept }
+                       unpaid: [BreakInterval], within: DateInterval? = nil, now: Date, calendar: Calendar) -> (seconds: Int, isProvisional: Bool) {
         var from: Date = start
-        var to: Date = rawEnd
-        if end != nil, base == .fullHours, !kept.isProvisional {
-            from = resolvedBound(exact: start, chosen: chosenStart, calendar: calendar) ?? start
-            to = resolvedBound(exact: rawEnd, chosen: chosenEnd, calendar: calendar) ?? rawEnd
+        var to: Date = end ?? now
+        var isProvisional: Bool = false
+        if end != nil, base == .fullHours {
+            if let a = resolvedBound(exact: start, chosen: chosenStart, calendar: calendar), let b = resolvedBound(exact: to, chosen: chosenEnd, calendar: calendar) {
+                from = a
+                to = b
+            } else {
+                isProvisional = true
+            }
         }
-        let removed: Int = BreaksRules.unpaidSeconds(unpaid, from: from, to: to, now: now)
-        return (max(0, kept.seconds - removed), kept.isProvisional)
+        if let part = within {
+            from = max(from, part.start)
+            to = min(to, part.end)
+        }
+        let kept: Int = exactSeconds(start: from, end: to)
+        if unpaid.isEmpty { return (kept, isProvisional) }
+        return (max(0, kept - BreaksRules.unpaidSeconds(unpaid, from: from, to: to, now: now)), isProvisional)
     }
 }

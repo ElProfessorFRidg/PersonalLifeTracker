@@ -40,8 +40,8 @@ enum ContratWork {
     /// « dont 8 h à confirmer » : comptées ici, pas encore dans la paie. nil quand tout est confirmé.
     static func waitingNote(_ facts: AppFacts, in interval: DateInterval, now: Date, calendar: Calendar) -> String? {
         let minutes: Int = workSessions(facts)
-            .filter { !$0.isConfirmed && $0.start >= interval.start && $0.start < interval.end }
-            .reduce(0) { $0 + $1.countedMinutes(base: facts.base, now: now, calendar: calendar) }
+            .filter { !$0.isConfirmed }
+            .reduce(0) { $0 + $1.countedSeconds(in: interval, base: facts.base, now: now, calendar: calendar) } / 60
         return minutes > 0 ? "dont \(Formatting.duration(minutes: minutes)) à confirmer" : nil
     }
 
@@ -82,24 +82,24 @@ enum ContratWork {
         return facts.hourlyGross(on: date, contract: c)
     }
 
-    /// Heures et brut estimé par employeur, sessions commencées dans l'intervalle. Le non rattaché a l'id nil.
+    /// Heures et brut estimé par employeur dans l'intervalle. Le non rattaché a l'id nil.
     static func totals(facts: AppFacts, placeMemory: [UUID: UUID], in interval: DateInterval, now: Date, calendar: Calendar) -> [CTEmployerTotal] {
-        var minutes: [UUID?: Int] = [:]
+        var seconds: [UUID?: Int] = [:]
         var gross: [UUID?: Double] = [:]
         var missing: Set<UUID?> = []
-        for s in workSessions(facts) where s.start >= interval.start && s.start < interval.end {
+        for s in workSessions(facts) where s.overlaps(interval, now: now) {
             let employer: UUID? = employerID(of: s, facts: facts, placeMemory: placeMemory, now: now, calendar: calendar)
-            let m: Int = s.countedMinutes(base: facts.base, now: now, calendar: calendar)
-            minutes[employer, default: 0] += m
+            let done: Int = s.countedSeconds(in: interval, base: facts.base, now: now, calendar: calendar)
+            seconds[employer, default: 0] += done
             if employer != nil, let r = rate(employer: employer, on: s.start, facts: facts, calendar: calendar) {
-                gross[employer, default: 0] += Double(m) / 60 * r
+                gross[employer, default: 0] += Double(done) / 3600 * r
             } else {
                 missing.insert(employer)
             }
         }
-        let rows: [CTEmployerTotal] = minutes.map { (key: UUID?, value: Int) -> CTEmployerTotal in
+        let rows: [CTEmployerTotal] = seconds.map { (key: UUID?, value: Int) -> CTEmployerTotal in
             let name: String = facts.employers.first(where: { $0.id == key })?.name ?? "Non rattaché"
-            return CTEmployerTotal(id: key, name: name, minutes: value, gross: gross[key], grossIsPartial: missing.contains(key))
+            return CTEmployerTotal(id: key, name: name, minutes: value / 60, gross: gross[key], grossIsPartial: missing.contains(key))
         }
         return rows.sorted { $0.minutes != $1.minutes ? $0.minutes > $1.minutes : $0.name < $1.name }
     }

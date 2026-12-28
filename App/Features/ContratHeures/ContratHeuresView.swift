@@ -118,13 +118,7 @@ private struct ContractHoursBody: View {
     private func report(_ all: AppFacts) -> ContractHoursReport {
         // Deux jobs : ce contrat ne compte que ses heures.
         let facts: AppFacts = all.contracts.first(where: { $0.id == contract.uid }).map { all.only($0, on: now, calendar: calendar) } ?? all
-        let inputs: [HoursSessionInput] = facts.sessions
-            .filter { (s: SessionFact) -> Bool in s.activity == .work }
-            .map { (s: SessionFact) -> HoursSessionInput in
-                // Une heure encore à choisir garde sa durée exacte, comme sur les autres écrans.
-                HoursSessionInput(start: s.start, end: s.end, minutes: s.countedMinutes(base: settings.calculationBase, now: now, calendar: calendar),
-                                  isConfirmed: s.isConfirmed)
-            }
+        let inputs: [HoursSessionInput] = ContractHoursInputs.sessions(facts.sessions, base: settings.calculationBase, now: now, calendar: calendar)
         let c: HoursContractInput = all.contracts.first(where: { $0.id == contract.uid }).map { ContractHoursInputs.contract($0, among: all.contracts, calendar: calendar) }
             ?? HoursContractInput(weeklyMinutes: weeklyMinutes, start: contract.startDate, end: contract.endDate)
         let parts = ContractHoursInputs.split(shifts: facts.shifts, leaves: facts.leaves, employerID: employer.uid, calendar: calendar)
