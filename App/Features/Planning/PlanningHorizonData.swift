@@ -102,8 +102,9 @@ struct PlanningHorizonData {
 
     /// Ce que le rythme pose dans ces semaines.
     func fill(_ weeks: [Date]) -> [PlanningCycleItem] {
-        return cycle?.items(weeks: weeks, shifts: facts.shifts, leaves: facts.leaves,
-                            blocks: HorStores.activeBlocks(active.contains("blocked_periods")), now: now, calendar: calendar) ?? []
+        let items: [PlanningCycleItem] = cycle?.items(weeks: weeks, shifts: facts.shifts, leaves: facts.leaves,
+                                                      blocks: HorStores.activeBlocks(active.contains("blocked_periods")), now: now, calendar: calendar) ?? []
+        return items.filter { $0.activity != .work || facts.isHired(on: $0.start, now: now, calendar: calendar) }
     }
 
     /// Le conflit de ce créneau, s'il est encore à venir.

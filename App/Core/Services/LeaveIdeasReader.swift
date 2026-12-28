@@ -27,7 +27,7 @@ enum LeaveIdeasReader {
                 return !planned.contains { $0 >= monday && $0 < end }
             }
             planned += cycle.items(weeks: weeks, shifts: facts.shifts, leaves: facts.leaves, blocks: [], now: now, calendar: calendar)
-                .filter { $0.activity == .work }.map { $0.start }
+                .filter { $0.activity == .work && facts.isHired(on: $0.start, now: now, calendar: calendar) }.map { $0.start }
         }
         let school: EcoleSnapshot? = followsSchool ? EcoleSnapshotLoader.load() : nil
         return LeaveIdeas.best(facts: facts, planned: planned, remaining: remaining, unit: unit,

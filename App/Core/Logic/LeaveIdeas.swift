@@ -65,7 +65,7 @@ enum LeaveIdeas {
             if knownWeeks.contains(PlanningRules.weekStart(for: item.element, calendar: calendar)) { return false }
             let isMayFirst: Bool = calendar.component(.month, from: item.element) == 5 && calendar.component(.day, from: item.element) == 1
             if holidays[item.offset] && (!worksHolidays || isMayFirst) { return false }
-            return usual.contains(calendar.component(.weekday, from: item.element))
+            return usual.contains(calendar.component(.weekday, from: item.element)) && facts.isHired(on: item.element, now: now, calendar: calendar)
         }
         let away: [Bool] = list.map { (day: Date) -> Bool in facts.leaves.contains { day >= calendar.startOfDay(for: $0.startDay) && day <= $0.endDay } }
         let working: [Int] = list.indices.filter { isWork[$0] }

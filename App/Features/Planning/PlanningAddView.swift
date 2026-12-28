@@ -66,7 +66,7 @@ struct PlanningAddView: View {
         let end: Date = PlanningRules.shiftWeek(firstWeek, by: PlanningAddView.weekCount, calendar: calendar)
         let days: Int = calendar.dateComponents([.day], from: from, to: end).day ?? 0
         return PlanningHabits.upcoming(shifts: shifts, leaves: data.facts.leaves, from: from, days: days, now: data.now, calendar: calendar)
-            .filter { !SchoolCalendar.isHoliday($0.start, calendar: calendar) }
+            .filter { !SchoolCalendar.isHoliday($0.start, calendar: calendar) && data.facts.isHired(on: $0.start, now: data.now, calendar: calendar) }
     }
 
     // MARK: Écran

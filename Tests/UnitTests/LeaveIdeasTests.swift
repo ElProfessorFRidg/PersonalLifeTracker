@@ -106,4 +106,18 @@ final class LeaveIdeasTests: XCTestCase {
         }
         XCTAssertEqual(ask("Je pose mes congés quand ?", leave: AskLeave(remaining: "0 jour", ideas: { [] })).text, "Aucune date ne sort du lot pour l'instant.")
     }
+
+    /// Un CDD qui finit : rien à poser après le dernier jour, sauf si un autre contrat suit.
+    func testNothingAfterTheLastDayOfTheContract() {
+        let last: Date = makeDate(cal, 2027, 2, 26, 0, 0)
+        var ending: AppFacts = facts
+        ending.contracts = [ContractFact(kind: .cdd, start: makeDate(cal, 2026, 9, 1, 0, 0), end: last, weeklyHours: 9, hourlyGross: nil)]
+        let ideas: [LeaveIdea] = best(ending)
+        XCTAssertFalse(ideas.isEmpty)
+        XCTAssertTrue(ideas.allSatisfy { $0.end < last })
+        XCTAssertFalse(ending.isHired(on: makeDate(cal, 2027, 3, 1, 9, 0), now: now, calendar: cal))
+        ending.contracts.append(ContractFact(kind: .cdi, start: makeDate(cal, 2027, 2, 27, 0, 0), end: nil, weeklyHours: 9, hourlyGross: nil))
+        XCTAssertEqual(best(ending), best(facts))
+        XCTAssertTrue(facts.isHired(on: last, now: now, calendar: cal))
+    }
 }

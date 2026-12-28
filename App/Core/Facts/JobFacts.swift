@@ -16,6 +16,12 @@ extension AppFacts {
         return kept
     }
 
+    /// Faux après la fin de ton contrat, quand aucun autre ne suit : l'habitude ne va pas plus loin.
+    /// Sans contrat aujourd'hui, rien ne dit que tu arrêtes : vrai.
+    func isHired(on day: Date, now: Date, calendar: Calendar) -> Bool {
+        return !contracts(on: day, calendar: calendar).isEmpty || contracts(on: now, calendar: calendar).isEmpty
+    }
+
     private static let nearby: Double = 45 * 86_400
 
     private func hasWork(_ c: ContractFact, around day: Date) -> Bool {

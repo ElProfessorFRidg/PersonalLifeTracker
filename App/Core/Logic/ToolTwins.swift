@@ -19,7 +19,12 @@ enum ToolTwins {
         "exam_budget": ["exam_mode"],
         "delay_log": ["work_messages"],
         "pay_date": ["until_payday"],
-        "multi_site": ["multi_employer"]
+        "multi_site": ["multi_employer"],
+        "send_hours_reminder": ["share_summary"],
+        "return_recap": ["vacation_mode"],
+        "tamper_log": ["proof_pack"],
+        "biometric_lock": ["privacy_shield"],
+        "now_card": ["day_assistant"]
     ]
 
     static func visible(_ ids: Set<String>) -> Set<String> {

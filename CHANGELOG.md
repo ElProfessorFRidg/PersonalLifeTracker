@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Contrat qui se termine : l'app ne propose plus de poser des congés ni de remplir le planning après ton dernier jour. Si un autre contrat suit, elle continue.
 - Notes de journée : ce que tu écris « sur cette session » y est aussi, à son jour, et s'y cherche. Un toucher ouvre la session.
 - Demande-moi : « je peux dormir combien cette nuit ? » part de la fin de ta soirée, « combien d'heures avant la fin du mois ? » compte ton planning, et « je mange quand ce soir ? », « je peux faire une sieste ? », « j'ai pointé ? », « pourquoi j'ai touché moins ? », « combien j'ai gagné cet été ? » ont leur réponse.
 - « Autoriser les notifications » a sa croix dans Bilans, Fériés, Ta fin de semaine, Fin de journée, Départ en vacances et Règles selon l'âge : fermé une fois, fermé partout. Un rappel que tu as allumé toi-même dit toujours s'il ne peut pas sonner.
@@ -11,7 +12,7 @@
 - Notes de journée : une ligne par jour avec ses lieux, au lieu de trois fois le même dimanche. Une note « Dur » compte aussi dans Journée difficile.
 - Message au taf : jour libre ou congés acceptés ? « C'est accepté, le noter » les met dans ton planning, sans aller ailleurs.
 - Retards : un retard annoncé depuis « Message au taf » s'y note tout seul, une fois par créneau. Même ton que tes autres messages (tu ou vous), et « j'ai été en retard combien de fois ? » a sa réponse.
-- Outils : neuf doublons de moins. Date de paie est dans Jusqu'à la paie, Heures payées est dans Vérifier ma fiche, Bac en approche dans Mode examens, Retards dans Message au taf, Entre deux sites dans Plusieurs employeurs, Fiabilité est dans Centre de fiabilité, Périodes creuses dans Charge à venir, Heure de fin dans Fin de journée, l'import de fichier dans Importer un planning. La recherche trouve toujours tout.
+- Outils : quatorze doublons de moins. Rappel d'envoi est dans Partager mes heures, Retour de congé dans Mode vacances, Journal scellé dans Dossier justificatif, le verrou dans Confidentialité, Carte Maintenant dans Assistant du jour, Date de paie est dans Jusqu'à la paie, Heures payées est dans Vérifier ma fiche, Bac en approche dans Mode examens, Retards dans Message au taf, Entre deux sites dans Plusieurs employeurs, Fiabilité est dans Centre de fiabilité, Périodes creuses dans Charge à venir, Heure de fin dans Fin de journée, l'import de fichier dans Importer un planning. La recherche trouve toujours tout.
 - Recherche : trouve aussi ce que t'as noté (choses à faire, devoirs, mémos, notes de journée, dépenses, abonnements, dettes, objectifs, contacts, notes de cours, cartes, codes caisse, courses, stage, expériences). Ce qui reste à faire d'abord.
 - Demande-moi : lit ce que les autres fonctions gardent. « Qui me doit un créneau ? », « combien de jours de stage il me reste ? », « combien d'heures en plus pas payées ? », « j'ai quoi de bloqué ? », « je suis imposable ? » (tes salaires de l'année face au seuil), « je dépasse le max avec mes deux jobs ? ».
 - Périodes bloquées : une heure bloquée (kiné, sport) n'est plus proposée pour réviser, pour un devoir ni pour « 2 h de sport cette semaine », et « je suis libre mardi soir ? » le dit. Les rendez-vous de l'agenda de l'iPhone, s'il est branché, non plus.
