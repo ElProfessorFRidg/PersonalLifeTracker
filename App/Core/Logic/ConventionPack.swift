@@ -142,12 +142,15 @@ struct PackComplementaryRule: Codable, Equatable {
     var beyondPercent: Double
     var source: String
     var sourceDate: String?
+    /// Part du contrat à ne pas dépasser (0,333 pour un tiers). Nil : pas lue dans la convention.
+    var maxShare: Double?
 
-    init(firstPercent: Double, beyondPercent: Double, source: String, sourceDate: String? = nil) {
+    init(firstPercent: Double, beyondPercent: Double, source: String, sourceDate: String? = nil, maxShare: Double? = nil) {
         self.firstPercent = firstPercent
         self.beyondPercent = beyondPercent
         self.source = source
         self.sourceDate = sourceDate
+        self.maxShare = maxShare
     }
 }
 
@@ -517,6 +520,10 @@ enum ConventionPackValidator {
         if let c = rules.complementary {
             for value in [c.firstPercent, c.beyondPercent] where !isValidPercent(value) {
                 errors.append(.percentOutOfRange(rule: "heures complémentaires", value: value))
+            }
+            // La loi ne va jamais au-delà d'un tiers du contrat (L3123-20).
+            if let share = c.maxShare, share <= 0 || share > 0.334 {
+                errors.append(.percentOutOfRange(rule: "heures complémentaires", value: share * 100))
             }
             checkSource(rule: "heures complémentaires", source: c.source, date: c.sourceDate, into: &errors)
         }

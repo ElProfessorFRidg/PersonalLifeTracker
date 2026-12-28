@@ -5,7 +5,6 @@ import UniformTypeIdentifiers
 import UIKit
 
 struct PlanningImportView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
@@ -13,6 +12,7 @@ struct PlanningImportView: View {
     @AppStorage("plt.planning.profileNames") private var profileNames = ""
     @State private var model = PlanningImportModel()
     @State private var selectedPhotos: [PhotosPickerItem] = []
+    @State private var isDone: Bool = false
     @State private var showsTimetable: Bool = false
     @State private var showsPayslip: Bool = false
     @State private var showsContract: Bool = false
@@ -79,6 +79,7 @@ struct PlanningImportView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+        .closesScreen(when: isDone)
         .onAppear {
             if isUnreadable {
                 isUnreadable = false
@@ -213,7 +214,7 @@ struct PlanningImportView: View {
         case .saved:
             PLTActionBar {
                 if queue.isEmpty {
-                    Button("Terminé") { dismiss() }
+                    Button("Terminé") { isDone = true }
                         .buttonStyle(.pltPrimary)
                 } else {
                     nextPhotoButton.buttonStyle(.pltPrimary)

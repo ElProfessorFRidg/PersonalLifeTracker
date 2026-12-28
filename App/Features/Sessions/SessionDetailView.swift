@@ -25,7 +25,6 @@ struct SessionByID: View {
 struct SessionDetailView: View {
     @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
-    @Environment(\.dismiss) private var dismiss
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
@@ -49,19 +48,23 @@ struct SessionDetailView: View {
 
     var body: some View {
         // « Annuler » sur un démarrage peut supprimer la session pendant qu'elle est affichée.
-        if isDeleted || session.isDeleted || session.modelContext == nil {
-            PLTScreen(title: "Session") {
-                EmptyView()
+        let isGone: Bool = isDeleted || session.isDeleted || session.modelContext == nil
+        Group {
+            if isGone {
+                PLTScreen(title: "Session") {
+                    EmptyView()
+                }
+            } else {
+                content
             }
-            .onAppear { if !isDeleted { dismiss() } }
-        } else {
-            content
         }
+        .closesScreen(when: isGone)
     }
 
     private var content: some View {
         FactsReader { (facts: AppFacts) in
-            TimelineView(.periodic(from: Date(), by: 30)) { timeline in
+            // Un départ fixe : « maintenant » changerait l'horloge à chaque dessin, et la relancerait.
+            TimelineView(.periodic(from: session.startDate, by: 30)) { timeline in
                 page(facts: facts, now: max(timeline.date, Date()))
             }
         }
@@ -344,9 +347,15 @@ struct SessionDetailView: View {
         let net: String? = netText(facts: facts, now: now)
         let week: String? = weekText(facts: facts, now: now)
         let exact: String? = exactDuration(now: now)
+        let usual: String? = usualText(now: now)
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Détails")
             PLTListGroup {
+                // Ce qui se lit d'abord, ce qui se règle ensuite.
+                if let money = net { PLTRow(title: "Net estimé", value: money) }
+                if let total = week { PLTRow(title: "Cette semaine", value: total) }
+                if let exact = exact { PLTRow(title: "Durée exacte", value: exact) }
+                if let usual = usual { PLTRow(title: "D'habitude ici", value: usual) }
                 PLTPickerRow("Type", selection: activityBinding) {
                     ForEach(ActivityType.allCases) { (type: ActivityType) in
                         Text(type.title).tag(type)
@@ -361,16 +370,6 @@ struct SessionDetailView: View {
                     }
                 }
                 .padding(.horizontal, Theme.Spacing.m)
-                .overlay(alignment: .bottom) { DODivider() }
-                if let money = net {
-                    PLTRow(title: "Net estimé", value: money, showsSeparator: week != nil || exact != nil)
-                }
-                if let total = week {
-                    PLTRow(title: "Cette semaine", value: total, showsSeparator: exact != nil)
-                }
-                if let exact = exact {
-                    PLTRow(title: "Durée exacte", value: exact, showsSeparator: false)
-                }
             }
         }
     }
@@ -381,6 +380,13 @@ struct SessionDetailView: View {
         let seconds: Int = session.exactSeconds(now: now)
         let shown: String = seconds % 60 == 0 ? Formatting.duration(seconds: seconds) : SessionRules.durationWithSeconds(seconds)
         return shown == Formatting.duration(seconds: session.worked(base: base, now: now).seconds) ? nil : shown
+    }
+
+    /// Pour situer cette session : la durée courante des autres dans ce lieu.
+    private func usualText(now: Date) -> String? {
+        guard session.endDate != nil, session.activity == .work || session.activity == .education, let place = session.place else { return nil }
+        let items: [PlaceHistoryItem] = place.sessions.map { $0.historyItem(base: base, now: now) }
+        return PlaceHistory.usualSeconds(items, besides: session.uid).map { Formatting.duration(seconds: $0) }
     }
 
     private func netText(facts: AppFacts, now: Date) -> String? {
@@ -500,7 +506,6 @@ struct SessionDetailView: View {
     private func deleteSession() {
         isDeleted = true
         SessionControls.delete(session, context: context, undo: undoCenter)
-        dismiss()
     }
 
     // MARK: Correction d'une borne

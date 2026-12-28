@@ -356,6 +356,108 @@ final class ParcoursUITests: XCTestCase {
         return dead
     }
 
+    // MARK: - Deux écrans plus loin
+
+    /// L'app répond-elle encore ? Une app figée ne rend plus son arbre, ou met très longtemps.
+    private func answers(_ app: XCUIApplication) -> Bool {
+        let start: Date = Date()
+        let root: XCUIElementSnapshot? = try? app.snapshot()
+        return root != nil && Date().timeIntervalSince(start) < 20
+    }
+
+    private func backButton(_ app: XCUIApplication) -> XCUIElement {
+        return app.navigationBars.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label IN {'Retour', 'Back'}")).firstMatch
+    }
+
+    /// Le titre en haut, vide quand l'écran n'a pas de barre : demander le nom d'une barre absente ferait échouer le test.
+    private func title(_ app: XCUIApplication) -> String {
+        let bar: XCUIElement = app.navigationBars.firstMatch
+        return bar.exists ? bar.identifier : ""
+    }
+
+    /// Le même genre de ligne, sans ses chiffres : inutile d'ouvrir trente sessions pareilles.
+    private func family(_ label: String) -> String {
+        return label.replacingOccurrences(of: "\\d+", with: "#", options: .regularExpression)
+    }
+
+    /// Ouvre un onglet de l'app entière. Vrai si on y est.
+    private func openTab(_ tab: String, _ options: [String]) -> XCUIApplication? {
+        let app: XCUIApplication = launch(options)
+        let item: XCUIElement = app.tabBars.buttons[tab].firstMatch
+        guard item.waitForExistence(timeout: 30) else { return nil }
+        item.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        return app
+    }
+
+    /// Touche une ligne d'après son nom, et dit si un écran s'est ouvert par-dessus (avec un retour).
+    private func push(_ label: String, in app: XCUIApplication) -> Bool {
+        let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        guard row.exists, reveal(row, in: app) else { return false }
+        let sheet: String = title(app)
+        row.tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        guard answers(app) else { return true }
+        return backButton(app).exists && title(app) != sheet
+    }
+
+    /// Une app figée ne se voyait pas quand le robot s'arrêtait au premier écran : onglet, puis fiche, puis chaque ligne de la fiche.
+    private func descend(_ tab: String) -> [String] {
+        let options: [String] = ["-plt.uitest.demo", "-plt.uitest.all"]
+        let risky: [String] = ["Supprimer", "Effacer", "Tout effacer", "Réinitialiser", "Appeler", "Itinéraire"]
+        var frozen: [String] = []
+        guard var app = openTab(tab, options) else { return ["\(tab) : onglet introuvable"] }
+        var doors: [String] = []
+        for control in controls(app, type: .button) where control.isEnabled && !control.label.isEmpty {
+            if !doors.contains(where: { family($0) == family(control.label) }) { doors.append(control.label) }
+        }
+        let tabs: [String] = ["Accueil", "Planning", "Lieux", "Statistiques", "Outils"]
+        for door in doors where !tabs.contains(door) && !risky.contains(where: { door.hasPrefix($0) }) {
+            guard let fresh = openTab(tab, options) else { continue }
+            app = fresh
+            guard push(door, in: app) else { continue }
+            if !answers(app) {
+                note("FIGÉ|\(tab)|\(door)")
+                frozen.append("\(tab) > \(door)")
+                continue
+            }
+            let sheet: String = title(app)
+            note("FICHE|\(tab)|\(door)|\(sheet)")
+            var seen: Set<String> = []
+            for control in controls(app, type: .button) where control.isEnabled && !control.label.isEmpty {
+                let label: String = control.label
+                if tabs.contains(label) || label == "Retour" || label == "Back" || label == tab { continue }
+                if risky.contains(where: { label.hasPrefix($0) }) || !seen.insert(family(label)).inserted { continue }
+                let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+                if !row.exists || !reveal(row, in: app) { continue }
+                row.tap()
+                Thread.sleep(forTimeInterval: 1.2)
+                var isThere: Bool = app.state == .runningForeground
+                if isThere && !answers(app) {
+                    note("FIGÉ|\(tab)|\(door)|\(label)")
+                    picture(app, "fige-\(tab)-\(door)-\(label)")
+                    frozen.append("\(tab) > \(door) > \(label)")
+                    isThere = false
+                }
+                if isThere && systemAlert() == nil {
+                    let now: String = title(app)
+                    // Un écran de plus : on revient comme une personne. Rien d'ouvert : on continue là.
+                    if backButton(app).exists && now != sheet {
+                        note("LIGNE|\(tab)|\(sheet)|\(label)|\(now)")
+                        backButton(app).tap()
+                        Thread.sleep(forTimeInterval: 1)
+                        if answers(app) && title(app) == sheet { continue }
+                    }
+                }
+                if let alert = systemAlert() { refuse(alert) }
+                guard let again = openTab(tab, options) else { break }
+                app = again
+                guard push(door, in: app) else { break }
+            }
+        }
+        return frozen
+    }
+
     private func crawlModules(part: Int, of parts: Int) -> [String] {
         let ids: [String] = ModuleRegistry.all.filter { !$0.isMandatory && $0.id != "biometric_lock" }.map { $0.id }
         var dead: [String] = []
@@ -413,6 +515,22 @@ final class ParcoursUITests: XCTestCase {
 
     func testScreenLieux() {
         XCTAssertEqual(crawl("lieux", ["-plt.uitest.demo"]), [], "boutons sans effet")
+    }
+
+    func testDeepLieux() {
+        XCTAssertEqual(descend("Lieux"), [], "l'app se fige")
+    }
+
+    func testDeepAccueil() {
+        XCTAssertEqual(descend("Accueil"), [], "l'app se fige")
+    }
+
+    func testDeepPlanning() {
+        XCTAssertEqual(descend("Planning"), [], "l'app se fige")
+    }
+
+    func testDeepStats() {
+        XCTAssertEqual(descend("Statistiques"), [], "l'app se fige")
     }
 
     func testScreenDepart() {

@@ -192,6 +192,19 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
+    /// Une session finie, puis tout l'historique du lieu.
+    func test06SessionFinie() {
+        let done: [ShotResult] = shoot("06b-session-finie", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            let finished: [WorkSession] = h.tafPlace.sessions.filter { $0.endDate != nil && $0.isConfirmed }
+            return AnyView(SessionDetailView(session: finished.max(by: { $0.startDate < $1.startDate }) ?? h.ongoingSession))
+        }
+        let all: [ShotResult] = shoot("04d-lieu-sessions", height: 1200, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(LieuSessionsView(place: h.tafPlace))
+        }
+        XCTAssertEqual(done.count + all.count, 4)
+        assertRendered(done + all)
+    }
+
     func test07SessionAjout() {
         let results: [ShotResult] = shoot("07-session-ajout", height: 1200, themes: ShotTheme.twoThemes, navigation: false) { (_: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(SessionAjoutView())
@@ -2284,6 +2297,17 @@ final class ScreenSnapshotTests: XCTestCase {
         }
         context.insert(PlannedShift(start: day(2, 7), end: day(2, 12), activity: .work, placeUID: bakery.uid, employerUID: employer.uid))
         try? context.save()
+    }
+
+    /// Au-dessus du contrat, avec la convention choisie : les heures en plus ont leur taux.
+    func test18ContratHeuresEnPlus() {
+        let results: [ShotResult] = shoot("18b-heures-en-plus", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            h.contract.weeklyHours = 5
+            h.employer.conventionID = "2216"
+            return AnyView(ContratHeuresView())
+        }
+        XCTAssertEqual(results.count, 2)
+        assertRendered(results)
     }
 
     func test18ContratHeures() {

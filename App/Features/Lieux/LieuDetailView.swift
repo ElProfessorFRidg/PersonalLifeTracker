@@ -16,7 +16,6 @@ private enum LieuSheet: String, Identifiable {
 struct LieuDetailView: View {
     let place: Place
 
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.palette) private var palette
     @Environment(AppSettings.self) private var settings
@@ -24,23 +23,16 @@ struct LieuDetailView: View {
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Environment(GeofenceService.self) private var geofence: GeofenceService?
     @Query(sort: \Place.name) private var allPlaces: [Place]
-    @Query private var visitEvents: [DetectionEvent]
 
     @AppStorage("plt.places.keptNames") private var keptNames: String = ""
     @State private var camera: MapCameraPosition
     @State private var confirmsDelete: Bool = false
     @State private var isDeleted: Bool = false
     @State private var sheet: LieuSheet?
-    @State private var showsAllSessions: Bool = false
 
     init(place: Place) {
         self.place = place
         _camera = State(initialValue: LieuDetailView.cameraPosition(for: place))
-        let uid: UUID? = place.uid
-        let kinds: [String] = [DetectionEventKind.arrivalConfirmed, .visitNoted, .regionEntered, .regionExited].map { $0.rawValue }
-        _visitEvents = Query(filter: #Predicate<DetectionEvent> {
-            $0.placeUID == uid && kinds.contains($0.kindRaw)
-        }, sort: [SortDescriptor(\DetectionEvent.date, order: .reverse)])
     }
 
     private static func cameraPosition(for place: Place) -> MapCameraPosition {
@@ -103,6 +95,7 @@ struct LieuDetailView: View {
                 content
             }
         }
+        .closesScreen(when: isDeleted)
     }
 
     private var content: some View {
@@ -115,9 +108,11 @@ struct LieuDetailView: View {
                     if modules.isActive("place_calibration") {
                         CalibrationCard(place: place)
                     }
-                    zoneCard
-                    if !isCounted { loggedVisitsSection }
+                    // Ce que tu viens voir d'abord, les réglages de la zone ensuite.
+                    if isCounted { weeksCard }
                     if isCounted || !place.sessions.isEmpty { sessionsSection }
+                    if !isCounted { PlaceVisits(place: place) { LieuPassages(visits: loggedVisits($0)) } }
+                    zoneCard
                     if place.type == .taf || place.type == .cours {
                         ToolGroup(spot: place.type == .taf ? .workPlace : .classPlace,
                                   screens: ["place_memos": { AnyView(BLMemosView(place: place.uid)) }])
@@ -136,7 +131,6 @@ struct LieuDetailView: View {
             // Ce lieu a pu être absorbé par un autre : on quitte l'écran plutôt que d'afficher un lieu supprimé.
             if place.modelContext == nil {
                 isDeleted = true
-                dismiss()
             }
         }) { (item: LieuSheet) in
             switch item {
@@ -172,7 +166,7 @@ struct LieuDetailView: View {
         }
         // Le panneau recouvre le bas : la zone et la mention de Plans restent au-dessus.
         .safeAreaPadding(.bottom, Theme.Radius.sheet)
-        .frame(height: 340)
+        .frame(height: 260)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Carte : \(place.name), zone de \(Int(place.radius.rounded())) mètres")
     }
@@ -218,22 +212,26 @@ struct LieuDetailView: View {
                 .foregroundStyle(palette.textPrimary)
             PLTHeroCaption(DonneesText.plural(total.visits, "session", "sessions") + ", "
                            + (total.hasProvisional ? "une heure à choisir" : settings.calculationBase.title.lowercased()))
-            PLTHeroCaption(lastPassage(now: now))
+            lastPassage(now: now)
         } else {
-            let count: Int = loggedVisitsThisMonth.count
-            PLTHeroFigure("\(count)", suffix: (count > 1 ? "passages en " : "passage en ") + monthName)
-                .foregroundStyle(palette.textPrimary)
+            PlaceVisits(place: place) { (events: [DetectionEvent]) in
+                let count: Int = thisMonth(loggedVisits(events), now: now)
+                PLTHeroFigure("\(count)", suffix: (count > 1 ? "passages en " : "passage en ") + monthName)
+                    .foregroundStyle(palette.textPrimary)
+            }
             let seconds: Int = sessionSecondsThisMonth(now: now)
             if seconds > 0 { PLTHeroCaption("\(Formatting.duration(seconds: seconds)) en session") }
-            PLTHeroCaption(lastPassage(now: now))
+            lastPassage(now: now)
         }
     }
 
     /// « Dernier passage : hier, 14:28 à 18:03 », comme dans la liste.
-    private func lastPassage(now: Date) -> String {
-        let passage: PlacePassage? = PlacePassageReader.last(place, events: visitEvents, discovery: geofence?.discovery, now: now)
-        let text: String = PlacePassages.text(passage, isHere: false, now: now, calendar: Calendar.current)
-        return passage == nil ? text : "Dernier passage : " + text.prefix(1).lowercased() + text.dropFirst()
+    private func lastPassage(now: Date) -> some View {
+        PlaceVisits(place: place) { (events: [DetectionEvent]) in
+            let passage: PlacePassage? = PlacePassageReader.last(place, events: events, discovery: geofence?.discovery, now: now)
+            let text: String = PlacePassages.text(passage, isHere: false, now: now, calendar: Calendar.current)
+            PLTHeroCaption(passage == nil ? text : "Dernier passage : " + text.prefix(1).lowercased() + text.dropFirst())
+        }
     }
 
     private func sessionSecondsThisMonth(now: Date) -> Int {
@@ -265,83 +263,76 @@ struct LieuDetailView: View {
                 Toggle("J'y travaille aussi", isOn: alsoWorksBinding)
                     .frame(minHeight: 44)
             }
-            DOMention(text: place.type.usageDescription(alsoWorksHere: place.alsoWorksHere))
+            // « Taf » et « Cours » disent déjà que les heures comptent.
+            if !isCounted { DOMention(text: place.type.usageDescription(alsoWorksHere: place.alsoWorksHere)) }
         }
     }
 
     // MARK: Passages
 
-    private var loggedVisits: [DetectionEvent] {
-        let noted: [DetectionEvent] = visitEvents.filter {
+    private func loggedVisits(_ events: [DetectionEvent]) -> [DetectionEvent] {
+        let noted: [DetectionEvent] = events.filter {
             if $0.kind == .visitNoted { return true }
             // Older builds distinguished arrivals and later classifications by their journal text.
             return $0.detail.hasPrefix("Visite notée") || $0.detail.hasPrefix("Lieu de courses : visite notée")
         }
         let kept: Set<Date> = Set(DetectionPlanning.visits(noted: noted.map { $0.date },
-                                                           entries: visitEvents.filter { $0.kind == .regionEntered }.map { $0.date },
-                                                           exits: visitEvents.filter { $0.kind == .regionExited }.map { $0.date }))
+                                                           entries: events.filter { $0.kind == .regionEntered }.map { $0.date },
+                                                           exits: events.filter { $0.kind == .regionExited }.map { $0.date }))
         return noted.filter { kept.contains($0.date) }
     }
 
-    private var loggedVisitsThisMonth: [DetectionEvent] {
-        guard let month = Calendar.current.dateInterval(of: .month, for: Date()) else { return [] }
-        return loggedVisits.filter { $0.date >= month.start && $0.date < month.end }
-    }
-
-    private var loggedVisitsSection: some View {
-        let recent = loggedVisits.prefix(5)
-
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Derniers passages détectés")
-            if recent.isEmpty {
-                DOMention(text: "Aucun passage.")
-            } else {
-                PLTListGroup {
-                    ForEach(recent) { visit in
-                        PLTRow(title: PlaceFormat.dayLabel(visit.date, now: Date(), calendar: .current),
-                               value: Formatting.clock(visit.date, calendar: .current),
-                               showsSeparator: visit.id != recent.last?.id)
-                    }
-                }
-            }
-        }
+    private func thisMonth(_ visits: [DetectionEvent], now: Date) -> Int {
+        guard let month = Calendar.current.dateInterval(of: .month, for: now) else { return 0 }
+        return visits.filter { $0.date >= month.start && $0.date < month.end }.count
     }
 
     // MARK: Sessions
 
+    /// Tes heures ici, semaine par semaine.
+    @ViewBuilder
+    private var weeksCard: some View {
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        let weeks: [PlaceWeek] = PlaceHistory.weeks(place.sessions.map { $0.historyItem(base: settings.calculationBase, now: now) }, now: now, calendar: calendar)
+        if !weeks.isEmpty {
+            BarresCarte(title: "Heures par semaine", items: weeks.enumerated().map { (index: Int, week: PlaceWeek) -> PLTBarItem in
+                let day: DateComponents = calendar.dateComponents([.day, .month], from: week.start)
+                let hours: String = Formatting.duration(seconds: week.seconds)
+                let isNow: Bool = index == weeks.count - 1
+                return PLTBarItem(id: index, label: "\(day.day ?? 1)/\(day.month ?? 1)", done: Double(week.seconds), isCurrent: isNow,
+                                  summary: isNow ? "Cette semaine, \(hours)" : "Semaine du \(DonneesText.day(week.start, calendar: calendar)), \(hours)")
+            }, tone: place.type.tone) { EmptyView() }
+        }
+    }
+
     private var sessionsSection: some View {
         let all: [WorkSession] = sortedSessions
-        let recent: [WorkSession] = showsAllSessions ? all : Array(all.prefix(5))
-        let canExpand: Bool = all.count > 5
+        let recent: [WorkSession] = Array(all.prefix(5))
+        let hasMore: Bool = all.count > recent.count
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Dernières sessions",
-                             actionTitle: canExpand ? (showsAllSessions ? "Voir moins" : "Tout voir") : nil,
-                             action: canExpand ? { showsAllSessions.toggle() } : nil)
+            PLTSectionHeader(title: "Dernières sessions")
             if recent.isEmpty {
                 DOMention(text: "Aucune session.")
             } else {
                 PLTListGroup {
                     ForEach(recent) { (session: WorkSession) in
                         NavigationLink {
-                            SessionDetailView(session: session)
+                            SessionByID(id: session.uid)
                         } label: {
-                            PLTRow(title: PlaceFormat.dayLabel(session.startDate, now: Date(), calendar: Calendar.current),
-                                   subtitle: sessionSubtitle(session),
-                                   value: SessionDisplay.durationText(session, base: settings.calculationBase, now: Date()),
-                                   showsChevron: true,
-                                   showsSeparator: session.id != recent.last?.id)
+                            PlaceSessionRow(session: session, isLast: session.id == recent.last?.id && !hasMore)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pltRow)
+                    }
+                    if hasMore {
+                        NavigationLink { LieuSessionsView(place: place) } label: {
+                            PLTRow(title: "Toutes les sessions", value: "\(all.count)", showsChevron: true, showsSeparator: false)
+                        }
+                        .buttonStyle(.pltRow)
                     }
                 }
             }
         }
-    }
-
-    private func sessionSubtitle(_ session: WorkSession) -> String {
-        let counts: Bool = session.activity == .work || session.activity == .education
-        let suffix: String = !session.isConfirmed ? ", à confirmer" : (counts ? "" : ", pas compté")
-        return SessionDisplay.rangeText(session) + suffix
     }
 
     // MARK: Actions
@@ -359,6 +350,46 @@ struct LieuDetailView: View {
     private func deletePlace() {
         isDeleted = true
         PlaceFixActions.delete(place, context: context, undo: undoCenter)
-        dismiss()
+    }
+}
+
+/// Le journal d'un lieu, lu à part : une recherche recréée par l'écran entier le redessine en boucle.
+private struct PlaceVisits<Content: View>: View {
+    @Query private var events: [DetectionEvent]
+    private let content: ([DetectionEvent]) -> Content
+
+    init(place: Place, @ViewBuilder content: @escaping ([DetectionEvent]) -> Content) {
+        self.content = content
+        let uid: UUID? = place.uid
+        let kinds: [String] = [DetectionEventKind.arrivalConfirmed, .visitNoted, .regionEntered, .regionExited].map { $0.rawValue }
+        _events = Query(filter: #Predicate<DetectionEvent> {
+            $0.placeUID == uid && kinds.contains($0.kindRaw)
+        }, sort: [SortDescriptor(\DetectionEvent.date, order: .reverse)])
+    }
+
+    var body: some View {
+        content(events)
+    }
+}
+
+private struct LieuPassages: View {
+    let visits: [DetectionEvent]
+
+    var body: some View {
+        let recent: [DetectionEvent] = Array(visits.prefix(5))
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Derniers passages détectés")
+            if recent.isEmpty {
+                DOMention(text: "Aucun passage.")
+            } else {
+                PLTListGroup {
+                    ForEach(recent) { (visit: DetectionEvent) in
+                        PLTRow(title: PlaceFormat.dayLabel(visit.date, now: Date(), calendar: .current),
+                               value: Formatting.clock(visit.date, calendar: .current),
+                               showsSeparator: visit.id != recent.last?.id)
+                    }
+                }
+            }
+        }
     }
 }

@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### 28 décembre
+- Fiche d'un lieu : toucher une session dans « Dernières sessions » ne bloque plus l'app.
+- Fiche d'un lieu : tes sessions passent devant les réglages, tes heures par semaine sont en barres, et « Toutes les sessions » les range par mois avec leur total.
+- Session : l'argent et la semaine se lisent avant les réglages, et « D'habitude ici » donne ta durée courante dans ce lieu.
+- Mon contrat : tes heures en plus affichent leur vraie majoration (à Carrefour : +10 % puis +25 %), avec le brut estimé, au lieu de « Majoration à vérifier ». L'écran prévient aussi quand un temps partiel arrive à 35 h.
+- 24 conventions de plus, relues deux fois sur Légifrance : grands magasins, habillement, chaussures, jardineries, librairies, campings, tourisme, remontées mécaniques, casinos, dentistes, associations, blanchisserie, gardiens, télécoms, banque, chimie, travaux publics et d'autres.
 - Revue de la semaine : elle s'ouvre là où il reste à vérifier. Le lundi matin, c'est la semaine qui vient de finir, plus une page vide.
 - Accueil : un récap que tu viens d'ouvrir reste à revoir en une ligne, même quand le suivant arrive. Avant, « Ta semaine » prenait la place de « Ton année ».
 - Planning : la barre de la semaine dessine le prévu en pointillés, comme les jauges. Les hachures ne veulent plus dire qu'un conflit.

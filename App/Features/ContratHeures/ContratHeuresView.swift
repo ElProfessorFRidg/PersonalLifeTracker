@@ -86,6 +86,7 @@ struct ContratHeuresView: View {
 
 private struct ContractHoursBody: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(ModuleStore.self) private var modules
     @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
 
@@ -166,7 +167,7 @@ private struct ContractHoursBody: View {
         let rep: ContractHoursReport = report(facts)
         let waiting: [Date: Int] = waitingByWeek(rep, facts)
         return FonctionPage(title: "Mon contrat", hero: {
-            hero(rep, waiting)
+            hero(rep, waiting, facts)
         }, content: {
             if let picker = picker { picker }
             if weeklyMinutes <= 0 {
@@ -191,7 +192,7 @@ private struct ContractHoursBody: View {
     }
 
     @ViewBuilder
-    private func hero(_ rep: ContractHoursReport, _ waiting: [Date: Int]) -> some View {
+    private func hero(_ rep: ContractHoursReport, _ waiting: [Date: Int], _ facts: AppFacts) -> some View {
         if weeklyMinutes <= 0 {
             ReponseHero(label: employer.name, value: "Heures par semaine à renseigner")
         } else if rep.state == .notStarted {
@@ -202,7 +203,7 @@ private struct ContractHoursBody: View {
                                               targetSeconds: w.quotaMinutes > 0 ? w.quotaMinutes * 60 : nil, isLackExcused: w.isLackExcused,
                                               waitingSeconds: (waiting[w.weekStart] ?? 0) * 60),
                           isFinished: w.isComplete)
-            if let advice = adviceText(w, usualDayMinutes: rep.usualDayMinutes) { PLTHeroCaption(advice).multilineTextAlignment(.center).frame(maxWidth: .infinity) }
+            if let advice = adviceText(w, usualDayMinutes: rep.usualDayMinutes, facts: facts) { PLTHeroCaption(advice).multilineTextAlignment(.center).frame(maxWidth: .infinity) }
         } else {
             ReponseHero(label: employer.name, value: "Contrat terminé", note: contract.endDate.map { "Le \(EmploiFormat.date($0))" })
         }
@@ -211,6 +212,7 @@ private struct ContractHoursBody: View {
     @ViewBuilder
     private func mainContent(_ rep: ContractHoursReport, _ waiting: [Date: Int], _ facts: AppFacts) -> some View {
         alertBanner(rep)
+        if let w = rep.current { extraCard(w, facts) }
         if let w = rep.current {
             BarresCarte(title: "Par jour", items: dayItems(w, facts)) {
                 if let note = weekNote(w) {
@@ -303,16 +305,70 @@ private struct ContractHoursBody: View {
     // MARK: Répartir ou vérifier (106.3, 106.5, 106.7)
 
     /// Une seule phrase utile : les créneaux qui manquent, ou ce qu'il faut vérifier au-delà du contrat.
-    private func adviceText(_ w: WeekBalance, usualDayMinutes: Int?) -> String? {
+    private func adviceText(_ w: WeekBalance, usualDayMinutes: Int?, facts: AppFacts) -> String? {
         guard let first = ContractHoursBalance.suggestions(for: w).first else { return nil }
         switch first {
         case .nothingToChange:
             return nil
         case .explainOver:
-            return "Majoration à vérifier"
+            return ExtraHoursRules.summary(extraParts(w, facts)) ?? "Majoration à vérifier"
         case .placeMissing(let minutes, let days):
             return ContractHoursText.placeMissing(minutes: minutes, days: days, hasPlanning: w.plannedRemainingMinutes > 0,
                                                   usualDayMinutes: usualDayMinutes)
+        }
+    }
+
+    // MARK: Heures en plus (106.5)
+
+    private func job(_ facts: AppFacts) -> ArgentJob {
+        return ArgentJob.from(facts: facts, now: now, calendar: calendar, followed: facts.contracts.first(where: { $0.id == contract.uid }))
+    }
+
+    private func extraParts(_ w: WeekBalance, _ facts: AppFacts) -> [ExtraHoursPart] {
+        if w.status == .toConfirm { return [] }
+        return ExtraHoursRules.parts(worked: w.projectedMinutes, quota: w.quotaMinutes,
+                                     rule: ArgentConfig.load(facts: facts, job: job(facts)).rules.overtime(on: w.weekStart))
+    }
+
+    /// Les heures au-dessus du contrat, au taux de ta convention, et ce qu'elles rapportent.
+    @ViewBuilder
+    private func extraCard(_ w: WeekBalance, _ facts: AppFacts) -> some View {
+        let parts: [ExtraHoursPart] = extraParts(w, facts)
+        if !parts.isEmpty {
+            let mine: ArgentJob = job(facts)
+            let config: ArgentConfig = ArgentConfig.load(facts: facts, job: mine)
+            let hourly: Double? = modules.isActive("pay") ? mine.rate(on: w.weekStart, calendar: calendar).map { NSDecimalNumber(decimal: $0).doubleValue } : nil
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTSectionHeader(title: "Tes heures en plus")
+                PLTListGroup {
+                    ForEach(parts.indices, id: \.self) { (i: Int) in
+                        PLTRow(title: DonneesText.capitalized(ExtraHoursRules.rate(parts[i].percent)), value: ContractHoursText.hours(parts[i].minutes))
+                    }
+                    if let rate = hourly {
+                        PLTRow(title: "Brut estimé", value: "≈ " + settings.privateMoney(ExtraHoursRules.gross(parts, hourly: rate)))
+                    }
+                    NavigationLink { PaieConventionView(employer: employer) } label: {
+                        PLTRow(title: "Ta convention", subtitle: config.packName + ", à vérifier", showsChevron: true, showsSeparator: false)
+                    }
+                    .buttonStyle(.pltRow)
+                }
+                if let limit = ExtraHoursRules.limit(worked: w.projectedMinutes, contract: weeklyMinutes, maxShare: config.rules.complementary?.maxShare) {
+                    limitNote(limit)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func limitNote(_ limit: ExtraHoursLimit) -> some View {
+        switch limit {
+        case .fullTime:
+            PLTBanner(kind: .warning, title: "35 h avec un temps partiel",
+                      message: "Il faut un avenant signé. Ses heures peuvent être payées sans majoration. À vérifier")
+            CTSourceLink(source: ExtraHoursRules.fullTimeSource)
+        case .share(let minutes):
+            PLTBanner(kind: .warning, title: "Plus de \(ContractHoursText.hours(minutes)) en plus",
+                      message: "Ta convention demande un avenant au-delà. Ses heures peuvent être payées sans majoration. À vérifier")
         }
     }
 

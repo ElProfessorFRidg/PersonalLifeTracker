@@ -61,6 +61,13 @@ for path in sorted((root/'App').rglob('*.swift')):
     for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
         for name in re.findall(r'(?:reply\(|moduleID: |turnOn\()[^\n]*?"([a-z]+_[a-z_]+)"', line):
             if name not in known: errs.append(f"{path.relative_to(root)}:{number} fonction inconnue : {name}")
+# Un écran poussé qui lit `dismiss` et pousse lui-même un écran se redessine en boucle : l'app se fige (28/12, session ouverte depuis un lieu).
+for path in sorted((root/'App').rglob('*.swift')):
+    text = path.read_text(encoding='utf-8')
+    for m in re.finditer(r'^(?:private |fileprivate )?struct (\w+)[^\n]*\{\n(.*?)^\}', text, re.S | re.M):
+        body = m.group(2)
+        if 'Environment(\\.dismiss)' in body and re.search(r'NavigationLink|navigationDestination', body) and 'NavigationStack' not in body:
+            errs.append(f"{path.relative_to(root)} {m.group(1)} : `dismiss` et un lien dans la même vue, utiliser `.closesScreen(when:)`")
 for e in errs: print("ERREUR:", e)
 print("statuts:", counts)
 sys.exit(1 if errs else 0)

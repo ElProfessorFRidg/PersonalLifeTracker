@@ -3,7 +3,6 @@ import SwiftData
 
 /// Poser ou modifier un congé, depuis Congés ou depuis le Planning : les mêmes règles partout.
 struct CongesEditSheet: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
@@ -109,6 +108,7 @@ struct CongesEditSheet: View {
             Button("Supprimer", role: .destructive) { delete() }
             Button("Annuler", role: .cancel) { }
         }
+        .closesScreen(when: isClosed)
     }
 
     /// Jours de calendrier posés, 0 si la fin est avant le début.
@@ -193,12 +193,10 @@ struct CongesEditSheet: View {
             PlanningActions.addLeave(from: from, to: to, kind: kind.rawValue, note: note, employerUID: employer?.uid, message: "Congé posé",
                                      context: context, undo: undoCenter)
         }
-        dismiss()
     }
 
     private func delete() {
         isClosed = true
         if let id = entryID { PlanningActions.deleteLeave(id, context: context, undo: undoCenter) }
-        dismiss()
     }
 }

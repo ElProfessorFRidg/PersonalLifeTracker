@@ -80,6 +80,7 @@
       "complementary": {
         "firstPercent": 10,
         "beyondPercent": 25,
+        "maxShare": 0.3333,
         "source": "Convention IDCC 2216, article 6.2 (Légifrance).",
         "sourceDate": "2026-12-23"
       }
@@ -6187,5 +6188,2515 @@
       "Taux horaire minimal de ta convention"
     ],
     "rules": {}
+  },
+  {
+    "id": "idcc-2156",
+    "name": "Grands magasins et magasins populaires",
+    "idcc": "2156",
+    "sector": "Commerce de détail",
+    "keywords": [
+      "grand magasin",
+      "magasin populaire",
+      "vendeur",
+      "vendeuse",
+      "caisse",
+      "galeries lafayette",
+      "printemps",
+      "monoprix",
+      "bhv",
+      "bon marche",
+      "bon marché",
+      "démonstrateur",
+      "demonstrateur",
+      "rayon"
+    ],
+    "summary": "Grands magasins et magasins populaires en centre-ville",
+    "validFrom": "2000-06-30",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 7-5, 7-6, 7-7, 7-11, 8-5 et avenant du 17 avril 2024 lus sur Légifrance. Un accord de ton entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000005635093",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005784697",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005784708",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005784718",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005784925",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000049870233",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616"
+    ],
+    "toFill": [
+      "Hors cadres : heures supplémentaires faites entre 22 h et 5 h, +100 % en tout (article 7-5).",
+      "Hors cadres : dimanche autorisé travaillé, tu as aussi un repos compensateur dans la quinzaine (article 7-6).",
+      "Temps partiel : heures complémentaires jusqu'à 1/3 du contrat (article 8-5).",
+      "Nuit hors heures supplémentaires : aucune majoration trouvée dans la convention, à vérifier.",
+      "Niveaux I à IV : la grille de 2024 est sous le SMIC, tu touches au moins le SMIC."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Code du travail, article L3123-29 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "maxShare": 0.3333
+      }
+    },
+    "choices": [
+      {
+        "rule": "sunday",
+        "title": "Dimanche autorisé par le maire (hors cadres)",
+        "percent": 100,
+        "source": "Convention IDCC 2156, article 7-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "publicHoliday",
+        "title": "Férié travaillé (hors cadres)",
+        "scope": "all",
+        "percent": 100,
+        "source": "Convention IDCC 2156, article 7-7 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau V : 13,54 €",
+        "hourlyCents": 1354,
+        "source": "Convention IDCC 2156, avenant du 17 avril 2024, article 2 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau VI : 16,27 €",
+        "hourlyCents": 1627,
+        "source": "Convention IDCC 2156, avenant du 17 avril 2024, article 2 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau VII : 21,11 €",
+        "hourlyCents": 2111,
+        "source": "Convention IDCC 2156, avenant du 17 avril 2024, article 2 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau VIII : 27,80 €",
+        "hourlyCents": 2780,
+        "source": "Convention IDCC 2156, avenant du 17 avril 2024, article 2 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-675",
+    "name": "Habillement : maisons à succursales",
+    "idcc": "675",
+    "sector": "Commerce d'habillement",
+    "keywords": [
+      "habillement",
+      "vêtements",
+      "vetements",
+      "prêt-à-porter",
+      "pret a porter",
+      "vendeur",
+      "vendeuse",
+      "boutique",
+      "succursales",
+      "chaîne de magasins",
+      "chaine de magasins",
+      "textile",
+      "mode",
+      "caisse"
+    ],
+    "summary": "Chaînes de magasins de vêtements (au moins 5 magasins)",
+    "validFrom": "1972-06-30",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Accords du 4 juillet 2017, du 11 avril 2014, du 16 avril 2026, avenant n° 42 et article 34 lus sur Légifrance. Un accord d'entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000005635617",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000035836157",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000029217644",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005679760",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054871910",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616"
+    ],
+    "toFill": [
+      "Heures supplémentaires un férié ou de nuit (21 h à 6 h), ou un dimanche : +100 % (avenant n° 42).",
+      "Dimanche en zone touristique, commerciale ou en gare : il faut être volontaire. La règle ne joue pas si ton entreprise avait déjà son accord au 4 juillet 2017.",
+      "Temps partiel : heures complémentaires jusqu'à 1/3 du contrat, et complément d'heures par avenant majoré d'au moins 12 %.",
+      "Nuit et jours fériés hors heures supplémentaires : aucune majoration trouvée, à vérifier.",
+      "Employés 1 à 3 : la grille est sous le SMIC, tu touches au moins le SMIC."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Convention IDCC 675, accord du 11 avril 2014 sur le temps partiel (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "maxShare": 0.3333
+      }
+    },
+    "choices": [
+      {
+        "rule": "sunday",
+        "title": "Dimanche en zone touristique ou commerciale",
+        "percent": 100,
+        "source": "Convention IDCC 675, accord du 4 juillet 2017, article 1.4.1 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Employé 4 : 12,52 €",
+        "hourlyCents": 1252,
+        "source": "Convention IDCC 675, accord du 16 avril 2026 sur les salaires (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Maîtrise 1 : 13,06 €",
+        "hourlyCents": 1306,
+        "source": "Convention IDCC 675, accord du 16 avril 2026 sur les salaires (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Maîtrise 2 : 13,56 €",
+        "hourlyCents": 1356,
+        "source": "Convention IDCC 675, accord du 16 avril 2026 sur les salaires (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Cadre 1 : 15,48 €",
+        "hourlyCents": 1548,
+        "source": "Convention IDCC 675, accord du 16 avril 2026 sur les salaires (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Cadre 2 : 17,01 €",
+        "hourlyCents": 1701,
+        "source": "Convention IDCC 675, accord du 16 avril 2026 sur les salaires (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Cadre 3 : 20,06 €",
+        "hourlyCents": 2006,
+        "source": "Convention IDCC 675, accord du 16 avril 2026 sur les salaires (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-733",
+    "name": "Détaillants en chaussures",
+    "idcc": "733",
+    "sector": "Commerce de la chaussure",
+    "keywords": [
+      "chaussures",
+      "chaussure",
+      "magasin de chaussures",
+      "vendeur",
+      "vendeuse",
+      "détaillant",
+      "detaillant",
+      "boutique",
+      "chausseur",
+      "podo-orthésie",
+      "caisse"
+    ],
+    "summary": "Magasins de chaussures indépendants (1 à 4 magasins)",
+    "validFrom": "1973-06-27",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Texte de base, avenant du 14 novembre 2001 sur le temps de travail et avenant n° 108 lus sur Légifrance. Un accord d'entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000005635629",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005683917",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005683941",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054454086",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616"
+    ],
+    "toFill": [
+      "Dimanche, nuit et jours fériés : aucune majoration trouvée dans le texte de base ni dans l'avenant de 2001, à vérifier.",
+      "Temps partiel : heures complémentaires jusqu'à 1/10 du contrat (loi). Le tiers prévu par l'avenant de 2001 n'est pas étendu, à vérifier dans ton entreprise.",
+      "Catégories 1 à 3 : la grille est sous le SMIC, tu touches au moins le SMIC."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Code du travail, article L3123-29 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    },
+    "choices": [
+      {
+        "rule": "minimumRate",
+        "title": "Catégorie 4 : 12,75 €",
+        "hourlyCents": 1275,
+        "source": "Convention IDCC 733, avenant n° 108 du 9 mars 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Catégorie 5 : 13,40 €",
+        "hourlyCents": 1340,
+        "source": "Convention IDCC 733, avenant n° 108 du 9 mars 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Catégorie 6 : 15,86 €",
+        "hourlyCents": 1586,
+        "source": "Convention IDCC 733, avenant n° 108 du 9 mars 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Catégorie 7 : 17,86 €",
+        "hourlyCents": 1786,
+        "source": "Convention IDCC 733, avenant n° 108 du 9 mars 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Catégorie 8 : 24,60 €",
+        "hourlyCents": 2460,
+        "source": "Convention IDCC 733, avenant n° 108 du 9 mars 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Catégorie 9 : 28,36 €",
+        "hourlyCents": 2836,
+        "source": "Convention IDCC 733, avenant n° 108 du 9 mars 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-1760",
+    "name": "Jardineries et graineteries",
+    "idcc": "1760",
+    "sector": "Commerce de détail",
+    "keywords": [
+      "jardinerie",
+      "graineterie",
+      "jardin",
+      "végétaux",
+      "vegetaux",
+      "animalerie",
+      "pépinière",
+      "pepiniere",
+      "vendeur",
+      "gamm vert",
+      "truffaut",
+      "jardiland",
+      "botanic",
+      "saisonnier"
+    ],
+    "summary": "Jardineries et graineteries",
+    "validFrom": "2024-03-01",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 17.6, 29, 30, 31, 34 et accord salaires du 2 avril 2026 lus sur Légifrance. Un accord d'entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000005635938",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000047045834",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000047045994",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000047045996",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000047046000",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054801832",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616"
+    ],
+    "toFill": [
+      "Férié travaillé (1er janvier, lundis de Pâques et de Pentecôte, 14 juillet, 15 août, Toussaint, Noël) un jour où tu travailles d'habitude : repos payé égal ou heures payées en plus (article 34).",
+      "Nuit de plus de 4 h : prime de panier de 1,5 fois le minimum garanti (article 29).",
+      "Heures supplémentaires : la convention prévoit un repos au lieu du paiement après les 5 premières (article 30), à vérifier.",
+      "Temps partiel : heures complémentaires jusqu'à 1/3 du contrat (article 17.6).",
+      "Dimanche : la majoration n'est remplacée par un repos qu'avec ton accord (article 31)."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Code du travail, article L3123-29 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "maxShare": 0.3333
+      },
+      "sunday": {
+        "percent": 50,
+        "source": "Convention IDCC 1760, article 31 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    },
+    "choices": [
+      {
+        "rule": "night",
+        "title": "Nuit (hors surveillance de nuit)",
+        "percent": 50,
+        "startMinute": 1320,
+        "endMinute": 360,
+        "source": "Convention IDCC 1760, article 29 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 3, échelon 2 : 12,62 €",
+        "hourlyCents": 1262,
+        "source": "Convention IDCC 1760, accord du 2 avril 2026, article 3 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 4, échelon 1 : 12,92 €",
+        "hourlyCents": 1292,
+        "source": "Convention IDCC 1760, accord du 2 avril 2026, article 3 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 4, échelon 2 : 13,05 €",
+        "hourlyCents": 1305,
+        "source": "Convention IDCC 1760, accord du 2 avril 2026, article 3 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 4, échelon 3 : 13,18 €",
+        "hourlyCents": 1318,
+        "source": "Convention IDCC 1760, accord du 2 avril 2026, article 3 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 5, échelon 1 : 13,51 €",
+        "hourlyCents": 1351,
+        "source": "Convention IDCC 1760, accord du 2 avril 2026, article 3 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 5, échelon 2 : 13,97 €",
+        "hourlyCents": 1397,
+        "source": "Convention IDCC 1760, accord du 2 avril 2026, article 3 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-3013",
+    "name": "Librairie",
+    "idcc": "3013",
+    "sector": "Commerce culturel",
+    "keywords": [
+      "librairie",
+      "libraire",
+      "livres",
+      "vendeur en librairie",
+      "vendeuse",
+      "presse",
+      "bd",
+      "manga",
+      "papeterie",
+      "caisse",
+      "réceptionnaire",
+      "receptionnaire"
+    ],
+    "summary": "Librairies",
+    "validFrom": "2012-09-01",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 32 à 55 et accord salaires du 25 novembre 2025 lus sur Légifrance. Un accord d'entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000027180935",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000027181021",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000027181034",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054034040",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616"
+    ],
+    "toFill": [
+      "Librairie obligée d'ouvrir les fériés à cause de la presse : un repos équivalent peut remplacer les +50 % (article 55).",
+      "Temps partiel : heures complémentaires jusqu'à 1/3 du contrat (article 44).",
+      "Dimanche et nuit : aucune majoration trouvée dans les articles sur la durée du travail, à vérifier.",
+      "Niveaux 1 à 4 : la grille est sous le SMIC, tu touches au moins le SMIC."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Convention IDCC 3013, article 44, et Code du travail, article L3123-29 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "maxShare": 0.3333
+      }
+    },
+    "choices": [
+      {
+        "rule": "publicHoliday",
+        "title": "Férié travaillé, payé (+50 %)",
+        "scope": "all",
+        "percent": 50,
+        "days": [
+          {
+            "month": 5,
+            "day": 1,
+            "percent": 100
+          }
+        ],
+        "source": "Convention IDCC 3013, article 55 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 5 : 12,87 €",
+        "hourlyCents": 1287,
+        "source": "Convention IDCC 3013, accord du 25 novembre 2025, article 3 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 6 : 13,43 €",
+        "hourlyCents": 1343,
+        "source": "Convention IDCC 3013, accord du 25 novembre 2025, article 3 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 7 : 14,56 €",
+        "hourlyCents": 1456,
+        "source": "Convention IDCC 3013, accord du 25 novembre 2025, article 3 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 8 : 15,99 €",
+        "hourlyCents": 1599,
+        "source": "Convention IDCC 3013, accord du 25 novembre 2025, article 3 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 9 : 17,37 €",
+        "hourlyCents": 1737,
+        "source": "Convention IDCC 3013, accord du 25 novembre 2025, article 3 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 10 : 20,93 €",
+        "hourlyCents": 2093,
+        "source": "Convention IDCC 3013, accord du 25 novembre 2025, article 3 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-1631",
+    "name": "Hôtellerie de plein air",
+    "idcc": "1631",
+    "sector": "Tourisme et loisirs",
+    "keywords": [
+      "camping",
+      "campings",
+      "hotellerie de plein air",
+      "hôtellerie de plein air",
+      "parc residentiel de loisirs",
+      "parc résidentiel de loisirs",
+      "mobil home",
+      "animateur camping",
+      "reception",
+      "réception",
+      "siblu",
+      "capfun",
+      "yelloh village",
+      "sandaya"
+    ],
+    "summary": "Campings et parcs résidentiels de loisirs",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Accord du 23 mai 2000 (art. 4.2), accord temps partiel du 22 mai 2014 (art. 2.2), accord de nuit du 25 octobre 2002, article 6 de la convention et avenant salaires n° 47 lus sur Légifrance. Un accord de ton entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005793273",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000030598643",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005655105",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000035313311",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054092148",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616"
+    ],
+    "toFill": [
+      "Contrat d'au moins 7 h par semaine (au lieu de 24 h) au ménage ou à l'accueil : heures complémentaires à 20 % puis 30 %. Limite : un tiers du contrat.",
+      "Travailleur de nuit : repos de 4 % par heure de nuit (21 h à 6 h, ou 22 h à 7 h à l'accueil, au bar, en restauration et animation), à moitié payable d'un commun accord.",
+      "Avenant de complément d'heures : les heures au-delà de l'avenant sont majorées de 30 %.",
+      "Dimanche et jours fériés hors 1er mai : aucune majoration trouvée, à vérifier.",
+      "Minima calculés sur 151,67 h à partir de la grille mensuelle."
+    ],
+    "rules": {
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 240,
+            "percent": 15
+          },
+          {
+            "overMinutes": 240,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Convention IDCC 1631, article 4.2 de l'accord du 23 mai 2000 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Convention IDCC 1631, article 2.2 de l'accord du 22 mai 2014 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "maxShare": 0.3333
+      },
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    },
+    "choices": [
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 110 : 12,62 €",
+        "hourlyCents": 1262,
+        "source": "Avenant n° 47 du 28 janvier 2026, étendu le 8 avril 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 120 : 12,99 €",
+        "hourlyCents": 1299,
+        "source": "Avenant n° 47 du 28 janvier 2026, étendu le 8 avril 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 130 : 13,36 €",
+        "hourlyCents": 1336,
+        "source": "Avenant n° 47 du 28 janvier 2026, étendu le 8 avril 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 140 : 13,74 €",
+        "hourlyCents": 1374,
+        "source": "Avenant n° 47 du 28 janvier 2026, étendu le 8 avril 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 150 : 14,11 €",
+        "hourlyCents": 1411,
+        "source": "Avenant n° 47 du 28 janvier 2026, étendu le 8 avril 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 160 : 14,48 €",
+        "hourlyCents": 1448,
+        "source": "Avenant n° 47 du 28 janvier 2026, étendu le 8 avril 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-1316",
+    "name": "Tourisme social et familial",
+    "idcc": "1316",
+    "sector": "Tourisme et loisirs",
+    "keywords": [
+      "village vacances",
+      "village de vacances",
+      "tourisme social",
+      "centre de vacances",
+      "auberge de jeunesse",
+      "animateur",
+      "maison familiale",
+      "vvf",
+      "miléade",
+      "mileade",
+      "belambra",
+      "ucpa",
+      "saisonnier vacances",
+      "restauration collective"
+    ],
+    "summary": "Villages vacances et maisons familiales de tourisme associatif",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 37, 40 et 41, avenant n° 37 (art. 2) et avenant salaires n° 77 lus sur Légifrance. Un accord de ton entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000049132788",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000049132786",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005862914",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000053721452",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616"
+    ],
+    "toFill": [
+      "Jours fériés travaillés, sauf le 1er mai : récupérés en congés (article 41).",
+      "Heures supplémentaires : la branche privilégie le repos équivalent, majorations comprises.",
+      "Nuit et dimanche : texte sur une majoration pas trouvé, à vérifier.",
+      "Heures complémentaires : taux de la loi, faute de taux de branche trouvé. Vérifie la limite dans ton contrat.",
+      "Niveaux A à C : le SMIC. Minima calculés sur 151,67 h."
+    ],
+    "rules": {
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Convention IDCC 1316, article 2.3 de l'avenant n° 37, et Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Code du travail, article L3123-29 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Convention IDCC 1316, article 41 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    },
+    "choices": [
+      {
+        "rule": "minimumRate",
+        "title": "Niveau D : 13,13 €",
+        "hourlyCents": 1313,
+        "source": "Avenant n° 77 du 4 décembre 2025, étendu le 16 février 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau E : 14,95 €",
+        "hourlyCents": 1495,
+        "source": "Avenant n° 77 du 4 décembre 2025, étendu le 16 février 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau F : 17,42 €",
+        "hourlyCents": 1742,
+        "source": "Avenant n° 77 du 4 décembre 2025, étendu le 16 février 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau G : 21,72 €",
+        "hourlyCents": 2172,
+        "source": "Avenant n° 77 du 4 décembre 2025, étendu le 16 février 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-454",
+    "name": "Remontées mécaniques et domaines skiables",
+    "idcc": "454",
+    "sector": "Tourisme et loisirs",
+    "keywords": [
+      "remontees mecaniques",
+      "remontées mécaniques",
+      "domaine skiable",
+      "station de ski",
+      "pisteur",
+      "perchman",
+      "conducteur de telesiege",
+      "télésiège",
+      "dameur",
+      "nivoculteur",
+      "telepherique",
+      "téléphérique",
+      "compagnie des alpes",
+      "saisonnier ski"
+    ],
+    "summary": "Stations de ski : remontées, pistes, damage, neige de culture",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Chapitre 4 de la convention et avenant salaires n° 88 lus sur Légifrance. Un accord de ton entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044943277",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000044943280",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000044943289",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000044943286",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000053576516",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616"
+    ],
+    "toFill": [
+      "Jour férié travaillé (hors 1er mai) après 3 mois d'ancienneté : un jour de repos payé, ou le paiement des heures s'il n'est pas pris.",
+      "Travailleur de nuit (21 h à 6 h) : repos de 20 % des heures de nuit, en partie payable.",
+      "La majoration de nuit exceptionnelle ne s'ajoute pas à celle des heures supplémentaires.",
+      "Dimanche : pas de majoration dans le chapitre sur la durée du travail. Heures complémentaires : jusqu'à un tiers du contrat.",
+      "Complément d'heures par avenant : payé au taux normal."
+    ],
+    "rules": {
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 10,
+        "source": "Convention IDCC 454, article 4.3.1 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "maxShare": 0.3333
+      },
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    },
+    "choices": [
+      {
+        "rule": "night",
+        "title": "Nuit exceptionnelle 21 h - 6 h",
+        "percent": 100,
+        "startMinute": 1260,
+        "endMinute": 360,
+        "source": "Convention IDCC 454, article 4.8.2 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "NR 205 : 12,53 €",
+        "hourlyCents": 1253,
+        "source": "Avenant n° 88 du 26 novembre 2025, étendu le 2 février 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "NR 210 : 12,98 €",
+        "hourlyCents": 1298,
+        "source": "Avenant n° 88 du 26 novembre 2025, étendu le 2 février 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "NR 215 : 13,42 €",
+        "hourlyCents": 1342,
+        "source": "Avenant n° 88 du 26 novembre 2025, étendu le 2 février 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "NR 220 : 13,85 €",
+        "hourlyCents": 1385,
+        "source": "Avenant n° 88 du 26 novembre 2025, étendu le 2 février 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "NR 230 : 14,63 €",
+        "hourlyCents": 1463,
+        "source": "Avenant n° 88 du 26 novembre 2025, étendu le 2 février 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "NR 250 : 16,72 €",
+        "hourlyCents": 1672,
+        "source": "Avenant n° 88 du 26 novembre 2025, étendu le 2 février 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-1909",
+    "name": "Organismes de tourisme",
+    "idcc": "1909",
+    "sector": "Tourisme et loisirs",
+    "keywords": [
+      "office de tourisme",
+      "offices de tourisme",
+      "syndicat d'initiative",
+      "conseiller en sejour",
+      "conseiller en séjour",
+      "guide",
+      "comite departemental du tourisme",
+      "comité départemental du tourisme",
+      "agence d'attractivite",
+      "agence d'attractivité",
+      "accueil touristique"
+    ],
+    "summary": "Offices de tourisme et comités de tourisme",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Article 14, accord du 30 mars 1999 (majoration des heures supplémentaires), avenant n° 13 (art. 8) et accord salaires n° 48 lus sur Légifrance. Un accord de ton entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005821752",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000030889501",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005821866",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054066676",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616"
+    ],
+    "toFill": [
+      "Dimanche habituel et jours fériés : en plus de la majoration, 1 h de repos par heure travaillée.",
+      "Dimanche exceptionnel (8 par an au plus) : +50 % ou 1 h 30 de repos par heure, à convenir avant.",
+      "Nuit : repos de 100 % en plus de la majoration. Ce point n'est étendu que si un accord complémentaire existe, à vérifier.",
+      "Heures supplémentaires : majoration ou repos, au choix du salarié. Heures complémentaires jusqu'à un tiers du contrat.",
+      "Minima calculés sur 151,67 h à partir de la grille mensuelle."
+    ],
+    "rules": {
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 30
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Convention IDCC 1909, article IX a de l'accord du 30 mars 1999 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 20,
+        "beyondPercent": 30,
+        "source": "Convention IDCC 1909, article 8 de l'avenant n° 13 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "maxShare": 0.3333
+      },
+      "publicHoliday": {
+        "scope": "all",
+        "percent": 100,
+        "source": "Convention IDCC 1909, article 14 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    },
+    "choices": [
+      {
+        "rule": "sunday",
+        "title": "Dimanche habituel (plus de 8 par an)",
+        "percent": 50,
+        "source": "Convention IDCC 1909, article 14 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "sunday",
+        "title": "Dimanche exceptionnel, payé (8 max par an)",
+        "percent": 50,
+        "source": "Convention IDCC 1909, article 14 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "night",
+        "title": "Nuit 21 h - 6 h, si un accord le prévoit",
+        "percent": 100,
+        "startMinute": 1260,
+        "endMinute": 360,
+        "source": "Convention IDCC 1909, article 14 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 1.2 : 12,53 €",
+        "hourlyCents": 1253,
+        "source": "Accord n° 48 du 26 janvier 2026, étendu le 8 avril 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 1.3 : 12,94 €",
+        "hourlyCents": 1294,
+        "source": "Accord n° 48 du 26 janvier 2026, étendu le 8 avril 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 2.1 : 13,78 €",
+        "hourlyCents": 1378,
+        "source": "Accord n° 48 du 26 janvier 2026, étendu le 8 avril 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 2.2 : 14,45 €",
+        "hourlyCents": 1445,
+        "source": "Accord n° 48 du 26 janvier 2026, étendu le 8 avril 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 2.3 : 15,37 €",
+        "hourlyCents": 1537,
+        "source": "Accord n° 48 du 26 janvier 2026, étendu le 8 avril 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 2.4 : 18,12 €",
+        "hourlyCents": 1812,
+        "source": "Accord n° 48 du 26 janvier 2026, étendu le 8 avril 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-2257",
+    "name": "Casinos",
+    "idcc": "2257",
+    "sector": "Jeux et loisirs",
+    "keywords": [
+      "casino",
+      "casinos",
+      "croupier",
+      "machines a sous",
+      "machines à sous",
+      "caissier casino",
+      "jeux de table",
+      "barriere",
+      "barrière",
+      "partouche",
+      "joa",
+      "tranchant"
+    ],
+    "summary": "Casinos : jeux, machines à sous, accueil, restauration",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 28, 33.5, 35.2, 35.4, avenant n° 35 (art. 6) et avenant salaires n° 40 lus sur Légifrance. Un accord de ton entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005852379",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005852398",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000047391964",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054053194",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054040478",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616"
+    ],
+    "toFill": [
+      "Nuit (21 h à 6 h) : +0,65 € par heure depuis le 1er mai 2026, hors cadres au forfait. Repos en plus à partir de 270 h de nuit par an.",
+      "Jours fériés hors 1er mai : pas de majoration, 6 jours de repos par an (journée de solidarité incluse), au prorata.",
+      "Dimanche : texte sur une majoration pas trouvé, à vérifier.",
+      "Heures complémentaires : limite de 10 %, jusqu'à 30 % avec ton accord. La convention ne fixe pas de taux, ceux de la loi s'appliquent.",
+      "Minima calculés sur 151,67 h. Les jeux traditionnels ont leur propre grille (avenant n° 25)."
+    ],
+    "rules": {
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Convention IDCC 2257, article 33.5, et Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Code du travail, article L3123-29 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    },
+    "choices": [
+      {
+        "rule": "minimumRate",
+        "title": "Indice 130 : 12,63 €",
+        "hourlyCents": 1263,
+        "source": "Avenant n° 40 du 7 janvier 2026, étendu le 10 mars 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Indice 140 : 13,39 €",
+        "hourlyCents": 1339,
+        "source": "Avenant n° 40 du 7 janvier 2026, étendu le 10 mars 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Indice 155 : 14,84 €",
+        "hourlyCents": 1484,
+        "source": "Avenant n° 40 du 7 janvier 2026, étendu le 10 mars 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Indice 175 : 16,92 €",
+        "hourlyCents": 1692,
+        "source": "Avenant n° 40 du 7 janvier 2026, étendu le 10 mars 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Indice 205 : 19,70 €",
+        "hourlyCents": 1970,
+        "source": "Avenant n° 40 du 7 janvier 2026, étendu le 10 mars 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-1261",
+    "name": "Acteurs du lien social et familial (ALISFA)",
+    "idcc": "1261",
+    "sector": "Lien social et petite enfance",
+    "keywords": [
+      "crèche",
+      "creche",
+      "alisfa",
+      "centre social",
+      "socioculturel",
+      "petite enfance",
+      "auxiliaire petite enfance",
+      "animateur",
+      "éducateur de jeunes enfants",
+      "educateur",
+      "micro-crèche",
+      "elisfa"
+    ],
+    "summary": "Crèches associatives, centres sociaux et socioculturels",
+    "validFrom": "2014-01-01",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Chapitre IV articles 1 et 2 et chapitre VI article 3 lus. Un accord de ton entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000028511420",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000005751333?idConteneur=KALICONT000005635384&origin=list",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005845514?idConteneur=KALICONT000005635384",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+    ],
+    "toFill": [
+      "Dimanche ou férié travaillé : pas de majoration en paie prévue ici, mais un repos de même durée majoré de 50 % (chapitre IV, article 1).",
+      "Temps partiel annualisé : toutes tes heures complémentaires sont majorées de 15 % ; sinon la loi s'applique, 10 % puis 25 % (limite : un tiers du contrat).",
+      "Heures supplémentaires : en principe remplacées par un repos majoré, payées seulement si ce repos est impossible.",
+      "Travail de nuit : je n'ai trouvé aucune majoration dans les articles lus, à vérifier."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    }
+  },
+  {
+    "id": "idcc-413",
+    "name": "Établissements et services pour personnes inadaptées et handicapées (CCN 66)",
+    "idcc": "413",
+    "sector": "Médico-social",
+    "keywords": [
+      "convention 66",
+      "ccn 66",
+      "handicap",
+      "ime",
+      "foyer",
+      "mas",
+      "esat",
+      "éducateur spécialisé",
+      "educateur",
+      "moniteur éducateur",
+      "aide médico-psychologique",
+      "surveillant de nuit",
+      "médico-social",
+      "medico-social"
+    ],
+    "summary": "CCN 66 : handicap, protection de l'enfance, hébergement social",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 23, annexe (indemnité dimanche et férié), accord de nuit 2002 article 1er et accord du 1er avril 1999 article 15 lus. Convention agréée, texte de base non étendu.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005863194",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005863135",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005794876",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000018161412",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+    ],
+    "toFill": [
+      "Dimanche et férié travaillés : indemnité de 2 points par heure, et non un pourcentage.",
+      "Férié travaillé : si ton repos de la semaine n'est pas le dimanche, repos compensateur, ou journée payée en plus si tu y renonces à la demande de l'employeur (article 23). Pas si ton temps est annualisé.",
+      "Travailleur de nuit : pas de majoration en paie trouvée, mais un repos de compensation (accord de branche du 17 avril 2002).",
+      "Temps partiel : les heures complémentaires peuvent aller jusqu'à un tiers du contrat."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Code du travail, article L3123-29 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "maxShare": 0.3333
+      }
+    },
+    "choices": [
+      {
+        "rule": "publicHoliday",
+        "title": "Férié payé en plus (repos auquel tu renonces)",
+        "percent": 100,
+        "source": "Convention IDCC 413, article 23 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "scope": "all"
+      }
+    ]
+  },
+  {
+    "id": "idcc-29",
+    "name": "Établissements privés d'hospitalisation et de soins à but non lucratif (FEHAP 51)",
+    "idcc": "29",
+    "sector": "Santé et médico-social",
+    "keywords": [
+      "fehap",
+      "ccn 51",
+      "convention 51",
+      "hôpital",
+      "hopital",
+      "clinique",
+      "ehpad",
+      "aide-soignant",
+      "infirmier",
+      "ash",
+      "brancardier",
+      "soins"
+    ],
+    "summary": "CCN 51 : hôpitaux, EHPAD et soins privés non lucratifs",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 05.06, 11.01.3, A3.2, A3.3 et accord du 1er avril 1999 article 15 lus. Convention non étendue.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000028059602",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000029953007",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000049229634",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000018161412",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+    ],
+    "toFill": [
+      "Dimanche et férié travaillés : indemnité de 1,54 point par heure (article A3.3).",
+      "Nuit d'au moins 5 h entre 21 h et 6 h : 1,03 point par nuit, plus 1,68 point si tu travailles toute la nuit (article A3.2).",
+      "Férié travaillé : en plus, un jour de repos, ou une indemnité au tarif normal si le repos est impossible (article 11.01.3).",
+      "Si ton temps est organisé sur 2 semaines, les heures supplémentaires se comptent sur la quinzaine : 25 % de la 71e à la 86e heure, puis 50 %.",
+      "Temps partiel : les heures complémentaires peuvent aller jusqu'à un tiers du contrat."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Convention IDCC 29, article 05.06.2 (Légifrance). Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Code du travail, article L3123-29 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "maxShare": 0.3333
+      }
+    },
+    "choices": [
+      {
+        "rule": "publicHoliday",
+        "title": "Férié sans repos possible : indemnité",
+        "percent": 100,
+        "source": "Convention IDCC 29, article 11.01.3 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "scope": "all"
+      }
+    ]
+  },
+  {
+    "id": "idcc-1619",
+    "name": "Cabinets dentaires",
+    "idcc": "1619",
+    "sector": "Santé",
+    "keywords": [
+      "dentiste",
+      "cabinet dentaire",
+      "assistant dentaire",
+      "assistante dentaire",
+      "aide dentaire",
+      "prothésiste",
+      "prothesiste",
+      "secrétaire dentaire",
+      "secretaire",
+      "orthodontie",
+      "chirurgien-dentiste",
+      "réceptionniste"
+    ],
+    "summary": "Salariés des cabinets dentaires",
+    "validFrom": "2019-01-01",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Article 6.1, accord temps partiel 2014 article 12, accord du 18 mai 2001 article 3.2 et accord salaires 2026 lus. Un accord de ton cabinet peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000039102443",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000029148670",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000005695623",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054880716",
+      "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000054458146",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+    ],
+    "toFill": [
+      "Astreinte un dimanche ou un férié : 10 % du salaire horaire de ta catégorie par heure d'astreinte, et chaque heure d'intervention payée avec 100 % en plus (article 6.1.4.2).",
+      "Garde : par accord écrit, 2 h de repos par heure de garde peuvent remplacer tout son paiement (article 6.1.4.3).",
+      "Garde le 1er mai : 100 % en plus et un repos de même durée (article 6.1.4.4).",
+      "Nuit et dimanche hors garde : aucune majoration trouvée dans les articles lus, à vérifier.",
+      "Personnel d'entretien et réceptionnistes : le SMIC."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Accord du 18 mai 2001 de la convention IDCC 1619, article 3.2 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 15,
+        "beyondPercent": 25,
+        "source": "Convention IDCC 1619, article 12 de l'accord du 28 février 2014 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    },
+    "choices": [
+      {
+        "rule": "sunday",
+        "title": "Garde un dimanche",
+        "percent": 100,
+        "source": "Convention IDCC 1619, article 6.1.4.2 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "publicHoliday",
+        "title": "Garde un jour férié",
+        "percent": 100,
+        "source": "Convention IDCC 1619, article 6.1.4.2 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "scope": "all"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Aide dentaire : 12,56 €",
+        "source": "Accord du 12 février 2026 sur les salaires, étendu, en vigueur le 1er janvier 2026 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "hourlyCents": 1256
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Prothésiste niveau 1 : 12,94 €",
+        "source": "Accord du 12 février 2026 sur les salaires, étendu, en vigueur le 1er janvier 2026 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "hourlyCents": 1294
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Secrétaire technique : 13,78 €",
+        "source": "Accord du 12 février 2026 sur les salaires, étendu, en vigueur le 1er janvier 2026 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "hourlyCents": 1378
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Assistant dentaire : 13,93 €",
+        "source": "Accord du 12 février 2026 sur les salaires, étendu, en vigueur le 1er janvier 2026 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "hourlyCents": 1393
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Prothésiste niveau 2 : 16,34 €",
+        "source": "Accord du 12 février 2026 sur les salaires, étendu, en vigueur le 1er janvier 2026 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "hourlyCents": 1634
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Prothésiste niveau 3 : 20,21 €",
+        "source": "Accord du 12 février 2026 sur les salaires, étendu, en vigueur le 1er janvier 2026 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "hourlyCents": 2021
+      }
+    ]
+  },
+  {
+    "id": "idcc-2149",
+    "name": "Activités du déchet",
+    "idcc": "2149",
+    "sector": "Déchets",
+    "keywords": [
+      "dechet",
+      "déchet",
+      "ripeur",
+      "eboueur",
+      "éboueur",
+      "agent de tri",
+      "collecte",
+      "decheterie",
+      "déchèterie",
+      "recyclage",
+      "veolia",
+      "suez",
+      "paprec",
+      "nicollin",
+      "derichebourg"
+    ],
+    "summary": "Collecte, tri et traitement des déchets",
+    "validFrom": "2021-02-12",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 2.9.1, 2.20, 3.5, 3.12, 3.13, avenant n° 10 (nuit) et avenant n° 85 (salaires) lus sur Légifrance. Un accord d'entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/download/file/pdf/KALITEXT000039179294.pdf/KALI",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000043222769",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000043222638",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005872018",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000039179356",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000039179337",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000017845983",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000055221720",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+    ],
+    "toFill": [
+      "Niveaux I à III, sur le salaire minimum de ton coefficient et pas sur ton taux réel : nuit de 21 h à 6 h +10 %, nuit exceptionnelle de 21 h à 4 h +50 %, dimanche habituel +50 %, dimanche exceptionnel +100 %.",
+      "Travailleur de nuit : repos en plus de 2 % des heures faites entre 21 h et 6 h, 3 % après 55 ans.",
+      "Férié travaillé après 3 mois d'ancienneté : un repos payé ou le salaire correspondant en plus (article 2.20).",
+      "Heures complémentaires possibles jusqu'à 1/3 de la durée du contrat (article 2.9.1)."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Convention IDCC 2149, article 2.9.1 (Légifrance). Code du travail, article L3123-29.",
+        "sourceDate": "2026-12-28",
+        "maxShare": 0.3333
+      }
+    },
+    "choices": [
+      {
+        "rule": "publicHoliday",
+        "title": "Férié payé en plus, sans repos (dès 3 mois)",
+        "scope": "all",
+        "percent": 100,
+        "source": "Convention IDCC 2149, article 2.20 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 100 : 12,61 €",
+        "hourlyCents": 1261,
+        "source": "Avenant n° 85 du 11 juin 2026, étendu, en vigueur le 1er juillet 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 104 : 13,11 €",
+        "hourlyCents": 1311,
+        "source": "Avenant n° 85 du 11 juin 2026, étendu, en vigueur le 1er juillet 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 107 : 13,49 €",
+        "hourlyCents": 1349,
+        "source": "Avenant n° 85 du 11 juin 2026, étendu, en vigueur le 1er juillet 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 110 : 13,87 €",
+        "hourlyCents": 1387,
+        "source": "Avenant n° 85 du 11 juin 2026, étendu, en vigueur le 1er juillet 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 114 : 14,37 €",
+        "hourlyCents": 1437,
+        "source": "Avenant n° 85 du 11 juin 2026, étendu, en vigueur le 1er juillet 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 118 : 14,88 €",
+        "hourlyCents": 1488,
+        "source": "Avenant n° 85 du 11 juin 2026, étendu, en vigueur le 1er juillet 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-275",
+    "name": "Transport aérien, personnel au sol",
+    "idcc": "275",
+    "sector": "Transport aérien",
+    "keywords": [
+      "aeroport",
+      "aéroport",
+      "agent d'escale",
+      "bagagiste",
+      "agent de piste",
+      "enregistrement",
+      "compagnie aerienne",
+      "compagnie aérienne",
+      "assistance en escale",
+      "air france",
+      "swissport",
+      "alyzia",
+      "handling"
+    ],
+    "summary": "Personnel au sol des compagnies aériennes et de l'assistance en escale",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 24, 29, annexe II article 6, annexe III articles 8 et 9, avenant n° 100 (salaires) lus sur Légifrance. Un accord d'entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005872128",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005872197",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005872025",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005872195",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000026343731",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000051909579",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+    ],
+    "toFill": [
+      "Les majorations de dimanche et de nuit concernent les ouvriers, employés, techniciens et agents de maîtrise, pas les cadres.",
+      "Férié travaillé : payé comme le 1er mai ou 1 jour de congé en plus, d'un commun accord. La convention compte 9 fériés par an en plus du 1er mai, sans les nommer (article 29).",
+      "Travailleur de nuit : 1 à 4 jours de repos par an selon les heures faites.",
+      "Heures complémentaires limitées à 1/10 si tu as demandé le temps partiel, 1/3 s'il vient de l'employeur (article 24).",
+      "Un avenant salaires n° 101 du 27 novembre 2026 attend son extension, les minima ci-dessus datent de l'avenant n° 100."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Convention IDCC 275, annexe III article 8, et Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Convention IDCC 275, article 24 (Légifrance). Code du travail, article L3123-29.",
+        "sourceDate": "2026-12-28"
+      }
+    },
+    "choices": [
+      {
+        "rule": "night",
+        "title": "Non-cadres : nuit de 22 h à 6 h",
+        "startMinute": 1320,
+        "endMinute": 360,
+        "percent": 50,
+        "source": "Convention IDCC 275, annexe II article 6 et annexe III article 9 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "sunday",
+        "title": "Non-cadres : dimanche prévu à l'horaire",
+        "percent": 25,
+        "source": "Convention IDCC 275, annexe II article 6 et annexe III article 9 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "publicHoliday",
+        "title": "Férié payé double (sans jour de congé)",
+        "scope": "all",
+        "percent": 100,
+        "source": "Convention IDCC 275, article 29 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 195 : 12,62 €",
+        "hourlyCents": 1262,
+        "source": "Avenant n° 100 du 2 avril 2025, étendu, palier du 1er novembre 2025 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 200 : 12,69 €",
+        "hourlyCents": 1269,
+        "source": "Avenant n° 100 du 2 avril 2025, étendu, palier du 1er novembre 2025 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 220 : 12,95 €",
+        "hourlyCents": 1295,
+        "source": "Avenant n° 100 du 2 avril 2025, étendu, palier du 1er novembre 2025 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 235 : 13,68 €",
+        "hourlyCents": 1368,
+        "source": "Avenant n° 100 du 2 avril 2025, étendu, palier du 1er novembre 2025 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 245 : 13,87 €",
+        "hourlyCents": 1387,
+        "source": "Avenant n° 100 du 2 avril 2025, étendu, palier du 1er novembre 2025 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 260 : 14,53 €",
+        "hourlyCents": 1453,
+        "source": "Avenant n° 100 du 2 avril 2025, étendu, palier du 1er novembre 2025 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-2372",
+    "name": "Distribution directe",
+    "idcc": "2372",
+    "sector": "Distribution d'imprimés",
+    "keywords": [
+      "distributeur",
+      "prospectus",
+      "boite aux lettres",
+      "boîte aux lettres",
+      "imprimes publicitaires",
+      "imprimés publicitaires",
+      "catalogues",
+      "mediapost",
+      "adrexo",
+      "milee",
+      "colis",
+      "distribution directe"
+    ],
+    "summary": "Distribution de prospectus et d'imprimés en boîtes aux lettres",
+    "validFrom": "2024-03-01",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Accord de révision du 7 septembre 2023 (articles 6, 6.2, 6.4, 9 et temps modulé) et accord salaires 2023 lus sur Légifrance. Un accord d'entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000049438879?idConteneur=KALICONT000005635128",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000049438933",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000049439446",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+    ],
+    "toFill": [
+      "Distributeur à temps partiel modulé : les prestations additionnelles, volontaires et au-delà de la modulation, sont majorées de 12,5 %.",
+      "Temps partiel non modulé : heures complémentaires jusqu'à 1/3 du contrat, au taux de la loi (10 % puis 25 %).",
+      "Autre que distributeur : 1 jour de récupération par férié travaillé, sans majoration prévue sauf le 1er mai.",
+      "Temps modulé : les heures supplémentaires se comptent sur l'année (1 600 h).",
+      "Dimanche : pas de majoration trouvée dans la convention, à vérifier."
+    ],
+    "rules": {
+      "night": {
+        "startMinute": 1260,
+        "endMinute": 360,
+        "percent": 33,
+        "source": "Convention IDCC 2372, article 6.4 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    },
+    "choices": [
+      {
+        "rule": "publicHoliday",
+        "title": "Distributeur : férié travaillé à la demande",
+        "scope": "all",
+        "percent": 100,
+        "source": "Convention IDCC 2372, article 9 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 2.2 : 12,54 €",
+        "hourlyCents": 1254,
+        "source": "Accord NAO du 7 septembre 2023, étendu, en vigueur le 1er mai 2023 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 2.3 : 12,64 €",
+        "hourlyCents": 1264,
+        "source": "Accord NAO du 7 septembre 2023, étendu, en vigueur le 1er mai 2023 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 3.1 : 13,49 €",
+        "hourlyCents": 1349,
+        "source": "Accord NAO du 7 septembre 2023, étendu, en vigueur le 1er mai 2023 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 3.2 : 14,48 €",
+        "hourlyCents": 1448,
+        "source": "Accord NAO du 7 septembre 2023, étendu, en vigueur le 1er mai 2023 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 3.3 : 16,79 €",
+        "hourlyCents": 1679,
+        "source": "Accord NAO du 7 septembre 2023, étendu, en vigueur le 1er mai 2023 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Niveau 4 : 21,40 €",
+        "hourlyCents": 2140,
+        "source": "Accord NAO du 7 septembre 2023, étendu, en vigueur le 1er mai 2023 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-1043",
+    "name": "Gardiens, concierges et employés d'immeubles",
+    "idcc": "1043",
+    "sector": "Immobilier",
+    "keywords": [
+      "gardien",
+      "gardienne",
+      "concierge",
+      "employe d'immeuble",
+      "employé d'immeuble",
+      "loge",
+      "residence",
+      "résidence",
+      "copropriete",
+      "copropriété",
+      "agent d'entretien",
+      "ordures menageres"
+    ],
+    "summary": "Gardiens, concierges et employés d'immeubles d'habitation",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 18 et 19 et avenant n° 84 (temps partiel) lus sur Légifrance. Un accord particulier peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000034978514/?idConteneur=KALICONT000005635953",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000044606210",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000029725662?idConteneur=KALICONT000005635953",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+    ],
+    "toFill": [
+      "Catégorie B (en unités de valeur, sans horaire) : les taux à l'heure ne s'appliquent pas, les UV au-delà de 10 000 sont majorées de 25 %.",
+      "Permanence par roulement un dimanche ou un férié : 1/30 du salaire mensuel conventionnel et un repos, ou 2/30 sans repos (article 19).",
+      "Complément d'heures par avenant : +15 %, +20 % si le délai de 7 jours n'est pas respecté, +25 % au-delà des heures prévues.",
+      "Heures complémentaires (catégorie A) limitées à 1/3 de la durée du contrat.",
+      "Nuit : texte sur une majoration pas trouvé, à vérifier."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 20,
+        "beyondPercent": 20,
+        "source": "Convention IDCC 1043, avenant n° 84, article 3.3 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "maxShare": 0.3333
+      }
+    }
+  },
+  {
+    "id": "idcc-2002",
+    "name": "Blanchisserie, laverie et pressing",
+    "idcc": "2002",
+    "sector": "Entretien du linge",
+    "keywords": [
+      "blanchisserie",
+      "laverie",
+      "pressing",
+      "teinturerie",
+      "location de linge",
+      "repasseur",
+      "repassage",
+      "presseur",
+      "lingerie",
+      "nettoyage a sec",
+      "5 a sec",
+      "elis",
+      "kalhyge",
+      "anett"
+    ],
+    "summary": "Blanchisseries, laveries, pressings et location de linge",
+    "validFrom": "2023-01-01",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 6.1.2, 6.1.4, 9.2, accord de nuit du 23 février 2004 et avenant salaires 2026 lus sur Légifrance. Un accord d'entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000047011182",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000051390486",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000051390491",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000022229533?idConteneur=KALICONT000005635491",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054303889",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+    ],
+    "toFill": [
+      "Nuit : aucune majoration nationale trouvée, à vérifier. Un accord existe pour le Nord et le Pas-de-Calais seulement.",
+      "Heures complémentaires possibles jusqu'à 33 % de la durée du contrat, avec ton accord (article 6.1.4).",
+      "Dimanche et jours fériés (hors 1er mai) : texte sur une majoration pas trouvé, à vérifier."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Convention IDCC 2002, article 6.1.2 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Code du travail, article L3123-29 (Légifrance).",
+        "sourceDate": "2026-12-28",
+        "maxShare": 0.33
+      }
+    },
+    "choices": [
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 3-2 (blanchisserie) : 12,61 €",
+        "hourlyCents": 1261,
+        "source": "Avenant du 11 février 2026, étendu, en vigueur le 1er janvier 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 4-1 : 12,97 €",
+        "hourlyCents": 1297,
+        "source": "Avenant du 11 février 2026, étendu, en vigueur le 1er janvier 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 5-1 : 13,09 €",
+        "hourlyCents": 1309,
+        "source": "Avenant du 11 février 2026, étendu, en vigueur le 1er janvier 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 5-2 (blanchisserie) : 13,79 €",
+        "hourlyCents": 1379,
+        "source": "Avenant du 11 février 2026, étendu, en vigueur le 1er janvier 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient D1 (pressing) : 14,23 €",
+        "hourlyCents": 1423,
+        "source": "Avenant du 11 février 2026, étendu, en vigueur le 1er janvier 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "minimumRate",
+        "title": "Coefficient 6-1 : 14,61 €",
+        "hourlyCents": 1461,
+        "source": "Avenant du 11 février 2026, étendu, en vigueur le 1er janvier 2026 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-1516",
+    "name": "Organismes de formation",
+    "idcc": "1516",
+    "sector": "Formation",
+    "keywords": [
+      "organisme de formation",
+      "formateur",
+      "formatrice",
+      "conseiller en formation",
+      "assistant de formation",
+      "afpa",
+      "cesi",
+      "cegos",
+      "centre de formation",
+      "formation professionnelle",
+      "enseignement prive",
+      "enseignement privé"
+    ],
+    "summary": "Organismes de formation et formateurs",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 10 et 13.1, accord temps partiel du 10 novembre 2020 (terminé) et Code du travail lus sur Légifrance. Un accord de ton entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005644543",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000048183502",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000042551457",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000043348887",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+    ],
+    "toFill": [
+      "Temps partiel : l'accord de branche de 2020 (20 % puis 25 %) était prévu pour 5 ans et a pris fin en décembre 2026, à vérifier si un nouvel accord est signé.",
+      "Sans accord d'entreprise, tes heures complémentaires sont limitées à 1/10 de ton contrat.",
+      "Aucune majoration de nuit ou du dimanche trouvée dans le texte de base de la convention.",
+      "Férié travaillé exceptionnellement : une journée de récupération peut remplacer les +100 % (article 13.1).",
+      "Une nouvelle grille de salaires minima s'applique à partir du 1er janvier 2027, non reprise ici."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Convention IDCC 1516, article 10, et Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Code du travail, article L3123-29 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    },
+    "choices": [
+      {
+        "rule": "publicHoliday",
+        "title": "Férié travaillé exceptionnellement, payé",
+        "scope": "all",
+        "percent": 100,
+        "source": "Convention IDCC 1516, article 13.1 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-2148",
+    "name": "Télécommunications",
+    "idcc": "2148",
+    "sector": "Télécommunications",
+    "keywords": [
+      "telecom",
+      "télécom",
+      "telecommunications",
+      "télécommunications",
+      "operateur",
+      "opérateur",
+      "orange",
+      "sfr",
+      "bouygues telecom",
+      "free",
+      "fibre",
+      "conseiller client",
+      "technicien reseau",
+      "technicien réseau",
+      "boutique mobile"
+    ],
+    "summary": "Opérateurs télécoms : réseaux, boutiques, service client",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 4.2.5, annexe III articles 9 et 10, accord de nuit du 14 mars 2003 lus sur Légifrance. Un accord de ton entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005845718",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005846531",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005846543",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005678091",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+    ],
+    "toFill": [
+      "Nuit occasionnelle un dimanche ou un jour férié : 110 % au lieu de 100 % (annexe III, article 10).",
+      "Dimanche ou nuit occasionnels : un repos équivalent peut remplacer la majoration (article 10).",
+      "Dimanche habituel : la contrepartie se négocie dans ton entreprise, à vérifier.",
+      "Temps partiel : limite de 1/10 de ton contrat, ou 1/3 avec ton accord (article 4.2.5).",
+      "Travailleur de nuit : 20 minutes de repos en plus par semaine de nuit, 30 dès 9 h de nuit. Toute l'année : l'équivalent de 3 nuits (accord du 14 mars 2003, article 3)."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Convention IDCC 2148, article 4.2.5, et Code du travail, article L3123-29 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    },
+    "choices": [
+      {
+        "rule": "sunday",
+        "title": "Dimanche occasionnel",
+        "percent": 100,
+        "source": "Convention IDCC 2148, article 10 de l'annexe III (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "night",
+        "title": "Nuit occasionnelle, hors horaire habituel",
+        "startMinute": 1320,
+        "endMinute": 360,
+        "percent": 50,
+        "source": "Convention IDCC 2148, article 10 de l'annexe III (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "night",
+        "title": "Travailleur de nuit",
+        "startMinute": 1260,
+        "endMinute": 360,
+        "percent": 15,
+        "source": "Accord du 14 mars 2003 sur le travail de nuit (convention IDCC 2148), article 3 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "night",
+        "title": "Nuit régulière sans être travailleur de nuit",
+        "startMinute": 1260,
+        "endMinute": 420,
+        "percent": 15,
+        "source": "Accord du 14 mars 2003 sur le travail de nuit (convention IDCC 2148), article 3 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "publicHoliday",
+        "title": "Férié travaillé, payé (hors 1er mai)",
+        "scope": "all",
+        "percent": 50,
+        "source": "Convention IDCC 2148, article 9 de l'annexe III (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ],
+    "validFrom": "2000-11-01"
+  },
+  {
+    "id": "idcc-2120",
+    "name": "Banque",
+    "idcc": "2120",
+    "sector": "Banque",
+    "keywords": [
+      "banque",
+      "conseiller bancaire",
+      "guichetier",
+      "chargé d'accueil",
+      "charge d'accueil",
+      "bnp paribas",
+      "societe generale",
+      "société générale",
+      "lcl",
+      "cic",
+      "hsbc",
+      "agence bancaire"
+    ],
+    "summary": "Banques commerciales (hors réseaux mutualistes)",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 62, 67, 68 et dispositions sur le temps de travail lus sur Légifrance. Un accord de ton entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005678018",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005830771",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005830667",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005830016",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000005721907",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+    ],
+    "toFill": [
+      "Férié travaillé, sans accord d'entreprise : heures indemnisées au taux horaire augmenté de 30 %, ou en repos (article 68), à vérifier sur ta fiche de paie.",
+      "Aucune majoration de nuit ou du dimanche trouvée dans le texte de base de la convention, regarde l'accord de ton entreprise.",
+      "Heures supplémentaires : un repos peut remplacer le paiement (article 62)."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Code du travail, article L3123-29 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    }
+  },
+  {
+    "id": "idcc-44",
+    "name": "Industries chimiques et connexes",
+    "idcc": "44",
+    "sector": "Chimie",
+    "keywords": [
+      "chimie",
+      "industrie chimique",
+      "operateur de production",
+      "opérateur de production",
+      "conducteur de ligne",
+      "technicien de laboratoire",
+      "agent de fabrication",
+      "arkema",
+      "solvay",
+      "air liquide",
+      "petrochimie",
+      "pétrochimie",
+      "usine chimique"
+    ],
+    "summary": "Usines et entreprises de la chimie",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Avenant n° 1 (articles 12, 17, 19), avenant n° 2 (articles 13 et 13 ter) et accord de nuit du 16 septembre 2003 lus sur Légifrance. Un accord de ton entreprise peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005677782",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005846381",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000025991589",
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005677851",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+    ],
+    "toFill": [
+      "Nuit habituelle : prime en points (20 % de 1/174 de la valeur du point fois ton coefficient, par heure), pas un pourcentage de ton salaire.",
+      "Travail posté en continu ou semi-continu : primes de dimanche et de férié en points (avenant n° 1, article 12).",
+      "Ouvriers et employés : un férié travaillé, hors 1er mai, donne un jour de repos ou à défaut une indemnité d'une journée (avenant n° 1, article 17).",
+      "Heures complémentaires : texte de branche pas trouvé, à vérifier."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Code du travail, article L3123-29 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    },
+    "choices": [
+      {
+        "rule": "night",
+        "title": "Nuit exceptionnelle (hors cadres)",
+        "startMinute": 1260,
+        "endMinute": 360,
+        "percent": 40,
+        "source": "Accord du 16 septembre 2003 sur le travail de nuit (convention IDCC 44), article 5 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "sunday",
+        "title": "Ouvrier ou employé, dimanche inhabituel",
+        "percent": 40,
+        "source": "Convention IDCC 44, article 19 de l'avenant n° 1 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      {
+        "rule": "publicHoliday",
+        "title": "Ouvrier ou employé, férié inhabituel",
+        "scope": "all",
+        "percent": 40,
+        "source": "Convention IDCC 44, article 19 de l'avenant n° 1 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    ]
+  },
+  {
+    "id": "idcc-1702",
+    "name": "Ouvriers des travaux publics",
+    "idcc": "1702",
+    "sector": "Travaux publics",
+    "keywords": [
+      "travaux publics",
+      "btp",
+      "terrassier",
+      "canalisateur",
+      "conducteur d'engins",
+      "macon vrd",
+      "maçon vrd",
+      "enrobe",
+      "enrobé",
+      "voirie",
+      "eiffage",
+      "colas",
+      "vinci construction",
+      "eurovia",
+      "chantier"
+    ],
+    "summary": "Ouvriers des chantiers de travaux publics",
+    "verifiedOn": "2026-12-28",
+    "sourceNote": "Articles 1.2, 3.8, 3.12, 3.13, 3.15 et 5.1 lus sur Légifrance. Un accord de ton entreprise ou un avenant de spécialité peut prévoir autre chose.",
+    "sourceURLs": [
+      "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005658951",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005801745",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005801764",
+      "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005801795",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+      "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878"
+    ],
+    "toFill": [
+      "Nuit, dimanche et jours fériés : les majorations sont renvoyées aux avenants de spécialité (article 1.2), regarde celui de ton métier.",
+      "Travail de nuit (21 h à 6 h) : 1 jour de repos par an dès 270 h, 2 jours dès 350 h, et une compensation fixée dans ton entreprise (accord du 12 juillet 2006).",
+      "Jours fériés : payés « dans les conditions prévues par la loi pour le 1er Mai » (article 5.1.1), sous conditions de présence (article 5.1.3). Taux si tu travailles : à vérifier.",
+      "Travail urgent le samedi ou le lundi : repos d'une durée égale aux heures faites en plus des 5 jours, à moitié payé (article 3.13)."
+    ],
+    "rules": {
+      "publicHoliday": {
+        "scope": "mayFirstOnly",
+        "percent": 100,
+        "source": "Code du travail, article L3133-6 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "overtime": {
+        "weeklyThresholdMinutes": 2100,
+        "bands": [
+          {
+            "overMinutes": 480,
+            "percent": 25
+          },
+          {
+            "percent": 50
+          }
+        ],
+        "source": "Convention IDCC 1702, article 3.8, et Code du travail, article L3121-36 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      },
+      "complementary": {
+        "firstPercent": 10,
+        "beyondPercent": 25,
+        "source": "Code du travail, article L3123-29 (Légifrance).",
+        "sourceDate": "2026-12-28"
+      }
+    }
   }
 ]
