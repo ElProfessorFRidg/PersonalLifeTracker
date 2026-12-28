@@ -105,6 +105,7 @@ enum AskRules {
         let seen: AppFacts = facts
         facts.sessions = facts.sessions.filter { $0.isConfirmed || $0.isRunning }
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar)
+        if let salaried = AskSalaried(words: words, folded: folded, facts: seen, now: now, calendar: calendar, birth: birth).answer() { return salaried }
         if let said = AskSaid(words: words, folded: folded, facts: seen, blocks: blocks, hasMarks: !Grades.current(marks).isEmpty, now: now, calendar: calendar).answer() { return said }
         if let known = withoutActuallyEscaping(money, do: { (money: @escaping (Double) -> String) -> AskAnswer? in
             AskKept(words: words, folded: folded, facts: seen, blocks: blocks, kept: kept, now: now, calendar: calendar, money: money).answer()

@@ -85,7 +85,7 @@ enum PaieModules: ModuleGroup {
         if active.contains(Subscriptions.moduleID), let n = Subscriptions.nudge(SubscriptionsData.load(), now: now, calendar: calendar) { out.append(n) }
         if active.contains(Debts.moduleID), let n = Debts.nudge(DebtsData.load(), now: now, calendar: calendar) { out.append(n) }
         if active.contains("tips"), let n = Tips.nudge(TipsData.load(), facts: facts, now: now) { out.append(n) }
-        if active.contains("tax_threshold"), job.hasRate {
+        if active.contains("tax_threshold"), job.hasRate, !AskSalaried.isPlain(facts, age: JobPerks.age(birth: CTPrefs.birthDate(), on: now, calendar: calendar), now: now, calendar: calendar) {
             let year: Int = calendar.component(.year, from: now)
             let data: ArgentTaxData = ArgentTaxData.load()
             let threshold: Int = data.thresholdCents[String(year)] ?? ArgentTaxThreshold.known(year: year)?.cents ?? 0

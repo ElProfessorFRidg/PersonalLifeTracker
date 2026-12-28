@@ -34,7 +34,7 @@ final class AskStudentTests: XCTestCase {
     func testStudentQuestions() {
         for (question, start, module) in [("permis à 17 ans", "Le permis s'obtient dès 17 ans", "driving_licence"), ("le code c'est combien", "L'examen du code coûte 30 €", "driving_licence"), ("combien coûte le permis", "Ça change d'une auto-école", "driving_licence"),
                                           ("pass culture", "50 € à 17 ans et 150 € à 18 ans", ""), ("convention de stage", "Ton école la fournit", "internship_log"), ("je cherche un stage", "Note chaque candidature", "job_hunt"),
-                                          ("je donne des cours", "C'est un taf", ""), ("payé combien un baby sitting", "Au moins le SMIC : 12,51 €", ""), ("je stresse pour le bac", "Une chose à la fois", "flashcards"), ("j'ai besoin d'argent", "Un job à côté", "job_hunt")] {
+                                          ("je donne des cours", "C'est un taf", ""), ("payé combien un baby sitting", "Au moins le SMIC : 12,51", ""), ("je stresse pour le bac", "Une chose à la fois", "flashcards"), ("j'ai besoin d'argent", "Un job à côté", "job_hunt")] {
             let answer: AskAnswer = ask(question)
             XCTAssertTrue(answer.understood && answer.text.hasPrefix(start), "\(question) : \(answer.text)")
             XCTAssertEqual(answer.moduleID, module, question)
