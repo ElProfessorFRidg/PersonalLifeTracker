@@ -15,7 +15,10 @@ enum AskSource {
         let driving: DrivingData = ModuleStore.isActive(Driving.moduleID, in: UserDefaults.standard) ? DrivingData.load() : DrivingData()
         var bigDays: [BigDay] = ModuleStore.isActive("big_day", in: UserDefaults.standard) ? BigDaysData.load().days : []
         bigDays += Driving.asBigDays(driving, now: now, calendar: calendar)
-        let answer: AskAnswer = AskRules.answer(text, facts: facts.withClassDays(from: now, days: 15, calendar: calendar), now: now, calendar: calendar,
+        var known: AppFacts = facts.withClassDays(from: now, days: 15, calendar: calendar)
+        // « Je suis libre samedi ? » : l'agenda de l'iPhone aussi. Ailleurs, ses événements passeraient pour tes rendez-vous.
+        if DonneesText.hasStem(DonneesText.words(text), ["libre", "dispo"]) { known.shifts = (known.shifts + AppFacts.agenda()).sorted { $0.start < $1.start } }
+        let answer: AskAnswer = AskRules.answer(text, facts: known, now: now, calendar: calendar,
                                netRatio: PayPreferences.netRatio(defaults: UserDefaults.standard) * 100, payday: payday,
                                classes: ClassDayReader.classes(facts: facts, from: now, days: 15, calendar: calendar),
                                team: ModuleStore.isActive("team_swaps", in: UserDefaults.standard) ? EchStores.team.load(defaultValue: []) : nil,
