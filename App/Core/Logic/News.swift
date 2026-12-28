@@ -51,6 +51,7 @@ enum News {
     /// La plus récente d'abord. À compléter à chaque bêta : `scripts/check_progress.py` compare avec le CHANGELOG.
     static let editions: [NewsEdition] = [
         NewsEdition(title: "28 décembre", items: [
+            NewsItem(id: "said_at_work", title: "« J'ai fini y a 20 min », « stop 14h » : compris", symbol: "text.bubble.fill", moduleID: "voice_corrections"),
             NewsItem(id: "just_a_place", title: "En vacances, plus de « Tu habites ici ? »", symbol: "xmark.circle.fill", moduleID: "reliability_center"),
             NewsItem(id: "deleted_stays", title: "Une session supprimée ne revient plus", symbol: "trash.fill", moduleID: "reliability_center"),
             NewsItem(id: "long_lunch", title: "Une longue pause le midi, plus aucune question", symbol: "fork.knife", moduleID: "breaks"),
