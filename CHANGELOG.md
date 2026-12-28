@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Ancien taf : une fois le contrat fini, y repasser en client ne lance plus de session de taf. Une courte visite n'est pas comptée, une longue te demande. Si t'y rebosses, un seul « oui » suffit et tout reprend.
 - Contrat fini : « le planning de la semaine prochaine est pas là » ne sonne plus, et « envoie tes heures » s'arrête après le dernier envoi utile.
 - Primes à venir : le créneau compté pour un dimanche ou un férié est le tien, d'après tes trois derniers mois, plus 9 h à 15 h pour tout le monde.
 - « Combien j'ai gagné avec les pourboires » donne la paie, et les pourboires à côté. « C'était pas moi hier », « j'étais pas là hier » proposent d'enlever la session.

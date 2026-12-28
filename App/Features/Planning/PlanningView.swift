@@ -405,6 +405,8 @@ private struct PlanningScreen: View {
         let letter: String? = data.cycle?.letter(week, calendar: calendar)
         let weeks: [Date] = PlanningCycle.emptyWeeks(from: week, shifts: data.facts.shifts, now: data.now, calendar: calendar)
         let all: [PlanningCycleItem] = weeks.count > 1 ? data.fill(weeks) : []
+        // Après ton dernier jour, une semaine n'a plus rien à remplir.
+        let filled: Int = Set(all.map { PlanningRules.weekStart(for: $0.start, calendar: calendar) }).count
         // Déjà proposé en grand en haut de l'écran.
         let isOnTop: Bool = month == nil && week == nextWeek && data.headline == nil
         if !isOnTop {
@@ -414,7 +416,7 @@ private struct PlanningScreen: View {
             }
         }
         if all.count > items.count {
-            PLTRow(symbol: "calendar", title: "Remplir \(weeks.count) semaines", value: PlanningText.hours(minutes(all)), showsSeparator: false) {
+            PLTRow(symbol: "calendar", title: "Remplir \(DonneesText.plural(filled, "semaine", "semaines"))", value: PlanningText.hours(minutes(all)), showsSeparator: false) {
                 PlanningActions.fill(all, context: context, undo: undoCenter)
             }
         }

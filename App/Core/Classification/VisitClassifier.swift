@@ -21,6 +21,8 @@ struct VisitContext {
     let plannedShifts: [VisitPlannedShift]
     /// Le lieu de taf est aussi un magasin (nom ou catégorie Plans).
     let isShop: Bool
+    /// Ton contrat ici est fini (`FormerJob`).
+    let isFormerJob: Bool
 
     init(placeKey: String,
          placeType: PlaceType,
@@ -28,7 +30,8 @@ struct VisitContext {
          start: Date,
          durationSeconds: TimeInterval?,
          plannedShifts: [VisitPlannedShift] = [],
-         isShop: Bool = false) {
+         isShop: Bool = false,
+         isFormerJob: Bool = false) {
         self.placeKey = placeKey
         self.placeType = placeType
         self.alsoWorksHere = alsoWorksHere
@@ -36,6 +39,7 @@ struct VisitContext {
         self.durationSeconds = durationSeconds
         self.plannedShifts = plannedShifts
         self.isShop = isShop
+        self.isFormerJob = isFormerJob
     }
 }
 
@@ -92,6 +96,8 @@ enum VisitClassifier {
     static let planningMatchWeight: Int = 40
     /// Facteur 2, planning : des créneaux existent mais aucun ne correspond.
     static let planningMismatchWeight: Int = 15
+    /// Contrat fini : sauf une vraie journée, tu passes en client.
+    static let formerJobWeight: Int = 30
     static let planningToleranceSeconds: TimeInterval = 30 * 60
     /// Facteurs 1, 4 et 5 avant le minimum d'observations : un indice de 10 points par réponse nette, plafonné à 20.
     static let habitHintPerObservation: Int = 10
@@ -204,6 +210,11 @@ enum VisitClassifier {
                 net -= planningMismatchWeight
                 parts.append("Le planning a des créneaux mais pas à ce moment.")
             }
+        }
+
+        if visit.isFormerJob && !matchesPlanning && (visit.durationSeconds ?? 0) <= longVisitSeconds {
+            net -= formerJobWeight
+            parts.append("Ton contrat ici est fini.")
         }
 
         // Facteurs 1, 4 et 5 avant le minimum : un indice, jamais une décision.

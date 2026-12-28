@@ -316,10 +316,11 @@ struct DetectionEngine {
             decisions.append(contentsOf: promote(arrival))
         }
 
-        if notedVisits[place.uid] != nil {
-            if place.isMixedUse {
+        if let noted = notedVisits[place.uid] {
+            // Le lieu tel qu'il était à l'arrivée : un contrat ajouté sur place ne fait pas perdre la visite.
+            if noted.place.isMixedUse {
                 if pendingDepartures[place.uid] == nil {
-                    pendingDepartures[place.uid] = PendingDeparture(place: place, exited: date)
+                    pendingDepartures[place.uid] = PendingDeparture(place: noted.place, exited: date)
                 }
             } else {
                 notedVisits[place.uid] = nil

@@ -158,8 +158,29 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         return fetchPlaces().first { $0.uid == uid }
     }
 
+    /// Un ancien taf se regarde comme un magasin où tu bosses aussi : la durée d'abord, la question ensuite.
     private func detectionPlace(_ place: Place) -> DetectionPlace {
+        if isFormerJob(place) { return DetectionPlace(uid: place.uid, name: place.name, type: .courses, alsoWorksHere: true) }
         return DetectionPlace(uid: place.uid, name: place.name, type: place.type, alsoWorksHere: place.alsoWorksHere)
+    }
+
+    /// Contrat fini et rien de confirmé ni de prévu depuis. Jamais pendant une session ici : elle doit pouvoir se fermer.
+    private func isFormerJob(_ place: Place, now: Date = Date()) -> Bool {
+        if place.type != .taf { return false }
+        let context: ModelContext = container.mainContext
+        let calendar: Calendar = Calendar.current
+        let uid: UUID = place.uid
+        let deals: [FormerJob.Deal] = ((try? context.fetch(FetchDescriptor<Contract>())) ?? []).map { FormerJob.Deal(end: $0.endDate, placeIDs: $0.placeUIDs) }
+        guard let limit = FormerJob.over(place: uid, deals: deals, calendar: calendar), now >= limit else { return false }
+        let running: WorkSession? = (try? SessionService(context: context).runningSession()) ?? nil
+        if running?.place?.uid == uid { return false }
+        let since = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.isConfirmed && $0.startDate >= limit })
+        let later = FetchDescriptor<PlannedShift>(predicate: #Predicate<PlannedShift> { $0.start >= limit })
+        // Données illisibles : dans le doute, c'est toujours ton taf.
+        guard let sessions = try? context.fetch(since), let shifts = try? context.fetch(later) else { return false }
+        let worked: Date? = sessions.filter { $0.activity == .work && $0.place?.uid == uid }.map { $0.startDate }.max()
+        let planned: Date? = shifts.filter { $0.activity == .work && ($0.placeUID == nil || $0.placeUID == uid) }.map { $0.start }.max()
+        return FormerJob.isFormer(place: uid, deals: deals, lastWork: worked, lastShift: planned, now: now, calendar: calendar)
     }
 
     /// Réenregistre les régions : à appeler quand les lieux changent. Idempotent.
@@ -191,7 +212,7 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
         updateLastError()
 
         let places: [Place] = fetchPlaces()
-        let mixedIDs = Set(places.lazy.filter { $0.type == .courses && $0.alsoWorksHere }.map(\.uid))
+        let mixedIDs = Set(places.filter { ($0.type == .courses && $0.alsoWorksHere) || isFormerJob($0) }.map(\.uid))
         for uid in engine.openMixedVisits.keys where !mixedIDs.contains(uid) {
             engine.discardMixedVisit(for: uid)
         }
@@ -674,17 +695,20 @@ final class GeofenceService: NSObject, CLLocationManagerDelegate {
     /// Courses sûres (score au-dessus de 75) : visite notée, aucune session. Sinon une session déjà terminée est créée,
     /// non confirmée, avec le classement provisoire ou "inconnu" à confirmer.
     private func classifyDualUseVisit(place: DetectionPlace, entered: Date, exited: Date) {
-        guard let model = fetchPlace(uid: place.uid), model.type == .courses, model.alsoWorksHere else {
+        // `.taf` ici : ton ancien taf.
+        guard let model = fetchPlace(uid: place.uid), model.type == .taf || (model.type == .courses && model.alsoWorksHere) else {
             log(.monitoringFailed, place: place, detail: "Lieu introuvable pour classer la visite", date: exited)
             return
         }
         let calendar = Calendar.current
         let seconds = exited.timeIntervalSince(entered)
         guard seconds >= DetectionEngine.minimumDwellSeconds else { return }
-        let visit = VisitContext(placeKey: model.uid.uuidString, placeType: model.type, alsoWorksHere: model.alsoWorksHere,
+        let isFormer: Bool = model.type == .taf
+        let visit = VisitContext(placeKey: model.uid.uuidString, placeType: .courses, alsoWorksHere: true,
                                  start: entered, durationSeconds: seconds,
-                                 plannedShifts: workShifts(for: model, at: entered, calendar: calendar))
-        let result: ClassificationResult = VisitClassifier.classify(visit, habits: HabitStore.shared.model,
+                                 plannedShifts: workShifts(for: model, at: entered, calendar: calendar), isFormerJob: isFormer)
+        // Tes « oui, au taf » datent d'avant la fin du contrat.
+        let result: ClassificationResult = VisitClassifier.classify(visit, habits: isFormer ? HabitModel() : HabitStore.shared.model,
                                                                     now: exited, calendar: calendar)
         if result.activity == .shopping && !result.needsConfirmation {
             log(.arrivalConfirmed, place: place, detail: "Visite classée courses, aucune session comptée. \(result.reason)", date: exited)
