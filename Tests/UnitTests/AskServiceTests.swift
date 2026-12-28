@@ -42,6 +42,31 @@ final class AskServiceTests: XCTestCase {
         XCTAssertEqual(ask("Combien de pourboires le mois dernier ?", tips: noted).text.hasPrefix("50 €"), true)
     }
 
+    /// Des questions simples qui tombaient à côté.
+    func testPlainQuestionsLandWhereTheyShould() {
+        XCTAssertTrue(ask("Mon total depuis le début").text.contains("de taf depuis le"))
+        XCTAssertTrue(ask("Net de 12,02").text.hasSuffix("net."))
+        XCTAssertTrue(ask("Vacances de février quand").text.hasPrefix("Les dates de ta zone"))
+        XCTAssertTrue(ask("Certificat de travail").text.hasPrefix("Ton taf te le donne"))
+        XCTAssertTrue(ask("Je veux un CDI").text.hasPrefix("Demande-le"))
+        XCTAssertTrue(ask("J'ai le droit de bosser combien en étant lycéen").text.contains("par semaine au plus"))
+        XCTAssertTrue(ask("Mes congés payés à la fin").text.contains("te sont payés"))
+        XCTAssertTrue(ask("J'ai assez pour une ps5 à 450").text.contains("de taf"))
+    }
+
+    func testANamedBreakIsNotTheNextOne() {
+        let all: [SchoolBreak] = [SchoolBreak(id: "n", name: "Vacances de Noël", zone: "all", startDay: "2026-12-19", endDay: "2027-01-03"),
+                                  SchoolBreak(id: "h", name: "Vacances d'hiver", zone: "A", startDay: "2027-02-13", endDay: "2027-02-28")]
+        let now: Date = makeDate(calendar, 2026, 12, 28, 12, 0)
+        func asked(_ text: String, _ zone: SchoolZone?) -> String? {
+            return SchoolCalendarRules.asked(DonneesText.words(text), from: now, in: all, zone: zone, calendar: calendar)?.id
+        }
+        XCTAssertEqual(asked("c'est quand les vacances", .a), "n")
+        XCTAssertEqual(asked("vacances de février quand", .a), "h")
+        XCTAssertNil(asked("vacances de février quand", nil))
+        XCTAssertNil(asked("les vacances d'été", .a))
+    }
+
     func testMealsExtrasAndNights() {
         XCTAssertTrue(ask("Je suis nourri le midi ?").text.contains("un repas"))
         XCTAssertTrue(ask("Je suis en extra, j'ai droit à quoi ?").text.contains("10 %"))

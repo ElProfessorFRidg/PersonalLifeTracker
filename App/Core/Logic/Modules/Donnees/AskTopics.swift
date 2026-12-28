@@ -109,7 +109,7 @@ struct AskTopics {
             if isMinor == true { return reply("Deux jours de repos de suite par semaine.", "À vérifier", "rest_alert") }
             return reply("Six jours de taf par semaine au plus.", isMinor == nil ? "Avant 18 ans : deux jours de repos de suite. À vérifier" : "À vérifier", "rest_alert")
         }
-        if has("heure", "temps") {
+        if has("heure", "temps") || words.contains("combien") && has("boss", "travail") {
             if isMinor == true { return reply("8 h par jour et 35 h par semaine au plus.", "À vérifier", "age_rules") }
             return reply("10 h par jour et 48 h par semaine au plus.", isMinor == nil ? "Avant 18 ans : 8 h et 35 h. À vérifier" : "À vérifier", "age_rules")
         }
@@ -278,6 +278,9 @@ struct AskTopics {
         }
         if has("renouvel", "prolong", "reconduit"), words.contains("pas"), has("contrat", "cdd", "mission"), !has("combien", "peut", "peuvent", "si") {
             return reply("Aïe. Ta dernière paie et tes papiers se préparent ici.", nil, "leaving_job")
+        }
+        if says("je veux un cdi", "je voudrais un cdi", "avoir un cdi", "passer en cdi", "demander un cdi", "etre en cdi"), !has("conge", "prime", "combien", "differ", "obligat", "droit") {
+            return reply("Demande-le avant la fin de ton contrat, par écrit c'est mieux.", "Un CDI juste après un CDD : pas de prime de 10 %, mais tes congés te suivent. À vérifier", "work_messages")
         }
         // « Mon CDD est renouvelé », « je suis passé en CDI » : la suite se note, sinon l'app croit que tu pars.
         if has("prolong", "renouvel", "reconduit", "reconduis") || says("passe en cdi", "passee en cdi", "signe un avenant", "eu un avenant"), !words.contains("pas"), !words.contains("si"), !has("combien", "peut", "peuvent", "comment", "fois", "quand", "abonnement", "carte", "passeport"),

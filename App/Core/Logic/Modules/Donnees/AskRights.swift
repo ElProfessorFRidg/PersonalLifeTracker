@@ -202,6 +202,7 @@ struct AskRights {
     /// « Solde de tout compte », « attestation France Travail » : les papiers du dernier jour.
     private func lastPapers() -> AskAnswer? {
         let settles: Bool = says("solde de tout compte", "solde tout compte")
+        if says("certificat de travail"), !settles { return reply("Ton taf te le donne le dernier jour, quel que soit ton contrat.", "Garde-le. À vérifier", "leaving_job") }
         guard settles || says("attestation france travail", "attestation pole emploi", "attestation employeur", "document d assurance chomage", "papiers de fin de contrat", "documents de fin de contrat") else { return nil }
         if settles && (has("sign") || asksRight) { return reply("T'es pas obligé de le signer. Si tu signes, t'as 6 mois pour contester.", "À vérifier", "leaving_job", source: "F86") }
         return settles ? reply("Tout ce que ton taf te verse en partant : dernier salaire, congés pas pris, primes.", "Prêt à la fin du contrat. À vérifier", "leaving_job", source: "F86")
@@ -210,7 +211,7 @@ struct AskRights {
 
     /// Les congés pas pris d'un CDD sont payés à la fin.
     private func leaveAtTheEnd() -> AskAnswer? {
-        guard has("conge"), !words.contains("reste"), says("fin de contrat", "fin du contrat", "fin de mon contrat", "fin du cdd", "fin de cdd", "fin de mon cdd", "pas pris", "conges non pris", "si je pars", "quand je pars"), !has("pose", "sabbat") else { return nil }
+        guard has("conge"), !words.contains("reste"), says("fin de contrat", "fin du contrat", "fin de mon contrat", "fin du cdd", "fin de cdd", "fin de mon cdd", "pas pris", "conges non pris", "si je pars", "quand je pars", "payes a la fin") || folded.hasSuffix("conges payes a la fin"), !has("pose", "sabbat") else { return nil }
         let isShort: Bool = contract?.kind == .cdd || says("du cdd", "de cdd", "mon cdd")
         return isShort ? reply("Ceux que t'as pas pris te sont payés à la fin, au moins 10 % de tout ton brut.", "Sauf si tu passes en CDI : tu les gardes. À vérifier", "leaving_job", source: "F2931")
             : reply("Ceux que t'as pas pris te sont payés avec ton dernier salaire.", "À vérifier", "leaving_job", source: "F24661")

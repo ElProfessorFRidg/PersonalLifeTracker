@@ -314,7 +314,9 @@ struct AskDays {
         guard has("vacance"), words.contains("quand") || has("prochain"), !has("pose", "poser", "boss", "travail", "taf"), !says("mes conges") else { return nil }
         guard let school = school else {
             let isStudent: Bool = !classes.isEmpty || facts.sessions.contains { $0.activity == .education } || facts.shifts.contains { $0.activity == .education }
-            return isStudent && !facts.leaves.contains { $0.endDay >= today } ? reply("Les dates de ta zone sont dans le calendrier scolaire.", nil, "school_calendar") : nil
+            // Celles de février ou de Pâques sont les scolaires, même sans cours notés.
+            let isNamed: Bool = has("scolaire") || !Set(["fevrier", "hiver", "printemps", "paques", "toussaint"]).isDisjoint(with: words)
+            return (isStudent || isNamed) && !facts.leaves.contains { $0.endDay >= today } ? reply("Les dates de ta zone sont dans le calendrier scolaire.", nil, "school_calendar") : nil
         }
         if facts.leaves.contains(where: { $0.isVacation && $0.endDay >= today }) && !has("scolaire") { return nil }
         guard let start = SchoolCalendarRules.parseDay(school.startDay, calendar: calendar), let end = SchoolCalendarRules.parseDay(school.endDay, calendar: calendar) else { return nil }

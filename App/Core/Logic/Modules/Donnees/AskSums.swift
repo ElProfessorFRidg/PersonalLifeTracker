@@ -25,7 +25,7 @@ struct AskSums {
     }
 
     func answer() -> AskAnswer? {
-        for one in [hoursTimesRate, grossOrNet, hoursEachWeek, decimal, eachMinute, eachYear, weeksWorked, nextBigWeek] {
+        for one in [hoursTimesRate, grossOrNet, bareNet, hoursEachWeek, decimal, eachMinute, eachYear, weeksWorked, nextBigWeek] {
             if let found = one() { return found }
         }
         return nil
@@ -53,6 +53,15 @@ struct AskSums {
         guard ratio > 0 else { return nil }
         let isGross: Bool = found[2] == "brut"
         return reply("Environ \(money(isGross ? value * ratio / 100 : value * 100 / ratio)) \(isGross ? "net" : "brut").", "Estimation avant impôt : tu gardes \(Int(ratio.rounded()))\u{00A0}% du brut.", "pay")
+    }
+
+    /// « Net de 12,02 », « 12,02 en net » : sans rien d'autre, c'est du brut à convertir.
+    private func bareNet() -> AskAnswer? {
+        guard !words.contains("brut"), words.count <= 6,
+              let found = DonneesText.matches("^\\s*(?:(?:le |en )?net (?:de |pour )?(\\d{1,5}(?:[.,]\\d{1,2})?)|(\\d{1,5}(?:[.,]\\d{1,2})?) ?(?:€|euros?)? en net)[ ?]*$", in: typed).first,
+              found.count > 2, let value = AskSums.number(found[1].isEmpty ? found[2] : found[1]), value > 0 else { return nil }
+        let ratio: Double = netRatio ?? PayPreferences.defaultNetRatio * 100
+        return ratio > 0 ? reply("Environ \(money(value * ratio / 100)) net.", "Estimation avant impôt : tu gardes \(Int(ratio.rounded()))\u{00A0}% du brut.", "pay") : nil
     }
 
     /// « Si je bosse 20 h par semaine, je gagne combien par mois ? » : 52 semaines sur 12 mois, à ton taux.

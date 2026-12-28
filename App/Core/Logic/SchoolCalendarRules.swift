@@ -246,6 +246,14 @@ enum SchoolCalendarRules {
         return nil
     }
 
+    /// « Les vacances de février ? » : celles-là, pas les prochaines. Nil quand ta zone manque pour les dater.
+    static func asked(_ words: [String], from day: Date, in all: [SchoolBreak], zone: SchoolZone?, calendar: Calendar) -> SchoolBreak? {
+        let names: [(said: Set<String>, stem: String)] = [(["toussaint", "octobre"], "toussaint"), (["noel", "decembre"], "noel"), (["hiver", "fevrier", "ski"], "hiver"),
+                                                          (["printemps", "paques", "avril"], "printemps"), (["ete", "juillet", "aout", "septembre"], "d'ete")]
+        guard let wanted = names.first(where: { !$0.said.isDisjoint(with: words) })?.stem else { return nextBreak(from: day, in: all, zone: zone, calendar: calendar) }
+        return nextBreak(from: day, in: all.filter { DonneesText.fold($0.name).contains(wanted) }, zone: zone, calendar: calendar)
+    }
+
     /// Plages qui touchent l'année civile donnée.
     static func breaks(inYear year: Int, in all: [SchoolBreak], zone: SchoolZone?, calendar: Calendar) -> [SchoolBreak] {
         var result: [SchoolBreak] = []

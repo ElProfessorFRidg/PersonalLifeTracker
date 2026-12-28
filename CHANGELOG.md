@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
-- Demande-moi : « je suis malade » ne propose plus d'effacer ta dernière session, « 2h sup samedi » rallonge la session, « j'ai mangé 45 min hier » note la pause, « j'arrête le taf » donne les bonnes démarches.
+- Demande-moi : « je suis malade » ne propose plus d'effacer ta dernière session, « 2h sup samedi » rallonge la session, « j'ai mangé 45 min hier » note la pause, « j'arrête le taf » donne les bonnes démarches. Et des réponses justes pour « vacances de février quand », « net de 12,02 », « je veux un CDI », « certificat de travail », « mon total depuis le début ».
 - Ancien taf ou jour de congé : y passer en client ne lance plus de session de taf. Une courte visite n'est pas comptée, une longue te demande. Si t'y rebosses, un seul « oui » suffit et tout reprend.
 - Contrat fini : « le planning de la semaine prochaine est pas là » ne sonne plus, et « envoie tes heures » s'arrête après le dernier envoi utile.
 - Primes à venir : le créneau compté pour un dimanche ou un férié est le tien, d'après tes trois derniers mois, plus 9 h à 15 h pour tout le monde.
