@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Carte Maintenant et Retour de congé : « Tout confirmer » dès trois sessions en attente. Plusieurs employeurs : un seul « Voir mon planning », même avec plusieurs chevauchements.
 - « Hier j'ai fini à 21h30 » sans session ce jour-là : le début vient de ton planning, la session est prête à noter. « J'ai oublié de pointer hier » donne la phrase avec tes heures prévues.
 - « C'est pas chez moi », « je suis juste passé », « arrête de me demander » mènent à la croix dans Lieux. « Pas besoin de toi samedi » enlève le créneau, « on a besoin de toi dimanche » demande les heures.
 - « Je suis du matin lundi », « ils ont changé mon samedi », « mon avenant finit quand » : Demande-moi donne la phrase à écrire, à un toucher. « Je suis en 3x8 » ouvre Rotation, « changer de jour » ouvre Échanges.

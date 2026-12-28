@@ -94,6 +94,11 @@ struct NowWaitingList: View {
         } else {
             VStack(spacing: Theme.Spacing.m) {
                 if let errorMessage = errorMessage { PLTBanner(kind: .error, title: errorMessage) }
+                // La liste s'arrête à trente : le reste se confirme d'un coup dans Sessions.
+                if all.count > 2 {
+                    NavigationLink { SessionsView(filter: .toConfirm) } label: { Text("Tout confirmer") }
+                        .buttonStyle(.pltSecondary)
+                }
                 ForEach(shown, id: \.uid) { session in
                     SessionConfirmCard(session: session, base: settings.calculationBase, now: Date(), report: { errorMessage = $0 })
                         .transition(.asymmetric(insertion: .opacity, removal: .scale(scale: 0.92).combined(with: .opacity)))

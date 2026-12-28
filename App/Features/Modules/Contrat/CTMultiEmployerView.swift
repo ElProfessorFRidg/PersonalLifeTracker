@@ -79,12 +79,16 @@ struct CTMultiEmployerView: View {
         let now: Date = Date()
         let overlaps: [CTOverlap] = ContratWork.overlaps(facts: facts, since: now.addingTimeInterval(-14 * 86_400), now: now)
         let week: Int = facts.minutes(in: FactPeriods.week(now, calendar: Calendar.current), activity: .work, now: now, calendar: Calendar.current)
-        ForEach(overlaps.prefix(5)) { o in
+        let shown: [CTOverlap] = Array(overlaps.prefix(5))
+        let lastPlanned: String? = shown.last(where: { $0.planned })?.id
+        ForEach(shown) { o in
             PLTBanner(kind: .warning, title: o.planned ? "Deux créneaux se chevauchent" : "Deux sessions se chevauchent",
                       message: "\(DonneesText.capitalized(DonneesText.nearDay(o.start, calendar: Calendar.current))) à \(Formatting.clock(o.start, calendar: Calendar.current)), pendant \(Formatting.duration(minutes: o.minutes)).")
             if o.planned {
-                NavigationLink { PlanningView() } label: { Text("Voir mon planning") }
-                    .buttonStyle(.pltSecondary)
+                if o.id == lastPlanned {
+                    NavigationLink { PlanningView() } label: { Text("Voir mon planning") }
+                        .buttonStyle(.pltSecondary)
+                }
             } else if let session = session(o.sessionID) {
                 NavigationLink { SessionDetailView(session: session) } label: { Text("Corriger la session") }
                     .buttonStyle(.pltSecondary)
