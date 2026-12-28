@@ -536,6 +536,22 @@ final class ParcoursUITests: XCTestCase {
         // Par nom : l'ordre de l'arbre n'est pas celui de la requête, et chaque ligne contient un deuxième interrupteur sans nom.
         let names: [String] = controls(app, type: .switch).map { $0.label }.filter { !$0.isEmpty }
         XCTAssertGreaterThan(Set(names).count, 100, "lignes de fonctions introuvables")
+        let origin: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
+        // Toucher le nom d'une fonction éteinte montre ce qu'elle fait, sans l'allumer.
+        if let name = names.first(where: { (app.switches[$0].firstMatch.value as? String) == "0" }) {
+            let element: XCUIElement = app.switches[name].firstMatch
+            _ = reveal(element, in: app)
+            XCTAssertTrue(center(element, in: app), "\(name) inatteignable")
+            origin.withOffset(CGVector(dx: 150, dy: element.frame.midY)).tap()
+            let bar: XCUIElement = app.navigationBars["Fonctionnalité"]
+            XCTAssertTrue(bar.waitForExistence(timeout: 5), "la ligne n'ouvre pas sa description")
+            picture(app, "fonctionnalite-description")
+            bar.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(element.waitForExistence(timeout: 5), "pas de retour à la liste")
+            XCTAssertEqual(element.value as? String, "0", "regarder une fonction l'a allumée")
+        }
+        // L'interrupteur, lui, est au bout de la ligne.
+        let edge: CGFloat = app.windows.firstMatch.frame.width - 64
         for name in names {
             let element: XCUIElement = app.switches[name].firstMatch
             guard (element.value as? String) == "0" else { continue }
@@ -544,8 +560,7 @@ final class ParcoursUITests: XCTestCase {
                 stuck.append("\(name) (inatteignable)")
                 continue
             }
-            let origin: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
-            origin.withOffset(CGVector(dx: 150, dy: element.frame.midY)).tap()
+            origin.withOffset(CGVector(dx: edge, dy: element.frame.midY)).tap()
             Thread.sleep(forTimeInterval: 0.4)
             if (element.value as? String) != "1" {
                 stuck.append(name)
