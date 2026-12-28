@@ -226,7 +226,7 @@ struct BacGradeView: View {
     private func remove(_ id: String) {
         guard let index = grades.options.firstIndex(where: { $0.id == id }) else { return }
         let option: BacGrades.Option = grades.options[index]
-        let note: Double? = grades.notes[id]
+        let note: Int? = grades.notes[id]
         withAnimation(.snappy) {
             grades.options.removeAll { $0.id == id }
             grades.notes[id] = nil
