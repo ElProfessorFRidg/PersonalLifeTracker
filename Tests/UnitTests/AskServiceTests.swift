@@ -36,6 +36,9 @@ final class AskServiceTests: XCTestCase {
         XCTAssertTrue(ask("Mes pourboires sont imposés ?").text.contains("fin 2028"))
         let noted: [Tip] = [Tip(date: at(5, 22), cents: 1_200), Tip(date: at(12, 22), cents: 800), Tip(date: makeDate(calendar, 2026, 12, 12, 22, 0), cents: 5_000)]
         XCTAssertEqual(ask("Combien de pourboires ce mois-ci ?", tips: noted).text, "20 € ce mois-ci.")
+        // La paie d'abord, les pourboires à côté : ils n'y sont pas.
+        XCTAssertTrue(ask("Combien j'ai gagné ce mois-ci avec les pourboires ?", tips: noted).text.hasSuffix("de pourboires."))
+        XCTAssertFalse(ask("Combien j'ai gagné ce mois-ci avec les pourboires ?", tips: noted).text.hasPrefix("20"))
         XCTAssertEqual(ask("Combien de pourboires le mois dernier ?", tips: noted).text.hasPrefix("50 €"), true)
     }
 

@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- « Combien j'ai gagné avec les pourboires » donne la paie, et les pourboires à côté. « C'était pas moi hier », « j'étais pas là hier » proposent d'enlever la session.
 - « Ton prénom ? » sur l'Accueil a sa croix.
 - Fin de mois : un créneau noté loin devant n'efface plus les semaines vides d'avant, comptées d'après tes jours habituels.
 - « Combien je vais toucher en janvier » : quand ton planning s'arrête au milieu du mois, la suite est comptée d'après tes jours habituels, comme dans Fin de mois. Un contrat qui finit dans le mois compte jusqu'à son dernier jour.

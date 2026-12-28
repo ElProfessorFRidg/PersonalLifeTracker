@@ -168,7 +168,7 @@ enum VoiceRules {
     private static func isRemoval(_ text: String) -> Bool {
         // « Enlève la pause d'hier » ne touche jamais à la session.
         if !DonneesText.matches("\\b(?:pauses?|coupures?)\\b", in: text).isEmpty { return false }
-        let notThere: String = "\\bpas (?:bosse|travaille|taffe|eu cours|venue?|allee?|(?:ete )?au (?:taf|travail|boulot|lycee))\\b|\\b(?:malade|absente?)\\b"
+        let notThere: String = "\\bpas (?:bosse|travaille|taffe|eu cours|venue?|allee?|(?:ete )?au (?:taf|travail|boulot|lycee))\\b|\\b(?:malade|absente?)\\b|\\b(?:etais|etait) pas (?:la|moi)\\b(?! (?:pause|session))"
         let order: String = "\\b(?:supprime|efface|enleve|retire|annule)r?\\b.*\\b(?:session|hier|matin|soir|aprem|aujourd|\(DonneesText.weekdays.joined(separator: "|")))\\b"
         return !DonneesText.matches(notThere + "|" + order, in: text).isEmpty
     }

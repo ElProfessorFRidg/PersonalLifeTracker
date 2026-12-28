@@ -71,6 +71,8 @@ final class VoiceEditsTests: XCTestCase {
         XCTAssertEqual(dropped("je suis pas allé en cours hier"), lesson.id)
         facts.sessions = [work]
         XCTAssertNil(dropped("je suis pas allé en cours hier"))
+        XCTAssertEqual(dropped("c'était pas moi hier"), work.id)
+        XCTAssertEqual(dropped("j'étais pas là hier"), work.id)
         XCTAssertEqual(AskReading.refusal("je suis pas allé en cours hier", facts: facts, now: nov17(20, 0), calendar: calendar), "Je trouve aucune session à supprimer ce jour-là.")
     }
 

@@ -1,7 +1,7 @@
 import Foundation
 
 struct AskAnswer: Equatable {
-    let text: String
+    var text: String
     /// Sur quoi le calcul s'appuie.
     var basis: String?
     let understood: Bool
@@ -241,7 +241,12 @@ enum AskRules {
             // « Je suis payé le 25 ? » demande la date, pas un montant.
             let namesPeriod: Bool = words.contains("combien") && !words.contains("quand") && (words.contains("semaine") || words.contains("mois"))
             if asksWhen && !namesPeriod || words.contains("bientot") && !words.contains("combien") || folded.contains("combien de jours avant") || folded.contains("combien de jours jusqu") || folded.contains("combien de temps avant") || folded.contains("dans combien de") || folded.hasPrefix("je suis paye le ") || folded.hasPrefix("on est paye le ") { return ask.payday(payday) }
-            return earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, usualNet: kept.usualNet, jobs: jobs, whole: whole, money: money)
+            var found: AskAnswer = earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, usualNet: kept.usualNet, jobs: jobs, whole: whole, money: money)
+            if !purse.tips.isEmpty, AskPurse.isPayWithTips(folded) {
+                let tips: Int = Tips.total(purse.tips, in: defaultPeriod(words, now: now, calendar: calendar).interval)
+                found.text += tips == 0 ? " Aucun pourboire noté." : " Plus \(money(Double(tips) / 100)) de pourboires."
+            }
+            return found
         }
         if words.contains("combien"), let index = DonneesText.weekdays.firstIndex(where: { words.contains($0) || words.contains($0 + "s") }),
            folded.contains("combien de \(DonneesText.weekdays[index])") || folded.contains("combien de fois") && words.contains("ai") && folded.contains("le \(DonneesText.weekdays[index])") && !words.contains("dernier") {

@@ -40,6 +40,10 @@ struct AskPurse {
         }
     }
 
+    static func isPayWithTips(_ folded: String) -> Bool {
+        return !DonneesText.matches("\\b(?:gagn|touch|pay)\\w*.* (?:avec|plus|et|dont) (?:les |mes |le |mon )?(?:pourboires?|tips)\\b|\\b(?:pourboires?|tips) (?:compris|inclus)\\b", in: folded).isEmpty
+    }
+
     /// « Combien de pourboires ce mois-ci ? », « mon meilleur jour de pourboires ».
     private func tipped() -> AskAnswer? {
         guard has("pourboire") || words.contains("tips"), !purse.tips.isEmpty else { return nil }
@@ -48,6 +52,9 @@ struct AskPurse {
             guard let best = Tips.bestDay(days), let cents = days[best] else { return reply("Pas encore assez de services pour comparer.", nil, "tips") }
             return reply("Le \(DonneesText.weekdays[(best + 1) % 7]), \(euros(cents)) de l'heure.", "D'après tes pourboires notés.", "tips")
         }
+
+        // « Combien j'ai touché avec les pourboires ? » : la paie, et eux à côté.
+        if AskPurse.isPayWithTips(folded) { return nil }
         guard words.contains("combien") || has("total") || folded == "mes pourboires" || folded == "mes tips" else { return nil }
         let period: AskPeriod = AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: month, label: "ce mois-ci")
         let total: Int = Tips.total(purse.tips, in: period.interval)
