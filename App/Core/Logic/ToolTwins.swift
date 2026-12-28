@@ -24,7 +24,11 @@ enum ToolTwins {
         "return_recap": ["vacation_mode"],
         "tamper_log": ["proof_pack"],
         "biometric_lock": ["privacy_shield"],
-        "now_card": ["day_assistant"]
+        "now_card": ["day_assistant"],
+        "search": ["ask_assistant"],
+        "schedule_archive": ["planning_diff"],
+        "travel_calibration": ["travel_departure"],
+        "undo_safety": ["folder_backup"]
     ]
 
     static func visible(_ ids: Set<String>) -> Set<String> {

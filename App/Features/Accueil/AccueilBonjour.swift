@@ -68,20 +68,30 @@ struct AccueilBonjour<Buttons: View>: View {
     }
 
     private var ask: some View {
-        Button {
-            draft = ""
-            isAsking = true
-        } label: {
-            Text("Ton prénom ?")
-                .font(.subheadline.weight(.semibold))
-                .fixedSize()
-                .foregroundStyle(palette.heroOn)
-                .padding(.horizontal, Theme.Spacing.m)
-                .frame(minHeight: 44)
-                .background(PLTHeroColors(tone: .neutral, palette: palette).well, in: Capsule())
-                .contentShape(Capsule())
+        HStack(spacing: 0) {
+            Button {
+                draft = ""
+                isAsking = true
+            } label: {
+                Text("Ton prénom ?")
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize()
+                    .padding(.leading, Theme.Spacing.m)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.pltTap)
+            Button { withAnimation(.snappy) { hasAnswered = true } } label: {
+                Image(systemName: "xmark")
+                    .font(.footnote.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.pltTap)
+            .accessibilityLabel("Ne plus demander ton prénom")
         }
-        .buttonStyle(.pltTap)
+        .foregroundStyle(palette.heroOn)
+        .background(PLTHeroColors(tone: .neutral, palette: palette).well, in: Capsule())
     }
 
     /// Toucher la phrase en donne une autre. Toutes lues, ou douze de suite : les pièces tombent.
