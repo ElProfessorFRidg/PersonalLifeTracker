@@ -135,6 +135,45 @@ final class PremierLancementUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.firstMatch.isHittable)
     }
 
+    /// Lieux, la fiche du taf, une de ses sessions : trois écrans l'un sur l'autre. L'app s'y est figée une fois.
+    func testASessionOpensFromItsPlace() {
+        let app: XCUIApplication = start(["-plt.uitest.demo", "-plt.uitest.all"])
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        app.tabBars.firstMatch.buttons["Lieux"].tap()
+        let place: XCUIElement = row("Épicerie Démo", in: app)
+        XCTAssertTrue(bringUp(place, in: app), "le lieu n'est pas dans la liste")
+        place.tap()
+        XCTAssertTrue(app.navigationBars["Épicerie Démo"].waitForExistence(timeout: 15), "la fiche du lieu ne s'ouvre pas")
+        let session: XCUIElement = row("16:57 à 21:04", in: app)
+        XCTAssertTrue(bringUp(session, in: app), "aucune session dans la fiche du lieu")
+        picture("lieu")
+        session.tap()
+        let opened: Bool = app.navigationBars["Session"].waitForExistence(timeout: 15)
+        picture("session")
+        XCTAssertTrue(opened, "la session ne s'ouvre pas")
+        app.swipeUp()
+        app.swipeDown()
+        app.navigationBars["Session"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Épicerie Démo"].waitForExistence(timeout: 15), "le retour ne marche pas")
+    }
+
+    /// Une ligne de liste, pas une épingle de la carte.
+    private func row(_ text: String, in app: XCUIApplication) -> XCUIElement {
+        let found: XCUIElementQuery = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text))
+        let wide: XCUIElement? = found.allElementsBoundByIndex.first(where: { $0.frame.width > 250 })
+        return wide ?? found.firstMatch
+    }
+
+    private func bringUp(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        guard element.waitForExistence(timeout: 10) else { return false }
+        let height: CGFloat = app.windows.firstMatch.frame.height
+        for _ in 0..<10 {
+            if element.isHittable && element.frame.midY > 120 && element.frame.midY < height * 0.8 { return true }
+            app.swipeUp(velocity: .slow)
+        }
+        return false
+    }
+
     /// Par Réglages, comme un vrai utilisateur : l'écran de derrière se redessine quand iOS affiche son annonce, et l'app doit répondre.
     /// L'icône choisie reste après une relance, puis celle d'origine revient.
     func testChangingTheAppIcon() {
