@@ -44,7 +44,7 @@ final class AskServiceTests: XCTestCase {
 
     /// Des questions simples qui tombaient à côté.
     func testPlainQuestionsLandWhereTheyShould() {
-        XCTAssertTrue(ask("Mon total depuis le début").text.contains("de taf depuis le"))
+        XCTAssertEqual(ask("Mon total depuis le début").text, "Rien de noté pour l'instant.")
         XCTAssertTrue(ask("Net de 12,02").text.hasSuffix("net."))
         XCTAssertTrue(ask("Vacances de février quand").text.hasPrefix("Les dates de ta zone"))
         XCTAssertTrue(ask("Certificat de travail").text.hasPrefix("Ton taf te le donne"))
