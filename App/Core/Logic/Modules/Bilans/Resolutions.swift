@@ -348,10 +348,12 @@ enum Resolutions {
         if DonneesText.hasStem(words, ["taf", "boulot", "travail", "bosse"]), let hours = number, hours >= 5 { return made(.weeklyHours, hours) }
         let small: Set<String> = ["fois", "par", "semaine", "chaque", "de", "du", "faire", "au", "moins", "mois", "la", "le", "et", "les", "des", "x"]
         let raw: [String] = line.components(separatedBy: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ":,.!"))).filter { !$0.isEmpty }
-        let kept: [String] = raw.filter { (word: String) -> Bool in
+        func isLink(_ word: String) -> Bool {
             let plain: String = DonneesText.words(word).joined()
-            return !plain.isEmpty && !plain.hasPrefix("resolution") && !small.contains(plain) && Int(plain) == nil && numbers[plain] == nil
+            return plain.isEmpty || plain.hasPrefix("resolution") || small.contains(plain) || Int(plain) != nil || numbers[plain] != nil
         }
+        // Les petits mots tombent aux deux bouts, pas au milieu : « boire de l'eau ».
+        let kept: [String] = Array(raw.drop(while: isLink).reversed().drop(while: isLink).reversed())
         if kept.isEmpty { return nil }
         var own: Resolution = made(.own, number ?? 1)
         own.name = DonneesText.capitalized(kept.joined(separator: " "))

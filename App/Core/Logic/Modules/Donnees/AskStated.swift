@@ -23,7 +23,7 @@ struct AskStated {
     }
 
     func answer() -> AskAnswer? {
-        for one in [rotation, part, needed, uncounted, changed, swap, amendment] {
+        for one in [rotation, part, needed, uncounted, habit, changed, swap, amendment] {
             if let found = one() { return found }
         }
         return nil
@@ -47,6 +47,15 @@ struct AskStated {
         else { return nil }
         guard let shift = planned(day) else { return reply("À quelle heure ? Écris « \(day) \(hours) ».") }
         return reply("\(DonneesText.capitalized(day)) : de \(Formatting.clock(shift.start, calendar: calendar)) à \(Formatting.clock(shift.end, calendar: calendar)).", "Si ça a changé, écris « \(day) \(hours) finalement ».")
+    }
+
+    /// « J'ai fait du sport », « ma série de sport », sans résolution notée : comment la suivre.
+    private func habit() -> AskAnswer? {
+        let isDone: Bool = says("j ai fait du sport", "j ai fait mon sport", "j ai couru", "j ai fait ma seance", "j ai medite", "j ai fait de la muscu")
+        let isStreak: Bool = says("ma serie de", "mes series de")
+        guard isDone || isStreak, !has("cours", "eps", "taf", "netflix", "episode") else { return nil }
+        let name: String = says("j ai couru") ? "course" : (words.contains("muscu") ? "muscu" : (says("j ai medite") ? "méditer" : "sport"))
+        return reply("Pour le suivre, écris « \(name) 2 fois par semaine ».", nil, "resolutions")
     }
 
     /// « On a besoin de toi dimanche » : il manque les heures.

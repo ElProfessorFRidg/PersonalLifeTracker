@@ -98,6 +98,14 @@ enum Homeworks {
                 return (date, range)
             }
         }
+        // « Exposé anglais jeudi 14 » : le jour et le numéro vont ensemble, sinon le numéro est autre chose.
+        if let range = find("(^|\\s)" + name + "\\d{1,2}(er)?(\(month))?" + end) {
+            let part: String = ModuleCatalog.normalize(String(line[range]))
+            let numbers: [Int] = part.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+            let written: Int? = months.firstIndex { part.range(of: " " + $0, options: [.regularExpression, .caseInsensitive]) != nil }.map { $0 + 1 }
+            if let number = numbers.first, let date = next(day: number, month: numbers.count > 1 ? numbers[1] : written, today: today, calendar: calendar),
+               part.contains(weekdays[(calendar.component(.weekday, from: date) + 5) % 7]) { return (date, range) }
+        }
         // « Oral d'anglais dans 2 semaines ».
         if let range = find("(^|\\s)dans\\s+(\\d{1,2}|une?|deux|trois|quatre)\\s+(jours?|semaines?|mois)" + end) {
             let words: [String] = DonneesText.words(String(line[range]))

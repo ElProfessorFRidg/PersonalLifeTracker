@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### 28 décembre
+- Devoirs : « exposé anglais jeudi 14 » se note au 14, plus au jeudi d'avant.
+- « Sport 2 fois par semaine », « boire de l'eau tous les jours » deviennent une résolution suivie. « Mcdo 12 € ce midi », « j'ai emprunté 50 € à ma mère », « mon badge est dans mon sac » se notent.
+- « Mon salaire de janvier », dit en janvier, compte aussi ton planning.
 - Carte Maintenant et Retour de congé : « Tout confirmer » dès trois sessions en attente. Plusieurs employeurs : un seul « Voir mon planning », même avec plusieurs chevauchements.
 - « Hier j'ai fini à 21h30 » sans session ce jour-là : le début vient de ton planning, la session est prête à noter. « J'ai oublié de pointer hier » donne la phrase avec tes heures prévues.
 - « C'est pas chez moi », « je suis juste passé », « arrête de me demander » mènent à la croix dans Lieux. « Pas besoin de toi samedi » enlève le créneau, « on a besoin de toi dimanche » demande les heures.

@@ -118,6 +118,16 @@ enum QuickTyping {
         ("^((?:je (?:bosse|travaille|taffe) |taff? |boulot )?(?:demain|hier|aujourd['’]hui|ce soir)(?: matin| soir)?)(?: de)? (\\d{1,2}) (\\d{1,2}) ?h? ?([0-5]\\d)?$", "$1 $2h $3h$4"),
         ("^(.{2,40}?) midi (?:à |a )?minuit$", "$1 12h à minuit"),
         ("^(?:corrige|rectifie|modifie|c'[ée]tait|en fait|finalement) (hier|avant[- ]hier),? (?:c'[ée]tait )?(?:de )?(\\d{1,2} ?h(?: ?\\d{2}(?! ?h))?) ?(?:[àa-] ?)?(\\d{1,2} ?h ?\\d{0,2})$", "j'ai bossé $1 de $2 à $3"),
+        // « Mcdo 12 € ce midi » : une dépense du jour.
+        ("^(?!combien|je |j['’]|il |on |tu |ma |mon )(\\p{L}[\\p{L}'’ -]{1,40} \\d{1,4}(?:[.,]\\d{1,2})? ?(?:€|euros?|balles)) (?:ce midi|ce matin|ce soir|tout [àa] l['’]heure)$", "$1"),
+        ("^j['’]ai emprunt[ée] (\\d{1,5}(?:[.,]\\d{1,2})?) ?(?:€|euros?|balles)? [àa] (.{2,30})$", "je dois $1 € à $2"),
+        ("^combien (?:en|de|pour) (bouffe|bouffes|restos?|repas|essence|transports?|fringues|sorties|courses)(?: j['’]ai d[ée]pens[ée])? (ce mois|cette semaine|cette ann[ée]e)$", "j'ai dépensé combien en $1 $2"),
+        ("^(?:j['’]arrive|j['’]en suis|je serai|je finis) [àa] combien d['’]heures? (?:[àa] la |[àa] )?fin (?:du mois|janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre) ?\\??$", "combien d'heures je vais faire ce mois"),
+        // Une habitude à tenir : une résolution, comptée par semaine.
+        ("^(?!je |j['’]|combien|on |il |mon |ma |rappelle|taff?\\b|boulot|cours\\b|r[ée]solution)(\\p{L}[\\p{L}'’ -]{2,30}?) (\\d|une|deux|trois|quatre|cinq) fois (?:par|/) ?semaine$", "résolution : $1 $2 fois par semaine"),
+        ("^(?!je |j['’]|combien|on |il |mon |ma |rappelle|taff?\\b|boulot|cours\\b|r[ée]solution)(\\p{L}[\\p{L}'’ -]{2,30}?) (?:tous les jours|chaque jour)$", "résolution : $1 7 fois par semaine"),
+        ("^(?:appelle|appeler) (?!le |la |les |un |une |mon |ma )(\\p{L}{2,20})$", "numéro de $1"),
+        ("^((?:mon|ma|mes) (?:badge|cl[ée]s?|tenue|casquette|chaussures|papiers|carte|veste|gants|tablier|polo) (?:est|sont) (?:dans|sur|chez|sous|derri[èe]re) [^\\d?]{2,40})$", "mémo : $1"),
         // « 40 de pourboire ce midi » : aujourd'hui.
         ("^(?!combien)((?=.*\\d).*\\b(?:pourboires?|tips?)\\b.*?) (?:ce midi|ce matin|ce soir|cette nuit|aujourd['’]hui)$", "$1"),
         ("^(demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?: je (?:bosse|travaille|taffe|fais))? que le soir$", "annule $1 midi"),

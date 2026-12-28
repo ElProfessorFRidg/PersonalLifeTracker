@@ -460,7 +460,7 @@ enum AskRules {
             p = AskPeriod(interval: FactPeriods.day(day, calendar: calendar), label: DonneesText.day(day, calendar: calendar))
         }
         // Le même montant que l'écran Paie, majorations et primes comprises.
-        let isAhead: Bool = p.interval.end > now && (AskContext.isAhead(words) || p.interval.start > now)
+        let isAhead: Bool = p.interval.end > now && (AskContext.isAhead(words) || AskContext.namesWholeMonth(words, now: now, calendar: calendar) || p.interval.start > now)
         // Un mois dont le planning s'arrête en route : la suite d'après tes jours habituels, comme Fin de mois.
         let isWholeMonth: Bool = (27...32).contains(p.interval.duration / 86_400)
         // Ce mois-là est payé : le vrai montant, plus une estimation.
@@ -492,7 +492,7 @@ enum AskRules {
             return "\(money(gross * ratio / 100)) net (\(money(gross)) brut)"
         }
         let basis: String = "Estimation sur tes heures notées, sans majoration ni prime. Ta fiche de paie fait foi."
-        if p.interval.end > now, AskContext.isAhead(words) || p.interval.start > now {
+        if p.interval.end > now, AskContext.isAhead(words) || AskContext.namesWholeMonth(words, now: now, calendar: calendar) || p.interval.start > now {
             let next: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start >= max(now, p.interval.start) && $0.start < p.interval.end }
             var ahead: Double = 0
             for shift in next {

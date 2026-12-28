@@ -15,6 +15,12 @@ struct AskContext {
     static func namesPlanning(_ words: [String]) -> Bool { return words.contains("planning") || words.contains("horaires") }
 
     /// « je vais », « prévu », « il me reste » : la question porte sur la suite.
+    /// « Mon salaire de janvier », dit en janvier : le mois entier, planning compris. « J'ai gagné » reste au passé.
+    static func namesWholeMonth(_ words: [String], now: Date, calendar: Calendar) -> Bool {
+        guard words.contains(ModuleCatalog.normalize(DonneesText.months[calendar.component(.month, from: now) - 1])), !words.contains("ai"), !DonneesText.hasStem(words, ["gagne", "touche", "deja"]) else { return false }
+        return DonneesText.hasStem(words, ["salaire", "paie", "paye", "net", "brut"])
+    }
+
     static func isAhead(_ words: [String]) -> Bool {
         return words.contains("vais") || DonneesText.hasStem(words, ["prevu", "reste", "prochain"])
     }
