@@ -489,6 +489,21 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(forecast().toComeNetCents, 1600)
     }
 
+    /// 4 h chaque mardi. Un créneau noté le 1er décembre ne vide pas les semaines du 16 et du 23.
+    func testAFarShiftDoesNotEmptyTheWeeksBefore() {
+        func hours(_ shifts: [Date]) -> [Int] {
+            var j: ArgentJob = job([session(d(2026, 11, 3, 8, 0), d(2026, 11, 3, 12, 0)), session(d(2026, 11, 10, 8, 0), d(2026, 11, 10, 12, 0))])
+            j.shifts = shifts.map { ShiftFact(start: $0, end: $0.addingTimeInterval(4 * 3600)) }
+            return ArgentUsualWeek.minutesToCome(usual: [0, 240, 0, 0, 0, 0, 0], job: j, config: plain, base: .exact, interval: interval(d(2026, 11, 1), d(2026, 12, 1)),
+                                                 now: d(2026, 11, 12), calendar: cal).map { cal.component(.day, from: $0.day) }
+        }
+        XCTAssertEqual(hours([]), [17, 24])
+        XCTAssertEqual(hours([d(2026, 12, 9, 8, 0)]), [17, 24])
+        XCTAssertEqual(hours([d(2026, 11, 18, 8, 0)]), [24])
+        // Une semaine vide entre deux semaines données : du repos.
+        XCTAssertEqual(hours([d(2026, 11, 18, 8, 0), d(2026, 12, 1, 8, 0)]), [])
+    }
+
     /// Ton choix passe avant la fiche. Sans choix ni fiche, ce sont tes heures.
     func testYourChoiceComesBeforeThePayslip() {
         let slips: ArgentPayslipData = ArgentPayslipData(slips: ["a|2026-10": ArgentPayslip(paidMinutes: 3380)])

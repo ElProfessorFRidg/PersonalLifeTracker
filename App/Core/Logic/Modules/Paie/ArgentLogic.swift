@@ -454,9 +454,14 @@ enum ArgentUsualWeek {
                               calendar: Calendar) -> [(day: Date, minutes: Int)] {
         let monday: Date = PayRules.weekStart(of: now, calendar: calendar)
         var day: Date = max(ArgentPeriod.addDays(1, to: calendar.startOfDay(for: now), calendar: calendar), interval.start)
-        // Un planning donné couvre toute sa semaine : un jour vide y est un jour de repos.
-        if let last = job.shifts.map({ $0.start }).max() {
-            day = max(day, ArgentPeriod.addDays(7, to: PayRules.weekStart(of: last, calendar: calendar), calendar: calendar))
+        // Un planning donné couvre toute sa semaine : un jour vide y est un jour de repos. Une semaine vide entre deux semaines données aussi.
+        // Un créneau noté loin devant ne dit rien des semaines d'avant.
+        let given: Set<Date> = Set(job.shifts.map { PayRules.weekStart(of: $0.start, calendar: calendar) })
+        func isGiven(_ day: Date) -> Bool {
+            let week: Date = PayRules.weekStart(of: day, calendar: calendar)
+            if given.contains(week) { return true }
+            // La semaine en cours est connue dès que la suivante l'est.
+            return given.contains(ArgentPeriod.addDays(7, to: week, calendar: calendar)) && (week == monday || given.contains(ArgentPeriod.addDays(-7, to: week, calendar: calendar)))
         }
         var end: Date = interval.end
         if let own = job.contract, let last = JobHistory.whole(own, in: job.history, calendar: calendar).end { end = min(end, ArgentPeriod.addDays(1, to: calendar.startOfDay(for: last), calendar: calendar)) }
@@ -469,7 +474,7 @@ enum ArgentUsualWeek {
         var leftThisWeek: Int = max(0, usual.reduce(0, +) - done)
         var result: [(day: Date, minutes: Int)] = []
         while day < end {
-            var expected: Int = usual[HorBlockedRules.weekdayIndex(day, calendar: calendar)]
+            var expected: Int = isGiven(day) ? 0 : usual[HorBlockedRules.weekdayIndex(day, calendar: calendar)]
             if away.contains(where: { PlanningRules.leaveCovers(day: day, startDay: $0.startDay, endDay: $0.endDay, calendar: calendar) }) { expected = 0 }
             if day < thisWeek {
                 expected = min(expected, leftThisWeek)
