@@ -13,7 +13,7 @@ struct AskDeparture {
     var marginMinutes: Int = 0
 
     func answer() -> AskAnswer? {
-        let asksWake: Bool = DonneesText.hasStem(words, ["lever", "leve", "reveil", "debout"])
+        let asksWake: Bool = DonneesText.hasStem(words, ["lever", "leve", "reveil", "debout"]) && !words.contains("reveillon")
         let asksLeaving: Bool = DonneesText.hasStem(words, ["pars", "parte", "partir", "decoll"]) && (words.contains("heure") || words.contains("quand"))
         let text: String = words.joined(separator: " ")
         // « À partir de quelle heure », « je pars en vacances quand », « je suis parti à quelle heure » parlent d'autre chose.

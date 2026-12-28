@@ -87,8 +87,15 @@ enum AskReading: Equatable {
         return DonneesText.words("combien de jours libres en " + words[words.count - 1])
     }
 
-    static func turned(_ words: [String]) -> [String] {
+    static func turned(_ said: [String]) -> [String] {
+        var words: [String] = said
+        // « Le premier janvier », « je bosse le premier ? » : le 1er. « Le premier samedi » reste ce qu'il est.
+        for index in words.indices where index > 0 && words[index] == "premier" && words[index - 1] == "le" {
+            if index + 1 == words.count || DonneesText.months.contains(where: { DonneesText.fold($0) == words[index + 1] }) { words[index] = "1er" }
+        }
         let text: String = words.joined(separator: " ")
+        // « Mercredi je suis de quelle heure à quelle heure ? » : les horaires de ce jour.
+        if text.contains("de quelle heure a quelle heure"), !words.contains("cours"), let day = words.first(where: { DonneesText.weekdays.contains($0) || $0 == "demain" }) { return DonneesText.words("je bosse \(day)") }
         if let days = freeDays(text, words: words) { return days }
         if ["combien par semaine", "combien par mois", "combien par an", "combien par jour"].contains(text) { return DonneesText.words("combien je gagne") + words.dropFirst() }
         if ["colle mon planning", "coller mon planning", "coller un planning", "colle un planning", "prends une photo", "prendre une photo", "prends mon planning en photo", "lis mon planning"].contains(text) { return DonneesText.words("importer mon planning") }

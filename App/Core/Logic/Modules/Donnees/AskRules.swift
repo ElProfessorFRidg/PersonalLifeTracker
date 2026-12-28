@@ -241,7 +241,7 @@ enum AskRules {
             // « Je suis payé le 25 ? » demande la date, pas un montant.
             let namesPeriod: Bool = words.contains("combien") && !words.contains("quand") && (words.contains("semaine") || words.contains("mois"))
             if asksWhen && !namesPeriod || words.contains("bientot") && !words.contains("combien") || folded.contains("combien de jours avant") || folded.contains("combien de jours jusqu") || folded.contains("combien de temps avant") || folded.contains("dans combien de") || folded.hasPrefix("je suis paye le ") || folded.hasPrefix("on est paye le ") { return ask.payday(payday) }
-            return earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, jobs: jobs, whole: whole, money: money)
+            return earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, usualNet: kept.usualNet, jobs: jobs, whole: whole, money: money)
         }
         if words.contains("combien"), let index = DonneesText.weekdays.firstIndex(where: { words.contains($0) || words.contains($0 + "s") }),
            folded.contains("combien de \(DonneesText.weekdays[index])") || folded.contains("combien de fois") && words.contains("ai") && folded.contains("le \(DonneesText.weekdays[index])") && !words.contains("dernier") {
@@ -271,6 +271,13 @@ enum AskRules {
             return answer
         }
         return AskMiss.answer(words, question: question, now: now, calendar: calendar) ?? unknown
+    }
+
+    /// Le brut suit le net, à la même proportion.
+    private static func completed(_ found: ArgentEstimate, usual: Int) -> (netCents: Int, grossCents: Int, usual: Int) {
+        if usual <= 0 || found.netCents <= 0 { return (found.netCents, found.grossCents, 0) }
+        let gross: Double = Double(found.grossCents) * Double(found.netCents + usual) / Double(found.netCents)
+        return (found.netCents + usual, Int(gross.rounded()), usual)
     }
 
     /// Rien de prévu, et pour cause : ton contrat est fini à cette date.
@@ -432,7 +439,7 @@ enum AskRules {
     }
 
     private static func earned(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double?,
-                               pay: ((AppFacts, DateInterval, Bool) -> ArgentEstimate?)?, jobs: [AskJob], whole: AppFacts, money: (Double) -> String) -> AskAnswer {
+                               pay: ((AppFacts, DateInterval, Bool) -> ArgentEstimate?)?, usualNet: ((AppFacts, DateInterval) -> Int)?, jobs: [AskJob], whole: AppFacts, money: (Double) -> String) -> AskAnswer {
         var p: AskPeriod = defaultPeriod(words, now: now, calendar: calendar)
         // « Combien je gagne samedi » parle du samedi qui vient, « j'ai gagné samedi » du dernier.
         if !words.contains("ai"), !words.contains("dernier"), let day = DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true) {
@@ -440,18 +447,27 @@ enum AskRules {
         }
         // Le même montant que l'écran Paie, majorations et primes comprises.
         let isAhead: Bool = p.interval.end > now && (AskContext.isAhead(words) || p.interval.start > now)
+        // Un mois dont le planning s'arrête en route : la suite d'après tes jours habituels, comme Fin de mois.
+        let isWholeMonth: Bool = (27...32).contains(p.interval.duration / 86_400)
+        func usual(_ facts: AppFacts) -> Int { return isAhead && isWholeMonth ? max(0, usualNet?(facts, p.interval) ?? 0) : 0 }
+        let source: (Int) -> String = { $0 > 0 ? ", avec ton planning et tes jours habituels." : ", avec ton planning." }
         // Deux jobs : la paie de chacun, puis le total.
-        let parts: [(name: String, found: ArgentEstimate)] = jobs.compactMap { (one: AskJob) in pay?(one.facts, p.interval, isAhead).map { (one.name, $0) } }.filter { $0.1.netCents > 0 }
+        let parts: [(name: String, found: (netCents: Int, grossCents: Int, usual: Int))] = jobs.compactMap { (one: AskJob) in
+            pay?(one.facts, p.interval, isAhead).map { (one.name, completed($0, usual: usual(one.facts))) }
+        }.filter { $0.1.netCents > 0 }
         if parts.count > 1 {
             let net: Int = parts.reduce(0) { $0 + $1.found.netCents }
             let gross: Int = parts.reduce(0) { $0 + $1.found.grossCents }
             let text: String = "Environ \(money(Double(net) / 100)) net (\(money(Double(gross) / 100)) brut) \(p.label)"
-            return AskAnswer(text: text + (isAhead ? ", avec ton planning." : "."),
+            return AskAnswer(text: text + (isAhead ? source(parts.reduce(0) { $0 + $1.found.usual }) : "."),
                              basis: parts.map { "\($0.name) : \(money(Double($0.found.netCents) / 100))" }.joined(separator: ", ") + ". Ta fiche de paie fait foi.", understood: true)
         }
-        if let found = parts.first?.found ?? pay?(whole, p.interval, isAhead), found.netCents > 0 {
+        if let found = parts.first?.found ?? pay?(whole, p.interval, isAhead).map({ completed($0, usual: usual(whole)) }), found.netCents > 0 {
             let text: String = "Environ \(money(Double(found.netCents) / 100)) net (\(money(Double(found.grossCents) / 100)) brut) \(p.label)"
-            return AskAnswer(text: text + (isAhead ? ", avec ton planning." : "."), basis: "Même calcul que Paie. Ta fiche de paie fait foi.", understood: true)
+            if found.usual > 0 {
+                return AskAnswer(text: text + source(found.usual), basis: "Déjà au planning ou fait : \(money(Double(found.netCents - found.usual) / 100)) net. Ta fiche de paie fait foi.", understood: true, moduleID: "month_forecast")
+            }
+            return AskAnswer(text: text + (isAhead ? source(0) : "."), basis: "Même calcul que Paie. Ta fiche de paie fait foi.", understood: true)
         }
         func amount(_ gross: Double) -> String {
             guard let ratio = netRatio else { return "\(money(gross)) brut" }
@@ -469,8 +485,11 @@ enum AskRules {
             // Un mois entier sans planning : les heures du contrat donnent l'ordre de grandeur.
             let days: Double = p.interval.duration / 86_400
             if next.isEmpty, p.interval.start > now, (27...32).contains(days), let c = facts.contract(on: p.interval.start, calendar: calendar), c.weeklyHours > 0, let rate = facts.hourlyGross(on: p.interval.start, contract: c) {
-                return AskAnswer(text: "Environ \(amount(c.weeklyHours * rate * 52 / 12)) \(p.label), avec les \(Formatting.duration(minutes: Int((c.weeklyHours * 60).rounded()))) de ton contrat.",
-                                 basis: "Rien au planning pour l'instant. Estimation, sans majoration.", understood: true, moduleID: "month_forecast")
+                // Le contrat finit dans le mois : seulement les jours d'avant.
+                let after: Date = c.end.flatMap { calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: $0)) } ?? p.interval.end
+                let part: Double = min(p.interval.end, after).timeIntervalSince(p.interval.start) / p.interval.duration
+                return AskAnswer(text: "Environ \(amount(c.weeklyHours * rate * 52 / 12 * part)) \(p.label), avec les \(Formatting.duration(minutes: Int((c.weeklyHours * 60).rounded()))) de ton contrat.",
+                                 basis: part < 1 ? "Ton contrat finit le \(DonneesText.day(c.end ?? after, calendar: calendar)). Estimation, sans majoration." : "Rien au planning pour l'instant. Estimation, sans majoration.", understood: true, moduleID: "month_forecast")
             }
             if next.isEmpty, p.interval.start > now { return AskAnswer(text: "Rien de prévu en taf \(p.label)\(farYear(p.interval.start, now: now, calendar: calendar)).", basis: nothing(from: p.interval.start, facts: facts, now: now, calendar: calendar), understood: true) }
             if ahead + done > 0 {

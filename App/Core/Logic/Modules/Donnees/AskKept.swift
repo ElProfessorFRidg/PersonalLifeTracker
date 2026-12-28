@@ -9,6 +9,8 @@ struct AskKeptData {
     var delays: [QuoDelay] = []
     /// Ce que tu as gagné cette année et le seuil étudiant, en centimes. Calculé seulement si la question le demande.
     var tax: (() -> (income: Int, threshold: Int)?)? = nil
+    /// Net attendu, en centimes, sur les jours sans planning de la période : le même calcul que Fin de mois.
+    var usualNet: ((AppFacts, DateInterval) -> Int)? = nil
 }
 
 /// Les réponses sur ces données. Pur.

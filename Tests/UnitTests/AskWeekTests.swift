@@ -75,6 +75,18 @@ final class AskWeekTests: XCTestCase {
         XCTAssertEqual(asked, [false, true])
     }
 
+    /// Un planning qui s'arrête au milieu du mois : la suite d'après tes jours habituels, et seulement pour un mois entier à venir.
+    func testAHalfPlannedMonthIsCompleted() {
+        func answer(_ question: String) -> AskAnswer {
+            return AskRules.answer(question, facts: AppFacts(), now: at(18, 12), calendar: cal, kept: AskKeptData(usualNet: { (_: AppFacts, _: DateInterval) -> Int in 20_000 }),
+                                   pay: { (_: AppFacts, _: DateInterval, _: Bool) -> ArgentEstimate? in ArgentEstimate(grossCents: 50_000, netCents: 40_000) }, money: { "\($0)" })
+        }
+        XCTAssertEqual(answer("combien je vais gagner en décembre").text, "Environ 600.0 net (750.0 brut) en décembre 2026, avec ton planning et tes jours habituels.")
+        XCTAssertEqual(answer("combien je vais gagner en décembre").moduleID, "month_forecast")
+        XCTAssertFalse(answer("combien je vais gagner samedi").text.contains("habituels"))
+        XCTAssertFalse(answer("combien j'ai gagné en octobre").text.contains("habituels"))
+    }
+
     func testTheBusiestDay() {
         XCTAssertEqual(ask("quel jour j'ai le plus bossé"), "Samedi 7 novembre, 8 h.")
     }

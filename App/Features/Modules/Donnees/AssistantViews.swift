@@ -61,7 +61,15 @@ extension AskSource {
                                    ArgentConfig.load(facts: facts, job: $0)
                                }
                                return (total.netCents + (data.otherCents[String(year)] ?? 0), threshold)
-                           })
+                           },
+                           usualNet: isOn("month_forecast") ? { (facts: AppFacts, interval: DateInterval) -> Int in
+                               let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
+                               let config: ArgentConfig = ArgentConfig.load(facts: facts, job: job)
+                               let paid: DateInterval = PayMonth.paid(interval, employerKey: job.employerKey, closings: PayMonth.closings(isActive: isOn("pay_period")), calendar: calendar)
+                               // Salaire mensuel : tes jours habituels sont déjà dans la base.
+                               if !job.hasRate || ArgentMonthlyPay.statement(job: job, config: config, base: facts.base, interval: paid, now: now, calendar: calendar) != nil { return 0 }
+                               return ArgentUsualWeek.netToCome(job: job, config: config, base: facts.base, interval: paid, now: now, calendar: calendar)
+                           } : nil)
     }
 }
 

@@ -58,9 +58,23 @@ final class AskEveningTests: XCTestCase {
         // 45 jours du 13 janvier au 26 février, à 2 h par jour en moyenne.
         XCTAssertEqual(answer("combien je vais gagner jusqu'à la fin de mon contrat ?", ending).text, "Environ 900 € brut d'ici le vendredi 26 février.")
         XCTAssertEqual(answer("combien d'heures il me reste avant la fin du contrat ?", ending).text, "Environ 90 h, jusqu'au vendredi 26 février.")
+        // Février : 26 jours sur 28.
+        XCTAssertEqual(answer("combien je gagnerai en février ?", ending).text, "Environ 563 € brut en février 2027, avec les 14 h de ton contrat.")
         XCTAssertEqual(answer("je bosse en avril ?", ending).basis, "Ton contrat finit le vendredi 26 février.")
         XCTAssertTrue(answer("mon cdd est renouvelé", ending).text.hasPrefix("Bien joué"))
         XCTAssertEqual(answer("mon cdd est pas renouvelé", ending).moduleID, "leaving_job")
         XCTAssertTrue(answer("je touche combien à la fin de mon cdd ?", ending).text.hasPrefix("10 %"))
+    }
+
+    /// Le réveillon n'est pas le réveil, et « le premier » est une date.
+    func testNewYearsEveIsNotTheAlarm() {
+        var party: AppFacts = AppFacts()
+        party.shifts = [ShiftFact(start: makeDate(cal, 2026, 12, 31, 18, 0), end: makeDate(cal, 2026, 12, 31, 22, 0)), ShiftFact(start: makeDate(cal, 2026, 12, 30, 9, 0), end: makeDate(cal, 2026, 12, 30, 12, 0))]
+        func said(_ question: String) -> String { return AskRules.answer(question, facts: party, now: makeDate(cal, 2026, 12, 28, 11, 0), calendar: cal, money: { "\($0)" }).text }
+        XCTAssertTrue(said("je bosse au réveillon ?").contains("31 décembre"))
+        XCTAssertTrue(said("je bosse au réveillon ?").contains("18:00"))
+        XCTAssertEqual(said("je bosse le premier ?"), said("je bosse le 1er ?"))
+        XCTAssertEqual(said("mercredi je suis de quelle heure à quelle heure ?"), said("je bosse mercredi ?"))
+        XCTAssertTrue(said("mercredi je suis de quelle heure à quelle heure ?").contains("09:00"))
     }
 }

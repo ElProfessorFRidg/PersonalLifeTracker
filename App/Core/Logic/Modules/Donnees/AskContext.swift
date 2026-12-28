@@ -30,11 +30,11 @@ struct AskContext {
 
     // MARK: Jours et périodes nommés
 
-    private static let named: [(String, Int, Int)] = [("reveillon de noel", 12, 24), ("noel", 12, 25), ("saint sylvestre", 12, 31), ("nouvel an", 12, 31), ("jour de l an", 1, 1),
+    private static let named: [(String, Int, Int)] = [("reveillon de noel", 12, 24), ("reveillon du nouvel an", 12, 31), ("reveillon du jour de l an", 12, 31), ("reveillon du 31", 12, 31), ("reveillon du 24", 12, 24), ("noel", 12, 25), ("saint sylvestre", 12, 31), ("nouvel an", 12, 31), ("jour de l an", 1, 1),
                                                      ("14 juillet", 7, 14), ("toussaint", 11, 1), ("assomption", 8, 15), ("armistice", 11, 11), ("fete nationale", 7, 14),
                                                      ("saint valentin", 2, 14), ("st valentin", 2, 14), ("halloween", 10, 31), ("fete de la musique", 6, 21)]
 
-    static func namesDay(_ text: String) -> Bool { return named.contains { text.contains(" \($0.0) ") } || moving.contains { text.contains(" \($0.0) ") } }
+    static func namesDay(_ text: String) -> Bool { return text.contains(" reveillon ") || named.contains { text.contains(" \($0.0) ") } || moving.contains { text.contains(" \($0.0) ") } }
 
     /// Les fêtes qui bougent, comptées depuis Pâques.
     private static let moving: [(String, Int)] = [("lundi de paques", 1), ("paques", 0), ("ascension", 39), ("pentecote", 50)]
@@ -43,6 +43,11 @@ struct AskContext {
     static func namedDay(_ words: [String], now: Date, calendar: Calendar, future: Bool) -> Date? {
         let text: String = " " + words.joined(separator: " ") + " "
         for item in named where text.contains(" \(item.0) ") { return nearest(day: item.2, month: item.1, now: now, calendar: calendar, future: future) }
+        // « Je bosse au réveillon ? » : le premier des deux.
+        if text.contains(" reveillon ") {
+            let both: [Date] = [24, 31].compactMap { nearest(day: $0, month: 12, now: now, calendar: calendar, future: future) }
+            return future ? both.min() : both.max()
+        }
         if let offset = AskContext.moving.first(where: { text.contains(" \($0.0) ") })?.1 {
             let today: Date = calendar.startOfDay(for: now)
             let year: Int = calendar.component(.year, from: now)

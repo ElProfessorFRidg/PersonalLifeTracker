@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- « Combien je vais toucher en janvier » : quand ton planning s'arrête au milieu du mois, la suite est comptée d'après tes jours habituels, comme dans Fin de mois. Un contrat qui finit dans le mois compte jusqu'à son dernier jour.
 - « Je suis libre samedi ? » : Demande-moi regarde aussi l'agenda de l'iPhone, s'il est branché.
 - Demande-moi, fin de contrat : « combien je vais gagner jusqu'à la fin de mon contrat », « mon CDD est renouvelé », « je suis passé en CDI » ont une vraie réponse. Rien de prévu en mars ? Elle dit que ton contrat finit avant.
 - Contrat qui se termine : l'app ne propose plus de poser des congés ni de remplir le planning après ton dernier jour. Si un autre contrat suit, elle continue.
