@@ -100,25 +100,21 @@ enum BilansStats {
         var perDay: [Date: Int] = [:]
         var perPlace: [String: Int] = [:]
         var workDays: Set<Date> = []
-        var (work, study): (Int, Int) = (0, 0)
         for s in tracked(facts, in: interval) {
-            let seconds: Int = s.countedSeconds(base: facts.base, now: now, calendar: calendar)
-            let m: Int = seconds / 60
+            let m: Int = s.countedMinutes(base: facts.base, now: now, calendar: calendar)
             let day: Date = calendar.startOfDay(for: s.start)
-            if s.activity == .work {
-                work += seconds
-                workDays.insert(day)
-            } else {
-                study += seconds
-            }
+            if s.activity == .work { workDays.insert(day) }
             r.sessionCount += 1
             perDay[day, default: 0] += m
             if let name = s.placeName { perPlace[name, default: 0] += m }
             let arrival: Int = minuteOfDay(s.start, calendar: calendar)
             r.earliestArrival = min(r.earliestArrival ?? arrival, arrival)
         }
-        r.workMinutes = work / 60
-        r.studyMinutes = study / 60
+        if r.sessionCount > 0 {
+            // Le même total que Statistiques : une nuit de dimanche se partage entre les deux semaines.
+            r.workMinutes = facts.minutes(in: interval, activity: .work, now: now, calendar: calendar)
+            r.studyMinutes = facts.minutes(in: interval, activity: .education, now: now, calendar: calendar)
+        }
         r.workedDays = workDays.count
         var run: Int = 0
         var previous: Date? = nil
