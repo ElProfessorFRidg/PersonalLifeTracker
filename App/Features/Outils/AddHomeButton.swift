@@ -3,13 +3,16 @@ import SwiftUI
 /// « Ajouter mon domicile », seulement s'il manque : c'est lui qui remplit la distance et les durées.
 /// La croix l'enlève de tous les écrans : la durée se règle aussi à la main, et le domicile reste dans Lieux.
 struct AddHomeButton: View {
-    static let skippedKey: String = "plt.home.skipped"
+    /// La même liste que « Masquer » dans Lieux : dit une fois, su partout.
+    static let hiddenKey: String = "plt.places.hiddenMissing"
 
     let places: [PlaceFact]
     @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @AppStorage(AddHomeButton.skippedKey) private var isSkipped: Bool = false
+    @AppStorage(AddHomeButton.hiddenKey) private var hidden: String = ""
     @State private var isAdding: Bool = false
+
+    private var isSkipped: Bool { return hidden.components(separatedBy: ",").contains(OnboardingPlaceSlot.home.rawValue) }
 
     var body: some View {
         if !isSkipped && !places.isEmpty && !places.contains(where: { $0.type == .domicile }) {
@@ -29,9 +32,11 @@ struct AddHomeButton: View {
     }
 
     private func skip() {
-        withAnimation(.snappy) { isSkipped = true }
+        let before: String = hidden
+        let all: Set<String> = Set(before.components(separatedBy: ",").filter { !$0.isEmpty }).union([OnboardingPlaceSlot.home.rawValue])
+        withAnimation(.snappy) { hidden = all.sorted().joined(separator: ",") }
         undoCenter?.register(message: "Je ne demande plus ton domicile") {
-            UserDefaults.standard.set(false, forKey: AddHomeButton.skippedKey)
+            UserDefaults.standard.set(before, forKey: AddHomeButton.hiddenKey)
         }
     }
 }

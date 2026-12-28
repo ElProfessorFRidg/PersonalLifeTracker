@@ -208,4 +208,20 @@ final class DuringShiftTests: XCTestCase {
         XCTAssertEqual(HorLoadRules.opening(shifts: [shift(12), shift(26)], now: now, calendar: cal), 2)
         XCTAssertEqual(HorLoadRules.opening(shifts: [shift(12)], now: now, calendar: cal), 1)
     }
+
+    /// Ce qu'on écrit sur une session se retrouve dans les notes de journée, sans les phrases écrites par l'app.
+    func testSessionNotesAreInTheDayNotes() {
+        func session(_ day: Int, _ note: String) -> SessionFact {
+            var one: SessionFact = SessionFact(start: makeDate(cal, 2027, 1, day, 16, 0), end: makeDate(cal, 2027, 1, day, 20, 0))
+            one.note = note
+            return one
+        }
+        let auto: String = DayNotesRules.automatic[0]
+        let sessions: [SessionFact] = [session(11, "Livraison en retard"), session(12, ""), session(13, auto), session(14, "Rush. \(auto)"), session(15, "Signal : Wi-Fi")]
+        let notes: [DayNote] = DayNotesRules.fromSessions(sessions, calendar: cal)
+        XCTAssertEqual(notes.map { $0.text }, ["Livraison en retard", "Rush."])
+        XCTAssertEqual(notes.first?.sessionUID, sessions[0].id)
+        XCTAssertEqual(DayNotesRules.search(notes, query: "livraison").count, 1)
+        XCTAssertEqual(DayNotesRules.groupedByDay(notes, calendar: cal).count, 2)
+    }
 }

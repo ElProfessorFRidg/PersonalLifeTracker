@@ -24,7 +24,7 @@ struct LieuxView: View {
     private var openSessions: [WorkSession]
     @AppStorage("plt.discovery.automaticMapsLookup") private var automaticMapsLookup = false
     /// Domicile, taf ou cours que tu ne veux pas ajouter, séparés par des virgules.
-    @AppStorage("plt.places.hiddenMissing") private var hiddenMissing: String = ""
+    @AppStorage(AddHomeButton.hiddenKey) private var hiddenMissing: String = ""
     @AppStorage("plt.places.keptNames") private var keptNames: String = ""
     @StateObject private var locator: LocationOnce = LocationOnce()
     @State private var lastLook: Date?

@@ -19,5 +19,5 @@ enum RecoveryText {
         return text
     }
 
-    static let noteMarker: String = "Fin reconstituée après une extinction du téléphone (estimation)."
+    static let noteMarker: String = DayNotesRules.automatic[0]
 }

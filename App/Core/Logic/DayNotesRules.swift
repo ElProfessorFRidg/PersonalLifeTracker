@@ -108,6 +108,19 @@ enum DayNotesRules {
         }
     }
 
+    /// Les phrases que l'app écrit elle-même dans une session : une fin reconstituée, un signal de Raccourcis.
+    static let automatic: [String] = ["Fin reconstituée après une extinction du téléphone (estimation).", "Signal de Raccourcis"]
+
+    /// Ce que tu as écrit « sur cette session », à côté des notes de journée. Même identifiant que la session : c'est elle qui s'ouvre.
+    static func fromSessions(_ sessions: [SessionFact], calendar: Calendar) -> [DayNote] {
+        return sessions.compactMap { (s: SessionFact) -> DayNote? in
+            let raw: String = automatic.reduce(s.note) { $0.replacingOccurrences(of: $1, with: "") }
+            let text: String = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty || text.hasPrefix("Signal : ") { return nil }
+            return DayNote(id: s.id, day: calendar.startOfDay(for: s.start), text: text, tags: [], sessionUID: s.id, createdAt: s.start, updatedAt: s.start)
+        }
+    }
+
     /// Notes regroupées par jour, jour le plus récent d'abord.
     static func groupedByDay(_ notes: [DayNote], calendar: Calendar) -> [DayNoteGroup] {
         var buckets: [Date: [DayNote]] = [:]
