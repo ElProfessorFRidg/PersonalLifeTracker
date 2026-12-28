@@ -643,6 +643,8 @@ enum AskRules {
         let days: Int = SnapshotPlan.ageInDays(of: now, now: end, calendar: calendar)
         let year: Int = calendar.component(.year, from: end)
         let left: String = days <= 0 ? "c'est aujourd'hui" : "dans \(DonneesText.plural(days, "jour", "jours"))"
-        return AskAnswer(text: "Ton contrat (\(c.kind.title)) finit le \(DonneesText.day(end, calendar: calendar)) \(year), \(left).", basis: nil, understood: true)
+        let weeks: Int = days / 7
+        return AskAnswer(text: "Ton contrat (\(c.kind.title)) finit le \(DonneesText.day(end, calendar: calendar)) \(year), \(left).",
+                         basis: weeks >= 2 ? "Encore \(weeks) semaines\(days % 7 == 0 ? "" : " et \(DonneesText.plural(days % 7, "jour", "jours"))")." : nil, understood: true)
     }
 }

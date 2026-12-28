@@ -55,3 +55,7 @@ Le simulateur et les GPX ne prouvent jamais : relance de l'app par un événemen
 3. `GeofenceService.swift` : `guard let running = (try? service.runningSession()) ?? nil` (aplatissement de `try?`).
 4. `DetectionNotifier.swift` : le `Task { @MainActor in ... completionHandler() }` dans la méthode delegate `nonisolated` (capture d'une closure non Sendable).
 5. `GeofenceService.swift` : `Task { [weak self] in ... self?.tick() }` dans `scheduleTick` (héritage de l'acteur principal) et `locationManager(_:monitoringDidFailFor:withError:)` (signature avec `CLRegion?`).
+
+## Jour sans taf (28/12)
+
+Un lieu de taf est traité comme un lieu à double usage (`isMixedUse`) quand le contrat est fini depuis deux jours sans rien de confirmé ni de prévu après (`FormerJob`), ou un jour de congé : visite notée, classée à la sortie. Moins de 20 min : rien. Entre les deux : question. Plus de 2 h : taf à confirmer. Jamais pendant une session en cours ici. NON TESTÉ sur un vrai iPhone.

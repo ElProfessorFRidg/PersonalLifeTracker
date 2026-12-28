@@ -55,6 +55,11 @@ enum VoiceRules {
         text = text.replacingOccurrences(of: "midi", with: "12 h").replacingOccurrences(of: "minuit", with: "0 h")
         // « J'ai oublié ma pause hier, 30 min » : la durée se remet avec le mot.
         text = text.replacingOccurrences(of: "\\boublie (?:de noter |de mettre )?(?:ma |la |une )?pause( [a-z' ]{0,20}?)?,? ?(?:de )?(\\d{1,3} ?(?:min(?:utes?)?|mn)|une heure|1 ?h)$", with: "pris une pause de $2$1", options: .regularExpression)
+        // « J'ai mangé 45 min hier » : une pause. « Mangé à 12h » et « mangé de 12h à 13h » ont leurs propres heures.
+        text = text.replacingOccurrences(of: "\\b(?:mange|dejeune|dine) (?:pendant |en )?(\\d{1,3} ?(?:min(?:utes?)?|mn)|une demi[- ]heure|une heure|1 ?h(?! ?\\d))\\b(?! (?:avant|apres|plus))", with: "pris une pause de $1", options: .regularExpression)
+        // « 2h sup samedi », « heures sup 2h » : la fin bouge d'autant.
+        text = text.replacingOccurrences(of: "\\bheures? sup(?:p|plementaires?)? (?:de )?(\\d{1,2} ?h(?:eures?)?(?: ?[0-5]\\d)?)\\b(?! ?(?:a|-) ?\\d)", with: "$1 de plus", options: .regularExpression)
+        text = text.replacingOccurrences(of: "\\b((?:\\d{1,2}|une) ?h(?:eures?)?(?: ?[0-5]\\d)?) sup(?:p|plementaires?)?\\b", with: "$1 de plus", options: .regularExpression)
         // « Ma pause a duré 45 min », « deux pauses de 15 min » : une seule durée.
         text = text.replacingOccurrences(of: "\\b(?:ma|la) pause( [a-z' ]{0,20}?)? (?:a dure|a fait|etait de|faisait) (?=\\d{1,3} ?(?:min|mn)|une (?:heure|demi)|1 ?h)(.{2,16}?)( (?:hier|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|aujourd'hui))?$", with: "pris une pause de $2$1$3", options: .regularExpression)
         if let two = DonneesText.matches("\\b(2|deux|3|trois) pauses? (?:de |d')(\\d{1,2}) ?(?:min(?:utes?)?|mn)\\b", in: text).first, let each = Int(two[2]) {
@@ -168,7 +173,9 @@ enum VoiceRules {
     private static func isRemoval(_ text: String) -> Bool {
         // « Enlève la pause d'hier » ne touche jamais à la session.
         if !DonneesText.matches("\\b(?:pauses?|coupures?)\\b", in: text).isEmpty { return false }
-        let notThere: String = "\\bpas (?:bosse|travaille|taffe|eu cours|venue?|allee?|(?:ete )?au (?:taf|travail|boulot|lycee))\\b|\\b(?:malade|absente?)\\b|\\b(?:etais|etait) pas (?:la|moi)\\b(?! (?:pause|session))"
+        // « Je suis malade » parle de maintenant : rien à effacer.
+        let past: String = "(?:hier|avant[- ]hier|ce matin|\(DonneesText.weekdays.joined(separator: "|")))\\b"
+        let notThere: String = "\\bpas (?:bosse|travaille|taffe|eu cours|venue?|allee?|(?:ete )?au (?:taf|travail|boulot|lycee))\\b|\\b(?:etais|etait|ete|suis restee?|tombee?) (?:[a-z']+ ){0,2}(?:malade|absente?)\\b|^(?:malade|absente?) \(past)|\\b(?:etais|etait) pas (?:la|moi)\\b(?! (?:pause|session))"
         let order: String = "\\b(?:supprime|efface|enleve|retire|annule)r?\\b.*\\b(?:session|hier|matin|soir|aprem|aujourd|\(DonneesText.weekdays.joined(separator: "|")))\\b"
         return !DonneesText.matches(notThere + "|" + order, in: text).isEmpty
     }

@@ -63,7 +63,7 @@ struct AskTopics {
             sick.scene = .fever
             return sick
         }
-        if says("en retard", "a la bourre"), !asksPast { return reply("Préviens-les, le message est prêt.", nil, "work_messages", message: .late) }
+        if says("en retard", "a la bourre", "dans les bouchons", "dans les embouteillages") || ["bouchon", "bouchons", "embouteillage", "embouteillages"].contains(folded.trimmingCharacters(in: .whitespaces)), !asksPast { return reply("Préviens-les, le message est prêt.", nil, "work_messages", message: .late) }
         if has("patron", "patronne", "chef", "cheffe", "responsable", "manager"), words.contains("veut") || words.contains("demande") || words.contains("appelle"), !says("comment s appelle") {
             return reply("Regarde ce que ça te rapporte avant de répondre.", nil, "last_minute_offer")
         }
@@ -82,7 +82,7 @@ struct AskTopics {
             return reply(right.isEnough ? "T'as assez de jours pour y avoir droit." : "Il te manque \(DonneesText.plural(right.missingDays, "jour", "jours")).",
                          "\(DonneesText.plural(right.days, "jour compté", "jours comptés")) \(when), il en faut \(JobLossRight.neededDays). Pas après une démission, sauf exceptions. À vérifier", "leaving_job")
         }
-        if has("demission", "preavis") || says("quitter mon job", "quitter mon taf", "quitter mon travail", "arreter mon job", "arreter mon taf") || [" je veux partir ", " comment partir ", " je veux me barrer ", " je veux quitter "].contains(" " + folded + " ") {
+        if has("demission", "preavis") || says("quitter mon job", "quitter mon taf", "quitter mon travail", "arreter mon job", "arreter mon taf", "arreter mon travail", "arreter le taf", "arreter le travail") || (says("j arrete le taf", "j arrete mon taf", "j arrete le travail", "j arrete ce taf", "j arrete ce job", "j arrete de bosser la bas") && !words.contains(where: { $0.contains(where: { $0.isNumber }) })) || [" je veux partir ", " comment partir ", " je veux me barrer ", " je veux quitter "].contains(" " + folded + " ") {
             if words.contains("cdd") || contract.map({ LeavingJob.hasTerm($0.kind) }) == true {
                 return reply("Avant la fin, il faut l'accord de ton taf, ou un CDI signé ailleurs.", "La lettre et ta dernière paie sont prêtes. À vérifier", "leaving_job")
             }

@@ -69,7 +69,7 @@ enum AskReading: Equatable {
     }
 
     private static let questions: Set<String> = ["combien", "quand", "quoi", "quel", "quelle", "quels", "quelles", "pourquoi", "comment"]
-    private static let deeds: [String] = ["boss", "travail", "taff", "fini", "commenc", "termin", "arriv", "parti", "sorti", "rest", "pause", "mang", "quitt", "debut", "session", "fait", "debauch", "embauch", "revis", "etudi"]
+    private static let deeds: [String] = ["boss", "travail", "taff", "fini", "commenc", "termin", "arriv", "parti", "sorti", "rest", "pause", "mang", "quitt", "debut", "session", "fait", "debauch", "embauch", "revis", "etudi", "sup"]
     private static let edits: Set<String> = ["ajoute", "rajoute", "ajouter", "enleve", "enlever", "retire", "retirer", "supprime", "supprimer", "annule", "annuler", "decale", "decaler", "rallonge", "rallonger", "raccourcis", "raccourci", "raccourcir"]
     private static let targets: Set<String> = ["minute", "minutes", "min", "mn", "session", "pause", "note", "hier", "matin", "heure", "demi"]
 

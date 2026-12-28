@@ -37,6 +37,22 @@ final class VoiceEditsTests: XCTestCase {
         XCTAssertEqual(parse("ajoute 1h de pause"), .pause(start: nov17(15, 35), end: nov17(16, 35)))
     }
 
+    /// « Je suis malade » parle de maintenant, pas de la session d'hier.
+    func testBeingIllNowErasesNothing() {
+        XCTAssertNil(parse("je suis malade"))
+        XCTAssertNil(parse("je suis absent demain"))
+        XCTAssertEqual(parse("j'étais malade hier"), .delete)
+        XCTAssertEqual(parse("malade hier"), .delete)
+        XCTAssertEqual(parse("j'ai été absent hier"), .delete)
+    }
+
+    func testMealsAndExtraHoursAreRead() {
+        XCTAssertEqual(parse("j'ai mangé 30 min hier"), .pause(start: nov16(10, 45), end: nov16(11, 15)))
+        XCTAssertEqual(parse("heures sup 2h hier"), .setEnd(nov16(15, 0)))
+        XCTAssertEqual(parse("j'ai fait 1h sup hier"), .setEnd(nov16(14, 0)))
+        XCTAssertNil(parse("j'ai mangé 1h avant"))
+    }
+
     func testOtherWaysToSayTheEndOrTheStart() {
         XCTAssertEqual(parse("je suis resté jusqu'à 19h"), .setEnd(nov17(19, 0)))
         XCTAssertEqual(parse("fin 18h45"), .setEnd(nov17(18, 45)))
