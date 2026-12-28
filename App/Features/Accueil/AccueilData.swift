@@ -49,8 +49,12 @@ struct AccueilData {
     let days: [UpcomingDay]
     let events: [UpcomingEvent]
 
+    /// Ton prochain créneau d'habitude dans les sept jours, si rien n'est prévu avant.
+    let usual: ShiftFact?
+
     // Trois lectures de tout l'historique : refaites quand une donnée change, pas toutes les 30 s.
     private static let keptLines: Kept<SlowKey, [String]> = Kept()
+    private static let keptUsual: Kept<SlowKey, [ShiftFact]> = Kept()
     private static let keptRetro: Kept<SlowKey, RetroOffer?> = Kept()
     private static let keptTicket: Kept<SlowKey, ShiftTicket?> = Kept()
     private static let keptChiffre: Kept<SlowKey, ChiffreDuJour?> = Kept()
@@ -97,6 +101,10 @@ struct AccueilData {
         idle = AccueilRules.idle(slots: slots.filter { !$0.isRefused(refused) }, sessions: facts.sessions, workSeconds: nightSeconds ?? work.seconds, studySeconds: study.seconds,
                                  tracksClasses: AccueilRules.tracksClasses(facts, now: now),
                                  now: now, calendar: calendar)
+        let next: Date = slots.first(where: { $0.start > now })?.start ?? .distantFuture
+        usual = AccueilData.keptUsual(SlowKey(facts, now: now, every: 300, calendar: calendar)) {
+            LivedShifts.likely(facts, from: now, days: 7, now: now, calendar: calendar)
+        }.first(where: { $0.start > now && $0.start < next })
         var current: AccueilWeek = AccueilRules.week(facts: facts, confirmed: confirmed, now: now, calendar: calendar)
         let monday: Date = PlanningRules.weekStart(for: now, calendar: calendar)
         current.waitingMinutes = HoursWaiting.byWeek(facts: facts, from: monday, count: 1, now: now, calendar: calendar)[monday] ?? 0

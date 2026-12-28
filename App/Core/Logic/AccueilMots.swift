@@ -14,6 +14,8 @@ struct MotsInput {
     var idle: AccueilIdle = .nothing
     /// Prochain créneau, taf ou cours.
     var next: AccueilSlot? = nil
+    /// Ton prochain créneau d'habitude, quand rien n'est au planning avant lui.
+    var usual: ShiftFact? = nil
     /// Taf et cours confirmés aujourd'hui.
     var doneMinutes: Int = 0
     /// Un premier service déjà fait aujourd'hui. Une matinée de cours n'en est pas un.
@@ -86,6 +88,8 @@ enum MotsMoment: Equatable {
     case holiday
     /// Férié demain : `at`, l'heure du taf ou des cours s'il y en a quand même.
     case holidayTomorrow(at: String?)
+    /// Rien au planning, mais c'est ton jour : `day` est « demain » ou « samedi », nil aujourd'hui.
+    case usual(at: String, day: String?)
     case tomorrow(at: String, activity: ActivityType)
     case free(days: Int, until: String)
     case nothing
@@ -231,6 +235,10 @@ enum AccueilMots {
         if i.isAfterClasses { return .classesOver(isLastOfWeek: i.calendar.component(.weekday, from: i.now) == 6 && days != 1) }
         if SchoolCalendarRules.isPublicHoliday(i.now, calendar: i.calendar) { return .holiday }
         if let finished = i.finished, finished.days <= FinishedContract.farewellDays { return .contractOver(minutes: finished.minutes, isEarly: false) }
+        if let usual = i.usual {
+            let wait: Int = i.calendar.dateComponents([.day], from: today, to: i.calendar.startOfDay(for: usual.start)).day ?? 0
+            return .usual(at: clock(usual.start, i), day: wait <= 0 ? nil : wait == 1 ? "demain" : dayWord(usual.start, days: wait, calendar: i.calendar))
+        }
         guard let slot = i.next, let wait = days else { return .nothing }
         if wait == 1 { return .tomorrow(at: clock(slot.start, i), activity: slot.activity) }
         return .free(days: wait, until: dayWord(slot.start, days: wait, calendar: i.calendar))
@@ -373,6 +381,9 @@ enum AccueilMots {
         case .holidayTomorrow(let at):
             if let at = at { return ["Férié demain, mais t'es au planning à \(at).", "Demain, c'est férié et ça commence à \(at). Courage."] }
             return ["Demain, c'est férié, profites-en.", "Férié demain, rien ne presse ce soir.", "Rien demain, c'est férié."]
+        case .usual(let at, let day):
+            guard let day = day else { return ["D'habitude, tu commences à \(at).", "Un jour comme ça, c'est \(at) en général.", "Rien au planning, mais d'habitude c'est \(at)."] }
+            return ["D'habitude, tu bosses \(day) à \(at).", "Rien au planning, mais \(day) c'est \(at) en général.", "Le prochain, d'habitude : \(day) à \(at)."]
         case .tomorrow(let at, let activity):
             return ["Rien \(isEvening ? "ce soir" : "aujourd'hui"), ça reprend demain à \(at).", "\(isEvening ? "Soirée" : "Journée") à toi, la suite demain à \(at).",
                     "Souffle un peu, demain c'est \(at).", "Rien au planning avant \(noun(activity)) de demain."]

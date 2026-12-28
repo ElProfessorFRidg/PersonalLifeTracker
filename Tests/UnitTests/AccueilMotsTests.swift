@@ -15,6 +15,17 @@ final class AccueilMotsTests: XCTestCase {
 
     // MARK: Prénom
 
+    /// Rien au planning, mais c'est ton jour : l'Accueil ne dit pas que la journée est à toi.
+    func testUsualShiftBeatsNothing() {
+        var i: MotsInput = input(nov16(8, 0))
+        i.usual = ShiftFact(start: nov16(9, 0), end: nov16(15, 0), activity: .work)
+        XCTAssertEqual(AccueilMots.moment(i), .usual(at: "09:00", day: nil))
+        i.usual = ShiftFact(start: nov17(9, 0), end: nov17(15, 0), activity: .work)
+        XCTAssertEqual(AccueilMots.moment(i), .usual(at: "09:00", day: "demain"))
+        i.usual = nil
+        XCTAssertEqual(AccueilMots.moment(i), .nothing)
+    }
+
     func testFirstNameIsReadNextToAFamilyNameInCapitals() {
         XCTAssertEqual(FirstName.guess(planning: "DUPONT Léa"), FirstName.Guess(name: "Léa", isSure: true))
         XCTAssertEqual(FirstName.guess(planning: "LD, jean-marc MARTIN"), FirstName.Guess(name: "Jean-marc", isSure: true))
@@ -322,7 +333,7 @@ final class AccueilMotsTests: XCTestCase {
         var list: [MotsMoment] = [.firstDay, .rough, .paused, .started, .running(since: "18:00"), .overdue, .errand(since: "18:00"),
                                   .missed(from: "18:00"), .inClass(until: "10:00"), .sick, .away, .leave(daysLeft: 1), .leave(daysLeft: 12), .leaveAhead(days: 1, from: "demain"), .leaveAhead(days: 9, from: "lundi"), .soon(minutes: 45),
                                   .earlyTomorrow(at: "07:00"), .holiday, .holidayTomorrow(at: nil), .holidayTomorrow(at: "08:00"),
-                                  .nothing, .nightDone, .deepNight(at: "09:45"), .newYearShift(year: 2027, end: "04:00"), .newYearShift(year: 2027, end: nil), .debut(.done), .debut(.eve(at: "17:00", place: "Boulangerie du Lac")), .debut(.today(at: "17:00", minutes: 300, place: "Boulangerie du Lac")),
+                                  .nothing, .usual(at: "09:00", day: nil), .usual(at: "09:00", day: "samedi"), .nightDone, .deepNight(at: "09:45"), .newYearShift(year: 2027, end: "04:00"), .newYearShift(year: 2027, end: nil), .debut(.done), .debut(.eve(at: "17:00", place: "Boulangerie du Lac")), .debut(.today(at: "17:00", minutes: 300, place: "Boulangerie du Lac")),
                                   .debut(.today(at: "17:00", minutes: 40, place: nil)), .comeback(.eve(at: "17:00", wasIll: true)), .comeback(.eve(at: "17:00", wasIll: false)),
                                   .comeback(.today(at: "17:00", minutes: 300, wasIll: true)), .comeback(.today(at: "17:00", minutes: 300, wasIll: false)),
                                   .comeback(.today(at: "17:00", minutes: 40, wasIll: true)), .comeback(.today(at: "17:00", minutes: 40, wasIll: false)),

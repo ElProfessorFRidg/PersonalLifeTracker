@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
-- « Je suis libre samedi ? » sans planning rentré : si tu bosses tous les samedis, l'app le dit au lieu de répondre « Oui, rien de prévu ». Les créneaux pour réviser ou faire un devoir évitent aussi ces heures-là.
+- « Je suis libre samedi ? » sans planning rentré : si tu bosses tous les samedis, l'app le dit au lieu de répondre « Oui, rien de prévu ». Les créneaux pour réviser ou faire un devoir évitent aussi ces heures-là, et l'Accueil montre ton prochain créneau d'habitude plutôt que « Rien de prévu ».
 - Demande-moi comprend mieux l'orthographe des SMS : « jveux gagner 200e », « jai fais cb samedi dernier », « on ma pas payer mes heures sup », « mon boss me crie dessus ».
 - Pourboires : leur total du mois est sur la tuile d'Outils, dans Récaps et dans la page argent du récap du mois, de l'année ou du contrat.
 - Jusqu'à la paie : « À rendre » rappelle ce que tu dois à quelqu'un. Sa tuile dans Outils montre ce que tu peux dépenser par jour, ou le jour de la paie.

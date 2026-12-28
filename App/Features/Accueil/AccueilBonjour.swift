@@ -115,7 +115,7 @@ extension AccueilData {
         let live: SessionFact? = facts.running
         return MotsInput(now: now, calendar: calendar, running: live, isPaused: isPaused,
                          plannedEnd: live.flatMap { DaySummary.plannedEnd(sessionStart: $0.start, activity: $0.activity, shifts: planned, now: now) },
-                         idle: idle, next: slots.first(where: { $0.start > now }), doneMinutes: (nightSeconds ?? work.seconds + study.seconds) / 60, isBetweenServices: work.seconds >= 3600,
+                         idle: idle, next: slots.first(where: { $0.start > now }), usual: usual, doneMinutes: (nightSeconds ?? work.seconds + study.seconds) / 60, isBetweenServices: work.seconds >= 3600,
                          isAfterClasses: AccueilRules.isAfterClasses(slots, now: now, calendar: calendar), weekGap: week.gap,
                          leave: facts.leaves.first(where: { calendar.startOfDay(for: $0.startDay) <= today && calendar.startOfDay(for: $0.endDay) >= today }),
                          nextLeave: facts.leaves.filter { $0.kind == LeaveKindChoice.paid.rawValue && calendar.startOfDay(for: $0.startDay) > today }.min { $0.startDay < $1.startDay },

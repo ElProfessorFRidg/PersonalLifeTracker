@@ -102,8 +102,13 @@ struct AccueilDial: View {
         case .nothing:
             idleTitle("Aujourd'hui", activity: nil)
             PLTHeroFigure("0 h")
-            PLTHeroCaption(isRough ? AccueilDial.rest : "Rien de prévu")
+            PLTHeroCaption(isRough ? AccueilDial.rest : usualToday)
         }
+    }
+
+    private var usualToday: String {
+        guard let usual = data.usual, data.calendar.isDate(usual.start, inSameDayAs: data.now) else { return "Rien de prévu" }
+        return "D'habitude à \(Formatting.clock(usual.start, calendar: data.calendar))"
     }
 
     /// Le créneau au centre ouvre sa journée dans le planning.
@@ -148,7 +153,17 @@ struct AccueilRestHero: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            if case .next(let slot) = data.idle {
+            if let usual = data.usual {
+                let slot: AccueilSlot = AccueilSlot(start: usual.start, end: usual.end, activity: usual.activity, placeID: usual.placeID)
+                NavigationLink {
+                    PlanningJourView(day: slot.start)
+                } label: {
+                    NextSlotHeadline(title: PlanningRows.nextDay(slot.start, now: data.now, calendar: data.calendar), note: "d'habitude",
+                                     start: slot.start, end: slot.end, activity: slot.activity, detail: detail(slot), calendar: data.calendar)
+                }
+                .buttonStyle(.pltTap)
+                .accessibilityHint("Voir la journée")
+            } else if case .next(let slot) = data.idle {
                 let shown: AccueilSlot = wholeDay(slot)
                 NavigationLink {
                     PlanningJourView(day: shown.start)
