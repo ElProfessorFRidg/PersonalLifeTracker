@@ -4,7 +4,10 @@ import SwiftData
 struct WeeklyReviewView: View {
     @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
+    @Environment(AppSettings.self) private var settings
     @State private var week: Date
+    @State private var isAdding: Bool = false
+    @State private var errorMessage: String? = nil
 
     init(week: Date = Date()) {
         _week = State(initialValue: PlanningRules.weekStart(for: week, calendar: PlanningSupport.calendar))
@@ -46,28 +49,31 @@ struct WeeklyReviewView: View {
                 PLTHeroFigure("\(pending.count)", suffix: pending.count == 1 ? "session à vérifier" : "sessions à vérifier")
             }
         } content: {
+            if let message = errorMessage { PLTBanner(kind: .error, title: message) }
             PlannedWorkReviewSection(week: week)
 
-            if pending.isEmpty {
-                PLTEmptyState(symbol: finished.isEmpty ? "calendar" : "checkmark.circle",
-                              title: finished.isEmpty ? "Aucune session terminée" : "Tout est vérifié",
-                              message: finished.isEmpty ? "" : DonneesText.plural(finished.count, "session cette semaine-là", "sessions cette semaine-là"))
+            if finished.isEmpty {
+                PLTEmptyState(symbol: "calendar", title: "Aucune session terminée", actionTitle: "Ajouter une session", action: { isAdding = true })
+            } else if pending.isEmpty {
+                PLTEmptyState(symbol: "checkmark.circle", title: "Tout est vérifié",
+                              message: DonneesText.plural(finished.count, "session cette semaine-là", "sessions cette semaine-là"))
             } else {
-                PLTListGroup {
-                    ForEach(pending) { (session: WorkSession) in
-                        NavigationLink {
-                            SessionDetailView(session: session)
-                        } label: {
-                            PLTRow(symbol: session.activity.symbolName, tone: session.activity.tone,
-                                   title: session.place?.name ?? session.activity.title,
-                                   subtitle: subtitle(for: session), showsChevron: true,
-                                   showsSeparator: session.uid != pending.last?.uid)
-                        }
-                        .buttonStyle(.pltRow)
+                // Un toucher confirme, sans ouvrir chaque session.
+                LazyVStack(spacing: Theme.Spacing.m) {
+                    ForEach(pending, id: \.uid) { (session: WorkSession) in
+                        SessionConfirmCard(session: session, base: settings.calculationBase, now: Date(), report: { errorMessage = $0 })
                     }
                 }
             }
         }
+        .sheet(isPresented: $isAdding) { SessionAjoutView(suggestedInterval: firstDay) }
+    }
+
+    /// Une semaine passée : la session s'ajoute là, pas aujourd'hui.
+    private var firstDay: DateInterval? {
+        let calendar = PlanningSupport.calendar
+        guard PlanningRules.shiftWeek(week, by: 1, calendar: calendar) <= Date(), let start = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: week) else { return nil }
+        return DateInterval(start: start, duration: 3 * 3600)
     }
 
     private func arrow(_ symbol: String, label: String, by delta: Int) -> some View {
@@ -76,19 +82,5 @@ struct WeeklyReviewView: View {
         }
         .buttonStyle(.pltTap)
         .accessibilityLabel(label)
-    }
-
-    private func subtitle(for session: WorkSession) -> String {
-        let calendar = session.calendar
-        let date = AccueilRules.dayName(session.startDate, now: Date(), calendar: calendar)
-        let start = Formatting.clock(session.startDate, calendar: calendar)
-        let times = session.endDate.map { end in
-            let clock = Formatting.clock(end, calendar: calendar)
-            if calendar.isDate(end, inSameDayAs: session.startDate) { return "\(start) à \(clock)" }
-            return "\(start) à \(PlanningSupport.dayShort(end)) \(clock)"
-        } ?? start
-        // « À vérifier » est déjà dit en haut : seulement ce qui manque.
-        let reason: String = session.activity == .unknown ? "\nActivité à choisir" : (session.hasUnresolvedDoubt ? "\nHoraires à vérifier" : "")
-        return "\(date), \(times)\(reason)"
     }
 }

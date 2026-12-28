@@ -91,9 +91,7 @@ struct CreneauxRevisionView: View {
                 Button("Réserver") { reserve(first) }
                     .buttonStyle(.pltPrimary)
             } else {
-                PLTEmptyState(symbol: "book",
-                              title: "Aucun créneau libre",
-                              message: "Rien d'assez long sur 7 jours.")
+                nothing(facts: facts, now: now)
             }
         } content: {
             if let message = errorMessage {
@@ -111,11 +109,26 @@ struct CreneauxRevisionView: View {
         }
     }
 
+    /// Rien d'assez long : la durée ou le moment qui en trouve est à un toucher.
+    @ViewBuilder
+    private func nothing(facts: AppFacts, now: Date) -> some View {
+        let all: AppFacts = facts.withLessons()
+        let shorter: Int? = [90, 60, 45, 30, 15].first { $0 < minMinutes && !computeSlots(facts: all, now: now, atLeast: $0).isEmpty }
+        if let shorter = shorter {
+            PLTEmptyState(symbol: "book", title: "Rien de \(Formatting.duration(minutes: minMinutes)) sur 7 jours",
+                          actionTitle: "Voir dès \(Formatting.duration(minutes: shorter))", action: { withAnimation(.snappy) { minMinutes = shorter } })
+        } else if dayPart != .all {
+            PLTEmptyState(symbol: "book", title: "Aucun créneau libre", actionTitle: "Voir toute la journée", action: { withAnimation(.snappy) { dayPart = .all } })
+        } else {
+            PLTEmptyState(symbol: "book", title: "Aucun créneau libre sur 7 jours")
+        }
+    }
+
     // MARK: Calcul
 
-    private func computeSlots(facts: AppFacts, now: Date) -> [StudySlot] {
+    private func computeSlots(facts: AppFacts, now: Date, atLeast minutes: Int? = nil) -> [StudySlot] {
         var config = StudySlotConfig()
-        config.minMinutes = minMinutes
+        config.minMinutes = minutes ?? minMinutes
         config.dayStartMinutes = dayPart.startMinutes
         config.dayEndMinutes = dayPart.endMinutes
         let snapshot: EcoleSnapshot = EcoleSnapshotLoader.load()

@@ -9,11 +9,13 @@ struct NuitCourteView: View {
     @State private var notifyEnabled: Bool = ShortNightSettings().notifyEnabled
     /// Change après la réponse à la fenêtre d'iOS, pour reprogrammer l'alerte.
     @State private var permissionVersion: Int = 0
+    @State private var showPlanning: Bool = false
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
             content(facts: facts)
         }
+        .navigationDestination(isPresented: $showPlanning) { PlanningJourView(day: Date()) }
     }
 
     private func slots(_ facts: AppFacts, now: Date) -> [ShortNightSlot] {
@@ -68,7 +70,8 @@ struct NuitCourteView: View {
                 PLTHeroFigure("Grasse mat permise")
             }
         } else {
-            PLTEmptyState(symbol: "moon.zzz", title: "Prochaine nuit inconnue", message: "Aucun créneau ni cours à venir.")
+            PLTEmptyState(symbol: "moon.zzz", title: "Prochaine nuit inconnue", message: "Aucun créneau ni cours à venir.",
+                          actionTitle: "Voir le planning", action: { showPlanning = true })
         }
     }
 
