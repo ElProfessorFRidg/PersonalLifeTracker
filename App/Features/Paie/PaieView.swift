@@ -109,6 +109,8 @@ struct PaiePage<Top: View>: View {
     /// Relu quand tu changes le choix : l'écran suit tout de suite.
     @State private var basis: ArgentPayBasisData = ArgentPayBasisData.load()
     @State private var closings: ArgentPeriodData = ArgentPeriodData.load()
+    /// Les montants vraiment reçus, relus au retour d'une fiche.
+    @State private var received: [String: Int] = ArgentPayDateData.load().received
 
     private let isRoot: Bool
     private let tone: PLTTone
@@ -138,7 +140,7 @@ struct PaiePage<Top: View>: View {
         let span: DateInterval? = period(contract)
         let near = PaieMois.near(monthStart, period: span, context: context, calendar: calendar)
         return PaieMois.compute(contract: contract, sessions: near.sessions, payRates: payRates, shifts: near.shifts, monthStart: monthStart, period: span,
-                                base: settings.calculationBase, netRatio: netRatioStored, basis: basis, now: Date(), calendar: calendar)
+                                base: settings.calculationBase, netRatio: netRatioStored, basis: basis, received: received, now: Date(), calendar: calendar)
     }
 
     private var isCurrentMonth: Bool {
@@ -181,6 +183,7 @@ struct PaiePage<Top: View>: View {
             .onAppear {
                 let known: ArgentPeriodData = closings
                 closings = ArgentPeriodData.load()
+                received = ArgentPayDateData.load().received
                 // La période vient d'être réglée : le mois ouvert n'est plus forcément le bon.
                 if !hasOpened || known != closings {
                     hasOpened = true

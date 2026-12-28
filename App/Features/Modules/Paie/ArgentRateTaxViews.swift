@@ -311,7 +311,7 @@ private struct ArgentTaxBody: View {
         let threshold: Int = data.thresholdCents[String(year)] ?? known?.cents ?? 0
         let totals: ArgentEstimate = ArgentTaxThreshold.everyJob(
             year: year, facts: ctx.facts, closings: PayMonth.closings(isActive: modules.isActive("pay_period")),
-            payDates: modules.isActive("pay_date") ? ArgentPayDateData.load() : ArgentPayDateData(),
+            payDates: ArgentPayDateData.known(isActive: modules.isActive("pay_date")),
             now: ctx.now, calendar: ctx.calendar) { ArgentConfig.load(facts: ctx.facts, job: $0) }
         let other: Int = data.otherCents[String(year)] ?? 0
         let income: Int = totals.netCents + other

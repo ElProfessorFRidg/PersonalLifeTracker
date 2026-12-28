@@ -52,6 +52,7 @@ enum News {
     static let editions: [NewsEdition] = [
         NewsEdition(title: "28 décembre", items: [
             NewsItem(id: "habits_from_hours", title: "Tes horaires types, même sans planning rentré", symbol: "repeat", moduleID: "pattern_detection"),
+            NewsItem(id: "slip_feeds", title: "Ta fiche de paie sert partout", symbol: "doc.text.magnifyingglass", moduleID: "payslip_check"),
             NewsItem(id: "former_job", title: "Ton ancien taf ne lance plus de session", symbol: "building.2.crop.circle", moduleID: "reliability_center"),
             NewsItem(id: "search_noted", title: "Recherche : tout ce que t'as noté, au même endroit", symbol: "magnifyingglass", moduleID: "search"),
             NewsItem(id: "said_at_work", title: "« J'ai fini y a 20 min », « stop 14h » : compris", symbol: "text.bubble.fill", moduleID: "voice_corrections"),

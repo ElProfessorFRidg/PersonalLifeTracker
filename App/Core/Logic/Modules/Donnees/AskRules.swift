@@ -247,7 +247,7 @@ enum AskRules {
             // « Je suis payé le 25 ? » demande la date, pas un montant.
             let namesPeriod: Bool = words.contains("combien") && !words.contains("quand") && (words.contains("semaine") || words.contains("mois"))
             if asksWhen && !namesPeriod || words.contains("bientot") && !words.contains("combien") || folded.contains("combien de jours avant") || folded.contains("combien de jours jusqu") || folded.contains("combien de temps avant") || folded.contains("dans combien de") || folded.hasPrefix("je suis paye le ") || folded.hasPrefix("on est paye le ") { return ask.payday(payday) }
-            var found: AskAnswer = earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, usualNet: kept.usualNet, jobs: jobs, whole: whole, money: money)
+            var found: AskAnswer = earned(words, facts: facts, now: now, calendar: calendar, netRatio: netRatio, pay: pay, usualNet: kept.usualNet, received: kept.received, jobs: jobs, whole: whole, money: money)
             if !purse.tips.isEmpty, AskPurse.isPayWithTips(folded) {
                 let tips: Int = Tips.total(purse.tips, in: defaultPeriod(words, now: now, calendar: calendar).interval)
                 found.text += tips == 0 ? " Aucun pourboire noté." : " Plus \(money(Double(tips) / 100)) de pourboires."
@@ -452,7 +452,7 @@ enum AskRules {
     }
 
     private static func earned(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double?,
-                               pay: ((AppFacts, DateInterval, Bool) -> ArgentEstimate?)?, usualNet: ((AppFacts, DateInterval) -> Int)?, jobs: [AskJob], whole: AppFacts, money: (Double) -> String) -> AskAnswer {
+                               pay: ((AppFacts, DateInterval, Bool) -> ArgentEstimate?)?, usualNet: ((AppFacts, DateInterval) -> Int)?, received: ((DateInterval) -> Int?)?, jobs: [AskJob], whole: AppFacts, money: (Double) -> String) -> AskAnswer {
         var p: AskPeriod = defaultPeriod(words, now: now, calendar: calendar)
         // « Combien je gagne samedi » parle du samedi qui vient, « j'ai gagné samedi » du dernier.
         if !words.contains("ai"), !words.contains("dernier"), let day = DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true) {
@@ -462,6 +462,10 @@ enum AskRules {
         let isAhead: Bool = p.interval.end > now && (AskContext.isAhead(words) || p.interval.start > now)
         // Un mois dont le planning s'arrête en route : la suite d'après tes jours habituels, comme Fin de mois.
         let isWholeMonth: Bool = (27...32).contains(p.interval.duration / 86_400)
+        // Ce mois-là est payé : le vrai montant, plus une estimation.
+        if isWholeMonth, p.interval.end <= now, let got = received?(p.interval) {
+            return AskAnswer(text: "\(money(Double(got) / 100)) net \(p.label).", basis: "Le montant reçu que t'as noté.", understood: true, moduleID: "pay_date")
+        }
         func usual(_ facts: AppFacts) -> Int { return isAhead && isWholeMonth ? max(0, usualNet?(facts, p.interval) ?? 0) : 0 }
         let source: (Int) -> String = { $0 > 0 ? ", avec ton planning et tes jours habituels." : ", avec ton planning." }
         // Deux jobs : la paie de chacun, puis le total.

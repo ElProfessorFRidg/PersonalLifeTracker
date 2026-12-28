@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Ta fiche de paie sert partout : son net devient le montant reçu du mois dans Paie, Jour de paie, le seuil fiscal et Demande-moi, et l'app apprend ta vraie part de net au lieu de 79 %. Un réglage choisi à la main ne bouge pas.
 - Demande-moi connaît les règles d'avant 18 ans : pause, dimanche, jour férié, charges lourdes, bar, accord des parents, job d'été. Il répond aussi sur la colo, le Cesu et l'auto-entreprise.
 - « J'ai livré de 19h à 22h30 », « je garde Léo mercredi 14h 18h » : c'est du taf, noté comme tel. Des heures pas encore passées, dites sans jour, vont à hier.
 - Outils : la tuile Rotation montre la lettre de ta semaine, Coût du trajet ce que t'as payé ce mois-ci.

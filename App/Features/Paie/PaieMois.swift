@@ -12,6 +12,8 @@ struct PaieMois {
     /// Le salaire du mois quand c'est le même chaque mois, nil à l'heure.
     let monthly: ArgentMonthlyStatement?
     private let monthlyEndCents: Int?
+    /// Le net vraiment reçu, une fois le mois payé et le montant noté.
+    var receivedCents: Int? = nil
 
     var netCents: Int { return monthly?.estimate.netCents ?? detail.netCents }
     var grossCents: Int { return monthly?.estimate.grossCents ?? detail.grossCents }
@@ -43,6 +45,7 @@ struct PaieMois {
     /// `period` : les dates de la paie quand elle ne va pas du 1er au dernier jour.
     static func compute(contract: Contract, sessions: [WorkSession], payRates: [PayRate], shifts: [PlannedShift],
                         monthStart: Date, period: DateInterval? = nil, base: CalculationBase, netRatio: Double, basis: ArgentPayBasisData = ArgentPayBasisData.load(),
+                        received: [String: Int] = ArgentPayDateData.load().received,
                         now: Date, calendar: Calendar) -> PaieMois {
         let comps: DateComponents = calendar.dateComponents([.year, .month], from: monthStart)
         // Le mois et ses semaines entamées suffisent : deux ans d'heures ne se relisent pas à chaque ouverture.
@@ -96,8 +99,9 @@ struct PaieMois {
         }
         let curve: PayCumulativeCurve = PayDailyCumulative.curve(detail: real, projection: projection, monthStart: paid.start, periodEnd: paid.end,
                                                                  today: now, calendar: calendar)
+        let got: Int? = paid.end <= now ? received[context.employerKey + "|" + ArgentPeriod.key(monthStart, calendar: calendar)] : nil
         return PaieMois(contract: contract, context: context, detail: real, curve: curve, paidLeaveSeconds: leaveSeconds, monthly: monthly(job),
-                        monthlyEndCents: coming.isEmpty ? nil : monthly(job.adding(coming))?.estimate.netCents)
+                        monthlyEndCents: coming.isEmpty ? nil : monthly(job.adding(coming))?.estimate.netCents, receivedCents: got)
     }
 
     /// Les sessions et créneaux utiles au mois, lus seuls : le reste de l'historique ne passe pas en mémoire.
@@ -186,6 +190,10 @@ struct PaieMontants {
         return "≈\u{00A0}" + settings.formatMoney(PayMath.units(fromCents: cents))
     }
 
+    func exact(_ cents: Int) -> String {
+        return isMasked ? "••••" : settings.formatMoney(PayMath.units(fromCents: cents))
+    }
+
     func spoken(_ cents: Int) -> String {
         if isMasked { return "Montant masqué. Touche deux fois pour l'afficher." }
         return "environ " + settings.formatMoney(PayMath.units(fromCents: cents))
@@ -206,8 +214,9 @@ struct PaieNetHero: View {
         let net: Int = mois.netCents
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             VStack(alignment: .leading, spacing: 0) {
-                PLTHeroCaption("Net estimé")
-                GrandChiffre(money.about(net), size: 72)
+                PLTHeroCaption(mois.receivedCents == nil ? "Net estimé" : "Net reçu")
+                GrandChiffre(mois.receivedCents.map { money.exact($0) } ?? money.about(net), size: 72)
+                if mois.receivedCents != nil { PLTHeroCaption("Estimé \(money.about(net))") }
                 if let end = mois.projectedNetCents {
                     PLTHeroCaption("Fin du mois \(money.about(end)) avec le planning")
                 }
@@ -215,7 +224,7 @@ struct PaieNetHero: View {
             .contentShape(Rectangle())
             .onTapGesture { if hideAmounts { revealed.toggle() } }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Net estimé, \(monthTitle), " + money.spoken(net))
+            .accessibilityLabel((mois.receivedCents.map { "Net reçu, \(monthTitle), " + money.exact($0) + ", net estimé, " } ?? "Net estimé, \(monthTitle), ") + money.spoken(net))
             .accessibilityAddTraits(hideAmounts ? .isButton : [])
             // Un salaire fixe ne monte pas jour après jour.
             if mois.monthly == nil && !mois.curve.isEmpty && !money.isMasked {

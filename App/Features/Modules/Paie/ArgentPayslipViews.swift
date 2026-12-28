@@ -166,6 +166,8 @@ private struct ArgentPayslipBody: View {
     }
 
     private func estimateText(_ i: Int) -> String? {
+        // Le net déjà noté dans Jour de paie passe avant l'estimation.
+        if i == 6, !hidden, let got = ArgentPayDateData.load().received[key] { return ArgentParse.text(cents: got) }
         let e: ArgentEstimate = ctx.pay(interval, slips: data)
         if e.seconds == 0 { return "Pas d'estimation" }
         if i == 0 { return "≈ " + ArgentFormat.decimalHours(minutes: e.seconds / 60) }
@@ -218,9 +220,15 @@ private struct ArgentPayslipBody: View {
         slip.premiumCents = ArgentParse.cents(fields[4])
         slip.grossCents = ArgentParse.cents(fields[5])
         slip.netCents = ArgentParse.cents(fields[6])
+        let before: ArgentPayslip? = data.slips[key]
         data.slips[key] = slip.isEmpty ? nil : slip
         let store: JSONFileStore<ArgentPayslipData> = ArgentStore.file("payslip_check")
         store.save(data)
+        var paid: ArgentPayDateData = ArgentPayDateData.load()
+        paid.received = SlipFeeds.received(paid.received, key: key, before: before, after: data.slips[key])
+        let paidStore: JSONFileStore<ArgentPayDateData> = ArgentStore.file("pay_date")
+        paidStore.save(paid)
+        PayPreferences.followSlips(SlipFeeds.ratio(data), defaults: UserDefaults.standard)
         read = nil
         refreshMessage()
     }

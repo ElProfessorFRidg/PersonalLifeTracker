@@ -157,6 +157,23 @@ enum PayPreferences {
         return clampedRatio(defaults.double(forKey: Key.netRatio))
     }
 
+    private static let slipKey: String = "plt.pay.netRatio.slip"
+
+    /// La part de net de tes fiches de paie, tant que t'as pas choisi la tienne. Plus de fiche : retour au départ.
+    static func followSlips(_ ratio: Double?, defaults: UserDefaults) {
+        let stored: Double? = defaults.object(forKey: Key.netRatio) == nil ? nil : defaults.double(forKey: Key.netRatio)
+        let learned: Double? = defaults.object(forKey: slipKey) == nil ? nil : defaults.double(forKey: slipKey)
+        if let stored = stored, stored != learned { return }
+        guard let ratio = ratio.map({ clampedRatio($0) }) else {
+            if learned == nil { return }
+            defaults.removeObject(forKey: Key.netRatio)
+            defaults.removeObject(forKey: slipKey)
+            return
+        }
+        defaults.set(ratio, forKey: Key.netRatio)
+        defaults.set(ratio, forKey: slipKey)
+    }
+
     private static let internKey: String = "plt.pay.netRatio.intern"
 
     /// Une gratification au minimum n'a aucune cotisation : le net est le brut. Seulement si tu n'as jamais réglé ton ratio, et annulé à la fin du stage.

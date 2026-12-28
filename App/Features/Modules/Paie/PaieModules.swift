@@ -91,7 +91,7 @@ enum PaieModules: ModuleGroup {
             let threshold: Int = data.thresholdCents[String(year)] ?? ArgentTaxThreshold.known(year: year)?.cents ?? 0
             let income: Int = ArgentTaxThreshold.everyJob(
                 year: year, facts: facts, closings: PayMonth.closings(isActive: active.contains("pay_period")),
-                payDates: active.contains("pay_date") ? ArgentPayDateData.load() : ArgentPayDateData(), now: now, calendar: calendar) {
+                payDates: ArgentPayDateData.known(isActive: active.contains("pay_date")), now: now, calendar: calendar) {
                 ArgentConfig.load(facts: facts, job: $0)
             }.netCents + (data.otherCents[String(year)] ?? 0)
             if let n = ArgentNudges.tax(year: year, incomeCents: income, thresholdCents: threshold) {

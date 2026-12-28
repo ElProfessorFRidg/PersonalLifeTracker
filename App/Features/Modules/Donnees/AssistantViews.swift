@@ -58,7 +58,7 @@ extension AskSource {
                                let data: ArgentTaxData = ArgentTaxData.load()
                                let threshold: Int = data.thresholdCents[String(year)] ?? ArgentTaxThreshold.known(year: year)?.cents ?? 0
                                let total: ArgentEstimate = ArgentTaxThreshold.everyJob(year: year, facts: facts, closings: PayMonth.closings(isActive: isOn("pay_period")),
-                                                                                       payDates: isOn("pay_date") ? ArgentPayDateData.load() : ArgentPayDateData(), now: now, calendar: calendar) {
+                                                                                       payDates: ArgentPayDateData.known(isActive: isOn("pay_date")), now: now, calendar: calendar) {
                                    ArgentConfig.load(facts: facts, job: $0)
                                }
                                return (total.netCents + (data.otherCents[String(year)] ?? 0), threshold)
@@ -70,7 +70,11 @@ extension AskSource {
                                // Salaire mensuel : tes jours habituels sont déjà dans la base.
                                if !job.hasRate || ArgentMonthlyPay.statement(job: job, config: config, base: facts.base, interval: paid, now: now, calendar: calendar) != nil { return 0 }
                                return ArgentUsualWeek.netToCome(job: job, config: config, base: facts.base, interval: paid, now: now, calendar: calendar)
-                           } : nil)
+                           } : nil,
+                           received: { (interval: DateInterval) -> Int? in
+                               SlipFeeds.total(ArgentPayDateData.load().received, employerKeys: ArgentJob.every(facts: facts, during: interval, now: now, calendar: calendar).map { $0.employerKey },
+                                               month: interval.start, calendar: calendar)
+                           })
     }
 }
 

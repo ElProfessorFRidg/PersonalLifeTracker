@@ -55,6 +55,12 @@ struct ArgentPayDateData: Codable, Equatable {
         let store: JSONFileStore<ArgentPayDateData> = ArgentStore.file("pay_date")
         return store.load(defaultValue: ArgentPayDateData())
     }
+
+    /// Fonction coupée : ses règles ne comptent plus, les montants reçus restent vrais.
+    static func known(isActive: Bool) -> ArgentPayDateData {
+        let all: ArgentPayDateData = load()
+        return isActive ? all : ArgentPayDateData(received: all.received)
+    }
 }
 
 /// Module savings.
