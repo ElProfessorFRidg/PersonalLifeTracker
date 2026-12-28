@@ -545,8 +545,15 @@ struct PaiePage<Top: View>: View {
         if ctx.rules.sunday == nil { missing.append("dimanche") }
         if ctx.rules.publicHoliday == nil { missing.append("jours fériés") }
         if ctx.rules.overtime == nil { missing.append("heures sup") }
+        // Le taux existe, il ne manque que ton choix : ce n'est pas « inconnu ».
+        var open: [String] = []
+        for (rule, name) in [(PackChoice.Rule.night, "nuit"), (.sunday, "dimanche"), (.publicHoliday, "jours fériés")] where missing.contains(name) && !ctx.pack.choices(for: rule).isEmpty {
+            open.append(name)
+            missing.removeAll { $0 == name }
+        }
+        if !open.isEmpty { text = "À choisir dans Ta convention : " + open.joined(separator: ", ") + ". " }
         if !missing.isEmpty {
-            text = "Majorations inconnues, pas comptées : " + missing.joined(separator: ", ") + ". "
+            text += "Majorations inconnues, pas comptées : " + missing.joined(separator: ", ") + ". "
         }
         return text + PaieRuleText.verifyHint
     }

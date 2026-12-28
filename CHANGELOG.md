@@ -9,6 +9,8 @@
 - Export de la paie : les majorations et les primes ont leurs lignes, et le total est celui de l'écran.
 - Avant de signer : le taux du contrat photographié se compare au minimum de sa convention, à ton niveau.
 - Gains en direct : le prochain service compte ses majorations.
+- Mon contrat sans heures par semaine : l'écran dit ce que tu fais en vrai, au lieu de « à renseigner ».
+- Délai de prévenance : le délai s'affiche dès que ton planning est entré, sans attendre que tu confirmes la date.
 - Fiche d'un lieu : toucher une session dans « Dernières sessions » ne bloque plus l'app.
 - Fiche d'un lieu : tes sessions passent devant les réglages, tes heures par semaine sont en barres, et « Toutes les sessions » les range par mois avec leur total.
 - Session : l'argent et la semaine se lisent avant les réglages, et « D'habitude ici » donne ta durée courante dans ce lieu.

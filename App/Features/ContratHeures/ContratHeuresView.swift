@@ -194,7 +194,12 @@ private struct ContractHoursBody: View {
     @ViewBuilder
     private func hero(_ rep: ContractHoursReport, _ waiting: [Date: Int], _ facts: AppFacts) -> some View {
         if weeklyMinutes <= 0 {
-            ReponseHero(label: employer.name, value: "Heures par semaine à renseigner")
+            if let mine = facts.contracts.first(where: { $0.id == contract.uid }), let found = LivedWeek.usual(facts: facts, contract: mine, now: now, calendar: calendar) {
+                ReponseHero(label: employer.name, value: "≈ \(Formatting.duration(minutes: found.minutes)) par semaine",
+                            note: "D'après \(found.weeks) semaines travaillées")
+            } else {
+                ReponseHero(label: employer.name, value: "Heures par semaine à renseigner")
+            }
         } else if rep.state == .notStarted {
             ReponseHero(label: employer.name, value: "Pas commencé", note: "Début le \(EmploiFormat.date(contract.startDate))")
         } else if let w = rep.current {

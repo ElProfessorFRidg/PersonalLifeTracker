@@ -51,8 +51,12 @@ struct HorNoticeView: View {
     /// Le délai le plus court parmi les créneaux dont la réception est connue.
     @ViewBuilder
     private func hero(_ shifts: [ShiftFact]) -> some View {
+        let guesses: [String: Double] = guessed(HorNoticeRules.weeks(shifts, calendar: calendar), shifts: shifts)
         let notices: [Int] = shifts.filter { !accepted.contains($0.id.uuidString) }.compactMap { (s: ShiftFact) -> Int? in
-            guard let date = receivedDate(PlanningRules.weekStart(for: s.start, calendar: calendar)) else { return nil }
+            let monday: Date = PlanningRules.weekStart(for: s.start, calendar: calendar)
+            // Pas encore confirmée : le jour où le planning est entré dans l'app.
+            let entered: Date? = guesses[HorNoticeRules.weekKey(monday, calendar: calendar)].map { Date(timeIntervalSince1970: $0) }
+            guard let date = receivedDate(monday) ?? entered else { return nil }
             return HorNoticeRules.workingDays(received: date, shiftStart: s.start, calendar: calendar)
         }
         if shifts.isEmpty {
