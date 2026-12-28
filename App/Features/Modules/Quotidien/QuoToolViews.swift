@@ -254,7 +254,6 @@ private struct GoingHomeContent: View {
     @State private var typedMinutes: Int? = nil
     @State private var mapMinutes: Int? = nil
     @State private var editedText: String? = nil
-    @State private var addsHome: Bool = false
 
     private var home: PlaceFact? { return QuoTravelRules.home(facts: facts) }
     private var origin: PlaceFact? {
@@ -284,8 +283,7 @@ private struct GoingHomeContent: View {
         let way: String = mode.title.lowercased()
         if mapMinutes != nil, let from = origin { return "Estimation de Plans depuis \(from.name) (\(way))." }
         if lineMinutes != nil, let from = origin { return "Estimation à vol d'oiseau depuis \(from.name) (\(way))." }
-        if home == nil { return "Domicile inconnu." }
-        return "Départ inconnu, règle la durée."
+        return "Durée à régler."
     }
 
     var body: some View {
@@ -307,11 +305,7 @@ private struct GoingHomeContent: View {
                      travelMinutes: minutes, traveller: mode.symbolName, destination: "house.fill")
             PLTHeroCaption(sourceText)
         } content: {
-            if home == nil {
-                Button("Ajouter mon domicile") { addsHome = true }
-                    .buttonStyle(.pltSecondary)
-                    .sheet(isPresented: $addsHome) { LieuAjoutView(initialType: .domicile) }
-            }
+            AddHomeButton(places: facts.places)
             PLTCard {
                 PLTStepperRow("Trajet", valueText: Formatting.duration(minutes: minutes),
                               value: Binding<Int>(get: { minutes }, set: { (m: Int) in setMinutes(m) }), in: 1...180)
