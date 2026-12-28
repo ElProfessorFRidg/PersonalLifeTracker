@@ -269,7 +269,7 @@ private struct GradeSubjectSheet: View {
     private func row(_ item: Grade, isLast: Bool) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(GradeSubjectSheet.day.string(from: item.date)).font(.body).foregroundStyle(palette.textPrimary)
+                Text(DonneesText.ordinal(GradeSubjectSheet.day.string(from: item.date))).font(.body).foregroundStyle(palette.textPrimary)
                 if item.weight != 100 { Text("Coef \(Grades.text(Double(item.weight) / 100))").font(.subheadline).foregroundStyle(palette.textSecondary) }
             }
             Spacer(minLength: Theme.Spacing.s)

@@ -135,7 +135,7 @@ struct AskContext {
         let ahead: Int = facts.shifts.filter {
             $0.activity == .work && $0.end > now && $0.start < week.end && !PlanningWeekRules.isOnLeave($0, leaves: facts.leaves, calendar: calendar)
         }.reduce(0) { $0 + $1.minutesLeft(now) }
-        let basis: String = "\(Formatting.duration(minutes: done)) faites, \(Formatting.duration(minutes: ahead)) prévues."
+        let basis: String = DonneesText.doneAndAhead(done, ahead) + "."
         guard let target = ContractHoursInputs.target(facts: whole ?? facts, week: week, now: now, calendar: calendar) else {
             return AskAnswer(text: "Rien à rattraper, t'es en congé cette semaine.", basis: basis, understood: true)
         }
@@ -145,7 +145,7 @@ struct AskContext {
         if left <= 0 {
             text = "Tes \(hours) sont faites cette semaine."
         } else if target.isLackExcused {
-            text = "\(Formatting.duration(minutes: done)) faites sur \(hours) cette semaine, mais elle est incomplète."
+            text = "\(done > 0 ? "\(Formatting.duration(minutes: done)) faites" : "Rien de fait") sur \(hours) cette semaine, mais elle est incomplète."
         } else {
             text = "Encore \(Formatting.duration(minutes: left)) sur \(hours) cette semaine."
         }
@@ -222,7 +222,7 @@ struct AskContext {
         let ahead: Int = facts.shifts.filter { $0.activity == kind && $0.end > now && $0.start >= p.interval.start && $0.start < p.interval.end }
             .reduce(0) { $0 + $1.minutesLeft(now) }
         let done: Int = facts.minutes(in: p.interval, activity: kind, now: now, calendar: calendar)
-        let basis: String = "\(Formatting.duration(minutes: done)) faites \(p.label)."
+        let basis: String = "\(done > 0 ? "\(Formatting.duration(minutes: done)) faites" : "Rien de fait") \(p.label)."
         if ahead == 0 { return AskAnswer(text: "Plus rien de prévu \(p.label).", basis: basis, understood: true) }
         return AskAnswer(text: "Encore \(Formatting.duration(minutes: ahead)) prévues \(p.label).", basis: basis, understood: true)
     }

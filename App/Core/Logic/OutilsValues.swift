@@ -81,7 +81,7 @@ enum OutilsValues {
         guard let current = SchoolCalendarRules.breakCovering(now, in: all, zone: zone, calendar: calendar),
               let last = SchoolCalendarRules.parseDay(current.endDay, calendar: calendar),
               let back = calendar.date(byAdding: .day, value: 1, to: last) else { return nil }
-        return OutilsValue(text: Formatting.formatter("d MMM", calendar: calendar).string(from: back), caption: "fin des vacances", activity: .education)
+        return OutilsValue(text: shortDay(back, calendar), caption: "fin des vacances", activity: .education)
     }
 
     /// Fin de la session en cours, d'après le planning (exacte) ou l'habitude (≈). Nil si elle est déjà passée.
@@ -115,7 +115,7 @@ enum OutilsValues {
         let today: Date = calendar.startOfDay(for: now)
         guard let leave = facts.leaves.filter({ calendar.startOfDay(for: $0.endDay) >= today }).min(by: { $0.startDay < $1.startDay }) else { return nil }
         if calendar.startOfDay(for: leave.startDay) <= today { return OutilsValue(text: "En cours", caption: "congé") }
-        return OutilsValue(text: Formatting.formatter("d MMM", calendar: calendar).string(from: leave.startDay), caption: "prochain congé")
+        return OutilsValue(text: shortDay(leave.startDay, calendar), caption: "prochain congé")
     }
 
     /// Prochain jour férié dans les deux mois.
@@ -162,7 +162,7 @@ enum OutilsValues {
             s.activity == .work && s.start > now && s.start < end && SchoolCalendarRules.isPublicHoliday(s.start, calendar: calendar)
                 && !PlanningWeekRules.isOnLeave(s, leaves: facts.leaves, calendar: calendar)
         }) else { return nil }
-        return OutilsValue(text: Formatting.formatter("d MMM", calendar: calendar).string(from: shift.start), caption: "férié au taf", activity: .work)
+        return OutilsValue(text: shortDay(shift.start, calendar), caption: "férié au taf", activity: .work)
     }
 
     /// Jours avant le premier examen.
@@ -330,6 +330,9 @@ enum OutilsValues {
         guard let report = DataTrustRules.period(FactPeriods.week(now, calendar: calendar), facts: facts, now: now, calendar: calendar) else { return nil }
         return OutilsValue(text: "\(report.score)\u{00A0}%", caption: "cette semaine", done: Double(report.score), target: 100)
     }
+
+    /// « 1er mars ».
+    private static func shortDay(_ date: Date, _ calendar: Calendar) -> String { return DonneesText.ordinal(Formatting.formatter("d MMM", calendar: calendar).string(from: date)) }
 
     /// « aujourd'hui », « demain », sinon « jeu. 24 ».
     static func day(_ date: Date, now: Date, calendar: Calendar) -> String {

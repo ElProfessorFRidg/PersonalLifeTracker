@@ -34,7 +34,7 @@ struct AskStraight {
         guard isMonth, let named = AskRules.namedSpan(words.filter { $0 != "fin" }, now: now, calendar: calendar) ?? monthNow, named.interval.end > now else { return nil }
         let sum: (done: Int, ahead: Int) = workMinutes(in: named.interval)
         guard sum.done + sum.ahead > 0 else { return nil }
-        return reply("\(Formatting.duration(minutes: sum.done + sum.ahead)) \(named.label).", "\(Formatting.duration(minutes: sum.done)) faites, \(Formatting.duration(minutes: sum.ahead)) prévues.")
+        return reply("\(Formatting.duration(minutes: sum.done + sum.ahead)) \(named.label).", "\(DonneesText.doneAndAhead(sum.done, sum.ahead)).")
     }
 
     private var monthNow: AskPeriod? {
@@ -47,7 +47,7 @@ struct AskStraight {
         guard let month = calendar.dateInterval(of: .month, for: now), let contract = facts.weekContract(on: now, calendar: calendar), contract.weeklyHours > 0, contract.start <= month.start else { return nil }
         let target: Int = Int((contract.weeklyHours * 60 * 52 / 12).rounded())
         let sum: (done: Int, ahead: Int) = workMinutes(in: month)
-        let basis: String = "\(Formatting.duration(minutes: sum.done)) faites, \(Formatting.duration(minutes: sum.ahead)) prévues, sur \(Formatting.duration(minutes: target)) par mois."
+        let basis: String = "\(DonneesText.doneAndAhead(sum.done, sum.ahead)), sur \(Formatting.duration(minutes: target)) par mois."
         let left: Int = target - sum.done - sum.ahead
         return reply(left <= 0 ? "Rien, ton planning couvre ton contrat ce mois-ci." : "\(Formatting.duration(minutes: left)) pas encore au planning ce mois-ci.", basis, "contract_hours")
     }

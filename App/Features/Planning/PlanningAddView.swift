@@ -208,7 +208,7 @@ struct PlanningAddView: View {
     private var periodTitle: String {
         let last: Date = calendar.date(byAdding: .day, value: PlanningAddView.weekCount * 7 - 1, to: firstWeek) ?? firstWeek
         let format: DateFormatter = Formatting.formatter("d MMM", calendar: calendar)
-        return "\(format.string(from: firstWeek)) au \(format.string(from: last))"
+        return DonneesText.ordinal("\(format.string(from: firstWeek)) au \(format.string(from: last))")
     }
 
     private func arrow(_ symbol: String, label: String, by delta: Int) -> some View {

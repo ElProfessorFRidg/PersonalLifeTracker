@@ -144,8 +144,9 @@ enum Subscriptions {
         if isFree(item, now: now, calendar: calendar) { return left == 1 ? "Payant demain" : "Payant dans \(left) jours" }
         if left == 0 { return "Part aujourd'hui" }
         if left == 1 { return "Part demain" }
-        if item.rhythm == .year || left > 27 { return "Part le \(Formatting.formatter("d MMMM", calendar: calendar).string(from: date))" }
-        return left < 8 ? "Part dans \(left) jours" : "Part le \(calendar.component(.day, from: date))"
+        if item.rhythm == .year || left > 27 { return "Part le \(DonneesText.ordinal(Formatting.formatter("d MMMM", calendar: calendar).string(from: date)))" }
+        let day: Int = calendar.component(.day, from: date)
+        return left < 8 ? "Part dans \(left) jours" : "Part le \(day == 1 ? "1er" : "\(day)")"
     }
 
     // MARK: Changer

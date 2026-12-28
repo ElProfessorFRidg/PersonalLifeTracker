@@ -223,7 +223,7 @@ struct PlanningRowView: View {
 
     private var dayText: String {
         if case .leave(_, let first, let last) = row, first != last {
-            return "\(calendar.component(.day, from: first)) au \(calendar.component(.day, from: last))"
+            return DonneesText.ordinal("\(calendar.component(.day, from: first)) au \(calendar.component(.day, from: last))")
         }
         return DonneesText.capitalized(PlanningSupport.dayShort(row.day))
     }

@@ -295,7 +295,7 @@ enum AccueilRules {
         if days == 0 { return "Aujourd'hui" }
         if days == 1 { return "Demain" }
         if days == -1 { return "Hier" }
-        let text: String = Formatting.formatter("EEE d MMM", calendar: calendar).string(from: date)
+        let text: String = DonneesText.ordinal(Formatting.formatter("EEE d MMM", calendar: calendar).string(from: date))
         return String(text.prefix(1)).uppercased() + String(text.dropFirst())
     }
 

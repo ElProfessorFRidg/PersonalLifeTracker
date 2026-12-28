@@ -91,6 +91,11 @@ enum DonneesText {
         }
     }
 
+    /// « 8 h faites, 4 h prévues », « 8 h faites, rien de prévu ».
+    static func doneAndAhead(_ done: Int, _ ahead: Int) -> String {
+        return "\(done > 0 ? "\(Formatting.duration(minutes: done)) faites" : "Rien de fait"), \(ahead > 0 ? "\(Formatting.duration(minutes: ahead)) prévues" : "rien de prévu")"
+    }
+
     /// "Du 16 au 22 novembre", "Du 1er au 7 mars".
     static func weekTitle(_ monday: Date, calendar: Calendar) -> String {
         return ordinal(PlanningRules.weekTitle(weekStart: monday, calendar: calendar))

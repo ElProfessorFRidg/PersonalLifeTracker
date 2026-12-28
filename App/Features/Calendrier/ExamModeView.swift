@@ -87,7 +87,7 @@ struct ExamModeView: View {
     @ViewBuilder
     private func periodHero(_ period: ExamPeriod, now: Date) -> some View {
         let name: String = period.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let range: String = SchoolCalendarRules.rangeText(start: period.startDay, end: period.endDay, calendar: calendar)
+        let range: String = DonneesText.ordinal(SchoolCalendarRules.rangeText(start: period.startDay, end: period.endDay, calendar: calendar))
         Text(name.isEmpty ? "Période d'examens" : name)
             .font(.headline)
             .foregroundStyle(palette.heroOn)
