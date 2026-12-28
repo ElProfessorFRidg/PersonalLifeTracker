@@ -26,6 +26,7 @@ enum AskSource {
                                bigDays: bigDays,
                                homework: ModuleStore.isActive("homework", in: UserDefaults.standard) ? Homeworks.open(HomeworkData.load()) : nil, driving: driving, todos: TodosData.load(), marks: GradesData.load(), debts: DebtsData.load(), cards: WalletCardsData.load(), codes: TillCodesData.load(), resolutions: ResolutionsData.load(), letters: ClassDayReader.letters(calendar: calendar), school: DonneesText.hasStem(DonneesText.words(text), ["vacance", "rentree"]) ? SchoolCalendarRules.nextBreak(from: now, in: SchoolCalendarStore().allBreaks(), zone: SchoolCalendarStore().zone, calendar: calendar) : nil, subscriptions: SubscriptionsData.load(), budget: NotedActions.untilPayday(facts: facts, now: now, calendar: calendar), purse: Purse(travel: ArgentTravelData.load(), goals: ArgentSavingsData.load().goals, expenses: ArgentExpensesData.load().expenses, tips: TipsData.load().tips), birth: CTPrefs.birthDate(),
                                goals: ArgentSavingsData.load().goals, contacts: CTContactsView.store.load(defaultValue: []), blocks: HorStores.activeBlocks(ModuleStore.isActive("blocked_periods", in: UserDefaults.standard)),
+                               kept: kept(facts: facts, now: now, calendar: calendar),
                                pay: { (facts: AppFacts, interval: DateInterval, withPlanning: Bool) -> ArgentEstimate? in
                                    let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
                                    if !job.hasRate { return nil }
@@ -37,6 +38,26 @@ enum AskSource {
                                money: { amounts.text(Int(($0 * 100).rounded())) })
         let memos: [BLMemo] = answer.understood && answer.moduleID != "place_memos" ? [] : BLMemosView.store.load(defaultValue: [])
         return AskTopics.orClosest(AskMemos.better(than: answer, question: text, memos: memos, now: now, calendar: calendar), question: text)
+    }
+}
+
+extension AskSource {
+    /// Les données des autres fonctions, seulement celles des fonctions allumées.
+    @MainActor
+    static func kept(facts: AppFacts, now: Date, calendar: Calendar) -> AskKeptData {
+        func isOn(_ id: String) -> Bool { return ModuleStore.isActive(id, in: UserDefaults.standard) }
+        return AskKeptData(swaps: isOn("shift_swaps") ? EchStores.swaps.load(defaultValue: []) : nil,
+                           extra: isOn("extra_time") ? CTExtraTimeView.store.load(defaultValue: []) : [],
+                           tax: {
+                               let year: Int = calendar.component(.year, from: now)
+                               let data: ArgentTaxData = ArgentTaxData.load()
+                               let threshold: Int = data.thresholdCents[String(year)] ?? ArgentTaxThreshold.known(year: year)?.cents ?? 0
+                               let total: ArgentEstimate = ArgentTaxThreshold.everyJob(year: year, facts: facts, closings: PayMonth.closings(isActive: isOn("pay_period")),
+                                                                                       payDates: isOn("pay_date") ? ArgentPayDateData.load() : ArgentPayDateData(), now: now, calendar: calendar) {
+                                   ArgentConfig.load(facts: facts, job: $0)
+                               }
+                               return (total.netCents + (data.otherCents[String(year)] ?? 0), threshold)
+                           })
     }
 }
 

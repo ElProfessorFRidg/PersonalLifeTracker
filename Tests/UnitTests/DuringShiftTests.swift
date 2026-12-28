@@ -123,4 +123,33 @@ final class DuringShiftTests: XCTestCase {
         block.startMinute = nil
         XCTAssertTrue(HorBlockedRules.ownTimes([block], from: day, days: 14, calendar: cal).isEmpty, "une journée sans taf reste à toi")
     }
+
+    /// Ce que d'autres fonctions gardent : échanges, temps en plus, blocages, seuil fiscal, jours de stage.
+    func testAnswersFromWhatOtherToolsKeep() {
+        let day: Date = makeDate(cal, 2027, 1, 13, 15, 30)
+        var facts: AppFacts = AppFacts()
+        var kept: AskKeptData = AskKeptData()
+        func answer(_ line: String, _ blocks: [HorBlock] = []) -> String { return AskRules.answer(line, facts: facts, now: day, calendar: cal, blocks: blocks, kept: kept, money: { "\(Int($0)) €" }).text }
+        kept.swaps = []
+        XCTAssertEqual(answer("qui me doit un créneau ?"), "Personne te doit de créneau.")
+        XCTAssertEqual(answer("j'ai un échange en cours ?"), "Aucun échange en cours.")
+        kept.swaps = [EchSwap(date: makeDate(cal, 2027, 1, 5, 9, 0), person: "Lina", direction: .took, minutes: 240),
+                      EchSwap(date: makeDate(cal, 2027, 1, 8, 9, 0), person: "Sam", direction: .gave, minutes: 180, dueDate: makeDate(cal, 2027, 1, 16, 0, 0))]
+        XCTAssertEqual(answer("qui me doit un créneau ?"), "Lina te doit 4 h.")
+        XCTAssertEqual(answer("à qui je dois un service ?"), "Tu dois 3 h à Sam, avant samedi 16 janvier.")
+        kept.extra = [CTExtraEntry(date: day, label: "Briefing", minutes: 20, paid: "no"), CTExtraEntry(date: day, label: "Briefing", minutes: 15, paid: "yes")]
+        XCTAssertEqual(answer("combien d'heures en plus pas payées ?"), "20 min pas payées en tout.")
+        kept.tax = { (120_000, 569_200) }
+        XCTAssertEqual(answer("je suis imposable ?"), "Non, il te reste 4492 € avant le seuil étudiant.")
+        kept.tax = { (600_000, 569_200) }
+        XCTAssertEqual(answer("je suis imposable ?"), "T'es au-dessus du seuil étudiant de 308 €.")
+        var block: HorBlock = HorBlock(startDay: makeDate(cal, 2027, 1, 1, 0, 0), endDay: makeDate(cal, 2027, 2, 28, 0, 0), startMinute: 18 * 60, endMinute: 20 * 60)
+        block.weekdays = [1]
+        block.reason = "Kiné"
+        XCTAssertEqual(answer("j'ai quoi de bloqué ?", [block]), "Kiné : mardi 19 janvier, de 18:00 à 20:00.")
+        facts.contracts = [ContractFact(kind: .stage, start: makeDate(cal, 2027, 1, 4, 0, 0), end: makeDate(cal, 2027, 1, 29, 0, 0), weeklyHours: 35)]
+        facts.sessions = [SessionFact(activity: .work, start: makeDate(cal, 2027, 1, 11, 9, 0), end: makeDate(cal, 2027, 1, 11, 17, 0))]
+        XCTAssertEqual(answer("combien de jours de stage il me reste ?"), "Il te reste 12 jours, jusqu'à vendredi 29 janvier.")
+        XCTAssertEqual(answer("combien de jours de stage j'ai fait ?"), "1 jour fait.")
+    }
 }

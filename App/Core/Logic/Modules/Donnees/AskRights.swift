@@ -436,6 +436,14 @@ struct AskRights {
 
     private func twoJobs() -> AskAnswer? {
         let isTwo: Bool = says("deux jobs", "2 jobs", "deux tafs", "2 tafs", "deux boulots", "2 boulots", "deux emplois", "2 emplois", "deux contrats", "2 contrats", "deuxieme job", "deuxieme taf", "second job", "autre job en meme temps", "deux employeurs", "deux patrons", "2 patrons", "deuxieme boulot", "deuxieme travail", "second taf", "second boulot", "2e job", "2eme job", "2e taf", "2eme taf", "autre job a cote", "autre taf a cote", "dans deux endroits", "a deux endroits", "dans 2 endroits", "a 2 endroits", "deux endroits differents") || has("cumul")
+        // « Je dépasse le maximum avec mes deux jobs ? » : la semaine, tous jobs réunis.
+        if isTwo, has("depass") || words.contains("max") || words.contains("maximum") {
+            let most: Int = (age ?? 18) < 18 ? 35 : 48
+            let done: Int = facts.minutes(in: FactPeriods.week(now, calendar: calendar), activity: .work, now: now, calendar: calendar)
+            let planned: Int = facts.shifts.filter { $0.activity == .work && $0.start > now && FactPeriods.week(now, calendar: calendar).contains($0.start) }.reduce(0) { $0 + $1.minutes }
+            let isOver: Bool = done + planned > most * 60
+            return reply("\(isOver ? "Oui" : "Non") : \(Formatting.duration(minutes: done + planned)) cette semaine, sur \(most) h au plus.", "Tous tes jobs réunis, planning compris. À vérifier", "age_rules", source: "F1945")
+        }
         guard isTwo, asksRight else { return nil }
         if let years = age, years < 18 { return reply("Oui, mais 8 h par jour et 35 h par semaine en tout.", "Avant 18 ans. À vérifier", "age_rules", source: "F1945") }
         return reply("Oui, mais 10 h par jour et 48 h par semaine en tout.", "44 h en moyenne sur 12 semaines. Regarde si ton contrat a une clause d'exclusivité. À vérifier", "age_rules", source: "F1945")

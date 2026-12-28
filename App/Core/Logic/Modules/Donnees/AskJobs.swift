@@ -35,7 +35,7 @@ enum AskJobs {
 
     /// Ce qui n'a de sens que job par job : le taux, les heures en plus, la fin du contrat. La question à poser à chacun.
     static func perJob(_ words: [String], folded: String) -> String? {
-        let isJob: Bool = DonneesText.hasStem(words, ["job", "boulot", "taf", "employeur", "contrat"])
+        let isJob: Bool = DonneesText.hasStem(words, ["job", "boulot", "taf", "employeur", "contrat", "patron"])
         if isJob, DonneesText.hasStem(words, ["mieux", "plus"]), DonneesText.hasStem(words, ["pai", "paye", "rapport", "gagn"]) { return "mon taux horaire" }
         if isJob, words.contains("chaque") || folded.contains("par job") || folded.contains("par contrat") || folded.contains("par employeur") { return folded }
         if words.contains("taux"), !words.contains("impot"), !words.contains("smic") { return "mon taux horaire" }

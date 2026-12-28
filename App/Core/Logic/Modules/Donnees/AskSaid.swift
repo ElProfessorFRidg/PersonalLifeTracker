@@ -34,9 +34,10 @@ struct AskSaid {
         guard !facts.shifts.contains(where: { $0.start < to && $0.end > from }),
               let hit = HorBlockedRules.blocks(blocks, touching: from, end: to, hardOnly: false, calendar: calendar).first else { return nil }
         let why: String = hit.reason.isEmpty ? "" : " : \(hit.reason)"
+        let what: String = hit.isHard ? "Tu l'as bloqué" : "Tu préfères éviter"
         let when: String = DonneesText.capitalized(DonneesText.ordinal(DonneesText.day(day, calendar: calendar)))
-        guard let start = hit.startMinute, let end = hit.endMinute else { return reply("Tu l'as bloqué\(why).", "\(when), toute la journée.", "blocked_periods") }
-        return reply("Tu l'as bloqué de \(Formatting.clock(minutesFromMidnight: start)) à \(Formatting.clock(minutesFromMidnight: end))\(why).", "\(when). Rien d'autre de prévu.", "blocked_periods")
+        guard let start = hit.startMinute, let end = hit.endMinute else { return reply("\(what)\(why).", "\(when), toute la journée.", "blocked_periods") }
+        return reply("\(what) de \(Formatting.clock(minutesFromMidnight: start)) à \(Formatting.clock(minutesFromMidnight: end))\(why).", "\(when). Rien d'autre de prévu.", "blocked_periods")
     }
 
     /// « Je suis pas dispo mardi soir » : ce que t'as déjà ce jour-là, et où le bloquer.

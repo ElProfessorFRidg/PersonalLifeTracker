@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Demande-moi : lit ce que les autres fonctions gardent. « Qui me doit un créneau ? », « combien de jours de stage il me reste ? », « combien d'heures en plus pas payées ? », « j'ai quoi de bloqué ? », « je suis imposable ? » (tes salaires de l'année face au seuil), « je dépasse le max avec mes deux jobs ? ».
 - Périodes bloquées : une heure bloquée (kiné, sport) n'est plus proposée pour réviser, pour un devoir ni pour « 2 h de sport cette semaine », et « je suis libre mardi soir ? » le dit. Les rendez-vous de l'agenda de l'iPhone, s'il est branché, non plus.
 - « Je suis pas dispo mardi soir », « j'ai fait la fermeture hier », « free 19,99 », « j'ai dépensé 12 hier » et une quinzaine d'autres phrases ont une vraie réponse.
 - Revue de la semaine : chaque session se confirme d'un toucher, sans l'ouvrir. Une semaine vide propose d'en ajouter une.
