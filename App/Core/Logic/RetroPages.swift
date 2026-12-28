@@ -158,7 +158,7 @@ enum RetroPages {
     private static let weekdayShort: [String] = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"]
 
     /// `change` : la phrase face à la période d'avant. `waiting` : sessions pas encore confirmées, laissées de côté.
-    static func all(_ f: RetroFigures, change: String?, waiting: Int, contract: RetroPage?, next: RetroPage?, gross: String?, ending: String) -> [RetroPage] {
+    static func all(_ f: RetroFigures, change: String?, waiting: Int, contract: RetroPage?, next: RetroPage?, gross: String?, tips: String? = nil, ending: String) -> [RetroPage] {
         var pages: [RetroPage] = [opening(f), total(f, change: change, waiting: waiting)]
         if let page = contract { pages.append(page) }
         if f.kind == .week {
@@ -178,7 +178,10 @@ enum RetroPages {
         if let page = day { pages.append(page) }
         pages += [places(f), duo(f), rushHour(f), record(f), f.kind == .year ? calm(f) : nil, nights(f), weekends(f)].compactMap { $0 }
         if let money = gross {
-            pages.append(RetroPage(id: "brut", look: .money, art: .pile(f.main, f.pieces(f.mainMinutes), isGold: true), kicker: "Estimation", big: [money], text: "Brut, sans majoration."))
+            pages.append(RetroPage(id: "brut", look: .money, art: .pile(f.main, f.pieces(f.mainMinutes), isGold: true), kicker: "Estimation", big: [money],
+                                   text: tips.map { "Brut, sans majoration. Et **\($0)** de pourboires." } ?? "Brut, sans majoration."))
+        } else if let tips = tips {
+            pages.append(RetroPage(id: "brut", look: .money, art: .pile(f.main, f.pieces(f.mainMinutes), isGold: true), kicker: "En plus de ta paie", big: [tips], text: "De pourboires."))
         }
         if f.kind == .year, let page = city(f) { pages.append(page) }
         pages.append(jarPage(f, ending))

@@ -136,6 +136,13 @@ enum OutilsValues {
         return OutilsValue(text: inDays(days), caption: "prochaine paie", activity: .work)
     }
 
+    /// Ce que tu peux dépenser par jour, sinon le jour de la paie.
+    static func untilPayday(_ plan: UntilPayday.Plan?, rule: ArgentPayDayRule?, now: Date, calendar: Calendar, money: (Double) -> String) -> OutilsValue? {
+        guard let plan = plan else { return payDay(rule: rule, now: now, calendar: calendar) }
+        if plan.free < 0 { return OutilsValue(text: money(PayMath.units(fromCents: -plan.free)), caption: "manquent avant la paie") }
+        return OutilsValue(text: money(PayMath.units(fromCents: plan.perDay)), caption: "par jour jusqu'à la paie")
+    }
+
     /// Jours avant la fin du contrat en cours, quand elle est dans les trois mois.
     static func contractEnd(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
         let today: Date = calendar.startOfDay(for: now)
@@ -296,6 +303,15 @@ enum OutilsValues {
         if target <= 0 { return nil }
         let saved: Int = goals.reduce(0) { $0 + min($1.savedCents, $1.targetCents) }
         return OutilsValue(text: "\(saved * 100 / target)\u{00A0}%", caption: "mis de côté", done: Double(saved), target: Double(target))
+    }
+
+    /// Ce mois-ci, sinon celui d'avant : le 1er, la tuile ne se vide pas.
+    static func tips(_ all: [Tip], now: Date, calendar: Calendar, money: (Double) -> String) -> OutilsValue? {
+        for (offset, name) in [(0, "de pourboires ce mois"), (-1, "de pourboires le mois dernier")] {
+            let cents: Int = Tips.total(all, in: FactPeriods.month(now, calendar: calendar, offset: offset))
+            if cents > 0 { return OutilsValue(text: money(PayMath.units(fromCents: cents)), caption: name) }
+        }
+        return nil
     }
 
     /// À ta charge ce mois-ci. Nil sans frais noté.

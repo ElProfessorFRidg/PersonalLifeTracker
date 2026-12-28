@@ -811,7 +811,7 @@ enum RetroMoney {
         let calendar: Calendar = Calendar.current
         return RetroRules.make(kind, interval: interval, facts: facts,
                                gross: gross(facts, interval: interval, settings: settings, isPayActive: modules.isActive("pay"), now: now, calendar: calendar),
-                               now: now, calendar: calendar)
+                               tips: tips(interval, settings: settings, isActive: modules.isActive("tips")), now: now, calendar: calendar)
     }
 
     /// Un contrat entier, avec sa paie.
@@ -822,7 +822,14 @@ enum RetroMoney {
         guard let interval = RetroJob.interval(contract, calendar: calendar) else { return nil }
         let own: AppFacts = RetroJob.facts(contract, in: facts, calendar: calendar)
         return RetroRules.make(contract: contract, facts: facts, gross: gross(own, interval: interval, settings: settings, isPayActive: modules.isActive("pay"), now: now, calendar: calendar),
-                               now: now, calendar: calendar)
+                               tips: tips(interval, settings: settings, isActive: modules.isActive("tips")), now: now, calendar: calendar)
+    }
+
+    /// Les pourboires notés pendant la période.
+    static func tips(_ interval: DateInterval, settings: AppSettings, isActive: Bool) -> String? {
+        if !isActive || UserDefaults.standard.bool(forKey: PayPreferences.Key.hideAmounts) { return nil }
+        let cents: Int = Tips.total(TipsData.load().tips, in: interval)
+        return cents > 0 ? settings.formatMoney(PayMath.units(fromCents: cents)) : nil
     }
 
     static func gross(_ facts: AppFacts, interval: DateInterval, settings: AppSettings, isPayActive: Bool, now: Date, calendar: Calendar) -> String? {

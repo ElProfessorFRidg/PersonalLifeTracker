@@ -161,6 +161,19 @@ final class RetroRulesTests: XCTestCase {
         XCTAssertEqual(page(retro, "bocal")?.kicker, "Bien joué. L'année n'est pas finie, profites-en.")
     }
 
+    /// Les pourboires notés sont dans le récap, avec le brut ou tout seuls. Jamais sur une semaine.
+    func testTipsAreInTheRecap() {
+        var known: AppFacts = facts((1...8).map { taf(10, $0, hours: 4) } + [taf(11, 10, hours: 5), taf(11, 12, hours: 5)])
+        known.sessions.sort { $0.start < $1.start }
+        let interval: DateInterval = FactPeriods.year(day(12, 24), calendar: cal)
+        func made(_ gross: String?, _ tips: String?) -> Retro? {
+            return RetroRules.make(.year, interval: interval, facts: known, gross: gross, tips: tips, now: day(12, 24, 9), calendar: cal)
+        }
+        XCTAssertEqual(text(made("≈ 512 €", "48 €"), "brut"), "Brut, sans majoration. Et **48 €** de pourboires.")
+        XCTAssertEqual(big(made(nil, "48 €"), "brut"), "48 €")
+        XCTAssertNil(page(made(nil, nil), "brut"))
+    }
+
     /// Le bocal se partage : jamais de lieu ni d'argent, même quand les pages en parlent.
     func testTheJarKeepsPlaceAndMoneyOut() {
         let retro: Retro? = year((1...8).map { taf(10, $0, hours: 4) } + [taf(11, 10, hours: 5), taf(11, 12, hours: 5)], gross: "≈ 512,40 €")

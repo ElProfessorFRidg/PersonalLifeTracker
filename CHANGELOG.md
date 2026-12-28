@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 28 décembre
+- Pourboires : leur total du mois est sur la tuile d'Outils, dans Récaps et dans la page argent du récap du mois, de l'année ou du contrat.
+- Jusqu'à la paie : « À rendre » rappelle ce que tu dois à quelqu'un. Sa tuile dans Outils montre ce que tu peux dépenser par jour, ou le jour de la paie.
 - Accueil, du jeudi au dimanche : tes semaines se ressemblent et la prochaine est vide ? « Ta semaine est prête », deux touchers et elle est au planning. « C'est pas mes horaires » l'arrête pour de bon.
 - Ajouter des créneaux depuis Habitudes, Rotation, Plannings proposés ou une demande de dernière minute : un seul toucher, annulable, sans « Ajouter ? ». Habitudes saute aussi tes heures bloquées.
 - Tes horaires types s'apprennent aussi avec tes heures faites : même sans planning rentré, l'app propose tes créneaux, ta semaine et ta rotation. 8 h 52, 9 h 03, 8 h 58 un samedi, c'est ton 9 h. Une semaine qui a un planning garde le sien. « Mêmes horaires que la semaine dernière » et « samedi fermeture » les lisent aussi.

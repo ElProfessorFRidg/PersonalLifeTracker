@@ -34,6 +34,7 @@ private struct UntilPaydayBody: View {
                 if let plan = plan {
                     if plan.free < 0 { help }
                     leaving(plan)
+                    toGiveBack
                 }
             }, settings: {
                 keepCard
@@ -181,6 +182,27 @@ private struct UntilPaydayBody: View {
                 }
                 .buttonStyle(.pltRow)
                 .simultaneousGesture(TapGesture().onEnded { turnOn(Subscriptions.moduleID) })
+            }
+        }
+    }
+
+    /// Ce que tu dois à quelqu'un : pas compté dans « par jour », personne n'a donné de date.
+    @ViewBuilder
+    private var toGiveBack: some View {
+        let people: [Debts.Person] = Debts.people(DebtsData.load()).filter { !$0.isOwed }
+        if !people.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTSectionHeader(title: "À rendre")
+                PLTListGroup {
+                    ForEach(people.indices, id: \.self) { (index: Int) in
+                        NavigationLink {
+                            PLTLazyScreen { DebtsView() }
+                        } label: {
+                            PLTRow(title: DonneesText.capitalized(people[index].name), value: money.text(people[index].amount), showsChevron: true, showsSeparator: index < people.count - 1)
+                        }
+                        .buttonStyle(.pltRow)
+                    }
+                }
             }
         }
     }

@@ -17,6 +17,15 @@ final class UntilPaydayTests: XCTestCase {
         return Subscription(id: name, name: name, cents: cents, anchor: makeDate(calendar, 2026, 11, day, 0, 0), made: now)
     }
 
+    func testTileSaysHowMuchADay() {
+        func tile(_ plan: UntilPayday.Plan?) -> OutilsValue? {
+            return OutilsValues.untilPayday(plan, rule: rule, now: now, calendar: calendar) { (amount: Double) -> String in "\(Int(amount)) €" }
+        }
+        XCTAssertEqual(tile(plan(18_000)), OutilsValue(text: "10 €", caption: "par jour jusqu'à la paie"))
+        XCTAssertEqual(tile(plan(1_000, keep: 3_000)), OutilsValue(text: "20 €", caption: "manquent avant la paie"))
+        XCTAssertEqual(tile(nil)?.caption, "prochaine paie")
+    }
+
     func testSharesWhatIsLeft() {
         let one: UntilPayday.Plan? = plan(18_000)
         XCTAssertEqual(one?.payday, makeDate(calendar, 2027, 1, 29, 0, 0))

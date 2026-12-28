@@ -24,6 +24,16 @@ final class OutilsValuesTests: XCTestCase {
         XCTAssertEqual(value, OutilsValue(text: "3 h", caption: "sur 13 h, 1 à confirmer", activity: .work, done: 180, planned: 180, target: 780))
     }
 
+    func testTipsShowTheMonthThenTheLastOne() {
+        func value(_ tips: [Tip]) -> OutilsValue? {
+            return OutilsValues.tips(tips, now: nov17(20, 0), calendar: cal) { (amount: Double) -> String in "\(Int(amount)) €" }
+        }
+        let october: Tip = Tip(date: makeDate(cal, 2026, 10, 30, 22, 0), cents: 2_500)
+        XCTAssertEqual(value([october, Tip(date: nov16(17, 0), cents: 800)]), OutilsValue(text: "8 €", caption: "de pourboires ce mois"))
+        XCTAssertEqual(value([october])?.caption, "de pourboires le mois dernier")
+        XCTAssertNil(value([]))
+    }
+
     func testEmptyTileSaysWhatIsMissing() {
         var facts: AppFacts = AppFacts()
         let now: Date = nov17(20, 0)

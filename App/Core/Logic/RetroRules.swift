@@ -182,17 +182,17 @@ enum RetroRules {
     // MARK: Quoi
 
     /// Nil quand il n'y a pas assez de sessions. `gross` : brut estimé déjà écrit, nil si la Paie est coupée ou les montants masqués.
-    static func make(_ kind: RetroKind, interval: DateInterval, facts all: AppFacts, gross: String?, now: Date, calendar: Calendar) -> Retro? {
-        return make(kind, interval: interval, contract: nil, facts: all, gross: gross, now: now, calendar: calendar)
+    static func make(_ kind: RetroKind, interval: DateInterval, facts all: AppFacts, gross: String?, tips: String? = nil, now: Date, calendar: Calendar) -> Retro? {
+        return make(kind, interval: interval, contract: nil, facts: all, gross: gross, tips: tips, now: now, calendar: calendar)
     }
 
     /// Un contrat entier, avec les heures de ce job seulement.
-    static func make(contract: ContractFact, facts: AppFacts, gross: String?, now: Date, calendar: Calendar) -> Retro? {
+    static func make(contract: ContractFact, facts: AppFacts, gross: String?, tips: String? = nil, now: Date, calendar: Calendar) -> Retro? {
         guard let interval = RetroJob.interval(contract, calendar: calendar) else { return nil }
-        return make(.job, interval: interval, contract: contract, facts: RetroJob.facts(contract, in: facts, calendar: calendar), gross: gross, now: now, calendar: calendar)
+        return make(.job, interval: interval, contract: contract, facts: RetroJob.facts(contract, in: facts, calendar: calendar), gross: gross, tips: tips, now: now, calendar: calendar)
     }
 
-    private static func make(_ kind: RetroKind, interval: DateInterval, contract: ContractFact?, facts all: AppFacts, gross: String?, now: Date, calendar: Calendar) -> Retro? {
+    private static func make(_ kind: RetroKind, interval: DateInterval, contract: ContractFact?, facts all: AppFacts, gross: String?, tips: String?, now: Date, calendar: Calendar) -> Retro? {
         let facts: AppFacts = all.confirmed
         // Un contrat ne raconte que le taf : les cours restent pour compter les vrais jours de repos.
         var told: AppFacts = facts
@@ -209,7 +209,7 @@ enum RetroRules {
         let pages: [RetroPage] = RetroPages.all(figures, change: change, waiting: waiting,
                                                 contract: isWeek ? contractPage(facts: all, interval: interval, now: now, calendar: calendar) : nil,
                                                 next: isWeek ? nextWeekPage(facts: facts, interval: interval, calendar: calendar) : nil,
-                                                gross: isWeek ? nil : gross,
+                                                gross: isWeek ? nil : gross, tips: isWeek ? nil : tips,
                                                 ending: contract.map { RetroJob.ending($0.kind) } ?? ending(kind, interval: interval, now: now, calendar: calendar))
         let looks: [RetroLook] = figures.theme.looks(pages.map { ($0.art, $0.look) })
         let dressed: [RetroPage] = zip(pages, looks).map { (page: RetroPage, look: RetroLook) -> RetroPage in

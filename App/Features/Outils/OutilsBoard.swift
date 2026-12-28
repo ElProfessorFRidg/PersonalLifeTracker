@@ -112,6 +112,10 @@ final class OutilsCache {
         case "pay_date":
             let key: String = ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey
             return OutilsValues.payDay(rule: ArgentPayDateData.load().rules[key], now: now, calendar: calendar)
+        case "until_payday":
+            let key: String = ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey
+            return OutilsValues.untilPayday(NotedActions.untilPayday(facts: facts, now: now, calendar: calendar), rule: ArgentPayDateData.load().rules[key],
+                                            now: now, calendar: calendar, money: money)
         case "employment":
             return OutilsValues.contractEnd(facts: facts, now: now, calendar: calendar)
         case "weekly_review":
@@ -157,6 +161,8 @@ final class OutilsCache {
         case "wake_alarm":
             let alarms: [WakeAlarm] = WakeAlarmService.alarms(facts: facts, settings: WakeAlarmService.store.load(defaultValue: WakeAlarmSettings()))
             return OutilsValues.wake(alarms.first(where: { $0.isOn })?.date, now: now, calendar: calendar)
+        case "tips":
+            return OutilsValues.tips(TipsData.load().tips, now: now, calendar: calendar, money: money)
         case "savings":
             return OutilsValues.savings(ArgentSavingsData.load().goals)
         case "expenses":

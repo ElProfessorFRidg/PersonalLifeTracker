@@ -124,11 +124,15 @@ struct BLRecapsView: View {
         if modules.isActive("pay"), let gross = facts.grossEstimate(in: interval, now: Date(), calendar: calendar) {
             list.append(("Brut estimé, sans majoration", "≈\u{00A0}" + settings.privateMoney(gross)))
         }
+        if modules.isActive("tips") {
+            let tips: Int = Tips.total(TipsData.load().tips, in: interval)
+            if tips > 0 { list.append(("Pourboires", settings.privateMoney(PayMath.units(fromCents: tips)))) }
+        }
         return list
     }
 
     private func shareText(_ cards: [(String, String)]) -> String {
-        let hidden: Set<String> = hideSensitive ? ["Lieu principal", "Brut estimé, sans majoration"] : []
+        let hidden: Set<String> = hideSensitive ? ["Lieu principal", "Brut estimé, sans majoration", "Pourboires"] : []
         let body: [String] = cards.filter { !hidden.contains($0.0) }.map { "\($0.0) : \($0.1)" }
         return (["Mon bilan, \(title)"] + body).joined(separator: "\n")
     }
