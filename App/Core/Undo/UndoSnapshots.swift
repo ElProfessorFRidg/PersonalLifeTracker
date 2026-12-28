@@ -30,7 +30,8 @@ enum UndoSnapshots {
                                                                exportedAt: now)
         document.formatVersion = DataExport.currentFormatVersion
         try BackupRecords.fill(&document, context: context)
-        if !DemoMode.shared.isOn { document.moduleFiles = breaksFile(directory: BackupSideData.defaultDirectory()) }
+        // Une app vide reste vide : pas d'instantané pour un fichier de pauses sans session.
+        if !document.isEmpty, !DemoMode.shared.isOn { document.moduleFiles = breaksFile(directory: BackupSideData.defaultDirectory()) }
         return document
     }
 

@@ -220,3 +220,4 @@ Jours en rangées et gens en colonnes : le lecteur mélangeait les colonnes sans
 - 28/12 : le net du mois donnait deux chiffres selon l'écran (jour de clôture ou mois civil). Un chiffre montré à deux endroits vient d'une seule fonction, avec un test qui compare les deux.
 - 28/12 : plusieurs listes n'avaient que « Supprimer », et une faute de frappe obligeait à tout refaire. Chaque liste où on ajoute permet aussi de modifier.
 - 28/12 : le banc de test n'avait pas les tests de réglage des lieux, alors qu'une règle changeait. Avant de changer une règle, vérifier que ses tests tournent dans le banc.
+- 28/12 : deux nouveautés pointaient vers « core », qui n'a pas d'écran, et l'instantané du jour se créait sur une app vide. Ces deux tests n'existent que sur Mac : quand un changement touche les nouveautés ou les instantanés, relire NewsTests et UndoTests avant d'envoyer.
