@@ -81,8 +81,10 @@ struct AskNow {
     /// « Je peux partir ? », « je repars quand ? » en plein service, pointé ou non.
     private func leaving() -> AskAnswer? {
         let asks: Bool = ["je pars quand", "quand je pars", "je repars quand", "quand je repars", "je peux partir", "je peux partir quand", "quand je peux partir", "je peux y aller", "je peux m en aller"].contains(folded)
-        guard asks || words.contains("pars") && says("dans combien"),
-              let shift = ShiftChain.merged(facts.shifts).first(where: { $0.activity == .work && $0.start <= now && $0.end > now }) else { return nil }
+        guard asks || words.contains("pars") && says("dans combien") else { return nil }
+        guard let shift = ShiftChain.merged(facts.shifts).first(where: { $0.activity == .work && $0.start <= now && $0.end > now }) else {
+            return folded.contains("peux") && facts.running == nil ? AskAnswer(text: "Rien ne te retient, aucun taf en cours.", basis: nil, understood: true) : nil
+        }
         let left: Int = max(1, Int((shift.end.timeIntervalSince(now) / 60).rounded(.up)))
         return reply("Dans \(Formatting.duration(minutes: left)), à \(Formatting.clock(shift.end, calendar: calendar)).", AskNow.planning, "end_of_day_countdown")
     }

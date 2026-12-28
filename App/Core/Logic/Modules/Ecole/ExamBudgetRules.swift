@@ -60,13 +60,17 @@ enum ExamBudgetRules {
         return left <= 0 ? left : min(left, room)
     }
 
-    /// Travail de la semaine : ce qui est fait plus ce qui est prévu et pas encore commencé.
+    /// Travail de la semaine : ce qui est fait, confirmé ou pas encore, plus ce qui est prévu et pas encore commencé.
     static func workMinutes(facts: AppFacts, week: DateInterval, now: Date, calendar: Calendar) -> Int {
-        let done: Int = facts.minutes(in: week, activity: .work, now: now, calendar: calendar)
         let planned: Int = facts.withoutLeaveShifts(calendar: calendar).shifts
             .filter { $0.activity == .work && $0.start > now && $0.start >= week.start && $0.start < week.end }
             .reduce(0) { (sum: Int, s: ShiftFact) -> Int in return sum + s.minutes }
-        return done + planned
+        return doneMinutes(facts: facts, week: week, now: now, calendar: calendar) + planned
+    }
+
+    static func doneMinutes(facts: AppFacts, week: DateInterval, now: Date, calendar: Calendar) -> Int {
+        return facts.minutes(in: week, activity: .work, now: now, calendar: calendar)
+            + facts.minutes(in: week, activity: .work, waiting: true, now: now, calendar: calendar)
     }
 
     /// Minutes de cours et nombre de jours de cours (les créneaux qui se chevauchent comptent une fois).

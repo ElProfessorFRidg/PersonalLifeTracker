@@ -97,10 +97,13 @@ enum AskRules {
             if let each = AskJobs.perJob(words, folded: folded), let all = AskJobs.joined(jobs.map { ($0.name, again(each, $0)) }) { return all }
         }
         facts = facts.withoutLeaveShifts(calendar: calendar)
+        // `seen` : tout ce qui est vu, pour dire quand et où. `facts` : ce qui compte, comme Statistiques et Paie.
+        let seen: AppFacts = facts
+        facts.sessions = facts.sessions.filter { $0.isConfirmed || $0.isRunning }
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar)
 
         if let current = withoutActuallyEscaping(money, do: { (money: @escaping (Double) -> String) -> AskAnswer? in
-            AskNow(words: words, folded: folded, facts: facts, now: now, calendar: calendar, money: money).answer()
+            AskNow(words: words, folded: folded, facts: seen, now: now, calendar: calendar, money: money).answer()
         }) { return current }
         if let mission = AskMission(words: words, folded: folded, facts: facts, now: now, calendar: calendar, birth: birth).answer() { return mission }
         if let status = AskApprentice(words: words, folded: folded, facts: facts, classes: classes, birth: birth, now: now, calendar: calendar).answer() { return status }
@@ -116,13 +119,13 @@ enum AskRules {
         if let outside = AskOutside(words: words, folded: folded, facts: facts, now: now, calendar: calendar, birth: birth).answer() { return outside }
         if let straight = AskStraight(words: words, folded: folded, facts: facts, classes: classes, now: now, calendar: calendar).answer() { return straight }
         if let plain = withoutActuallyEscaping(money, do: { (money: @escaping (Double) -> String) -> AskAnswer? in
-            AskPlain(words: words, folded: folded, facts: facts, now: now, calendar: calendar, money: money).answer()
+            AskPlain(words: words, folded: folded, facts: seen, now: now, calendar: calendar, money: money).answer()
         }) { return plain }
         if let maybe = withoutActuallyEscaping(money, do: { (money: @escaping (Double) -> String) -> AskAnswer? in
             AskIf(words: words, folded: folded, question: question, facts: facts, school: school, now: now, calendar: calendar, netRatio: netRatio, money: money).answer()
         }) { return maybe }
         if let service = AskService(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return service }
-        if let night = AskNight(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer(money: money) { return night }
+        if let night = AskNight(words: words, folded: folded, facts: seen, now: now, calendar: calendar).answer(money: money) { return night }
         if let sum = AskSums(words: words, folded: folded, question: question, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money).answer() { return sum }
         let isLeftover: Bool = DonneesText.hasStem(words, ["rest"]) && DonneesText.hasStem(words, ["loyer", "apres"])
         // « J'ai reçu ma paie, il manque 50 € » : à réclamer, pas à gagner.
@@ -156,9 +159,9 @@ enum AskRules {
         if let text = AskPurse(words: words, folded: folded, purse: purse, facts: facts, now: now, calendar: calendar, money: money).answer() { return text }
         if let right = AskRights(words: words, folded: folded, facts: facts, birth: birth, netRatio: netRatio, now: now, calendar: calendar).answer() { return right }
         if let day = AskWorkday(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return day }
-        if let days = AskDays(words: words, folded: folded, facts: facts, classes: classes, school: school, knowsHomework: homework != nil, now: now, calendar: calendar).answer() { return days }
-        if let near = AskNear(words: words, folded: folded, facts: facts, knowsTeam: team != nil, hasGrades: !Grades.current(marks).isEmpty, now: now, calendar: calendar).answer() { return near }
-        if let common = AskEveryday(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return common }
+        if let days = AskDays(words: words, folded: folded, facts: seen, classes: classes, school: school, knowsHomework: homework != nil, now: now, calendar: calendar).answer() { return days }
+        if let near = AskNear(words: words, folded: folded, facts: seen, knowsTeam: team != nil, hasGrades: !Grades.current(marks).isEmpty, now: now, calendar: calendar).answer() { return near }
+        if let common = AskEveryday(words: words, folded: folded, facts: seen, now: now, calendar: calendar).answer() { return common }
         let number: AskAnswer? = withoutActuallyEscaping(money) { (money: @escaping (Double) -> String) -> AskAnswer? in
             AskNumbers(words: words, folded: folded, facts: facts, now: now, calendar: calendar, netRatio: netRatio, money: money).answer()
         }
@@ -196,7 +199,7 @@ enum AskRules {
             let asked: AskPeriod = period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.day(now, calendar: calendar), label: "aujourd'hui")
             // Un seul jour se raconte. Une semaine se compte : la suite répond.
             if asked.interval.duration < 26 * 3600 {
-                let story: String? = QuoDayStory.story(day: asked.interval.start, facts: facts, calendar: calendar)
+                let story: String? = QuoDayStory.story(day: asked.interval.start, facts: seen, calendar: calendar)
                 return AskAnswer(text: story ?? "Rien de noté \(asked.label).", basis: nil, understood: true)
             }
         }
@@ -242,7 +245,7 @@ enum AskRules {
         if words.contains("combien") || (hoursNamed && !asksWhen) || (past && (topic || words.contains("fait"))) || isFollowUp {
             // « Combien j'ai mangé » : aucun mot connu, donc pas de réponse à côté.
             if !topic && !hoursNamed && !isFollowUp && !words.contains("fait") { return AskMiss.answer(words, question: question, now: now, calendar: calendar) ?? unknown }
-            return hours(words, facts: facts, now: now, calendar: calendar)
+            return hours(words, facts: seen, now: now, calendar: calendar)
         }
         if topic || (asksWhen && words.contains("creneau")) {
             let answer: AskAnswer = planning(words, facts: facts, now: now, calendar: calendar)
@@ -364,12 +367,10 @@ enum AskRules {
            let day = DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true) {
             return planned(AskPeriod(interval: FactPeriods.day(day, calendar: calendar), label: DonneesText.day(day, calendar: calendar)), kind: kind, facts: facts, now: now)
         }
-        let count: Int = facts.sessions.filter { $0.activity == kind && $0.start >= p.interval.start && $0.start < p.interval.end }.count
+        let count: Int = facts.sessions(in: p.interval, activity: kind, now: now).count
         let what: String = kind == .work ? "taf" : "cours"
         if words.contains("cours"), DonneesText.hasStem(words, ["taf", "boulot", "travail", "tout", "total"]) { return both(p, facts: facts, now: now, calendar: calendar) }
-        var pending: AppFacts = all
-        pending.sessions = all.sessions.filter { !$0.isConfirmed && $0.end != nil }
-        let waiting: Int = pending.minutes(in: p.interval, activity: kind, now: now, calendar: calendar)
+        let waiting: Int = all.minutes(in: p.interval, activity: kind, waiting: true, now: now, calendar: calendar)
         let aside: String? = waiting > 0 ? "\(Formatting.duration(minutes: waiting)) à confirmer, pas comptées." : nil
         if count == 0 { return AskAnswer(text: "J'ai aucune heure de \(what) notée \(p.label).", basis: aside, understood: true) }
         let minutes: Int = facts.minutes(in: p.interval, activity: kind, now: now, calendar: calendar)
@@ -444,7 +445,7 @@ enum AskRules {
                                  basis: "Tes heures notées plus \(DonneesText.plural(next.count, "créneau prévu", "créneaux prévus")), sans majoration ni prime.", understood: true)
             }
         }
-        let count: Int = facts.sessions.filter { $0.activity == .work && $0.start >= p.interval.start && $0.start < p.interval.end }.count
+        let count: Int = facts.sessions(in: p.interval, activity: .work, now: now).count
         if count == 0 { return AskAnswer(text: "J'ai aucune heure de taf notée \(p.label), donc rien à estimer.", basis: nil, understood: true) }
         guard let gross = facts.grossEstimate(in: p.interval, now: now, calendar: calendar) else {
             return AskAnswer(text: "Je connais pas ton taux horaire. Ajoute-le dans ton contrat et je te réponds.", basis: nil, understood: true)

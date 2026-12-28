@@ -39,6 +39,6 @@ struct AskNight {
         }
         guard DonneesText.hasStem(words, ["fait", "boss", "travail", "heure", "taf"]) else { return nil }
         let minutes: Int = night.countedMinutes(base: facts.base, now: now, calendar: calendar)
-        return AskAnswer(text: "\(Formatting.duration(minutes: minutes)) cette nuit.", basis: "\(when).", understood: true, moduleID: "day_replay")
+        return AskAnswer(text: "\(Formatting.duration(minutes: minutes)) cette nuit\(night.isConfirmed ? "" : ", à confirmer").", basis: "\(when).", understood: true, moduleID: "day_replay")
     }
 }

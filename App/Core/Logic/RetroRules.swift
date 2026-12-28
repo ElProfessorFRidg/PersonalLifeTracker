@@ -111,12 +111,13 @@ enum RetroRules {
 
     // MARK: Rappels
 
-    /// Ce qui est fait, plus ce qui reste au planning.
+    /// Ce qui est fait, confirmé ou pas encore, plus ce qui reste au planning : une prévision, dite avec « ≈ ».
     private static func workMinutes(_ period: DateInterval, facts: AppFacts, now: Date, calendar: Calendar) -> Int {
         let ahead: Int = facts.shifts.filter {
             $0.activity == .work && $0.start > now && $0.start >= period.start && $0.start < period.end && !PlanningWeekRules.isOnLeave($0, leaves: facts.leaves, calendar: calendar)
         }.reduce(0) { $0 + $1.minutes }
         return ahead + facts.minutes(in: period, activity: .work, now: now, calendar: calendar)
+            + facts.minutes(in: period, activity: .work, waiting: true, now: now, calendar: calendar)
     }
 
     /// « ≈ 52 h de taf, 8 h de plus que le mois d'avant. »

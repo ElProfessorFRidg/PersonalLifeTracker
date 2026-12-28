@@ -108,6 +108,21 @@ final class TextsRandomTests: XCTestCase {
                 if let retro = RetroRules.make(kind, interval: interval, facts: facts, gross: nil, now: now, calendar: cal) { said.append(("récap", texts(retro.pages))) }
             }
             if let contract = facts.contracts.first, let retro = RetroRules.make(contract: contract, facts: facts, gross: nil, now: now, calendar: cal) { said.append(("récap de contrat", texts(retro.pages))) }
+            let talk: WorkMessageFacts = WorkMessageFacts.make(facts: facts, boss: "Karim", me: "Léa", now: now, calendar: cal)
+            for kind in WorkMessageKind.allCases {
+                for formal in [true, false] {
+                    said.append(("message \(kind.rawValue)", [WorkMessage.text(kind, facts: talk, formal: formal, delay: 15, day: now.addingTimeInterval(4 * 86_400), now: now, calendar: cal)]))
+                }
+            }
+            let nudges: [ModuleNudge?] = [HoursRaise.nudge(facts, now: now, calendar: cal), SickPay.nudge(facts, now: now, calendar: cal), ClosedHolidays.nudge(facts, now: now, calendar: cal),
+                                          JobPerks.nudge(facts, data: JobPerksData(), birth: nil, now: now, calendar: cal), Appointments.nudge(facts: facts, now: now, calendar: cal)]
+            said.append(("propositions", nudges.compactMap { $0 }.flatMap { [$0.title, $0.message] }))
+            said.append(("brief", QuoBriefRules.reminders(facts: facts, settings: QuoBriefSettings(), now: now, calendar: cal).flatMap { [$0.title, $0.body] }))
+            if let story = QuoDayStory.story(day: now, facts: facts, calendar: cal) { said.append(("journée", [story])) }
+            if let contract = facts.contracts.first {
+                said.append(("droits", texts(JobPerks.list(contract: contract, facts: facts, birth: nil, nets: [], now: now, calendar: cal).map { ($0.value, $0.detail) })))
+                for kind in JobPerkKind.allCases { said.append(("courrier", [JobPerks.message(kind, contract: contract, formal: true, name: "Léa", calendar: cal)].compactMap { $0 })) }
+            }
             for question in questions {
                 let answer: AskAnswer = AskRules.answer(question, facts: facts, now: now, calendar: cal, netRatio: 79, money: { "\(Int($0)) €" })
                 said.append((question, [answer.text] + [answer.basis].compactMap { $0 }))

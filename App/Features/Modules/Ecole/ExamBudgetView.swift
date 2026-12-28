@@ -29,7 +29,7 @@ struct ExamBudgetView: View {
         let load = ExamBudgetRules.classLoad(classes, week: week, calendar: calendar)
         let budget: ExamBudget = ExamBudgetRules.budget(classMinutes: load.minutes, classDays: load.days, settings: settings)
         let work: Int = ExamBudgetRules.workMinutes(facts: facts, week: week, now: now, calendar: calendar)
-        let done: Int = facts.minutes(in: week, activity: .work, now: now, calendar: calendar)
+        let done: Int = ExamBudgetRules.doneMinutes(facts: facts, week: week, now: now, calendar: calendar)
         let revisionDone: Int = ExamBudgetRules.revisionDoneMinutes(facts: facts, week: week, now: now, calendar: calendar)
         let room: Int = ExamBudgetRules.room(classes: classes, revisionDone: revisionDone, plannedMinutes: max(0, work - done), settings: settings,
                                              week: week, now: now, calendar: calendar)

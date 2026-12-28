@@ -159,9 +159,10 @@ struct AppFacts: Equatable {
     }
 
     /// Minutes faites dans l'intervalle, additionnées à la seconde : le même total que Statistiques et Paie.
-    func minutes(in interval: DateInterval, activity: ActivityType, now: Date, calendar: Calendar) -> Int {
+    /// Une session à confirmer ne compte pas encore ; `waiting` donne celles-là, et elles seules.
+    func minutes(in interval: DateInterval, activity: ActivityType, waiting: Bool = false, now: Date, calendar: Calendar) -> Int {
         return sessions.reduce(0) { (sum: Int, s: SessionFact) -> Int in
-            s.activity == activity ? sum + s.countedSeconds(in: interval, base: base, now: now, calendar: calendar) : sum
+            s.activity == activity && s.isConfirmed != waiting ? sum + s.countedSeconds(in: interval, base: base, now: now, calendar: calendar) : sum
         } / 60
     }
 
@@ -212,7 +213,7 @@ struct AppFacts: Equatable {
     func grossEstimate(in interval: DateInterval, now: Date, calendar: Calendar) -> Double? {
         var total: Double = 0
         var found: Bool = false
-        for s in sessions where s.activity == .work && s.overlaps(interval, now: now) {
+        for s in sessions where s.activity == .work && s.isConfirmed && s.overlaps(interval, now: now) {
             guard let c = contract(on: s.start, placeID: s.placeID, calendar: calendar), let rate = hourlyGross(on: s.start, contract: c) else { continue }
             found = true
             total += Double(s.countedSeconds(in: interval, base: base, now: now, calendar: calendar)) / 3600 * rate

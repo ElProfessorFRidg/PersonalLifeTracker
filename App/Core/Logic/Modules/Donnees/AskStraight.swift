@@ -16,7 +16,7 @@ struct AskStraight {
     }
 
     func answer() -> AskAnswer? {
-        for one in [tillTheEnd, monthTotal, monthMissing, nextOnes, trueRate, pauseTime, takenHours, payDay, elsewhere, homeTonight, sameTime, wifi, edgeDay, restBetween, readSlip, otherHours, contractOver, kilometres, sleepEnough, forgottenBreak] {
+        for one in [tillTheEnd, monthTotal, monthMissing, nextOnes, trueRate, pauseTime, takenHours, payDay, elsewhere, homeTonight, sameTime, wifi, edgeDay, moreHours, restBetween, readSlip, otherHours, contractOver, kilometres, sleepEnough, forgottenBreak] {
             if let found = one() { return found }
         }
         return nil
@@ -140,21 +140,46 @@ struct AskStraight {
         return reply("Non, rien ne se chevauche \(name).", "D'après ton planning et ton emploi du temps.")
     }
 
-    /// « Je finis tard quel jour ? », « je commence tôt quand ? » : parmi les jours prévus.
+    /// « Je peux bosser plus cette semaine ? » : où t'en es, face au maximum d'une semaine.
+    private func moreHours() -> AskAnswer? {
+        guard words.contains("peux") || words.contains("puis"), words.contains("plus"), has("boss", "travail", "heure"), !has("gagn", "paye", "chef", "patron", "contrat", "pas", "combien", "suppl", "complem", "refus", "non"),
+              let week = Optional(AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.week(now, calendar: calendar), label: "cette semaine")),
+              week.interval.duration > 6 * 86_400, week.interval.duration < 8 * 86_400, week.interval.end > now else { return nil }
+        let sum: (done: Int, ahead: Int) = workMinutes(in: week.interval)
+        let total: Int = sum.done + sum.ahead
+        // À temps partiel, c'est le contrat qui limite, bien avant les 48 h.
+        if let contract = facts.weekContract(on: max(now, week.interval.start), calendar: calendar), contract.weeklyHours > 0, contract.weeklyHours < 35 {
+            let signed: Int = Int((contract.weeklyHours * 60).rounded())
+            var answer: AskAnswer = reply("\(total == 0 ? "Rien de prévu" : "T'es à \(Formatting.duration(minutes: total))") \(week.label), sur \(Formatting.duration(minutes: signed)) de contrat.",
+                                          "À temps partiel : un dixième en plus, jusqu'à un tiers si un accord le dit. À vérifier", "age_rules")
+            answer.source = ContratSource(title: "service-public F32428", url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F32428")
+            return answer
+        }
+        let detail: String = "Avant 18 ans, 35 h par semaine au plus. À vérifier"
+        if total >= 48 * 60 { return reply("Non : t'es à \(Formatting.duration(minutes: total)) \(week.label), le maximum est 48 h.", detail, "age_rules") }
+        if total == 0 { return reply("Oui, t'as rien \(week.label). 48 h au plus.", detail, "age_rules") }
+        return reply("\(total < 35 * 60 ? "Oui : t'es" : "T'es") à \(Formatting.duration(minutes: total)) \(week.label), 48 h au plus.", detail, "age_rules")
+    }
+
+    /// « Je finis tard quel jour ? », « je commence tôt quand ? », « je finis tard cette semaine ? » : parmi les jours prévus.
     private func edgeDay() -> AskAnswer? {
         let isLate: Bool = has("fini", "termin", "ferm") && words.contains("tard")
         let isEarly: Bool = has("commenc", "embauch") && words.contains("tot")
-        guard isLate != isEarly, words.contains("quand") || says("quel jour", "quels jours"), !has("plus") else { return nil }
-        let ahead: [ShiftFact] = ShiftChain.merged(facts.shifts).filter { $0.activity == .work && $0.start > now }
+        let period: AskPeriod? = words.contains("semaine") || words.contains("mois") || words.contains("week") ? AskRules.period(words, now: now, calendar: calendar) : nil
+        guard isLate != isEarly, period != nil || words.contains("quand") || says("quel jour", "quels jours"), !has("plus", "combien", "contrat") else { return nil }
+        if let end = period?.interval.end, end <= now { return nil }
+        let ahead: [ShiftFact] = ShiftChain.merged(facts.shifts).filter { (one: ShiftFact) -> Bool in
+            one.activity == .work && one.start > now && period.map { one.start >= $0.interval.start && one.start < $0.interval.end } ?? true
+        }
         func minutes(_ date: Date) -> Int { return calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date) }
         // Fini à 2 h du matin : plus tard que 23 h.
         func end(_ shift: ShiftFact) -> Int { return minutes(shift.end) + (calendar.isDate(shift.end, inSameDayAs: shift.start) ? 0 : 1440) }
         guard let found = isLate ? ahead.max(by: { end($0) < end($1) }) : ahead.min(by: { minutes($0.start) < minutes($1.start) }) else {
-            return reply("Aucun créneau à venir.", "D'après ton planning dans l'app.")
+            return reply(period.map { "Plus rien de prévu en taf \($0.label)." } ?? "Aucun créneau à venir.", "D'après ton planning dans l'app.")
         }
         let day: String = DonneesText.capitalized(DonneesText.day(found.start, calendar: calendar))
         return reply(isLate ? "\(day) : tu finis à \(Formatting.clock(found.end, calendar: calendar))." : "\(day) : tu commences à \(Formatting.clock(found.start, calendar: calendar)).",
-                     "Le plus \(isLate ? "tard" : "tôt") de ton planning.")
+                     "Le plus \(isLate ? "tard" : "tôt") \(period?.label ?? "de ton planning").")
     }
 
     /// « Combien d'heures entre samedi et dimanche ? » : le repos entre les deux services.

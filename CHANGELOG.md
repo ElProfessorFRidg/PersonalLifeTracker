@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 28 décembre
+- Demande-moi : une session à confirmer ne gonfle plus aucun total ni aucun montant, elle est dite à part.
+- Demande-moi : « je finis tard cette semaine ? », « je peux bosser plus ? » et « je peux partir ? » ont une vraie réponse.
 - Rejouer ma journée : après minuit, la session commencée la veille est bien là.
 - Demande-moi : pendant un service de nuit, les questions posées après minuit parlent de ce service.
 - Accueil : rentré après minuit, tu vois tout ton service (« Taf cette nuit »), plus seulement ce qui dépasse minuit.

@@ -9,7 +9,9 @@ enum QuotaReminder {
         guard ModuleFlag.isEnabled(moduleID), let running = all.running, running.activity == .work,
               let contract = all.contract(on: now, placeID: running.placeID, calendar: calendar), let employer = contract.employerID else { return [] }
         // Deux jobs : les heures de celui où tu es, face à son contrat.
-        let facts: AppFacts = all.only(contract, on: now, calendar: calendar)
+        var facts: AppFacts = all.only(contract, on: now, calendar: calendar)
+        // Le service en cours compte même vu par le GPS et pas encore confirmé, sinon le rappel sonnerait trop tard.
+        for index in facts.sessions.indices where facts.sessions[index].isRunning { facts.sessions[index].isConfirmed = true }
         let week: DateInterval = FactPeriods.week(now, calendar: calendar)
         let done: Int = facts.minutes(in: week, activity: .work, now: now, calendar: calendar)
         // Même limite que Mon contrat : les créneaux tombés sur un congé ne sont plus à faire.

@@ -35,6 +35,43 @@ final class AskNightShiftTests: XCTestCase {
         XCTAssertEqual(ask("je bosse aujourd'hui", now: at(13, 9)), "Mercredi 13 janvier : de 21:00 à 05:00.")
     }
 
+    /// « Tard », « plus » : la vraie réponse, pas le premier créneau de la semaine.
+    func testLateAndMoreHours() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: at(12, 9), end: at(12, 13)), ShiftFact(start: at(15, 18), end: at(15, 23)), ShiftFact(start: at(20, 7), end: at(20, 15))]
+        func said(_ question: String) -> String { return AskRules.answer(question, facts: facts, now: at(11, 10), calendar: cal, money: { "\(Int($0)) €" }).text }
+        XCTAssertEqual(said("je finis tard cette semaine"), "Vendredi 15 janvier : tu finis à 23:00.")
+        XCTAssertEqual(said("je commence tôt la semaine prochaine"), "Mercredi 20 janvier : tu commences à 07:00.")
+        XCTAssertEqual(said("je peux bosser plus cette semaine"), "Oui : t'es à 9 h cette semaine, 48 h au plus.")
+        facts.shifts += [ShiftFact(start: at(13, 0), end: at(14, 15))]
+        XCTAssertEqual(said("je peux bosser plus cette semaine"), "Non : t'es à 48 h cette semaine, le maximum est 48 h.")
+        // Un contrat de 20 h : la limite vient de lui.
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 12, 1, 0, 0), weeklyHours: 20)]
+        facts.shifts.removeLast()
+        XCTAssertEqual(said("je peux bosser plus cette semaine"), "T'es à 9 h cette semaine, sur 20 h de contrat.")
+        XCTAssertTrue(said("je peux refuser des heures en plus").contains("moins de 3 jours"))
+    }
+
+    /// Une session à confirmer ne gonfle aucun total, mais une prévision la garde.
+    func testWaitingSessionsStayOutOfTotals() {
+        let now: Date = at(15, 16)
+        let day: DateInterval = FactPeriods.day(now, calendar: cal)
+        let week: DateInterval = FactPeriods.week(now, calendar: cal)
+        var facts: AppFacts = AppFacts()
+        facts.contracts = [ContractFact(start: makeDate(cal, 2026, 12, 1, 0, 0), weeklyHours: 35, hourlyGross: 10)]
+        facts.sessions = [SessionFact(start: at(14, 9), end: at(14, 13)), SessionFact(start: at(15, 14), end: nil, isConfirmed: false)]
+        XCTAssertEqual(facts.minutes(in: week, activity: .work, now: now, calendar: cal), 240)
+        XCTAssertEqual(facts.minutes(in: day, activity: .work, waiting: true, now: now, calendar: cal), 120)
+        XCTAssertEqual(facts.grossEstimate(in: week, now: now, calendar: cal) ?? 0, 40, accuracy: 0.01)
+        XCTAssertEqual(ExamBudgetRules.workMinutes(facts: facts, week: week, now: now, calendar: cal), 360)
+        func said(_ question: String) -> AskAnswer { return AskRules.answer(question, facts: facts, now: now, calendar: cal, money: { "\(Int($0)) €" }) }
+        XCTAssertEqual(said("combien j'ai bossé cette semaine").text, "4 h de taf cette semaine.")
+        XCTAssertEqual(said("combien j'ai bossé cette semaine").basis?.contains("2 h à confirmer"), true)
+        XCTAssertEqual(said("ma plus grosse journée").text.hasPrefix("4 h"), true)
+        facts.sessions = []
+        XCTAssertEqual(said("je peux partir").text, "Rien ne te retient, aucun taf en cours.")
+    }
+
     /// Les corrections dites autour de minuit visent la nuit de taf, jamais une suppression.
     func testSpokenCorrectionsAroundMidnight() {
         func said(_ text: String, _ sessions: [SessionFact], _ now: Date) -> String {

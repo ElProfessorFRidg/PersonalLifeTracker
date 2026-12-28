@@ -121,7 +121,7 @@ struct AskPlain {
     }
 
     private func minutes(in period: DateInterval) -> Int {
-        return facts.sessions.filter { $0.activity == .work && $0.end != nil }
+        return facts.sessions.filter { $0.activity == .work && $0.end != nil && $0.isConfirmed }
             .reduce(0) { $0 + $1.countedSeconds(in: period, base: facts.base, now: now, calendar: calendar) } / 60
     }
 
