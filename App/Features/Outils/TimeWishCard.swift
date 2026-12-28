@@ -94,7 +94,7 @@ struct TimeWishCard: View {
 
     private func search(_ calendar: Calendar) {
         if found != nil { return }
-        let known: AppFacts = facts.withClassDays(from: wish.days.first ?? Date(), days: wish.days.count, calendar: calendar).withLessons()
+        let known: AppFacts = facts.withClassDays(from: wish.days.first ?? Date(), days: wish.days.count, calendar: calendar).withOwnTimes()
         let options: [Date] = wish.options(facts: known, now: Date(), calendar: calendar)
         found = Found(facts: known, options: options)
         block = options.first.map { interval($0) }

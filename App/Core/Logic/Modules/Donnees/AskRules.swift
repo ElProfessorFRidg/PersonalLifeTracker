@@ -67,7 +67,7 @@ enum AskRules {
     static func answer(_ typed: String, facts: AppFacts, now: Date, calendar: Calendar, netRatio: Double? = nil, payday: Date? = nil,
                        classes: [ClassSlot] = [], team: [EchMember]? = nil, wake: WakeAlarmSettings = WakeAlarmSettings(),
                        travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0, grades: BacGrades? = nil, exam: ExamPeriod? = nil,
-                       leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, driving: DrivingData = DrivingData(), todos: TodosData = TodosData(), marks: GradesData = GradesData(), debts: DebtsData = DebtsData(), cards: WalletCardsData = WalletCardsData(), codes: TillCodesData = TillCodesData(), resolutions: ResolutionsData = ResolutionsData(), letters: WeekLetters = WeekLetters(), school: SchoolBreak? = nil, subscriptions: SubscriptionsData = SubscriptionsData(), budget: UntilPayday.Plan? = nil, purse: Purse = Purse(), birth: Date? = nil, goals: [ArgentGoal] = [], contacts: [CTContact] = [],
+                       leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, driving: DrivingData = DrivingData(), todos: TodosData = TodosData(), marks: GradesData = GradesData(), debts: DebtsData = DebtsData(), cards: WalletCardsData = WalletCardsData(), codes: TillCodesData = TillCodesData(), resolutions: ResolutionsData = ResolutionsData(), letters: WeekLetters = WeekLetters(), school: SchoolBreak? = nil, subscriptions: SubscriptionsData = SubscriptionsData(), budget: UntilPayday.Plan? = nil, purse: Purse = Purse(), birth: Date? = nil, goals: [ArgentGoal] = [], contacts: [CTContact] = [], blocks: [HorBlock] = [],
                        pay: ((AppFacts, DateInterval, Bool) -> ArgentEstimate?)? = nil, money: @escaping (Double) -> String) -> AskAnswer {
         let question: String = DuringShift.said(QuickTyping.fixed(typed), facts: facts, now: now, calendar: calendar)
         // « Il me reste combien de CP ? »
@@ -87,7 +87,7 @@ enum AskRules {
                 return answer(text, facts: one.facts, now: now, calendar: calendar, netRatio: netRatio, payday: payday, classes: classes, team: team, wake: wake, travel: travel,
                               marginMinutes: marginMinutes, grades: grades, exam: exam, leave: leave, bigDays: bigDays, homework: homework, driving: driving, todos: todos, marks: marks,
                               debts: debts, cards: cards, codes: codes, resolutions: resolutions, letters: letters, school: school, subscriptions: subscriptions, budget: budget,
-                              purse: purse, birth: birth, goals: goals, contacts: contacts, pay: pay, money: money)
+                              purse: purse, birth: birth, goals: goals, contacts: contacts, blocks: blocks, pay: pay, money: money)
             }
             if let one = AskJobs.named(words, in: jobs) {
                 var found: AskAnswer = again(typed, one)
@@ -105,7 +105,7 @@ enum AskRules {
         let seen: AppFacts = facts
         facts.sessions = facts.sessions.filter { $0.isConfirmed || $0.isRunning }
         let ask: AskContext = AskContext(words: words, folded: folded, facts: facts, whole: whole, now: now, calendar: calendar)
-        if let said = AskSaid(words: words, folded: folded, facts: seen, hasMarks: !Grades.current(marks).isEmpty, now: now, calendar: calendar).answer() { return said }
+        if let said = AskSaid(words: words, folded: folded, facts: seen, blocks: blocks, hasMarks: !Grades.current(marks).isEmpty, now: now, calendar: calendar).answer() { return said }
 
         if let current = withoutActuallyEscaping(money, do: { (money: @escaping (Double) -> String) -> AskAnswer? in
             AskNow(words: words, folded: folded, facts: seen, now: now, calendar: calendar, money: money).answer()

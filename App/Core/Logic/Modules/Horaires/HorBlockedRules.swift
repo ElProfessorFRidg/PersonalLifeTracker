@@ -81,6 +81,17 @@ enum HorBlockedRules {
         }
     }
 
+    /// Ce qui prend aussi ton temps à toi : « kiné, mardi 18 h à 20 h ». Une journée bloquée pour le taf reste à toi, et des révisions bloquées sont faites pour réviser.
+    static func ownTimes(_ list: [HorBlock], from now: Date, days: Int, calendar: Calendar) -> [ShiftFact] {
+        let start: Date = calendar.startOfDay(for: now)
+        guard let end = calendar.date(byAdding: .day, value: days, to: start) else { return [] }
+        let range: DateInterval = DateInterval(start: start, end: end)
+        return list.filter { $0.isHard && $0.startMinute != nil && $0.endMinute != nil && !DonneesText.hasStem(DonneesText.words($0.reason), ["revis", "exam", "bac", "partiel", "devoir", "etud"]) }
+            .flatMap { (block: HorBlock) -> [ShiftFact] in
+                intervals(block, in: range, calendar: calendar).map { ShiftFact(start: $0.start, end: $0.end, activity: .personal, note: block.reason.isEmpty ? "Bloqué" : block.reason) }
+            }.sorted { $0.start < $1.start }
+    }
+
     /// Un créneau prévu qui tombe dans un blocage : brouillon à envoyer soi-même.
     static func draft(shift: ShiftFact, calendar: Calendar) -> String {
         let day: String = DonneesText.dayTitle(shift.start, calendar: calendar)

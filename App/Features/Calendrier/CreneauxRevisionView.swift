@@ -77,7 +77,7 @@ struct CreneauxRevisionView: View {
 
     private func content(facts: AppFacts) -> some View {
         let now: Date = Date()
-        let slots: [StudySlot] = computeSlots(facts: facts.withLessons(), now: now)
+        let slots: [StudySlot] = computeSlots(facts: facts.withOwnTimes(), now: now)
         let groups: [DayGroup] = group(slots, now: now)
         let first: StudySlot? = slots.first
         return PLTHeroScreen(title: "Créneaux de révision", tone: .neutral) {
@@ -112,7 +112,7 @@ struct CreneauxRevisionView: View {
     /// Rien d'assez long : la durée ou le moment qui en trouve est à un toucher.
     @ViewBuilder
     private func nothing(facts: AppFacts, now: Date) -> some View {
-        let all: AppFacts = facts.withLessons()
+        let all: AppFacts = facts.withOwnTimes()
         let shorter: Int? = [90, 60, 45, 30, 15].first { $0 < minMinutes && !computeSlots(facts: all, now: now, atLeast: $0).isEmpty }
         if let shorter = shorter {
             PLTEmptyState(symbol: "book", title: "Rien de \(Formatting.duration(minutes: minMinutes)) sur 7 jours",

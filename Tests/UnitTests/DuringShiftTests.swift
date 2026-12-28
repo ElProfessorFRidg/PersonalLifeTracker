@@ -102,4 +102,25 @@ final class DuringShiftTests: XCTestCase {
         guard case .subscription(.add(let own)) = wish("free 19,99") else { return XCTFail("un abonnement") }
         XCTAssertEqual(own.cents, 1999)
     }
+
+    /// Une période bloquée compte quand tu demandes si t'es libre, et quand l'app cherche un trou.
+    func testBlockedTimesAreNotFree() {
+        let day: Date = makeDate(cal, 2027, 1, 13, 15, 30)
+        var block: HorBlock = HorBlock(startDay: makeDate(cal, 2027, 1, 1, 0, 0), endDay: makeDate(cal, 2027, 2, 28, 0, 0))
+        block.weekdays = [1]
+        block.startMinute = 18 * 60
+        block.endMinute = 20 * 60
+        block.reason = "Kiné"
+        func answer(_ line: String) -> AskAnswer { return AskRules.answer(line, facts: AppFacts(), now: day, calendar: cal, blocks: [block], money: { "\($0)" }) }
+        XCTAssertEqual(answer("je suis libre mardi soir ?").text, "Tu l'as bloqué de 18:00 à 20:00 : Kiné.")
+        XCTAssertNotEqual(answer("je suis libre mardi matin ?").moduleID, "blocked_periods")
+        XCTAssertNotEqual(answer("je suis libre mercredi soir ?").moduleID, "blocked_periods")
+        let own: [ShiftFact] = HorBlockedRules.ownTimes([block], from: day, days: 14, calendar: cal)
+        XCTAssertEqual(own.map { $0.start }, [makeDate(cal, 2027, 1, 19, 18, 0), makeDate(cal, 2027, 1, 26, 18, 0)])
+        block.reason = "Révisions du bac"
+        XCTAssertTrue(HorBlockedRules.ownTimes([block], from: day, days: 14, calendar: cal).isEmpty, "bloqué pour réviser")
+        block.reason = ""
+        block.startMinute = nil
+        XCTAssertTrue(HorBlockedRules.ownTimes([block], from: day, days: 14, calendar: cal).isEmpty, "une journée sans taf reste à toi")
+    }
 }

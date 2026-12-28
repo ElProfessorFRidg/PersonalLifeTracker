@@ -198,7 +198,7 @@ enum IntentActions {
     private static func known(_ line: String, facts: AppFacts) -> AppFacts {
         let calendar: Calendar = Calendar.current
         guard let time = TimeWish.read(line, jobs: facts.jobNames, now: Date(), calendar: calendar), let first = time.days.first else { return facts }
-        return facts.withClassDays(from: first, days: time.days.count, calendar: calendar).withLessons()
+        return facts.withClassDays(from: first, days: time.days.count, calendar: calendar).withOwnTimes()
     }
 
     /// Ce que la phrase note, avec tes données pour la relire.

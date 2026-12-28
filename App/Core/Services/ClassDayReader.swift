@@ -62,6 +62,18 @@ extension AppFacts {
         return result
     }
 
+    /// Tout ce qui prend ton temps : leçons, agenda, et les heures bloquées pour autre chose que réviser.
+    func withOwnTimes() -> AppFacts {
+        var result: AppFacts = withLessons()
+        let blocked: [ShiftFact] = HorBlockedRules.ownTimes(HorStores.activeBlocks(ModuleFlag.isEnabled("blocked_periods")), from: Date(), days: 60, calendar: Calendar.current)
+        // L'agenda de l'iPhone, s'il est branché. Un événement d'une journée ou plus ne prend pas chaque heure.
+        let events: [EchCalendarBusy] = ModuleFlag.isEnabled("calendar_constraints") ? EchStores.calendar.load(defaultValue: EchCalendarState()).busy : []
+        let agenda: [ShiftFact] = events.filter { $0.end > $0.start && $0.end.timeIntervalSince($0.start) < 12 * 3600 }
+            .map { ShiftFact(start: $0.start, end: $0.end, activity: .personal, note: "Agenda") }
+        if !blocked.isEmpty || !agenda.isEmpty { result.shifts = (result.shifts + blocked + agenda).sorted { $0.start < $1.start } }
+        return result
+    }
+
     /// Pour dire « rien de noté » : les cours ne comptent que si un lieu de cours est suivi.
     func withTrackedClassDay(_ day: Date, calendar: Calendar) -> AppFacts {
         return places.contains(where: { $0.type == .cours }) ? withClassDays(from: day, days: 1, calendar: calendar) : self

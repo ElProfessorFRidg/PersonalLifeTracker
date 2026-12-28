@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Périodes bloquées : une heure bloquée (kiné, sport) n'est plus proposée pour réviser, pour un devoir ni pour « 2 h de sport cette semaine », et « je suis libre mardi soir ? » le dit. Les rendez-vous de l'agenda de l'iPhone, s'il est branché, non plus.
 - « Je suis pas dispo mardi soir », « j'ai fait la fermeture hier », « free 19,99 », « j'ai dépensé 12 hier » et une quinzaine d'autres phrases ont une vraie réponse.
 - Revue de la semaine : chaque session se confirme d'un toucher, sans l'ouvrir. Une semaine vide propose d'en ajouter une.
 - Créneaux de révision : quand rien n'est assez long, un bouton montre la durée qui en trouve.

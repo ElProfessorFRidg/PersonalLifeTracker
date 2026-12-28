@@ -6,6 +6,7 @@ struct AskSaid {
     let folded: String
     /// Tout ce qui est vu, même pas encore confirmé.
     let facts: AppFacts
+    let blocks: [HorBlock]
     let hasMarks: Bool
     let now: Date
     let calendar: Calendar
@@ -16,10 +17,26 @@ struct AskSaid {
     }
 
     func answer() -> AskAnswer? {
-        for one in [unavailable, noClass, workedThen, feeling, atSchool, holidays, marks, money] {
+        for one in [blocked, unavailable, noClass, workedThen, feeling, atSchool, holidays, marks, money] {
             if let found = one() { return found }
         }
         return nil
+    }
+
+    /// « Je suis libre mardi soir ? » alors que tu l'as bloqué. S'il y a du taf ce jour-là, la réponse habituelle le dit.
+    private func blocked() -> AskAnswer? {
+        guard !blocks.isEmpty, words.contains("libre") || words.contains("dispo") || words.contains("disponible"), !words.contains("pas"), !words.contains("combien"), !words.contains("quand"),
+              let day = AskContext.nextDay(words, now: now, calendar: calendar) else { return nil }
+        let span: DateInterval = FactPeriods.day(day, calendar: calendar)
+        let hours: (from: Int, to: Int) = words.contains("soir") ? (18, 24) : (words.contains("matin") ? (0, 12) : (words.contains("aprem") || says("apres midi") ? (12, 18) : (0, 24)))
+        let from: Date = calendar.date(byAdding: .hour, value: hours.from, to: span.start) ?? span.start
+        let to: Date = calendar.date(byAdding: .hour, value: hours.to, to: span.start) ?? span.end
+        guard !facts.shifts.contains(where: { $0.start < to && $0.end > from }),
+              let hit = HorBlockedRules.blocks(blocks, touching: from, end: to, hardOnly: false, calendar: calendar).first else { return nil }
+        let why: String = hit.reason.isEmpty ? "" : " : \(hit.reason)"
+        let when: String = DonneesText.capitalized(DonneesText.ordinal(DonneesText.day(day, calendar: calendar)))
+        guard let start = hit.startMinute, let end = hit.endMinute else { return reply("Tu l'as bloqué\(why).", "\(when), toute la journée.", "blocked_periods") }
+        return reply("Tu l'as bloqué de \(Formatting.clock(minutesFromMidnight: start)) à \(Formatting.clock(minutesFromMidnight: end))\(why).", "\(when). Rien d'autre de prévu.", "blocked_periods")
     }
 
     /// « Je suis pas dispo mardi soir » : ce que t'as déjà ce jour-là, et où le bloquer.
