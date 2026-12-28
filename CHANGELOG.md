@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- « Je suis pas dispo mardi soir », « j'ai fait la fermeture hier », « free 19,99 », « j'ai dépensé 12 hier » et une quinzaine d'autres phrases ont une vraie réponse.
 - Revue de la semaine : chaque session se confirme d'un toucher, sans l'ouvrir. Une semaine vide propose d'en ajouter une.
 - Créneaux de révision : quand rien n'est assez long, un bouton montre la durée qui en trouve.
 - Une expérience du CV se note sans entreprise, un scénario et un objectif d'épargne sans nom.

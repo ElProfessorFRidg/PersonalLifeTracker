@@ -100,6 +100,8 @@ enum AskMiss {
         }
         if says("j ai oublie d arreter", "j ai oublie de stopper", "j ai pas arrete la session") { return reply("Dis l'heure, « j'ai fini à 17h ».", "voice_corrections") }
         if words.first == "prime", words.contains(where: { Int($0) != nil }), !words.contains("combien") { return reply("Tes primes se notent dans Paie.", "pay") }
+        // « Annule le foot » : rien de ce nom n'est posé.
+        if let found = DonneesText.matches("^(?:annule|supprime|enleve) (?:le |la |mon |ma |l )([a-z]{3,20})$", in: words.joined(separator: " ")).first, found.count > 1, !["session", "pause", "planning", "rappel", "contrat", "lieu", "note", "taf", "conge", "app"].contains(found[1]) { return reply("Je trouve pas « \(found[1]) » dans ce qui arrive.", "") }
         if says("j ai fait mes devoirs", "j ai fini mes devoirs", "mes devoirs sont faits") { return reply("Bien joué. Coche-les ici.", "homework") }
         if says("je suis en zone", "ma zone c est", "j habite en zone"), words.count <= 6 { return reply("Ta zone se choisit dans le calendrier scolaire.", "school_calendar") }
         if says("j ai revise", "j ai etudie"), !words.contains(where: { $0.hasSuffix("h") && $0.count > 1 && words.filter { $0.hasSuffix("h") }.count > 1 }) { return reply("De quelle heure à quelle heure ? Dis « j'ai révisé de 14h à 16h ».", "voice_corrections") }
@@ -157,6 +159,7 @@ enum AskMiss {
     static func answer(_ words: [String], question: String, now: Date, calendar: Calendar) -> AskAnswer? {
         let text: String = " " + words.joined(separator: " ") + " "
         func reply(_ text: String, _ moduleID: String) -> AskAnswer { return AskAnswer(text: text, basis: nil, understood: true, moduleID: moduleID) }
+        if let found = DonneesText.matches("^(?:a quelle heure j ai|quand est ce que j ai|j ai|c est quand|il est quand|quand j ai) (?:mon |ma |le |la )?([a-z]{3,20})(?: (?:a quelle heure|c est quand|quand))?$", in: words.joined(separator: " ")).first, found.count > 1, words.contains("quand") || words.contains("quelle"), !["taf", "paie", "pause", "vacances", "conge", "conges", "cours", "ferie", "fin", "repos"].contains(found[1]) { return reply("Pas noté. Dis « \(found[1]) mardi 19h » et c'est posé.", "appointments") }
         if DonneesText.hasStem(words, ["echang"]), !AskReading.asks(question) { return reply("Choisis le créneau et la personne, le message est prêt.", "shift_swaps") }
         func has(_ stems: String...) -> Bool { return DonneesText.hasStem(words, stems) }
         func says(_ parts: String...) -> Bool { return parts.contains { text.contains(" \($0) ") } }

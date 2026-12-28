@@ -74,4 +74,32 @@ final class DuringShiftTests: XCTestCase {
         XCTAssertTrue(ask("et après ?").text.hasPrefix("Lundi 11 janvier"))
         XCTAssertEqual(ask("message pour un congé").message, .leave)
     }
+
+    /// Ce qui se raconte, sans session en cours. Mercredi 13 janvier, 15 h 30.
+    func testToldThings() {
+        var calm: AppFacts = AppFacts()
+        calm.shifts = [ShiftFact(start: makeDate(cal, 2027, 1, 19, 17, 0), end: makeDate(cal, 2027, 1, 19, 21, 0))]
+        calm.leaves = [LeaveFact(startDay: makeDate(cal, 2027, 1, 14, 0, 0), endDay: makeDate(cal, 2027, 1, 16, 0, 0))]
+        calm.sessions = [SessionFact(start: makeDate(cal, 2027, 1, 12, 17, 0), end: makeDate(cal, 2027, 1, 12, 21, 0))]
+        let day: Date = makeDate(cal, 2027, 1, 13, 15, 30)
+        func answer(_ line: String) -> AskAnswer { return AskRules.answer(line, facts: calm, now: day, calendar: cal, money: { "\(Int($0)) €" }) }
+        XCTAssertEqual(answer("je suis pas dispo mardi soir").moduleID, "shift_swaps", "il est prévu ce soir-là")
+        XCTAssertEqual(answer("je suis pas dispo vendredi").moduleID, "blocked_periods")
+        XCTAssertEqual(answer("j'ai fait la fermeture hier").text, "C'est noté, de 17:00 à 21:00.")
+        XCTAssertEqual(answer("j'ai bossé dimanche alors que c'était pas prévu").example, "j'ai bossé dimanche de 14h à 18h")
+        XCTAssertEqual(answer("je rentre de vacances quand").text, "Samedi 16 janvier au soir.")
+        XCTAssertEqual(answer("j'ai pas cours vendredi").text, "Aucun cours noté vendredi 15 janvier, et pas de taf non plus.")
+        XCTAssertEqual(answer("j'ai reçu ma fiche de paie").moduleID, "payslip_check")
+        XCTAssertEqual(answer("super journée").example, "note : bonne journée")
+        XCTAssertEqual(answer("j'ai sport à quelle heure").moduleID, "appointments")
+    }
+
+    func testPricesWithoutTheRightWord() {
+        let day: Date = makeDate(cal, 2027, 1, 13, 15, 30)
+        func wish(_ line: String) -> QuickWish? { return QuickWish.read(line, categories: ArgentExpensesData.defaultCategories, isRunning: false, now: day, calendar: cal) }
+        XCTAssertEqual(wish("j'ai dépensé 12 hier"), .expense(cents: 1200, category: nil, day: makeDate(cal, 2027, 1, 12, 12, 0)))
+        XCTAssertEqual(wish("navigo 90,80"), .expense(cents: 9080, category: "Transport"))
+        guard case .subscription(.add(let own)) = wish("free 19,99") else { return XCTFail("un abonnement") }
+        XCTAssertEqual(own.cents, 1999)
+    }
 }

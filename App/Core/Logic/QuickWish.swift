@@ -302,7 +302,7 @@ enum QuickWish: Equatable {
 
     private static let bought: [(category: String, words: Set<String>)] = [
         ("Repas", ["resto", "restaurant", "kebab", "sandwich", "burger", "mcdo", "tacos", "pizza", "cafe", "dejeuner", "midi", "manger", "mange", "bouffe", "cantine", "boulangerie", "grec", "sushi", "sushis", "snack", "crepe", "boisson", "gouter", "macdo", "kfc", "panini", "wrap", "salade", "glace", "biere", "verre"]),
-        ("Transport", ["uber", "taxi", "bus", "train", "metro", "tram", "ticket", "essence", "gasoil", "bolt", "trottinette", "plein", "blablacar", "tgv", "ter", "velib", "peage"]),
+        ("Transport", ["uber", "taxi", "bus", "train", "metro", "tram", "ticket", "essence", "gasoil", "bolt", "trottinette", "navigo", "plein", "blablacar", "tgv", "ter", "velib", "peage"]),
         ("Tenue", ["pantalon", "chaussures", "chemise", "tablier"]),
         ("Courses", ["courses", "carrefour", "lidl", "leclerc", "auchan", "monoprix", "intermarche", "aldi", "franprix", "supermarche"]),
         ("Sorties", ["cinema", "cine", "bar", "boite", "soiree", "concert", "bowling", "billard", "laser", "escape", "musee"]),
@@ -343,7 +343,7 @@ enum QuickWish: Equatable {
         guard let date = calendar.date(byAdding: .day, value: -back, to: now), let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date) else { return nil }
         let day: Date? = back == 0 ? nil : noon
         switch wish {
-        case .expense(let cents, let category?, _): return .expense(cents: cents, category: category, day: day)
+        case .expense(let cents, let category, _): return .expense(cents: cents, category: category, day: day)
         case .tip(let cents, _): return .tip(cents: cents, day: day)
         default: return nil
         }

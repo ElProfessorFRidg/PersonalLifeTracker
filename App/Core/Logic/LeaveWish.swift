@@ -36,6 +36,8 @@ struct LeaveWish: Equatable {
         let isOnlyOff: Bool = words.contains("off") && !words.contains { ["conge", "conges", "cp", "paye", "payes", "vacances"].contains($0) }
         let kind: LeaveKindChoice = words.contains(where: { illness.contains($0) }) ? .sick : (words.contains("solde") ? .unpaid : (isOrder || words.contains("rtt") || words.contains("recup") || words.contains("absent") || words.contains("absente") || isOnlyOff ? .other : .paid))
         let length: Int = calendar.dateComponents([.day], from: dates.first, to: dates.last).day ?? 0
+        // « Je pars en vacances le 13 février » : il manque le retour, un seul jour serait faux.
+        if length == 0, words.contains("pars") || words.contains("commencent"), words.contains("vacances") { return nil }
         guard length >= 0, length < longest else { return nil }
         return LeaveWish(first: dates.first, last: dates.last, kind: kind)
     }

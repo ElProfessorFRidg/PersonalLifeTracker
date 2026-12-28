@@ -110,6 +110,12 @@ enum QuickTyping {
         ("^j['’]ai (?:[ée]conomis[ée]|[ée]pargn[ée]) (\\d{1,5}(?:[.,]\\d{1,2})?) ?(?:€|euros?|balles)?$", "j'ai mis $1 € de côté"),
         ("^j['’]ai d[ée]pens[ée] (\\d{1,4}(?:[.,]\\d{1,2})?) (hier|aujourd['’]hui)$", "dépense $1 € $2"),
         ("^(?:est[- ]ce que )?je peux (?:prendre|faire|accepter) un (?:shift|cr[ée]neau|service) (demain|ce soir|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)$", "je suis libre $1"),
+        // « Free 19,99 » : ces noms-là se paient tous les mois.
+        ("^(netflix|spotify|deezer|disney\\+?|free|sfr|sosh|bouygues|icloud|basic[- ]?fit|canal\\+?|youtube premium|amazon prime|chatgpt) (\\d{1,3}(?:[.,]\\d{1,2})?) ?(?:€|euros?)?$", "$1 $2 par mois"),
+        ("^j['’]ai (maths?|fran[çc]ais|philo|physique|chimie|svt|techno|sti2d) (?:à|a) (\\d{1,2} ?h ?\\d{0,2}) (lundi|mardi|mercredi|jeudi|vendredi|samedi|demain)$", "cours de $1 $3 $2"),
+        ("^j['’]ai (anglais|espagnol|allemand|histoire|[ée]co|eps) (?:à|a) (\\d{1,2} ?h ?\\d{0,2}) (lundi|mardi|mercredi|jeudi|vendredi|samedi|demain)$", "cours d'$1 $3 $2"),
+        ("^j['’]ai (\\p{L}{3,20}) (?:à|a) (\\d{1,2} ?h ?\\d{0,2}) (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain)$", "$1 $3 $2"),
+        ("^(?:qu['’]est[- ]ce que je peux faire|je fais quoi|on fait quoi) (ce soir|demain|ce week[- ]end)$", "je suis libre $1"),
         ("^c['’]est (?:du |des |les )?(taf|cours|courses|perso|trajet) en fait$", "c'était des $1"),
         ("^j['’]arrive (?:au taf|au boulot|au travail)$", "je suis arrivé au taf"),
         ("^expo (d['’]|de |en )([^\\d]+?)((?: pour| le)? (?:\\d{1,2}(?:er)? \\p{L}+|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain))?$", "exposé $1$2$3"),
