@@ -6,6 +6,12 @@ struct VisitPlannedShift: Equatable {
     let end: Date
 }
 
+/// Pourquoi ce lieu de taf n'en est pas un aujourd'hui.
+enum OffWork: Equatable {
+    case formerJob
+    case leave
+}
+
 /// Une visite à classer.
 struct VisitContext {
     /// Identifiant du lieu (UUID en texte), clé des habitudes apprises.
@@ -21,8 +27,8 @@ struct VisitContext {
     let plannedShifts: [VisitPlannedShift]
     /// Le lieu de taf est aussi un magasin (nom ou catégorie Plans).
     let isShop: Bool
-    /// Ton contrat ici est fini (`FormerJob`).
-    let isFormerJob: Bool
+    /// Tu ne bosses pas ici ce jour-là : contrat fini (`FormerJob`) ou congé.
+    let off: OffWork?
 
     init(placeKey: String,
          placeType: PlaceType,
@@ -31,7 +37,7 @@ struct VisitContext {
          durationSeconds: TimeInterval?,
          plannedShifts: [VisitPlannedShift] = [],
          isShop: Bool = false,
-         isFormerJob: Bool = false) {
+         off: OffWork? = nil) {
         self.placeKey = placeKey
         self.placeType = placeType
         self.alsoWorksHere = alsoWorksHere
@@ -39,7 +45,7 @@ struct VisitContext {
         self.durationSeconds = durationSeconds
         self.plannedShifts = plannedShifts
         self.isShop = isShop
-        self.isFormerJob = isFormerJob
+        self.off = off
     }
 }
 
@@ -96,8 +102,8 @@ enum VisitClassifier {
     static let planningMatchWeight: Int = 40
     /// Facteur 2, planning : des créneaux existent mais aucun ne correspond.
     static let planningMismatchWeight: Int = 15
-    /// Contrat fini : sauf une vraie journée, tu passes en client.
-    static let formerJobWeight: Int = 30
+    /// Contrat fini ou congé : sauf une vraie journée, tu passes en client.
+    static let offWorkWeight: Int = 30
     static let planningToleranceSeconds: TimeInterval = 30 * 60
     /// Facteurs 1, 4 et 5 avant le minimum d'observations : un indice de 10 points par réponse nette, plafonné à 20.
     static let habitHintPerObservation: Int = 10
@@ -212,9 +218,9 @@ enum VisitClassifier {
             }
         }
 
-        if visit.isFormerJob && !matchesPlanning && (visit.durationSeconds ?? 0) <= longVisitSeconds {
-            net -= formerJobWeight
-            parts.append("Ton contrat ici est fini.")
+        if let off = visit.off, !matchesPlanning, (visit.durationSeconds ?? 0) <= longVisitSeconds {
+            net -= offWorkWeight
+            parts.append(off == .formerJob ? "Ton contrat ici est fini." : "Tu es en congé.")
         }
 
         // Facteurs 1, 4 et 5 avant le minimum : un indice, jamais une décision.

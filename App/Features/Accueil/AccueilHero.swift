@@ -250,6 +250,8 @@ struct AccueilIdleButtons: View {
     /// Dernier démarrage encore valable, sinon le seul lieu de taf. Nil : c'est la feuille qui demande.
     private var suggestion: (activity: ActivityType, place: PlaceFact?)? {
         let store: LastStartStore = LastStartStore()
+        let isOver: Bool = data.facts.lastDay().map { Date().timeIntervalSince($0) > 2 * 86_400 } ?? false
+        if isOver, store.activity != .education { return nil }
         if let activity = store.activity, activity == .work || activity == .education {
             guard let uid = store.placeUID else { return (activity: activity, place: nil) }
             if let place = data.facts.place(uid) { return (activity: activity, place: place) }

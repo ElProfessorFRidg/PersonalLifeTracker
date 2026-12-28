@@ -32,8 +32,8 @@ final class FormerJobTests: XCTestCase {
         XCTAssertFalse(former([ended], shift: day(12, 12), now: day(12, 10)))
     }
 
-    private func visit(minutes: Double) -> ClassificationResult {
-        let context: VisitContext = VisitContext(placeKey: "ancien", placeType: .courses, alsoWorksHere: true, start: day(12, 10), durationSeconds: minutes * 60, isFormerJob: true)
+    private func visit(minutes: Double, off: OffWork = .formerJob) -> ClassificationResult {
+        let context: VisitContext = VisitContext(placeKey: "ancien", placeType: .courses, alsoWorksHere: true, start: day(12, 10), durationSeconds: minutes * 60, off: off)
         return VisitClassifier.classify(context, habits: HabitModel(), now: day(12, 10, 20), calendar: cal)
     }
 
@@ -44,5 +44,7 @@ final class FormerJobTests: XCTestCase {
         XCTAssertTrue(visit(minutes: 60).needsConfirmation)
         XCTAssertEqual(visit(minutes: 300).activity, .work)
         XCTAssertTrue(visit(minutes: 300).needsConfirmation)
+        XCTAssertFalse(visit(minutes: 10, off: .leave).needsConfirmation)
+        XCTAssertTrue(visit(minutes: 60, off: .leave).reason.contains("en congé"))
     }
 }
