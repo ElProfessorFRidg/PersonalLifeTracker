@@ -364,6 +364,8 @@ private struct DelayLogContent: View {
     let facts: AppFacts
     @Binding var delays: [QuoDelay]
     @Environment(\.openURL) private var openURL
+    /// Le même ton que dans « Message au taf ».
+    @AppStorage("plt.work_messages.formal") private var isFormal: Bool = true
     @State private var cause: String = ""
     /// Rien touché : ton trajet habituel vers ce lieu, s'il est connu.
     @State private var hasChosen: Bool = false
@@ -389,7 +391,7 @@ private struct DelayLogContent: View {
         return arrivalMinutes.map { Date().addingTimeInterval(Double($0) * 60) }
     }
 
-    private var message: String { return typed ?? QuoDelayRules.message(cause: cause, arrival: arrival, calendar: Calendar.current) }
+    private var message: String { return typed ?? QuoDelayRules.message(cause: cause, arrival: arrival, formal: isFormal, calendar: Calendar.current) }
 
     var body: some View {
         // L'heure d'arrivée avance avec la montre.
@@ -482,8 +484,8 @@ private struct DelayLogContent: View {
 
     private func save() {
         let now: Date = Date()
-        delays.insert(QuoDelay(date: now, cause: cause, expectedArrival: arrival,
-                               shiftStart: QuoDelayRules.shift(facts: facts, now: now)?.start), at: 0)
+        delays = QuoDelayRules.noting(QuoDelay(date: now, cause: cause, expectedArrival: arrival,
+                                               shiftStart: QuoDelayRules.shift(facts: facts, now: now)?.start), in: delays)
         justSaved = true
     }
 

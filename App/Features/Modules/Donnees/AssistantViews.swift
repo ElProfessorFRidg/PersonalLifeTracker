@@ -48,6 +48,7 @@ extension AskSource {
         func isOn(_ id: String) -> Bool { return ModuleStore.isActive(id, in: UserDefaults.standard) }
         return AskKeptData(swaps: isOn("shift_swaps") ? EchStores.swaps.load(defaultValue: []) : nil,
                            extra: isOn("extra_time") ? CTExtraTimeView.store.load(defaultValue: []) : [],
+                           delays: isOn("delay_log") ? QuoStores.delays.load(defaultValue: []) : [],
                            tax: {
                                let year: Int = calendar.component(.year, from: now)
                                let data: ArgentTaxData = ArgentTaxData.load()

@@ -63,7 +63,7 @@ enum ToolLinks {
         "experience_log": ["job_hunt", "interview_prep", "internship_log"],
         "work_contacts": ["work_messages", "shift_swaps", "till_codes"],
         "till_codes": ["place_memos", "work_contacts", "contract_journal"],
-        "work_messages": ["work_contacts", "last_minute_offer", "delay_log"],
+        "work_messages": ["delay_log", "work_contacts", "last_minute_offer"],
         "extra_time": ["pay_reconciliation", "contract_journal", "end_prediction"],
         "multi_site": ["travel_cost", "travel_calibration", "multi_employer"],
         "rest_alert": ["load_forecast", "short_night", "constraint_counters"],
@@ -115,7 +115,7 @@ enum ToolLinks {
         "voice_corrections": ["ask_assistant", "data_trust", "notes"],
         // Cours
         "school_calendar": ["holiday_outlook", "leave", "exam_budget"],
-        "exam_mode": ["bac_grade", "flashcards", "study_slots"],
+        "exam_mode": ["exam_budget", "bac_grade", "flashcards"],
         "study_slots": ["focus", "exam_mode", "weekly_balance"],
         "bac_grade": ["grades", "exam_mode", "parcoursup"],
         "grades": ["bac_grade", "homework", "flashcards"],

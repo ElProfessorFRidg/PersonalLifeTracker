@@ -14,7 +14,11 @@ enum ToolTwins {
         "data_trust": ["reliability_center"],
         "low_period_alert": ["load_forecast"],
         "end_prediction": ["end_of_day_countdown"],
-        "share_import": ["planning_ocr"]
+        "share_import": ["planning_ocr"],
+        "pay_reconciliation": ["payslip_check"],
+        "exam_budget": ["exam_mode"],
+        "delay_log": ["work_messages"],
+        "multi_site": ["multi_employer"]
     ]
 
     static func visible(_ ids: Set<String>) -> Set<String> {

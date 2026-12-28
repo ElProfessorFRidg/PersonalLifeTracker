@@ -5,6 +5,8 @@ struct AskKeptData {
     /// Nil : la fonction est éteinte.
     var swaps: [EchSwap]? = nil
     var extra: [CTExtraEntry] = []
+    /// Tes retards notés, le dernier d'abord.
+    var delays: [QuoDelay] = []
     /// Ce que tu as gagné cette année et le seuil étudiant, en centimes. Calculé seulement si la question le demande.
     var tax: (() -> (income: Int, threshold: Int)?)? = nil
 }
@@ -29,7 +31,7 @@ struct AskKept {
     private func day(_ date: Date) -> String { return DonneesText.ordinal(DonneesText.day(date, calendar: calendar)) }
 
     func answer() -> AskAnswer? {
-        for one in [swaps, stage, extraTime, blockedList, tax, numbers] {
+        for one in [swaps, stage, extraTime, blockedList, tax, numbers, late] {
             if let found = one() { return found }
         }
         return nil
@@ -91,6 +93,17 @@ struct AskKept {
         let month: String = all > 0 ? "\(Formatting.duration(minutes: all)) notées ce mois-ci." : "Rien de noté ce mois-ci."
         if unpaid == 0 { return reply(month, nil, "extra_time") }
         return reply("\(Formatting.duration(minutes: unpaid)) pas payées en tout.", month, "extra_time")
+    }
+
+    /// « J'ai été en retard combien de fois ? » : les retards notés ce mois-ci, puis en tout.
+    private func late() -> AskAnswer? {
+        guard words.contains("retard") || words.contains("retards"), words.contains("combien") || words.contains("souvent"), !has("paie", "salaire", "coute", "perd", "train", "bus", "virement"),
+              !kept.delays.isEmpty, words.contains("fois") || words.contains("retards") || words.contains("souvent") else { return nil }
+        let month: DateInterval = FactPeriods.month(now, calendar: calendar)
+        let recent: Int = kept.delays.filter { month.contains($0.date) }.count
+        let last: String = kept.delays.map { $0.date }.max().map { "Le dernier : \(day($0))." } ?? ""
+        let total: String = kept.delays.count > recent ? " \(kept.delays.count) en tout." : ""
+        return reply(recent == 0 ? "Aucun retard noté ce mois-ci." : "\(DonneesText.plural(recent, "retard noté", "retards notés")) ce mois-ci.", last + total, "delay_log")
     }
 
     /// « J'ai quoi de bloqué ? » : les prochaines fois.

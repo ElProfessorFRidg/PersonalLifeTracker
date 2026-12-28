@@ -147,8 +147,17 @@ enum QuoDelayRules {
         return minutes <= 0 ? "À l'heure" : "\(Formatting.duration(minutes: minutes)) de retard"
     }
 
-    static func message(cause: String, arrival: Date?, calendar: Calendar) -> String {
-        var text: String = "Bonjour, je vais avoir du retard"
+    /// Un seul retard par créneau : le corriger remplace le premier.
+    static func noting(_ new: QuoDelay, in delays: [QuoDelay]) -> [QuoDelay] {
+        let others: [QuoDelay] = delays.filter { $0.shiftStart == nil || $0.shiftStart != new.shiftStart }
+        return [new] + others
+    }
+
+    /// Déjà noté pour ce créneau.
+    static func isNoted(_ shift: ShiftFact, in delays: [QuoDelay]) -> Bool { return delays.contains { $0.shiftStart == shift.start } }
+
+    static func message(cause: String, arrival: Date?, formal: Bool = true, calendar: Calendar) -> String {
+        var text: String = formal ? "Bonjour, je vais avoir du retard" : "Salut, je vais être en retard"
         switch cause {
         case "Transport": text += " à cause des transports"
         case "Trafic": text += " à cause du trafic"

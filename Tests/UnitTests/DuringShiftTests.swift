@@ -170,4 +170,19 @@ final class DuringShiftTests: XCTestCase {
         XCTAssertEqual(index.search("abonnement").count, 1)
         XCTAssertTrue(index.search("kiwis").isEmpty, "déjà dans le caddie")
     }
+
+    /// Un retard annoncé compte une fois par créneau, et « combien de retards » le sait.
+    func testOneDelayPerShift() {
+        let day: Date = makeDate(cal, 2027, 1, 13, 15, 30)
+        let shift: ShiftFact = ShiftFact(start: makeDate(cal, 2027, 1, 13, 16, 0), end: makeDate(cal, 2027, 1, 13, 20, 0))
+        var delays: [QuoDelay] = QuoDelayRules.noting(QuoDelay(date: day, shiftStart: shift.start), in: [])
+        delays = QuoDelayRules.noting(QuoDelay(date: day, cause: "Trafic", shiftStart: shift.start), in: delays)
+        XCTAssertEqual(delays.map { $0.cause }, ["Trafic"])
+        XCTAssertTrue(QuoDelayRules.isNoted(shift, in: delays))
+        delays = QuoDelayRules.noting(QuoDelay(date: day), in: QuoDelayRules.noting(QuoDelay(date: day), in: delays))
+        XCTAssertEqual(delays.count, 3, "sans créneau, on ne sait pas si c'est le même")
+        let answer: AskAnswer = AskRules.answer("j'ai été en retard combien de fois ?", facts: AppFacts(), now: day, calendar: cal, kept: AskKeptData(delays: delays), money: { "\($0)" })
+        XCTAssertEqual(answer.text, "3 retards notés ce mois-ci.")
+        XCTAssertEqual(QuoDelayRules.message(cause: "Panne", arrival: nil, formal: false, calendar: cal), "Salut, je vais être en retard à cause d'une panne.")
+    }
 }

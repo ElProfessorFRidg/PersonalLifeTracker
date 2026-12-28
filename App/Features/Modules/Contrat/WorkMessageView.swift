@@ -12,6 +12,10 @@ private struct SickLeaveRoute: Identifiable {
 struct WorkMessageView: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(ModuleStore.self) private var modules
+    @Environment(\.openURL) private var openURL
+    /// Les retards déjà notés, relus avec l'écran.
+    @State private var delays: [QuoDelay] = []
     @AppStorage("plt.work_messages.formal") private var isFormal: Bool = true
     @AppStorage("plt.age_rules.birth") private var birthStamp: Double = 0
     @AppStorage(PayPreferences.Key.smicOverride) private var smicOverride: Double = 0
@@ -67,6 +71,7 @@ struct WorkMessageView: View {
         .sheet(item: $sick) { (route: SickLeaveRoute) in CongesEditSheet(entry: route.entry, defaultDay: Date(), kind: route.kind) }
         .onAppear {
             if given == nil { travel = ArgentTravelData.load() }
+            delays = QuoStores.delays.load(defaultValue: [])
             contacts = CTContactsView.store.load(defaultValue: []).filter { !ContratDocs.dialable($0.phone).isEmpty }
         }
     }
@@ -115,7 +120,7 @@ struct WorkMessageView: View {
             .pickerStyle(.segmented)
             if contacts.count > 1 { people }
         } bar: {
-            send(typed ?? written)
+            send(typed ?? written) { if shown == .late { noteDelay(known.shift, now: now) } }
         }
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: isFormal) { typed = nil }
@@ -148,6 +153,14 @@ struct WorkMessageView: View {
             DOFlowLayout {
                 ForEach(Set([5, 10, 15, 20, 30, 45, delay]).sorted(), id: \.self) { (minutes: Int) in
                     DOPill(title: "\(minutes) min", isOn: delay == minutes) { delay = minutes }
+                }
+            }
+            if modules.isActive("delay_log"), let shift = known.shift {
+                let isNoted: Bool = QuoDelayRules.isNoted(shift, in: delays)
+                PLTListGroup {
+                    PLTRow(symbol: isNoted ? "checkmark" : "clock.badge.exclamationmark", title: isNoted ? "Retard noté" : "Noter ce retard", showsSeparator: false) {
+                        noteDelay(shift, now: Date())
+                    }
                 }
             }
         case .dayOff:
@@ -183,6 +196,16 @@ struct WorkMessageView: View {
         case .schedule, .pay, .payslip, .missingHours, .moreHours, .certificate, .transport, .advance, .internship, .raiseHours:
             EmptyView()
         }
+    }
+
+    /// Le retard annoncé va aussi dans « Retards », une fois par créneau.
+    private func noteDelay(_ shift: ShiftFact?, now: Date) {
+        guard modules.isActive("delay_log"), let shift = shift else { return }
+        let arrival: Date = max(shift.start, now).addingTimeInterval(Double(delay) * 60)
+        withAnimation(.snappy) {
+            delays = QuoDelayRules.noting(QuoDelay(date: now, expectedArrival: arrival, shiftStart: shift.start), in: QuoStores.delays.load(defaultValue: []))
+        }
+        QuoStores.delays.save(delays)
     }
 
     /// Changer le premier jour garde la durée.
@@ -253,9 +276,12 @@ struct WorkMessageView: View {
     }
 
     @ViewBuilder
-    private func send(_ text: String) -> some View {
+    private func send(_ text: String, onWrite: @escaping () -> Void) -> some View {
         if let person = person, let url = ContratDocs.messageURL(phone: person.phone, text: text) {
-            Link(destination: url) { Label("Écrire à \(person.name)", systemImage: "message.fill") }
+            Button {
+                onWrite()
+                openURL(url)
+            } label: { Label("Écrire à \(person.name)", systemImage: "message.fill") }
                 .buttonStyle(.pltPrimary)
             ShareLink(item: text) { Text("Envoyer autrement") }
                 .buttonStyle(.pltText)

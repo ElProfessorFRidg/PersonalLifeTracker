@@ -12,8 +12,9 @@ final class ToolTwinsTests: XCTestCase {
 
     /// Une tuile en moins, seulement si l'écran gardé mène à l'autre.
     func testTheKeptScreenLeadsToTheHiddenOne() {
-        XCTAssertTrue(ToolLinks.table["load_forecast"]?.contains("low_period_alert") == true)
-        XCTAssertTrue(ToolLinks.table["end_of_day_countdown"]?.contains("end_prediction") == true)
+        for hidden in ["low_period_alert", "end_prediction", "pay_reconciliation", "exam_budget", "multi_site"] {
+            for main in ToolTwins.table[hidden] ?? [] { XCTAssertTrue(ToolLinks.after(main).contains(hidden), hidden) }
+        }
         XCTAssertEqual(ToolTwins.visible(["planning_ocr", "share_import"]), ["planning_ocr"])
         XCTAssertEqual(ToolTwins.visible(["reliability_center", "data_trust"]), ["reliability_center"])
     }
