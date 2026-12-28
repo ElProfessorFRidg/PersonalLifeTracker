@@ -50,6 +50,23 @@ final class SmartPicksTests: XCTestCase {
         XCTAssertNotNil(pick("load_forecast", picks(facts(sessions: [worked(12, 9, 12)], shifts: tuesdays), at: at(23, 12))))
     }
 
+    /// Trois samedis pareils, rien de prévu après : la semaine est prête, même sans planning rentré. Refusée une fois, plus jamais.
+    func testARepeatedWeekIsReadyToAdd() {
+        let saturdays: [SessionFact] = [worked(31, 9, 15, month: 10), worked(7, 9, 15), worked(14, 9, 15)]
+        let ready: SmartPick? = pick("pattern_detection", picks(facts(sessions: saturdays), at: at(19, 12)))
+        XCTAssertEqual(ready?.title, "Ta semaine est prête")
+        XCTAssertEqual(ready?.reason, "6 h, comme d'habitude")
+        XCTAssertNil(pick("pattern_detection", picks(facts(sessions: saturdays), at: at(17, 12))))
+        XCTAssertNil(pick("pattern_detection", picks(facts(sessions: saturdays, shifts: [planned(28, 9, 15)]), at: at(19, 12))))
+        let refused: SmartContext = SmartContext(active: [], refusedPattern: 1)
+        XCTAssertNil(pick("pattern_detection", SmartPicks.list(spot: .home, facts: facts(sessions: saturdays), nudges: [], context: refused, now: at(19, 12), calendar: cal)))
+        // Avec un planning rentré : elle remplace le scan, pas les deux.
+        let planning: [ShiftFact] = [planned(31, 9, 15, month: 10), planned(7, 9, 15), planned(14, 9, 15)]
+        let both: [SmartPick] = picks(facts(shifts: planning), at: at(19, 12))
+        XCTAssertNotNil(pick("pattern_detection", both))
+        XCTAssertNil(pick("planning_ocr", both))
+    }
+
     /// Deux nuits de suite font deux fois huit heures, pas une journée de seize.
     func testTwoNightsInARowAreNotABigDay() {
         let nights: [ShiftFact] = [17, 18].map { ShiftFact(start: at($0, 21), end: at($0 + 1, 5), placeID: shop.id) }

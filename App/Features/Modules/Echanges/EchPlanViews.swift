@@ -14,7 +14,6 @@ struct EchProposalView: View {
     @AppStorage("plt.plan_proposals.sunday") private var sundayChoice: Int = 0
     @State private var offset: Int = 1
     @State private var selected: String? = nil
-    @State private var isConfirming: Bool = false
     @State private var result: String? = nil
 
     var body: some View {
@@ -57,11 +56,8 @@ struct EchProposalView: View {
                 slots(shown)
                 if let result = result { ToolNote(result) }
             } bar: {
-                Button("Ajouter à mon planning") { isConfirming = true }
+                Button("Ajouter à mon planning") { apply(shown) }
                     .buttonStyle(.pltPrimary)
-                    .confirmationDialog("Ajouter « \(shown.name) » à ton planning prévu ?", isPresented: $isConfirming, titleVisibility: .visible) {
-                        Button("Ajouter") { apply(shown) }
-                    }
                 ShareLink(item: text(shown)) {
                     Label("Envoyer comme proposition", systemImage: "square.and.arrow.up")
                 }

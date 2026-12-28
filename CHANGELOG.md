@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 28 décembre
+- Accueil, du jeudi au dimanche : tes semaines se ressemblent et la prochaine est vide ? « Ta semaine est prête », deux touchers et elle est au planning. « C'est pas mes horaires » l'arrête pour de bon.
+- Ajouter des créneaux depuis Habitudes, Rotation, Plannings proposés ou une demande de dernière minute : un seul toucher, annulable, sans « Ajouter ? ». Habitudes saute aussi tes heures bloquées.
 - Tes horaires types s'apprennent aussi avec tes heures faites : même sans planning rentré, l'app propose tes créneaux, ta semaine et ta rotation. 8 h 52, 9 h 03, 8 h 58 un samedi, c'est ton 9 h. Une semaine qui a un planning garde le sien. « Mêmes horaires que la semaine dernière » et « samedi fermeture » les lisent aussi.
 - Régularité s'ouvre sur les cours quand t'as que des cours. Une proposition de l'Accueil ne compte plus les semaines vides.
 - Demande-moi : « je suis malade » ne propose plus d'effacer ta dernière session, « 2h sup samedi » rallonge la session, « j'ai mangé 45 min hier » note la pause, « j'arrête le taf » donne les bonnes démarches. Et des réponses justes pour « vacances de février quand », « net de 12,02 », « je veux un CDI », « certificat de travail », « mon total depuis le début ».

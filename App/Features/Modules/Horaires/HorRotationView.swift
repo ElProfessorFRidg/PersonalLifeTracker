@@ -10,7 +10,6 @@ struct HorRotationView: View {
     @State private var rotation: HorRotation = HorRotation(anchor: Date(), weeks: [])
     @State private var cycle: Int = 2
     @State private var ahead: Int = 4
-    @State private var confirming: Bool = false
     @State private var result: String? = nil
     @State private var choosesByHand: Bool = false
 
@@ -124,12 +123,9 @@ struct HorRotationView: View {
             Button("Supprimer la rotation", role: .destructive) { delete() }
                 .buttonStyle(.pltText)
         } bar: {
-            Button(items.isEmpty ? "Rien à ajouter" : addTitle) { confirming = true }
+            Button(items.isEmpty ? "Rien à ajouter" : addTitle) { add(items) }
                 .buttonStyle(.pltPrimary)
                 .disabled(items.isEmpty)
-                .confirmationDialog("\(addTitle) à ton planning ?", isPresented: $confirming, titleVisibility: .visible) {
-                    Button("Ajouter") { add(items) }
-                }
         }
     }
 

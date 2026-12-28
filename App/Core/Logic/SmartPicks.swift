@@ -123,6 +123,8 @@ struct SmartContext {
     var hasWidget: Bool = true
     /// Jour de clôture de la paie, 0 pour le mois entier.
     var closingDay: Int = 0
+    /// « C'est pas mes horaires », dans Habitudes de planning. 0 : jamais dit.
+    var refusedPattern: Int = 0
 }
 
 /// Choisit quoi proposer, quand et pourquoi. Pur : les mêmes données donnent toujours la même liste.
@@ -193,7 +195,7 @@ struct SmartMoment {
     }
 
     func picks(exam: Date?) -> [SmartPick] {
-        let found: [SmartPick?] = [late, unknownEnd, overrun, goingHome, scanNextWeek, askPlanning, dispos, tooManyHours, payslip, sendHours, monthEnd, contractEnd, leaving, jobHunt, holiday, revising, revision(exam),
+        let found: [SmartPick?] = [late, unknownEnd, overrun, goingHome, fillNextWeek, scanNextWeek, askPlanning, dispos, tooManyHours, payslip, sendHours, monthEnd, contractEnd, leaving, jobHunt, holiday, revising, revision(exam),
                                    busyDay, replay, balance, freeSaturday, twoJobs, twoPlaces]
         return found.compactMap { $0 }
     }
@@ -305,10 +307,22 @@ struct SmartMoment {
         return facts.leaves.contains(where: { $0.startDay <= week.start && $0.endDay >= week.end.addingTimeInterval(-86_400) })
     }
 
+    /// Du jeudi au dimanche, rien n'est prévu après et tes semaines se répètent : elle est déjà prête, un toucher la pose.
+    private var fillNextWeek: SmartPick? {
+        let next: DateInterval = FactPeriods.week(now, calendar: calendar, offset: 1)
+        guard weekday >= 4, minutes(next) == 0, !isAway(next), facts.contract(on: next.start, calendar: calendar) != nil else { return nil }
+        let weeks: [HorWeek] = HorPatternRules.weeks(shifts: LivedShifts.habits(facts, now: now, calendar: calendar), before: now, calendar: calendar)
+        guard let pattern = HorPatternRules.detect(weeks), context.refusedPattern != pattern.period else { return nil }
+        let slots: [HorSlot] = HorPatternRules.suggestion(weeks, pattern: pattern, monday: next.start, calendar: calendar)
+        let total: Int = slots.reduce(0) { $0 + $1.endMinutes - $1.startMinutes }
+        guard total > 0 else { return nil }
+        return SmartPick("pattern_detection", key: dayKey(next.start), title: "Ta semaine est prête", reason: "\(Formatting.duration(minutes: total)), comme d'habitude", score: 79, tone: .work)
+    }
+
     /// Du jeudi au dimanche, rien n'est prévu après.
     private var scanNextWeek: SmartPick? {
         let next: DateInterval = FactPeriods.week(now, calendar: calendar, offset: 1)
-        guard weekday >= 4, usesPlanning, minutes(next) == 0, !isAway(next), facts.contract(on: next.start, calendar: calendar) != nil else { return nil }
+        guard weekday >= 4, usesPlanning, minutes(next) == 0, !isAway(next), facts.contract(on: next.start, calendar: calendar) != nil, fillNextWeek == nil else { return nil }
         return SmartPick("planning_ocr", key: dayKey(next.start), title: "Scanne ta semaine", reason: "Rien de prévu dès \(weekdayDay(next.start))", score: 78,
                          tone: .work)
             .showing(.day(next.start))

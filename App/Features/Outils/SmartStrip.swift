@@ -47,7 +47,8 @@ enum SmartPicksReader {
                                                  night: night,
                                                  leaveIdeas: spot == .home && active.contains("leave") ? LeaveIdeasReader.upcoming(facts: facts, now: now, calendar: calendar) : [],
                                                  hasWidget: spot != .home || WidgetPresence.isLikely(defaults: defaults),
-                                                 closingDay: active.contains("pay_period") ? ArgentPeriodData.load().closingDay(ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey) : 0)
+                                                 closingDay: active.contains("pay_period") ? ArgentPeriodData.load().closingDay(ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey) : 0,
+                                                 refusedPattern: defaults.integer(forKey: "plt.pattern_detection.rejected"))
         let nudges: [ModuleNudge] = nudges(facts: facts, active: active.subtracting(said), now: now, calendar: calendar)
         return SmartPicks.list(spot: spot, facts: facts, nudges: nudges, context: context, now: now, calendar: calendar)
             .filter { !said.contains($0.moduleID) || $0.id.hasPrefix(ClosedHolidays.nudgePrefix) }

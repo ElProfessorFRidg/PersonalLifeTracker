@@ -130,10 +130,11 @@ struct EchOfferView: View {
             if isPlanned {
                 Button("Nouveau message") { restart() }.buttonStyle(.pltPrimary)
             } else {
-                Button("J'ai accepté : ajouter au planning") { confirming = true }
+                Button("J'ai accepté : ajouter au planning") {
+                    if conflict { confirming = true } else { apply(offered) }
+                }
                     .buttonStyle(.pltPrimary)
-                    .confirmationDialog(conflict ? "Ce créneau chevauche autre chose. Ajouter quand même ?" : "Ajouter ce créneau prévu ?",
-                                        isPresented: $confirming, titleVisibility: .visible) {
+                    .confirmationDialog("Ce créneau chevauche autre chose. Ajouter quand même ?", isPresented: $confirming, titleVisibility: .visible) {
                         Button("Ajouter") { apply(offered) }
                     }
                 Button("Nouveau message") { restart() }.buttonStyle(.pltText)

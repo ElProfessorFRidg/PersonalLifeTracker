@@ -5,10 +5,10 @@ import SwiftUI
 struct HorPatternView: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(ModuleStore.self) private var modules
     @AppStorage("plt.pattern_detection.tolerance") private var tolerance: Int = 30
     @AppStorage("plt.pattern_detection.rejected") private var rejected: Int = 0
     @State private var weekOffset: Int = 1
-    @State private var confirming: Bool = false
     @State private var result: String? = nil
 
     var body: some View {
@@ -72,12 +72,9 @@ struct HorPatternView: View {
             }
             if let result = result { ToolNote(result) }
         } bar: {
-            Button(missing.isEmpty && !slots.isEmpty ? "Déjà dans ton planning" : "Ajouter à mon planning") { confirming = true }
+            Button(missing.isEmpty && !slots.isEmpty ? "Déjà dans ton planning" : "Ajouter à mon planning") { apply(missing) }
                 .buttonStyle(.pltPrimary)
                 .disabled(missing.isEmpty)
-                .confirmationDialog("Ajouter ces créneaux prévus ?", isPresented: $confirming, titleVisibility: .visible) {
-                    Button("Ajouter") { apply(missing) }
-                }
             Button("C'est pas mes horaires") { rejected = pattern.period }
                 .buttonStyle(.pltSecondary)
         }
@@ -87,7 +84,7 @@ struct HorPatternView: View {
     private func newItems(_ slots: [HorSlot], monday: Date, facts: AppFacts) -> [HorPlanned] {
         let single: HorRotation = HorRotation(anchor: monday, weeks: [slots])
         let items: [HorPlanned] = HorRotationRules.generate(single, from: monday, count: 1, existing: facts.shifts,
-                                         leaves: facts.leaves, blocks: [], now: Date(), calendar: Calendar.current)
+                                         leaves: facts.leaves, blocks: HorStores.activeBlocks(modules.isActive("blocked_periods")), now: Date(), calendar: Calendar.current)
         return facts.whileHired(items, now: Date(), calendar: Calendar.current)
     }
 
