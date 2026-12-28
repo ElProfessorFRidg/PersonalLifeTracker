@@ -3,6 +3,7 @@ import SwiftData
 
 struct BLSearchView: View {
     @Environment(ModuleStore.self) private var moduleStore
+    @Environment(AppSettings.self) private var settings
     @Query(FetchDescriptor<WorkSession>.latest(5)) private var latest: [WorkSession]
     @Query private var places: [Place]
     @State private var query: String = ""
@@ -91,7 +92,7 @@ struct BLSearchView: View {
     @ViewBuilder
     private func results(_ facts: AppFacts) -> some View {
         // Rangé une fois à la première lettre, pas à chacune.
-        let index: BLSearchIndex = memo(facts) { BLSearchIndex(BilansSearch.items(facts: facts, now: Date(), calendar: Calendar.current) + modules()) }
+        let index: BLSearchIndex = memo(facts) { BLSearchIndex(NotedSearchReader.items(settings: settings) + BilansSearch.items(facts: facts, now: Date(), calendar: Calendar.current) + modules()) }
         let found: [BLSearchItem] = index.search(query)
         if found.isEmpty {
             CTEmpty(symbol: "magnifyingglass", title: "Rien trouvé")
@@ -122,6 +123,7 @@ struct BLSearchView: View {
         case .shift: return "calendar"
         case .employer: return "building.2"
         case .module: return "square.grid.2x2"
+        case .noted(let id): return ModuleIcons.symbol(for: id)
         }
     }
 
@@ -138,7 +140,7 @@ struct BLSearchView: View {
             PlanningJourView(day: date)
         case .employer:
             EmploiView()
-        case .module(let id):
+        case .module(let id), .noted(let id):
             ModuleScreenHost(moduleID: id)
         }
     }

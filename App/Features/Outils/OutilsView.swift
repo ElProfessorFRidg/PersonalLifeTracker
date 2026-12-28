@@ -407,6 +407,8 @@ private struct OutilsSearchResults: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
     @Query private var places: [Place]
+    /// Relu à chaque nouvelle recherche, pas à chaque lettre.
+    @State private var notes: Memo<Int, BLSearchIndex> = Memo()
     let query: String
     let facts: AppFacts
     let board: OutilsBoard
@@ -430,7 +432,8 @@ private struct OutilsSearchResults: View {
                                               now: Date(), calendar: Calendar.current)
         let reply: AskAnswer? = wish == nil && told == nil ? answer : nil
         let wantsData: Bool = query.trimmingCharacters(in: .whitespaces).count >= 2
-        let found: [BLSearchItem] = wantsData ? index.search(query, limit: 20) : []
+        let noted: [BLSearchItem] = wantsData && modules.isActive("search") ? notes(0) { BLSearchIndex(NotedSearchReader.items(settings: settings)) }.search(query, limit: 8) : []
+        let found: [BLSearchItem] = noted + (wantsData ? index.search(query, limit: 20 - noted.count) : [])
         let secret: SecretWords.Reply? = SecretWords.reply(to: query)
         // « Bana » en rayon : le code tout de suite.
         let till: TillCode? = wish == nil && told == nil && modules.isActive(TillCodes.moduleID) ? TillCodes.quick(query, in: TillCodesData.load().codes) : nil
@@ -611,6 +614,7 @@ private struct OutilsSearchResults: View {
         case .shift: return "calendar"
         case .employer: return "building.2"
         case .module: return "square.grid.2x2"
+        case .noted(let id): return ModuleIcons.symbol(for: id)
         }
     }
 
@@ -627,7 +631,7 @@ private struct OutilsSearchResults: View {
             PlanningJourView(day: date)
         case .employer:
             EmploiView()
-        case .module(let id):
+        case .module(let id), .noted(let id):
             ModuleScreenHost(moduleID: id)
         }
     }

@@ -9,6 +9,8 @@ struct BLSearchItem: Identifiable, Equatable {
         case shift(Date)
         case employer
         case module(String)
+        /// Quelque chose que tu as noté dans cette fonction.
+        case noted(String)
     }
 
     let id: String

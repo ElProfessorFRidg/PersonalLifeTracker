@@ -7,7 +7,7 @@ struct CTInternshipView: View {
     @State private var isWriting: Bool = false
     @State private var weekOffset: Int = 0
 
-    private static let store: JSONFileStore<[CTInternDay]> = JSONFileStore<[CTInternDay]>(fileName: "module_internship_log.json")
+    static let store: JSONFileStore<[CTInternDay]> = JSONFileStore<[CTInternDay]>(fileName: "module_internship_log.json")
 
     var body: some View {
         FactsReader { (facts: AppFacts) in

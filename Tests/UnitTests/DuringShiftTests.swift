@@ -152,4 +152,22 @@ final class DuringShiftTests: XCTestCase {
         XCTAssertEqual(answer("combien de jours de stage il me reste ?"), "Il te reste 12 jours, jusqu'à vendredi 29 janvier.")
         XCTAssertEqual(answer("combien de jours de stage j'ai fait ?"), "1 jour fait.")
     }
+
+    /// La recherche trouve ce que tu as noté ailleurs que dans tes heures, ce qui reste à faire d'abord.
+    func testSearchFindsWhatYouNoted() {
+        let day: Date = makeDate(cal, 2027, 1, 13, 15, 30)
+        var all: NotedSource = NotedSource()
+        all.todos = [Todo(text: "Appeler le kiné", made: day, doneAt: day), Todo(text: "Payer le kiné", day: makeDate(cal, 2027, 1, 14, 0, 0), made: day)]
+        all.expenses = [ArgentExpense(date: day, cents: 2_500, category: "Santé", note: "Kiné")]
+        all.contacts = [CTContact(name: "Lina", role: "Responsable", phone: "0600000000")]
+        all.subscriptions = [Subscription(name: "Netflix", cents: 799, made: day)]
+        all.groceries = [GroceryItem(name: "Lait"), GroceryItem(name: "Kiwis", isTaken: true)]
+        let index: BLSearchIndex = BLSearchIndex(NotedSearch.items(all, money: { "\($0 / 100) €" }, calendar: cal))
+        XCTAssertEqual(index.search("kiné").map { $0.title }, ["Payer le kiné", "Appeler le kiné", "Kiné"])
+        XCTAssertEqual(index.search("kiné").first?.subtitle, "À faire, jeudi 14 janvier")
+        XCTAssertEqual(index.search("lina").first?.subtitle, "Responsable, 0600000000")
+        XCTAssertEqual(index.search("netflix").first?.kind, .noted("subscriptions"))
+        XCTAssertEqual(index.search("abonnement").count, 1)
+        XCTAssertTrue(index.search("kiwis").isEmpty, "déjà dans le caddie")
+    }
 }

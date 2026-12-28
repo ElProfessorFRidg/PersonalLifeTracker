@@ -229,3 +229,4 @@ Jours en rangées et gens en colonnes : le lecteur mélangeait les colonnes sans
 - 28/12 : « enlève la pause d'hier » proposait de supprimer la session, parce que « enlève » + un jour suffisait. Une phrase qui supprime doit nommer ce qu'elle supprime, et un test vérifie que les mots voisins (pause, note, rappel) n'y mènent pas.
 - 28/12 : les périodes bloquées et l'agenda n'étaient lus que par « Mes dispos ». Une donnée qui dit « je suis pris » passe par `AppFacts.withOwnTimes()` partout où l'app cherche un trou libre.
 - 28/12 : « Demande-moi » disait « j'ai pas compris » sur des données que l'app garde (échanges, stage, temps en plus). Une fonction qui garde des données ajoute sa question à `AskKept`.
+- 28/12 : la recherche ne connaissait que les heures, les lieux et les outils. Une nouvelle fonction où l'on note du texte s'ajoute à `NotedSource`.
