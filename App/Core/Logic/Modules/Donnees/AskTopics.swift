@@ -290,7 +290,7 @@ struct AskTopics {
 
     /// La fin du taf d'aujourd'hui ; le trajet, l'écran « Je rentre » le compte.
     private func backHome() -> AskAnswer {
-        let today: [ShiftFact] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: now) && $0.end > now }
+        let today: [ShiftFact] = AskNight.ahead(facts, now: now, calendar: calendar)
         guard let last = today.max(by: { $0.end < $1.end }) else { return reply("Rien de prévu en taf d'ici ce soir.", nil, "going_home") }
         return reply("Tu finis à \(Formatting.clock(last.end, calendar: calendar)), puis le trajet.", nil, "going_home")
     }

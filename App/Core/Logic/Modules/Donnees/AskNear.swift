@@ -105,7 +105,7 @@ struct AskNear {
     private func ending() -> AskAnswer? {
         let asksLeft: Bool = says("dans combien de temps") && has("fini", "sort", "termin", "libre")
         guard asksLeft || says("fin de ma journee", "fin de journee"), !has("cours"), !words.contains("ai") else { return nil }
-        let list: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.end > now && calendar.isDate($0.start, inSameDayAs: now) }
+        let list: [ShiftFact] = AskNight.ahead(facts, now: now, calendar: calendar)
         guard let last = list.map({ $0.end }).max() else { return reply("Rien de prévu en taf aujourd'hui.", "D'après ton planning dans l'app.") }
         let left: Int = max(1, Int((last.timeIntervalSince(now) / 60).rounded()))
         return reply("Dans \(Formatting.duration(minutes: left)), à \(Formatting.clock(last, calendar: calendar)).", "D'après ton planning dans l'app.", "end_of_day_countdown")

@@ -20,6 +20,8 @@ struct AskNow {
     func answer() -> AskAnswer? {
         if let pay = momentPay() { return pay }
         if let time = inMinutes() { return time }
+        if let time = leaving() { return time }
+        if let time = soLong() { return time }
         guard let shift = facts.unclocked(at: now, calendar: calendar), shift.activity == .work else { return nil }
         if let time = during(shift) { return time }
         return soFar(shift)
@@ -73,11 +75,26 @@ struct AskNow {
         if asksStart || asksWhen || asksHere {
             return reply("T'es dessus : \(Formatting.clock(shift.start, calendar: calendar)) à \(Formatting.clock(shift.end, calendar: calendar)).", AskNow.planning, "end_of_day_countdown")
         }
-        if folded == "je pars quand" || words.contains("pars") && says("dans combien") {
-            let left: Int = max(1, Int((shift.end.timeIntervalSince(now) / 60).rounded(.up)))
-            return reply("Dans \(Formatting.duration(minutes: left)), à \(Formatting.clock(shift.end, calendar: calendar)).", AskNow.planning, "end_of_day_countdown")
-        }
         return nil
+    }
+
+    /// « Je peux partir ? », « je repars quand ? » en plein service, pointé ou non.
+    private func leaving() -> AskAnswer? {
+        let asks: Bool = ["je pars quand", "quand je pars", "je repars quand", "quand je repars", "je peux partir", "je peux partir quand", "quand je peux partir", "je peux y aller", "je peux m en aller"].contains(folded)
+        guard asks || words.contains("pars") && says("dans combien"),
+              let shift = ShiftChain.merged(facts.shifts).first(where: { $0.activity == .work && $0.start <= now && $0.end > now }) else { return nil }
+        let left: Int = max(1, Int((shift.end.timeIntervalSince(now) / 60).rounded(.up)))
+        return reply("Dans \(Formatting.duration(minutes: left)), à \(Formatting.clock(shift.end, calendar: calendar)).", AskNow.planning, "end_of_day_countdown")
+    }
+
+    /// « Ça fait combien de temps que je bosse ? » pendant une session : celle-là. « Ici », « là » : `AskNumbers` dit l'ancienneté.
+    private func soLong() -> AskAnswer? {
+        guard ["ca fait combien de temps que je bosse", "ca fait combien de temps que je travaille", "je bosse depuis combien de temps", "je travaille depuis combien de temps",
+               "depuis combien de temps je bosse", "depuis combien de temps je travaille", "je bosse depuis quand", "je suis au taf depuis quand", "je suis au taf depuis combien de temps",
+               "depuis quand je suis au taf"].contains(folded),
+              let session = facts.sessions.first(where: { $0.activity == .work && $0.end == nil && $0.start <= now }) else { return nil }
+        let minutes: Int = session.countedMinutes(base: facts.base, now: now, calendar: calendar)
+        return AskAnswer(text: "\(Formatting.duration(minutes: minutes)), depuis \(Formatting.clock(session.start, calendar: calendar)).", basis: nil, understood: true, moduleID: "end_of_day_countdown")
     }
 
     /// « J'ai bossé combien aujourd'hui ? » : depuis le début du créneau, tant que rien n'est noté.

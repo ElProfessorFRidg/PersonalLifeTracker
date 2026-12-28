@@ -23,6 +23,18 @@ final class AskNightShiftTests: XCTestCase {
         XCTAssertEqual(ask("combien je gagne cette nuit", now: at(13, 2)), "Environ 62 € brut cette nuit.")
     }
 
+    /// Après minuit, le service commencé la veille reste « aujourd'hui ».
+    func testAfterMidnightTheShiftIsStillToday() {
+        XCTAssertEqual(ask("je finis dans combien de temps", now: at(13, 2)), "Dans 3 h, à 05:00.")
+        XCTAssertEqual(ask("je bosse aujourd'hui", now: at(14, 2)), "T'es dessus : 21:00 à 05:00.")
+        XCTAssertEqual(ask("je peux partir", now: at(13, 2)), "Dans 3 h, à 05:00.")
+        XCTAssertEqual(ask("je repars quand", now: at(13, 2)), "Dans 3 h, à 05:00.")
+        XCTAssertEqual(ask("ça fait combien de temps que je bosse", now: at(13, 2)), "5 h, depuis 21:00.")
+        XCTAssertEqual(ask("je me couche à quelle heure", now: at(14, 2)), "Tu finis à 05:00, puis dors tant que tu veux.")
+        // Hors service, ces questions gardent leur réponse.
+        XCTAssertEqual(ask("je bosse aujourd'hui", now: at(13, 9)), "Mercredi 13 janvier : de 21:00 à 05:00.")
+    }
+
     func testTheMorningAfter() {
         XCTAssertEqual(ask("combien j'ai fait aujourd'hui", now: at(13, 9)), "8 h cette nuit.")
         XCTAssertEqual(ask("j'ai fini à quelle heure", now: at(13, 9)), "05:00.")

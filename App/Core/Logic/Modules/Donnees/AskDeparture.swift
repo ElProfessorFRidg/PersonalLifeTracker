@@ -52,6 +52,10 @@ struct AskDeparture {
         let morning: Date = calendar.date(byAdding: .day, value: isLate ? 0 : 1, to: calendar.startOfDay(for: now)) ?? now
         let ahead: [ShiftFact] = facts.shifts.filter { $0.start > now && $0.start >= morning && calendar.isDate($0.start, inSameDayAs: morning) }
         guard let shift = ahead.min(by: { $0.start < $1.start }) else {
+            // En plein service de nuit, dormir vient après.
+            if isLate, let current = facts.shifts.first(where: { $0.activity == .work && $0.start <= now && $0.end > now }) {
+                return AskAnswer(text: "Tu finis à \(Formatting.clock(current.end, calendar: calendar)), puis dors tant que tu veux.", basis: "D'après ton planning dans l'app.", understood: true)
+            }
             return AskAnswer(text: "Rien de prévu \(isLate ? "aujourd'hui" : "demain"), dors tant que tu veux.", basis: "D'après ton planning dans l'app.", understood: true)
         }
         let minutes: Int = max(0, travel(shift))

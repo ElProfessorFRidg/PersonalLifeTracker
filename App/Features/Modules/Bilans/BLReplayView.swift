@@ -181,6 +181,10 @@ struct BLReplayView: View {
             if calendar.isDate(s.start, inSameDayAs: day) {
                 let kept: String = s.chosenStart.map { ", retenu \(Formatting.clock($0, calendar: calendar))" } ?? ""
                 result.append(Line(id: "a-\(s.id.uuidString)", date: s.start, text: "Début : \(name)", detail: source + absorb([.arrivalConfirmed, .sessionStarted], at: s.start) + kept, sessionID: s.id))
+            } else {
+                // Une nuit au taf : la journée commence sur place.
+                result.append(Line(id: "a-\(s.id.uuidString)", date: calendar.startOfDay(for: day), text: "Déjà là : \(name)",
+                                   detail: "Depuis \(Formatting.clock(s.start, calendar: calendar)), \(DonneesText.nearDay(s.start, calendar: calendar))", sessionID: s.id))
             }
             if let end = s.end, calendar.isDate(end, inSameDayAs: day) {
                 let kept: String = s.chosenEnd.map { ", retenu \(Formatting.clock($0, calendar: calendar))" } ?? ""

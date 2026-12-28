@@ -481,6 +481,10 @@ enum AskRules {
             let interval: DateInterval = FactPeriods.day(day, calendar: calendar)
             let list: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.start >= interval.start && $0.start < interval.end }
             let name: String = DonneesText.day(day, calendar: calendar) + farYear(day, now: now, calendar: calendar)
+            // À 0 h 30, « je bosse aujourd'hui ? » pendant un service commencé hier soir.
+            if list.isEmpty, calendar.isDate(day, inSameDayAs: now), let current = facts.shifts.first(where: { $0.activity == kind && $0.start <= now && $0.end > now }) {
+                return AskAnswer(text: "T'es dessus : \(Formatting.clock(current.start, calendar: calendar)) à \(Formatting.clock(current.end, calendar: calendar)).", basis: "D'après ton planning dans l'app.", understood: true)
+            }
             if list.isEmpty, kind == .work, facts.isDayOff(day, calendar: calendar) { return AskAnswer(text: "T'es en congé \(name).", basis: nil, understood: true) }
             if list.isEmpty { return AskAnswer(text: "Rien de \(interval.end <= now ? "noté" : "prévu") en \(what) \(name).", basis: "D'après ton planning dans l'app.", understood: true) }
             // « Je finis à quelle heure demain ? » : l'heure demandée, le reste en dessous.

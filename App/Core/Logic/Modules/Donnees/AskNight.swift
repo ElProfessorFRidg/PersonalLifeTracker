@@ -16,6 +16,13 @@ struct AskNight {
         return end > calendar.startOfDay(for: now) ? last : nil
     }
 
+    /// Les créneaux de taf d'aujourd'hui pas encore finis. Un service commencé hier soir qui court toujours passe avant.
+    static func ahead(_ facts: AppFacts, now: Date, calendar: Calendar) -> [ShiftFact] {
+        let open: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.end > now }
+        let night: [ShiftFact] = open.filter { $0.start < calendar.startOfDay(for: now) }
+        return night.isEmpty ? open.filter { calendar.isDate($0.start, inSameDayAs: now) } : night
+    }
+
     private func says(_ parts: String...) -> Bool { return parts.contains { (" " + folded + " ").contains(" \($0) ") } }
 
     func answer(money: (Double) -> String) -> AskAnswer? {
