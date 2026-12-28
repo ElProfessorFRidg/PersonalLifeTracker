@@ -1,0 +1,77 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+/// Ce qu'on dit en plein service. Session depuis 9 h, prévue jusqu'à 17 h, il est 14 h 20.
+final class DuringShiftTests: XCTestCase {
+    private let cal: Calendar = TestCalendar.paris
+    private var now: Date { return makeDate(cal, 2027, 1, 9, 14, 20) }
+
+    private var facts: AppFacts {
+        var one: AppFacts = AppFacts()
+        one.contracts = [ContractFact(start: makeDate(cal, 2026, 9, 1, 0, 0), weeklyHours: 20, hourlyGross: 10)]
+        one.sessions = [SessionFact(start: makeDate(cal, 2027, 1, 9, 9, 0), end: nil)]
+        one.shifts = [ShiftFact(start: makeDate(cal, 2027, 1, 9, 9, 0), end: makeDate(cal, 2027, 1, 9, 17, 0)), ShiftFact(start: makeDate(cal, 2027, 1, 11, 17, 0), end: makeDate(cal, 2027, 1, 11, 21, 0))]
+        return one
+    }
+
+    private func said(_ line: String, _ facts: AppFacts? = nil) -> String {
+        return DuringShift.said(line, facts: facts ?? self.facts, now: now, calendar: cal)
+    }
+
+    private func read(_ line: String) -> AskReading {
+        return AskReading.read(line, facts: facts, categories: ArgentExpensesData.defaultCategories, subjects: [], now: now, calendar: cal)
+    }
+
+    private func ask(_ line: String) -> AskAnswer {
+        return AskRules.answer(line, facts: facts, now: now, calendar: cal, money: { "\(Int($0)) €" })
+    }
+
+    func testMinutesAgoBecomeAnHour() {
+        XCTAssertEqual(said("j'ai fini y a 20 min"), "j'ai fini à 14h00")
+        XCTAssertEqual(said("j'ai débauché il y a 1h05"), "j'ai débauché à 13h15")
+        XCTAssertEqual(said("il y a un quart d'heure j'ai fini"), "j'ai fini à 14h05")
+        XCTAssertEqual(said("je suis arrivé il y a une demi-heure", AppFacts()), "je suis arrivé à 13h50")
+        XCTAssertEqual(said("il y a 3 ans j'ai commencé"), "il y a 3 ans j'ai commencé")
+        guard case .correction(.change(let change)) = read("j'ai fini y a 20 min") else { return XCTFail("doit se corriger") }
+        XCTAssertEqual(change.action, .setEnd(makeDate(cal, 2027, 1, 9, 14, 0)))
+    }
+
+    func testStoppingAndLeaving() {
+        XCTAssertEqual(said("stop 14h"), "j'ai fini à 14h")
+        XCTAssertEqual(said("arrête à 16h"), "je finis à 16h")
+        XCTAssertEqual(said("on me laisse partir à 16h"), "je finis à 16h")
+        XCTAssertEqual(said("je pars à 16h", AppFacts()), "je pars à 16h", "sans session, c'est le départ de chez toi")
+        XCTAssertEqual(said("je pars à 16h ?"), "je pars à 16h ?")
+    }
+
+    func testOneMoreHourMovesThePlannedEnd() {
+        XCTAssertEqual(said("je fais une heure de plus"), "je finis à 18h00")
+        XCTAssertEqual(said("je reste 30 min de plus ce soir"), "je finis à 17h30")
+        XCTAssertEqual(said("je pars 1h plus tôt"), "je finis à 16h00")
+        guard case .wish(.plan(let change)) = read("je fais une heure de plus") else { return XCTFail("le créneau bouge") }
+        XCTAssertEqual(change.moved?.end, makeDate(cal, 2027, 1, 9, 18, 0))
+    }
+
+    func testPauses() {
+        XCTAssertEqual(read("je prends 20 min de pause"), .wish(.pause(isOver: false)))
+        guard case .correction(.change(let change)) = read("j'ai pris 20 min de pause") else { return XCTFail("elle vient de finir") }
+        XCTAssertEqual(change.action, .pause(start: makeDate(cal, 2027, 1, 9, 14, 0), end: now))
+    }
+
+    func testNotWork() {
+        guard case .correction(.choose(_, let choices)) = read("c'était pas du taf") else { return XCTFail("demande ce que c'était") }
+        XCTAssertEqual(choices.map { $0.summary }, ["Perso", "Cours", "Courses", "Rien, supprime-la"])
+        guard case .correction(.change(let change)) = read("c'est des cours en fait") else { return XCTFail("change l'activité") }
+        XCTAssertEqual(change.action, .activity(.education))
+    }
+
+    func testMoneyOfAnotherEnd() {
+        XCTAssertEqual(ask("combien si je reste jusqu'à 20h").text, "30 € brut de plus, pour 3 h.")
+        XCTAssertEqual(ask("si je pars à 16h je perds combien").text, "10 € brut de moins, pour 1 h.")
+        XCTAssertEqual(ask("combien j'aurai fait ce soir").text, "8 h aujourd'hui.")
+        XCTAssertEqual(ask("j'ai gagné combien là").text, ask("combien j'ai gagné aujourd'hui").text)
+        XCTAssertEqual(ask("je suis au taf").text, "C'est noté depuis 09:00.")
+        XCTAssertTrue(ask("et après ?").text.hasPrefix("Lundi 11 janvier"))
+        XCTAssertEqual(ask("message pour un congé").message, .leave)
+    }
+}

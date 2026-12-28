@@ -74,6 +74,13 @@ enum VoiceRules {
         let words: [String] = DonneesText.words(text)
 
         if let note = noteText(raw) { return addNote(note, words: words, facts: facts, now: now, calendar: calendar) }
+        // « C'était pas du taf » : quoi, alors ?
+        if !DonneesText.matches("^(?:non,? )?c'(?:etait|est) pas (?:du |le )?(?:taf|taff|travail|boulot)\\b", in: text).isEmpty, let s = target(words, facts: facts, now: now, calendar: calendar), s.activity == .work {
+            let others: [ActivityType] = [.personal, .education, .shopping]
+            var changes: [VoiceChange] = others.map { VoiceChange(sessionID: s.id, action: .activity($0), summary: $0.title) }
+            changes.append(VoiceChange(sessionID: s.id, action: .delete, summary: "Rien, supprime-la"))
+            return .choose("C'était quoi, \(DonneesText.day(s.start, calendar: calendar)) à \(Formatting.clock(s.start, calendar: calendar)) ?", changes)
+        }
         if let kind = changedActivity(text) { return changeActivity(kind, words: words, facts: facts, now: now, calendar: calendar) }
 
         if words.contains("demain") { return .failure("C'est dans le futur. Je ne corrige que des heures passées.") }
@@ -447,13 +454,13 @@ enum VoiceRules {
             if end <= start { end = calendar.date(byAdding: .day, value: 1, to: end) ?? end }
         } else {
             guard let minutes = minutes, minutes > 0 else { return nil }
-            guard s.end != nil else { return .failure("Ta session n'est pas finie. Dis-moi l'heure de la pause.") }
             let middle: Date = s.start.addingTimeInterval(limit.timeIntervalSince(s.start) / 2)
-            start = middle.addingTimeInterval(TimeInterval(-minutes * 30))
+            // En plein service, « j'ai pris 20 min de pause » : elle vient de finir.
+            start = s.end == nil ? now.addingTimeInterval(TimeInterval(-minutes * 60)) : middle.addingTimeInterval(TimeInterval(-minutes * 30))
             end = start.addingTimeInterval(TimeInterval(minutes * 60))
         }
         if start < s.start || end > limit { return .failure("Cette pause ne tient pas dans ta session, de \(Formatting.clock(s.start, calendar: calendar)) à \(Formatting.clock(limit, calendar: calendar)).") }
-        let when: String = clocks.isEmpty ? "de \(Formatting.duration(minutes: minutes ?? 0))" : "de \(Formatting.clock(start, calendar: calendar)) à \(Formatting.clock(end, calendar: calendar))"
+        let when: String = clocks.isEmpty && s.end != nil ? "de \(Formatting.duration(minutes: minutes ?? 0))" : "de \(Formatting.clock(start, calendar: calendar)) à \(Formatting.clock(end, calendar: calendar))"
         return .change(VoiceChange(sessionID: s.id, action: .pause(start: start, end: end),
                                    summary: "J'ajoute une pause \(when) à ta session du \(DonneesText.day(s.start, calendar: calendar)) ?"))
     }

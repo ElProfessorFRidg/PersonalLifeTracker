@@ -24,10 +24,45 @@ struct AskIf {
     }
 
     func answer() -> AskAnswer? {
-        for one in [madeUpHours, daysForMoney, bedtime, beforeBreak] {
+        for one in [otherEnd, tonight, madeUpHours, daysForMoney, bedtime, beforeBreak] {
             if let found = one() { return found }
         }
         return nil
+    }
+
+    /// « Combien si je reste jusqu'à 20h ? », « si je pars à 16h je perds combien ? » : le service d'aujourd'hui, avec une autre fin.
+    private func otherEnd() -> AskAnswer? {
+        guard words.contains("si"), has("combien", "gagn", "perd", "touch"),
+              let m = DonneesText.matches(" si je (?:reste jusqu a|reste jusque|pars a|finis a|termine a|m arrete a) (\\d{1,2}) ?h(?:eures?)? ?([0-5]\\d)? ", in: " " + folded + " ").first, let hour = Int(m[1]), hour < 25,
+              let rate = rate, rate > 0 else { return nil }
+        let shift: ShiftFact? = facts.shifts.first { $0.activity == .work && $0.end > now && calendar.isDate($0.start, inSameDayAs: now) }
+        guard let start = facts.running.flatMap({ $0.activity == .work ? $0.start : nil }) ?? shift?.start,
+              var end = calendar.date(bySettingHour: hour % 24, minute: Int(m[2]) ?? 0, second: 0, of: start) else { return nil }
+        if end <= start { end = calendar.date(byAdding: .day, value: 1, to: end) ?? end }
+        let minutes: Int = Int(end.timeIntervalSince(start) / 60)
+        guard minutes > 0, minutes <= 16 * 60 else { return nil }
+        func pay(_ minutes: Int) -> String {
+            let gross: Double = Double(minutes) / 60 * rate
+            return netRatio.map { "\(money(gross * $0 / 100)) net" } ?? "\(money(gross)) brut"
+        }
+        let total: String = "\(Formatting.duration(minutes: minutes)) aujourd'hui, environ \(pay(minutes))"
+        let basis: String = "Pause pas enlevée, sans majoration. Estimation."
+        guard let planned = shift?.end, planned != end else { return reply("\(total).", basis, "simulator") }
+        let gap: Int = Int(end.timeIntervalSince(planned) / 60)
+        return reply("\(pay(abs(gap))) \(gap > 0 ? "de plus" : "de moins"), pour \(Formatting.duration(minutes: abs(gap))).", "\(total). \(basis)", "simulator")
+    }
+
+    /// « Combien j'aurai fait ce soir ? » : ce qui est fait, plus ce qui reste.
+    private func tonight() -> AskAnswer? {
+        guard words.contains("combien"), says("j aurai fait", "j aurai bosse", "j aurai travaille", "j aurai gagne"), says("ce soir", "aujourd hui", "a la fin de la journee", "en sortant", "en partant") else { return nil }
+        let today: DateInterval = FactPeriods.day(now, calendar: calendar)
+        let done: Int = facts.minutes(in: today, activity: .work, now: now, calendar: calendar)
+        let ahead: Int = facts.shifts.filter { $0.activity == .work && $0.end > now && $0.start < today.end }.reduce(0) { $0 + $1.minutesLeft(now) }
+        guard done + ahead > 0 else { return reply("Pas de taf aujourd'hui.", nil) }
+        let hours: String = Formatting.duration(minutes: done + ahead)
+        guard has("gagn"), let rate = rate, rate > 0 else { return reply("\(hours) aujourd'hui.", "\(DonneesText.doneAndAhead(done, ahead)).") }
+        let gross: Double = Double(done + ahead) / 60 * rate
+        return reply("Environ \(netRatio.map { "\(money(gross * $0 / 100)) net" } ?? "\(money(gross)) brut"), pour \(hours).", "Sans majoration. Estimation.", "simulator")
     }
 
     /// « Si je fais 25h cette semaine je touche combien ? » : ces 25 h, pas celles du planning.

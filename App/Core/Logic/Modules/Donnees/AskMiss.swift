@@ -93,6 +93,16 @@ enum AskMiss {
             return AskAnswer(text: "Préviens-les, le message est prêt.", basis: nil, understood: true, moduleID: "work_messages", message: .late)
         }
         if says("efface tout", "tout effacer", "supprime tout", "tout supprimer", "supprime mes donnees", "efface mes donnees") { return reply("C'est tout en bas des Réglages.", page: .settings) }
+        // « Message pour un congé », « un sms pour dire que je suis malade » : lequel est écrit d'avance.
+        if ["message", "texto", "sms", "mail"].contains(words.first ?? "") || says("un message", "un sms", "un texto", "un mail") || says("previens mon chef", "previens mon patron", "previens mon manager", "previens mon taf", "previens les"), !has("envoi", "envoy") {
+            let kind: WorkMessageKind? = has("retard") ? .late : (has("malad") ? .sick : (has("conge", "vacance") ? .leave : (has("paie", "paye", "salaire") ? .pay : (has("acompte") ? .advance : (has("planning", "horaire") ? .schedule : nil)))))
+            if let kind = kind { return AskAnswer(text: "Le message est prêt.", basis: nil, understood: true, moduleID: "work_messages", message: kind) }
+        }
+        if says("j ai oublie d arreter", "j ai oublie de stopper", "j ai pas arrete la session") { return reply("Dis l'heure, « j'ai fini à 17h ».", "voice_corrections") }
+        if words.first == "prime", words.contains(where: { Int($0) != nil }), !words.contains("combien") { return reply("Tes primes se notent dans Paie.", "pay") }
+        if says("j ai fait mes devoirs", "j ai fini mes devoirs", "mes devoirs sont faits") { return reply("Bien joué. Coche-les ici.", "homework") }
+        if says("je suis en zone", "ma zone c est", "j habite en zone"), words.count <= 6 { return reply("Ta zone se choisit dans le calendrier scolaire.", "school_calendar") }
+        if says("j ai revise", "j ai etudie"), !words.contains(where: { $0.hasSuffix("h") && $0.count > 1 && words.filter { $0.hasSuffix("h") }.count > 1 }) { return reply("De quelle heure à quelle heure ? Dis « j'ai révisé de 14h à 16h ».", "voice_corrections") }
         if says("compare ma fiche", "verifie ma fiche", "analyse ma fiche", "scanne ma fiche", "lis ma fiche") { return reply("Prends-la en photo, je la compare à tes heures.", "payslip_check") }
         if says("previens mon chef", "previens mon patron", "previens mon manager", "previens mon taf", "previens mon boss", "previens les") { return reply("Dis ce que t'as à leur dire, le message est déjà écrit.", "work_messages") }
         if says("pas pris ma pause", "pas pris de pause", "pas eu ma pause", "pas eu de pause", "saute ma pause") { return reply("Enlève-la de ta session : ce temps-là compte.", "breaks") }

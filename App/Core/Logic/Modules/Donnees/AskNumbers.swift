@@ -384,7 +384,10 @@ enum AskShort {
         if ["encore combien de temps", "plus que combien", "encore combien", "plus que combien de temps", "c est bientot fini"].contains(words.joined(separator: " ")) { return "je finis dans combien de temps" }
         let plain: String = words.joined(separator: " ")
         if ["encore combien d heures", "plus que combien d heures"].contains(plain) { return "il me reste combien d'heures" }
-        if ["le prochain c est quand", "c est quand le prochain", "le prochain"].contains(plain) { return "c'est quand mon prochain service" }
+        if ["et apres", "c est quoi apres", "apres c est quoi", "c est quoi la suite", "la suite", "le prochain c est quand", "c est quand le prochain", "le prochain"].contains(plain) { return "c'est quand mon prochain service" }
+        if ["vivement ce soir", "vivement la fin", "vivement que je finisse"].contains(plain) { return "je finis dans combien de temps" }
+        if ["je mange quand", "je mange a quelle heure", "a quelle heure je mange", "quand est ce que je mange"].contains(plain) { return "c'est quand ma pause" }
+        if ["combien depuis ce matin", "depuis ce matin combien"].contains(plain) { return "combien j'ai fait aujourd'hui" }
         if ["je pars dans combien de temps", "dans combien de temps je pars"].contains(plain) { return "je pars quand" }
         let bare: [String] = words.filter { !["et", "ce", "le", "ma", "mon", "la", "alors", "du", "coup", "pour"].contains($0) }
         guard !bare.isEmpty, bare.count <= 3 else { return nil }

@@ -69,7 +69,7 @@ enum AskRules {
                        travel: @escaping (ShiftFact) -> Int = { _ in 0 }, marginMinutes: Int = 0, grades: BacGrades? = nil, exam: ExamPeriod? = nil,
                        leave: AskLeave? = nil, bigDays: [BigDay] = [], homework: [Homework]? = nil, driving: DrivingData = DrivingData(), todos: TodosData = TodosData(), marks: GradesData = GradesData(), debts: DebtsData = DebtsData(), cards: WalletCardsData = WalletCardsData(), codes: TillCodesData = TillCodesData(), resolutions: ResolutionsData = ResolutionsData(), letters: WeekLetters = WeekLetters(), school: SchoolBreak? = nil, subscriptions: SubscriptionsData = SubscriptionsData(), budget: UntilPayday.Plan? = nil, purse: Purse = Purse(), birth: Date? = nil, goals: [ArgentGoal] = [], contacts: [CTContact] = [],
                        pay: ((AppFacts, DateInterval, Bool) -> ArgentEstimate?)? = nil, money: @escaping (Double) -> String) -> AskAnswer {
-        let question: String = QuickTyping.fixed(typed)
+        let question: String = DuringShift.said(QuickTyping.fixed(typed), facts: facts, now: now, calendar: calendar)
         // « Il me reste combien de CP ? »
         let asked: [String] = DonneesText.words(question).map { $0 == "cp" ? "conges" : $0 }
         if asked.isEmpty { return unknown }
@@ -97,6 +97,10 @@ enum AskRules {
             if let each = AskJobs.perJob(words, folded: folded), let all = AskJobs.joined(jobs.map { ($0.name, again(each, $0)) }) { return all }
         }
         facts = facts.withoutLeaveShifts(calendar: calendar)
+        // « Je suis au taf », et la session tourne déjà.
+        if let running = facts.running, ["je suis au taf", "je suis au boulot", "je suis au travail", "je suis arrive au taf", "je suis arrive", "je commence"].contains(folded) {
+            return AskAnswer(text: "C'est noté depuis \(Formatting.clock(running.start, calendar: calendar)).", basis: nil, understood: true)
+        }
         // `seen` : tout ce qui est vu, pour dire quand et où. `facts` : ce qui compte, comme Statistiques et Paie.
         let seen: AppFacts = facts
         facts.sessions = facts.sessions.filter { $0.isConfirmed || $0.isRunning }

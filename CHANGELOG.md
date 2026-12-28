@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 28 décembre
+- En plein service, tu peux dire « j'ai fini y a 20 min », « stop 14h », « on me laisse partir à 16h », « je fais une heure de plus » ou « je prends 20 min de pause ».
+- Demande-moi : « combien si je reste jusqu'à 20h ? » et « si je pars à 16h je perds combien ? » donnent la différence en argent. « C'était pas du taf » demande ce que c'était.
 - Corriger en parlant : « enlève la pause d'hier » et « pas de pause hier » enlèvent la pause, jamais la session. « J'ai bossé hier de 9 à 17 » se lit sans les « h ».
 - Écrire vite : « demain 14 18h », « demain midi minuit », « je suis à 80 balles », « rappel appeler maman dimanche », « expo d'anglais le 3 février » et « 12,5 anglais coef 2 » sont compris.
 - Demande-moi : « les 7 derniers jours », « les deux derniers mois », « entre Noël et le nouvel an », « la semaine du 4 janvier », « d'ici la fin du mois » et « jours de taf avant Noël » comptent la bonne période.
