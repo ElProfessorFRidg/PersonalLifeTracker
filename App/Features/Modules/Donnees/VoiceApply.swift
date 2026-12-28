@@ -15,7 +15,7 @@ enum VoiceApply {
             ctx.insert(session)
             // Un seul lieu de ce type : c'est forcément là.
             let places: [Place] = ((try? ctx.fetch(FetchDescriptor<Place>())) ?? []).filter { $0.type.defaultActivity == activity }
-            if places.count == 1 { session.place = places.first }
+            session.place = places.first { $0.uid == change.placeID } ?? (places.count == 1 ? places.first : nil)
             let pause: BreakRecord? = addPause(change.pauseMinutes, to: session)
             return finish("Session ajoutée", in: ctx, undo: undoCenter) {
                 if let pause = pause { BreakStore.shared.delete(id: pause.id) }
@@ -27,7 +27,7 @@ enum VoiceApply {
         if case .begin(let start, let activity) = change.action {
             var refusal: String? = nil
             let places: [Place] = ((try? ctx.fetch(FetchDescriptor<Place>())) ?? []).filter { $0.type.defaultActivity == activity }
-            SessionControls.start(activity: activity, place: places.count == 1 ? places.first : nil, at: start, context: ctx, undo: undoCenter) { refusal = $0 }
+            SessionControls.start(activity: activity, place: places.first { $0.uid == change.placeID } ?? (places.count == 1 ? places.first : nil), at: start, context: ctx, undo: undoCenter) { refusal = $0 }
             return Outcome(text: refusal ?? "C'est parti, depuis \(Formatting.clock(start, calendar: Calendar.current))", failed: refusal != nil)
         }
         let all: [WorkSession] = (try? ctx.fetch(FetchDescriptor<WorkSession>())) ?? []

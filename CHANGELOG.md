@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### 28 décembre
+- Deux jobs : « j'ai bossé dimanche de 10h à 14h au Zinc » garde le bon lieu, donc le bon taux (la session restait sans lieu). « Samedi 18h 23h au Zinc » se lit, « je gagne plus où ? » et « je dépasse 48h ? » répondent.
+- Apprenti : « je suis au CFA quand ? », « en entreprise demain ? », heures de CFA comptées à part, jours de CFA au taf, anniversaire et salaire, carte des métiers, changer de patron.
+- Intérim : total de la mission avec la prime et les congés payés, même salaire que les autres, partir avant la fin. « Ma mission est prolongée jusqu'au 29 janvier » met le contrat à jour.
 - Deux services dans la journée : « ce midi j'ai fini à 15h20 » corrige le service du midi (l'app mettait 12:00), « hier soir j'ai fini à 1h » et « on a fermé à 1h » passent, « demain que le soir » enlève le midi.
 - « Nuit lundi », « samedi midi et soir », « je suis de nuit la semaine prochaine » : tes heures d'habitude se posent toutes seules. « Nuit du 14 au 15 » n'en fait plus deux.
 - Demande-moi la nuit : combien de nuits, d'affilée, la plus longue, la dernière, l'heure de la relève, l'astreinte et le repos de sécurité, tes fériés bossés. « Le 31 je bossais ? » parle du 31 passé.

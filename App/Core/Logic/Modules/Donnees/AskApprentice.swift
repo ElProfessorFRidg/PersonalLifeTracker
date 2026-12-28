@@ -34,7 +34,7 @@ struct AskApprentice {
     private var contract: ContractFact? { return facts.contract(on: now, calendar: calendar) }
 
     func answer() -> AskAnswer? {
-        for one in [week, licence, breakUp, taxes, atSchool, leave, wage, temp, grant, allowance] {
+        for one in [card, birthday, missed, onSchoolDay, days, week, licence, breakUp, taxes, atSchool, leave, wage, temp, grant, allowance] {
             if let found = one() { return found }
         }
         return nil
@@ -76,11 +76,70 @@ struct AskApprentice {
                      "\(found.percent) % du SMIC, à 35 h.\(age >= 21 ? " Ta convention peut donner plus." : "") À vérifier", sheet: "F2918")
     }
 
+    private var isApprentice: Bool { return namesIt || contract?.kind == .apprentissage }
+
+    /// « Je passe à 21 ans, mon salaire augmente ? »
+    private func birthday() -> AskAnswer? {
+        guard isApprentice, has("salaire", "paye", "paie", "gagn"), has("augment", "change", "monte"), words.contains("ans") || says("mon anniversaire", "mon anniv") else { return nil }
+        guard let year = words.compactMap({ Int($0) }).first(where: { (15...40).contains($0) }), ![18, 21, 26].contains(year) else {
+            return AskAnswer(text: "Oui, le 1er du mois qui suit ton anniversaire.", basis: "À 18, 21 et 26 ans. À vérifier", understood: true, moduleID: "",
+                             source: ContratSource(title: "Code du travail, D6222-31", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041770354"))
+        }
+        return AskAnswer(text: "Pas à \(year) ans : à 18, 21 et 26 ans, le 1er du mois d'après.", basis: "Ou quand tu passes en année suivante. À vérifier", understood: true, moduleID: "",
+                         source: ContratSource(title: "Code du travail, D6222-31", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041770354"))
+    }
+
+    private func card() -> AskAnswer? {
+        guard says("carte etudiant des metiers", "carte d etudiant des metiers", "carte des metiers", "carte nationale des metiers") || isApprentice && says("carte etudiant", "carte d etudiant") else { return nil }
+        return AskAnswer(text: "C'est ton CFA qui te la donne, dans les 30 jours après ton inscription.", basis: "Resto U et réductions, comme une carte étudiante. À vérifier", understood: true, moduleID: "",
+                         source: ContratSource(title: "Code du travail, D6222-42", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025072973"))
+    }
+
     // MARK: L'école et l'entreprise
+
+    private func missed() -> AskAnswer? {
+        guard words.contains("cfa"), has("rate", "seche", "absent", "manque", "louper", "loupe") else { return nil }
+        return reply("Préviens ton CFA et ton employeur, avec un justificatif.", "Un jour de CFA compte comme un jour de taf. À vérifier", sheet: "F2918")
+    }
+
+    /// « Mon patron peut me faire bosser un jour de CFA ? »
+    private func onSchoolDay() -> AskAnswer? {
+        guard words.contains("cfa"), has("patron", "chef", "employeur", "entreprise", "boite", "taf"), says("faire bosser", "faire travailler", "faire venir", "me demande de bosser", "a la place du cfa", "au lieu du cfa", "le droit") else { return nil }
+        return reply("Non, ton temps au CFA est déjà du temps de travail.", "Il compte dans tes heures de la semaine. À vérifier", sheet: "F2918")
+    }
+
+    /// « Je suis au CFA quand ? », « je suis en entreprise demain ? », « mon prochain jour au garage » : d'après le planning.
+    private func days() -> AskAnswer? {
+        let isSchool: Bool = words.contains("cfa") || isApprentice && has("ecole")
+        let isFirm: Bool = isApprentice && (has("entreprise") || words.contains("boite") || facts.places.contains { $0.type == .taf && !Set(DonneesText.words($0.name).filter { $0.count >= 4 }).isDisjoint(with: words) })
+        guard isSchool != isFirm, words.count <= 8, !has("combien", "paye", "salaire", "gagn", "impot", "malade", "conge", "droit", "rompre", "arret", "quitt", "bosser") else { return nil }
+        let kind: ActivityType = isSchool ? .education : .work
+        let other: ActivityType = isSchool ? .work : .education
+        func span(_ one: ShiftFact) -> String { return AskRules.span(one, calendar: calendar) }
+        let lessons: [ShiftFact] = classes.map { ShiftFact(start: $0.start, end: $0.end, activity: .education) }
+        let all: [ShiftFact] = (facts.shifts + lessons).filter { $0.end > now }.sorted { $0.start < $1.start }
+        if let day = AskContext.nextDay(words, now: now, calendar: calendar) {
+            let that: [ShiftFact] = all.filter { calendar.isDate($0.start, inSameDayAs: day) }
+            if let one = that.first(where: { $0.activity == kind }) { return reply("Oui, \(span(one)).", "D'après ton planning.") }
+            if let one = that.first(where: { $0.activity == other }) { return reply("Non, \(isSchool ? "taf" : "CFA") \(span(one)).", "D'après ton planning.") }
+            return reply("Rien de prévu \(DonneesText.nearDay(day, now: now, calendar: calendar)).", "D'après ton planning.")
+        }
+        let own: [ShiftFact] = all.filter { $0.activity == kind }
+        if let period = AskRules.period(words, now: now, calendar: calendar), period.interval.end > now {
+            let found: [Date] = Array(Set(own.filter { period.interval.contains($0.start) }.map { calendar.startOfDay(for: $0.start) })).sorted()
+            if found.isEmpty { return reply("Aucun jour \(isSchool ? "de CFA" : "en entreprise") \(period.label).", "D'après ton planning.") }
+            let names: [String] = found.prefix(7).map { DonneesText.day($0, calendar: calendar) }
+            let list: String = names.count > 1 ? names.dropLast().joined(separator: ", ") + " et " + (names.last ?? "") : names[0]
+            return reply("\(DonneesText.capitalized(list)).", "D'après ton planning.")
+        }
+        guard words.contains("quand") || has("prochain") || words.contains("semaine") && isSchool && !words.contains("cours") else { return nil }
+        guard let next = own.first(where: { $0.start > now }) else { return nil }
+        return reply("\(DonneesText.capitalized(DonneesText.nearDay(next.start, now: now, calendar: calendar))), \(span(next)).", "D'après ton planning.")
+    }
 
     private func atSchool() -> AskAnswer? {
         let isSchool: Bool = words.contains("cfa") || ((namesIt || contract?.kind == .apprentissage) && has("cours", "ecole", "formation"))
-        guard isSchool, has("paye", "payee", "remuner"), !words.contains("combien") else { return nil }
+        guard isSchool, has("paye", "payee", "remuner") || says("temps de travail", "du travail", "comme du taf", "du taf"), !words.contains("combien") else { return nil }
         return reply("Oui, tes jours au CFA comptent comme du taf.", "Même salaire que les jours en entreprise. À vérifier", sheet: "F2918")
     }
 
@@ -90,7 +149,7 @@ struct AskApprentice {
     }
 
     private func breakUp() -> AskAnswer? {
-        guard namesIt, has("rompre", "romp", "rupture", "arret", "demission", "quitt", "partir") else { return nil }
+        guard namesIt || isApprentice && says("changer de patron", "changer d employeur", "changer d entreprise", "changer de boite"), has("rompre", "romp", "rupture", "arret", "demission", "quitt", "partir", "changer") else { return nil }
         return reply("Oui, par écrit, dans les 45 premiers jours passés en entreprise. Après, tu passes d'abord par le médiateur.", "Ou d'accord avec ton employeur. À vérifier", sheet: "F31633")
     }
 

@@ -77,7 +77,7 @@ enum JobSaying {
     /// « Mon contrat finit le 28 février », « mon CDD est prolongé jusqu'au 31 mars » : la date, si ton contrat peut en avoir une. Un CDI n'a pas de terme.
     static func contractEnd(_ text: String, contract: ContractFact?, now: Date, calendar: Calendar) -> Date? {
         guard let contract = contract, contract.kind != .cdi, !text.contains("?") else { return nil }
-        let job: String = "(?:mon |le |ce )?(?:contrat|cdd|stage|interim|mission|alternance|saison)"
+        let job: String = "(?:mon |ma |le |la |ce |cette )?(?:contrat|cdd|stage|interim|mission|alternance|saison)"
         let ends: String = "(?:(?:se |s')?(?:finit|fini|termine|arrete|finira|terminera|arretera)|prend fin|va jusqu|court jusqu|est jusqu|dure jusqu|jusqu)"
         let longer: String = "(?:a ete |est |va etre )?(?:prolongee?|renouvelee?|reconduite?|rallongee?)(?: jusqu)?"
         let patterns: [String] = ["^\(job) (?:\(ends)|\(longer))\\b ?'?(?:a |au |le |du |l')*(.{3,20})$",

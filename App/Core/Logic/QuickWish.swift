@@ -163,7 +163,8 @@ enum QuickWish: Equatable {
         if let moment = PersonalMoment.read(query, jobs: facts.jobNames, subjects: subjects, now: now, calendar: calendar),
            moment.isGuessedEnd || PersonalMoment.isSure(moment.name) || hours(query, now: now, calendar: calendar) == nil { return .moment(moment) }
         if !query.contains("?"), let big = BigDays.read(query, now: now, calendar: calendar) { return .bigDay(name: big.name, date: big.date) }
-        return slots(query, now: now, calendar: calendar)
+        // « Samedi 18h 23h au Zinc ».
+        return slots(AskJobs.said(query, facts: facts), now: now, calendar: calendar)
     }
 
     /// La même phrase, pour la feuille « Ajouter » du Planning : ce qui se pose sur un jour, et rien d'autre.

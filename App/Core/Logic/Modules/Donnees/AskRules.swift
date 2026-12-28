@@ -90,7 +90,9 @@ enum AskRules {
                               purse: purse, birth: birth, goals: goals, contacts: contacts, blocks: blocks, kept: kept, pay: pay, money: money)
             }
             if let one = AskJobs.named(words, in: jobs) {
-                var found: AskAnswer = again(typed, one)
+                // « Je veux arrêter la supérette ».
+                let leaves: Bool = ["je veux arreter", "je veux quitter", "je veux lacher", "j arrete", "je quitte", "je lache"].contains { folded.hasPrefix($0 + " ") } && words.count <= 7
+                var found: AskAnswer = again(leaves ? "je démissionne" : typed, one)
                 if found.understood { found.basis = found.basis.map { "\(one.name). \($0)" } ?? "\(one.name)." }
                 return found
             }
@@ -306,7 +308,7 @@ enum AskRules {
     }
 
     static func activity(_ words: [String]) -> ActivityType {
-        return words.contains("cours") || words.contains("fac") || DonneesText.hasStem(words, ["etudi", "revis", "ecole", "lycee"]) ? .education : .work
+        return words.contains("cours") || words.contains("fac") || words.contains("cfa") || DonneesText.hasStem(words, ["etudi", "revis", "ecole", "lycee"]) ? .education : .work
     }
 
     // MARK: Périodes

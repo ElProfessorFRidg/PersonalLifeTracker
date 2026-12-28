@@ -29,7 +29,7 @@ struct AskMission {
     }
 
     func answer() -> AskAnswer? {
-        for one in [bonusMeaning, missionTrial, missionRenewal, missionRefusal, missionEnd, internshipEnd, legalWeek, internshipTax, internshipPension, internshipAndJob, internshipDaysOff, cold, heat, daysBefore] {
+        for one in [bonusMeaning, missionTotal, samePay, missionBreak, missionCount, overLimit, missionTrial, missionRenewal, missionRefusal, missionEnd, internshipEnd, legalWeek, internshipTax, internshipPension, internshipAndJob, internshipDaysOff, cold, heat, daysBefore] {
             if let found = one() { return found }
         }
         return nil
@@ -56,7 +56,52 @@ struct AskMission {
         return reply("\(days) jours au plus pour ta mission.", "Ta convention peut dire autre chose. À vérifier", "", source: source)
     }
 
+    /// Les heures faites et prévues jusqu'au bout, avec la prime et les congés payés : 10 % puis 10 %.
+    private func missionTotal() -> AskAnswer? {
+        guard isMission, words.contains("combien"), has("aurai", "toucher", "touche", "gagn", "total"), !says("ce mois", "ce mois ci", "cette semaine", "en decembre") else { return nil }
+        guard let one = mission, let end = one.end, let rate = facts.hourlyGross(on: max(now, one.start), contract: one) else { return nil }
+        let span: DateInterval = DateInterval(start: calendar.startOfDay(for: one.start), end: max(one.start, calendar.startOfDay(for: end).addingTimeInterval(86_400)))
+        let hours: Double = LivedShifts.real(facts, calendar: calendar).filter { span.contains($0.start) }.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) / 3_600 }
+        guard hours > 0 else { return nil }
+        let base: Double = hours * rate
+        return reply("Environ \(WorkMessage.euros(Int((base * 1.21 * 100).rounded()))) brut, prime et congés payés compris.",
+                     "\(WorkMessage.euros(Int((base * 100).rounded()))) pour \(Formatting.duration(minutes: Int((hours * 60).rounded()))) à ton planning, plus 10 % et 10 %. À vérifier", "leaving_job", source: sheet("F11215"))
+    }
+
+    private func samePay() -> AskAnswer? {
+        guard isMission || mission != nil, says("meme salaire", "meme paye", "meme paie", "paye pareil", "payee pareil", "paye comme les autres", "payee comme les autres") else { return nil }
+        return reply("Oui, au moins comme un salarié qui fait le même poste.", "Primes comprises. À vérifier", "", source: sheet("F11215"))
+    }
+
+    private func missionBreak() -> AskAnswer? {
+        guard isMission || mission != nil && words.contains("contrat"), has("rompre", "romp", "arreter", "quitter", "lacher", "demission", "abandon"), !words.contains("quand") else { return nil }
+        return reply("Seulement pendant l'essai, ou si t'as signé un CDI ailleurs.", "Sinon l'agence peut te réclamer de l'argent, et tu perds la prime de 10 %. À vérifier", "", source: sheet("F11215"))
+    }
+
+    private func missionCount() -> AskAnswer? {
+        guard words.contains("combien"), words.contains("missions"), !has("gagn", "touch", "refus") else { return nil }
+        let count: Int = facts.contracts.filter { $0.kind == .interim && $0.start <= now }.count
+        return reply(count == 0 ? "Aucune mission notée." : "\(DonneesText.plural(count, "mission notée", "missions notées")).", nil, "contract_journal")
+    }
+
+    /// « Je dépasse 48 h ? » : la plus grosse semaine entre celle-ci et la suivante.
+    private func overLimit() -> AskAnswer? {
+        guard has("depass"), let hours = DonneesText.matches("\\b(35|44|48|60) ?(?:h|heures?)\\b", in: folded).first.flatMap({ Int($0[1]) }) else { return nil }
+        let monday: Date = PlanningRules.weekStart(for: now, calendar: calendar)
+        let all: [ShiftFact] = LivedShifts.real(facts, calendar: calendar)
+        let totals: [Int] = (0...1).map { (offset: Int) -> Int in
+            let first: Date = PlanningRules.shiftWeek(monday, by: offset, calendar: calendar)
+            let span: DateInterval = DateInterval(start: first, end: PlanningRules.shiftWeek(first, by: 1, calendar: calendar))
+            return Int(all.compactMap { DateInterval(start: $0.start, end: max($0.start, $0.end)).intersection(with: span)?.duration }.reduce(0, +) / 60)
+        }
+        let isNext: Bool = says("semaine prochaine") || totals[0] <= hours * 60 && totals[1] > hours * 60
+        let minutes: Int = totals[isNext ? 1 : 0]
+        return reply("\(minutes > hours * 60 ? "Oui" : "Non"), \(Formatting.duration(minutes: minutes)) \(isNext ? "la semaine prochaine" : "cette semaine").", "Heures faites et planning, tous tes jobs.", "contract_hours")
+    }
+
     private func missionRenewal() -> AskAnswer? {
+        // « Ma mission est renouvelée » : jusqu'à quand ?
+        if isMission, says("est renouvelee", "est prolongee", "a ete renouvelee", "a ete prolongee") { return reply("Jusqu'à quand ? Dis « ma mission finit le 29 janvier ».") }
         guard isMission, has("renouvel", "prolong"), !words.contains("quand"), !has("refus") else { return nil }
         return reply("Deux fois, et 18 mois en tout dans la plupart des cas.", "Ta convention peut dire autre chose. À vérifier", "contract_journal", source: sheet("F11215"))
     }

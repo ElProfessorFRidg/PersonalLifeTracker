@@ -23,6 +23,8 @@ struct VoiceChange: Equatable, Identifiable {
     let summary: String
     /// « avec 1h de pause » : durée dite, placée au milieu de la session.
     var pauseMinutes: Int? = nil
+    /// Le lieu d'une session ajoutée, quand il est dit ou au planning. Sans lui, avec deux jobs, elle n'aurait pas de taux.
+    var placeID: UUID? = nil
 
     var id: String { return summary }
 }
@@ -49,6 +51,23 @@ enum VoiceRules {
     }
 
     static func parse(_ raw: String, facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {
+        guard case .change(let change) = read(raw, facts: facts, now: now, calendar: calendar) else { return read(raw, facts: facts, now: now, calendar: calendar) }
+        let start: Date
+        switch change.action {
+        case .create(let begun, _, .work): start = begun
+        case .begin(let begun, .work): start = begun
+        default: return .change(change)
+        }
+        let said: PlaceFact? = AskJobs.place(DonneesText.words(raw), facts: facts)
+        let planned: UUID? = facts.shifts.first { $0.activity == .work && $0.placeID != nil && abs($0.start.timeIntervalSince(start)) < 2 * 3_600 }?.placeID
+        guard let place = said ?? facts.place(planned) else { return .change(change) }
+        // « …, Le Zinc ? » : seulement quand il y a le choix.
+        let hasChoice: Bool = facts.places.filter { $0.type == .taf }.count > 1
+        let summary: String = hasChoice && change.summary.hasSuffix(" ?") ? String(change.summary.dropLast(2)) + ", \(place.name) ?" : change.summary
+        return .change(VoiceChange(sessionID: change.sessionID, action: change.action, summary: summary, pauseMinutes: change.pauseMinutes, placeID: place.id))
+    }
+
+    private static func read(_ raw: String, facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {
         var text: String = DonneesText.fold(raw)
         if text.isEmpty { return .failure(help) }
         for form in ["apres-midi", "apres midi"] { text = text.replacingOccurrences(of: form, with: "aprem") }
@@ -110,7 +129,7 @@ enum VoiceRules {
         guard let first = clocks.first else {
             return .failure(isEnd || isStart ? "À quelle heure ? Ajoute l'heure, par exemple « à 21 h 30 »." : help)
         }
-        if clocks.count == 1, let minutes = spent(text, words: words) { return last(minutes, words: words, facts: facts, now: now, calendar: calendar) }
+        if clocks.count == 1, let minutes = spent(text, words: AskJobs.place(words, facts: facts).map { (one: PlaceFact) in words.filter { !DonneesText.words(one.name).contains($0) && !["chez", "a", "la"].contains($0) } } ?? words) { return last(minutes, words: words, facts: facts, now: now, calendar: calendar) }
         let isRange: Bool = clocks.count >= 2 && (isStart == isEnd)
         if isRange { return create(from: first, to: clocks[1], words: words, facts: facts, now: now, calendar: calendar, pause: pause) }
         if isEnd == isStart { return .failure(help) }
@@ -325,6 +344,12 @@ enum VoiceRules {
 
     /// Le jour nommé : dernière session commencée ce jour-là. Sinon celle qui tourne, sinon la dernière des 36 dernières heures.
     private static func target(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> SessionFact? {
+        // « Hier au Zinc j'ai fini à 23h » : sa session à lui.
+        if let place = AskJobs.place(words, facts: facts), facts.sessions.contains(where: { $0.placeID != place.id }) {
+            var alone: AppFacts = facts
+            alone.sessions = facts.sessions.filter { $0.placeID == place.id }
+            if let found = target(words, facts: alone, now: now, calendar: calendar) { return found }
+        }
         if let day = namedDay(words, now: now, calendar: calendar) {
             // « Ce matin » : pas la session de l'après-midi.
             let noon: Date = at(12 * 60, on: day, calendar: calendar)

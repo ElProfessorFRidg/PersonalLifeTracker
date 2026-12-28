@@ -36,7 +36,7 @@ struct QuickWishCard: View {
                 _ = PlanningActions.apply(change, context: context, undo: undoCenter)
             }
         case .slots(let slots):
-            NavigationLink { PlanningImportView(message: QuickWish.message(query, slots: slots, calendar: Calendar.current)) } label: {
+            NavigationLink { PlanningImportView(message: QuickWish.message(AskJobs.said(query, facts: facts), slots: slots, calendar: Calendar.current)) } label: {
                 let isPlanned: Bool = QuickWish.isPlanned(slots, shifts: facts.shifts)
                 face(isPlanned ? "checkmark" : "calendar.badge.plus", tone: .work, title: QuickWish.title(slots, calendar: Calendar.current),
                      detail: isPlanned ? "Déjà au planning" : "Ajouter au planning", opens: true)
