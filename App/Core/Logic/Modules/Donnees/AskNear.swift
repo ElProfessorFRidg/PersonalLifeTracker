@@ -114,16 +114,18 @@ struct AskNear {
     /// « C'est quand mon prochain week-end libre ? » : samedi et dimanche sans rien, tant que le planning est connu.
     private func freeWeekend() -> AskAnswer? {
         guard says("week end", "weekend", "week ends"), !words.contains("suis") || words.contains("quand"), has("libre", "repos", "off", "complet", "entier") || words.contains("partir"), words.contains("prochain") && has("libre", "repos", "off", "complet", "entier") || words.contains("quand") else { return nil }
-        let known: [ShiftFact] = facts.shifts.filter { $0.activity != .personal && $0.end > now }
-        guard let last = known.map({ $0.start }).max() else { return reply("Rien de prévu : le prochain est libre.", "D'après ton planning dans l'app.") }
+        guard let ahead = LivedShifts.ahead(facts, now: now, calendar: calendar) else { return reply("Rien de prévu : le prochain est libre.", "D'après ton planning dans l'app.") }
+        let known: [ShiftFact] = ahead.facts.shifts.filter { $0.activity != .personal && $0.end > now }
+        let last: Date = ahead.last
+        let basis: String = ahead.isUsual ? "D'après ton planning et tes jours d'habitude." : "D'après ton planning dans l'app."
         let toSaturday: Int = (7 - calendar.component(.weekday, from: today)) % 7
         for week in 0..<12 {
             guard let saturday = calendar.date(byAdding: .day, value: toSaturday + 7 * week, to: today), let sunday = calendar.date(byAdding: .day, value: 1, to: saturday),
                   let monday = calendar.date(byAdding: .day, value: 2, to: saturday), saturday <= last else { break }
             if known.contains(where: { $0.start < monday && $0.end > saturday }) { continue }
-            return reply("\(DonneesText.capitalized(DonneesText.day(saturday, calendar: calendar))) et \(DonneesText.day(sunday, calendar: calendar)).", "D'après ton planning dans l'app.", "weekend_preview")
+            return reply("\(DonneesText.capitalized(DonneesText.day(saturday, calendar: calendar))) et \(DonneesText.day(sunday, calendar: calendar)).", basis, "weekend_preview")
         }
-        return reply("Aucun d'ici \(DonneesText.day(last, calendar: calendar)).", "D'après ton planning dans l'app.", "weekend_preview")
+        return reply("Aucun d'ici \(DonneesText.day(last, calendar: calendar)).", basis, "weekend_preview")
     }
 
     /// « Demain c'est férié ? »

@@ -30,9 +30,9 @@ struct AskDays {
     }
 
     /// Ce qui prend du temps ce jour-là, cours compris.
-    private func busy(_ date: Date) -> [(start: Date, end: Date, isClass: Bool)] {
+    private func busy(_ date: Date, in given: AppFacts? = nil) -> [(start: Date, end: Date, isClass: Bool)] {
         let end: Date = plus(1, date)
-        let shifts: [(start: Date, end: Date, isClass: Bool)] = facts.shifts.filter { $0.activity != .personal && $0.start < end && $0.end > date }.map { (start: $0.start, end: $0.end, isClass: $0.activity == .education) }
+        let shifts: [(start: Date, end: Date, isClass: Bool)] = (given ?? facts).shifts.filter { $0.activity != .personal && $0.start < end && $0.end > date }.map { (start: $0.start, end: $0.end, isClass: $0.activity == .education) }
         let lessons: [(start: Date, end: Date, isClass: Bool)] = classes.filter { $0.start < end && $0.end > date }.map { (start: $0.start, end: $0.end, isClass: true) }
         return (shifts + lessons).sorted { $0.start < $1.start }
     }
@@ -97,24 +97,25 @@ struct AskDays {
         guard has("affile") || says("de suite", "a la suite", "consecutifs"), has("repos", "libre", "off") else { return nil }
         let wanted: Int = words.compactMap { AskDays.numbers[$0] }.first ?? 2
         // Au-delà du dernier créneau connu, un jour vide peut juste être un planning pas encore arrivé.
-        let known: [Date] = facts.shifts.filter { $0.activity != .personal && $0.start > now }.map { calendar.startOfDay(for: $0.start) }
-        guard let last = known.max() else { return reply("Rien de prévu, donc tout est libre pour l'instant.", AskDays.basis, "rest_alert") }
+        guard let ahead = LivedShifts.ahead(facts, now: now, calendar: calendar) else { return reply("Rien de prévu, donc tout est libre pour l'instant.", AskDays.basis, "rest_alert") }
+        let last: Date = calendar.startOfDay(for: ahead.last)
+        let basis: String = ahead.isUsual ? "D'après ton planning et tes jours d'habitude." : AskDays.basis
         var start: Date? = nil
         var cursor: Date = plus(1, today)
         while cursor <= last {
-            if busy(cursor).isEmpty {
+            if busy(cursor, in: ahead.facts).isEmpty {
                 let first: Date = start ?? cursor
                 start = first
                 if (calendar.dateComponents([.day], from: first, to: cursor).day ?? 0) + 1 >= wanted {
                     var end: Date = cursor
-                    while plus(1, end) <= last, busy(plus(1, end)).isEmpty { end = plus(1, end) }
+                    while plus(1, end) <= last, busy(plus(1, end), in: ahead.facts).isEmpty { end = plus(1, end) }
                     let count: Int = (calendar.dateComponents([.day], from: first, to: end).day ?? 0) + 1
-                    return reply("Du \(day(first)) au \(day(end)), \(count) jours libres.", AskDays.basis, "rest_alert")
+                    return reply("Du \(day(first)) au \(day(end)), \(count) jours libres.", basis, "rest_alert")
                 }
             } else { start = nil }
             cursor = plus(1, cursor)
         }
-        return reply("Pas \(wanted) jours libres d'affilée d'ici \(day(last)).", AskDays.basis, "rest_alert")
+        return reply("Pas \(wanted) jours libres d'affilée d'ici \(day(last)).", basis, "rest_alert")
     }
 
     /// « Je peux faire la grasse mat demain ? » : la première heure du jour répond.
@@ -165,11 +166,11 @@ struct AskDays {
 
     /// « C'est quand ma prochaine fermeture ? », « je fais l'ouverture demain ? » : tes heures les plus tôt et les plus tard.
     private func openingOrClosing() -> AskAnswer? {
-        let isOpening: Bool = words.contains("ouverture") || words.contains("ouvertures") || says("j ouvre", "je fais l ouverture")
-        let isClosing: Bool = words.contains("fermeture") || words.contains("fermetures") || says("je ferme", "je fais la fermeture")
+        let isOpening: Bool = words.contains("ouverture") || words.contains("ouvertures") || says("j ouvre", "je fais l ouverture", "j ai ouvert combien", "combien de fois j ai ouvert", "fois ou j ai ouvert")
+        let isClosing: Bool = words.contains("fermeture") || words.contains("fermetures") || says("je ferme", "je fais la fermeture", "j ai ferme combien", "combien de fois j ai ferme", "fois ou j ai ferme")
         guard isOpening != isClosing, !has("magasin", "boutique", "horaire", "paye", "major") else { return nil }
         let from: Date = plus(-60, today)
-        let shifts: [ShiftFact] = facts.shifts.filter { $0.activity == .work && $0.start >= from }
+        let shifts: [ShiftFact] = LivedShifts.habits(facts, now: now, calendar: calendar).filter { $0.activity == .work && $0.start >= from }
         func start(_ s: ShiftFact) -> Int { return calendar.component(.hour, from: s.start) * 60 + calendar.component(.minute, from: s.start) }
         func end(_ s: ShiftFact) -> Int { return start(s) + Int(s.end.timeIntervalSince(s.start) / 60) }
         guard let edge = isOpening ? shifts.map({ start($0) }).min() : shifts.map({ end($0) }).max() else { return reply("Ajoute ton planning, et je te dis.", nil) }
@@ -178,7 +179,7 @@ struct AskDays {
         // « Combien de fermetures ce mois-ci ? »
         if words.contains("combien") {
             let period: AskPeriod = AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.month(now, calendar: calendar), label: "ce mois-ci")
-            let count: Int = facts.shifts.filter { $0.activity == .work && $0.start >= period.interval.start && $0.start < period.interval.end && fits($0) }.count
+            let count: Int = LivedShifts.real(facts, calendar: calendar).filter { $0.start >= period.interval.start && $0.start < period.interval.end && fits($0) }.count
             return reply(count == 0 ? "Aucune \(word) \(period.label)." : "\(DonneesText.plural(count, word, word + "s")) \(period.label).", AskDays.basis)
         }
         if let date = AskContext.nextDay(words, now: now, calendar: calendar) {

@@ -113,9 +113,14 @@ struct AskWorkday {
 
     /// « J'ai fait une erreur de caisse », « on peut me retirer le trou de caisse ? »
     private func tillGap() -> AskAnswer? {
-        let isTill: Bool = words.contains("caisse") && has("erreur", "trou", "manqu", "ecart", "rembours", "tromp", "retir")
+        let isTill: Bool = words.contains("caisse") && (has("erreur", "trou", "manqu", "ecart", "rembours", "tromp", "retir") || says("est fausse", "pas juste", "pas bonne"))
         let isBroken: Bool = says("j ai casse", "payer la casse", "rembourser la casse") && (isWork || words.contains("casse") && has("payer", "rembours", "retir"))
-        guard isTill || isBroken else { return nil }
+        let isWalkout: Bool = has("client") && says("sans payer", "pas paye")
+        let isTaken: Bool = has("retire", "enleve", "preleve", "retient") && has("paie", "paye", "salaire") && says("on me", "mon patron me", "ils me", "mon chef me", "on m a")
+        if isTaken, !isTill, !isBroken, !isWalkout, !has("net", "cotis", "impot", "pause", "repas", "mutuelle", "retard", "minute", "absence") {
+            return reply("Les amendes sont interdites. Demande la raison par écrit.", "Les cotisations et tes absences, elles, se retirent. À vérifier", source: ContratSource(title: "Code du travail, L1331-2", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901446"))
+        }
+        guard isTill || isBroken || isWalkout else { return nil }
         return reply("Ça arrive. Personne peut te le retirer de ta paie.", "Sauf si c'est fait exprès pour nuire. À vérifier", source: ContratSource(title: "Code du travail, L1331-2", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901446"))
     }
 

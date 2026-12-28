@@ -35,9 +35,12 @@ final class AskUsualTests: XCTestCase {
             XCTAssertEqual(ask(question, facts()).basis, AskUsual.basis, question)
         }
         let both: String = "Rien de noté. D'habitude tu bosses :\nSamedi de 09:00 à 15:00\nDimanche de 09:00 à 15:00"
-        for question in ["je bosse quand ?", "je bosse ce week-end ?", "je suis libre ce week-end ?", "la semaine prochaine je bosse quand", "mon prochain jour de repos"] {
+        for question in ["je bosse quand ?", "je bosse ce week-end ?", "je suis libre ce week-end ?", "la semaine prochaine je bosse quand"] {
             XCTAssertEqual(ask(question, facts()).text, both, question)
         }
+        // Demandé un jour libre : le voilà, pas la liste des jours bossés.
+        XCTAssertEqual(ask("mon prochain jour de repos", facts()).text, "Mercredi 6 janvier, jeudi 7 janvier, vendredi 8 janvier.")
+        XCTAssertEqual(ask("mon prochain jour de repos", facts()).basis, "D'après ton planning et tes jours d'habitude.")
     }
 
     /// Réviser le samedi matin ne se propose pas à qui bosse tous les samedis matin.

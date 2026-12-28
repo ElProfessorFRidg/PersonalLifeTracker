@@ -362,18 +362,19 @@ struct AskContext {
             let spans: String = list.map { "\(Self.name($0)) \(AskRules.span($0, calendar: calendar))" }.joined(separator: ", ")
             return AskAnswer(text: "Pas toute la journée : \(spans).", basis: "\(DonneesText.capitalized(name)). \(basis)", understood: true)
         }
-        guard let last = facts.shifts.filter({ $0.activity != .personal }).map({ $0.start }).max(), last > now else {
+        guard let ahead = LivedShifts.ahead(facts, now: now, calendar: calendar) else {
             return AskAnswer(text: "Ajoute ton planning et je te réponds.", basis: nil, understood: true)
         }
         // Après le dernier créneau connu, un jour vide peut juste être un planning pas encore arrivé.
         let days: [Date] = (0..<14).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }.filter { (d: Date) -> Bool in
             let interval: DateInterval = FactPeriods.day(d, calendar: calendar)
-            return d < last && !facts.shifts.contains { $0.activity != .personal && $0.start < interval.end && $0.end > interval.start }
+            return d < ahead.last && !ahead.facts.shifts.contains { $0.activity != .personal && $0.start < interval.end && $0.end > interval.start }
         }
-        guard let first = days.first else { return AskAnswer(text: "Aucun jour libre jusqu'au \(DonneesText.day(last, calendar: calendar)).", basis: basis, understood: true) }
+        let known: String = ahead.isUsual ? "D'après ton planning et tes jours d'habitude." : basis
+        guard let first = days.first else { return AskAnswer(text: "Aucun jour libre jusqu'au \(DonneesText.day(ahead.last, calendar: calendar)).", basis: known, understood: true) }
         let names: String = days.prefix(3).map { DonneesText.day($0, calendar: calendar) }.joined(separator: ", ")
         return AskAnswer(text: days.count == 1 ? "\(DonneesText.capitalized(DonneesText.day(first, calendar: calendar)))." : "\(DonneesText.capitalized(names)).",
-                         basis: basis, understood: true)
+                         basis: known, understood: true)
     }
 
     /// « Combien de créneaux ce mois-ci ? » : les faits et ceux qui restent.

@@ -27,6 +27,22 @@ enum LivedShifts {
         return lived.isEmpty ? facts.shifts : (facts.shifts + lived).sorted { $0.start < $1.start }
     }
 
+    /// Ce qui a été fait, plus les créneaux du planning sans session : le midi déjà bossé compte dans la journée d'aujourd'hui.
+    static func real(_ facts: AppFacts, calendar: Calendar) -> [ShiftFact] {
+        let done: [ShiftFact] = joined(facts.sessions.filter { $0.activity == .work && $0.isConfirmed && !$0.isRunning }, calendar: calendar)
+        let left: [ShiftFact] = facts.shifts.filter { (one: ShiftFact) -> Bool in one.activity == .work && !done.contains { $0.start < one.end && $0.end > one.start } }
+        return (done + left).sorted { $0.start < $1.start }
+    }
+
+    /// Ton planning, puis tes jours d'habitude pour les semaines pas encore reçues, et jusqu'où ça va. Nil : rien de connu après maintenant.
+    static func ahead(_ facts: AppFacts, now: Date, calendar: Calendar) -> (facts: AppFacts, last: Date, isUsual: Bool)? {
+        let usual: [ShiftFact] = likely(facts, from: now, days: 14, now: now, calendar: calendar)
+        var wide: AppFacts = facts
+        wide.shifts = (facts.shifts + usual).sorted { $0.start < $1.start }
+        guard let last = wide.shifts.filter({ $0.activity != .personal && $0.start > now }).map({ $0.start }).max() else { return nil }
+        return (wide, last, !usual.isEmpty)
+    }
+
     /// Tes créneaux d'habitude pas encore au planning. Une semaine qui a déjà du taf est crue telle quelle ; rien pendant un congé ni après ton dernier jour.
     static func likely(_ facts: AppFacts, from: Date, days: Int, now: Date, calendar: Calendar) -> [ShiftFact] {
         let planned: Set<Date> = Set(facts.shifts.filter { $0.activity == .work && $0.end > now.addingTimeInterval(-8 * 86_400) }.map { PlanningRules.weekStart(for: $0.start, calendar: calendar) })

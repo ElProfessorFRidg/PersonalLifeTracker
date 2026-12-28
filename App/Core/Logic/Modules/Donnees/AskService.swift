@@ -27,7 +27,7 @@ struct AskService {
     }
 
     func answer() -> AskAnswer? {
-        for one in [split, meal, tips, extra, missedBreak, cleaning, nightPay, nextNight] {
+        for one in [split, amplitude, longWeek, covers, meal, tips, extra, missedBreak, cleaning, nightPay, nextNight] {
             if let found = one() { return found }
         }
         return nil
@@ -37,7 +37,8 @@ struct AskService {
 
     /// Le trou entre deux services du même jour. Nil : pas de coupure ce jour-là.
     static func gap(on date: Date, facts: AppFacts, calendar: Calendar) -> DateInterval? {
-        let list: [ShiftFact] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: date) }.sorted { $0.start < $1.start }
+        // Le midi déjà bossé compte : à 15 h 30, la coupure est en cours.
+        let list: [ShiftFact] = LivedShifts.real(facts, calendar: calendar).filter { calendar.isDate($0.start, inSameDayAs: date) }
         let gaps: [DateInterval] = zip(list, list.dropFirst()).compactMap { (a: ShiftFact, b: ShiftFact) -> DateInterval? in
             b.start.timeIntervalSince(a.end) >= Double(shortestSplit * 60) ? DateInterval(start: a.end, end: b.start) : nil
         }
@@ -45,6 +46,10 @@ struct AskService {
     }
 
     private func split() -> AskAnswer? {
+        // « J'ai le temps de rentrer ? » pendant la coupure : ce qu'il en reste.
+        if says("le temps de rentrer", "le temps de passer chez moi", "le temps de dormir", "le temps de manger", "le temps de faire une sieste", "je reprends dans combien"), let current = AskService.gap(on: now, facts: facts, calendar: calendar), current.contains(now) {
+            return reply("Il te reste \(Formatting.duration(minutes: Int(current.end.timeIntervalSince(now) / 60))), tu reprends à \(Formatting.clock(current.end, calendar: calendar)).", "D'après ton planning.")
+        }
         guard words.contains("coupure") || words.contains("coupures"), !says("sans coupure"), !has("courant", "internet") else { return nil }
         if has("paye", "payee", "remuner") {
             return reply("Non, sauf si tu dois rester à disposition de ton taf.", "Là, c'est du temps de taf. À vérifier")
@@ -60,7 +65,7 @@ struct AskService {
         }
         if words.contains("combien"), words.contains("coupures") {
             let period: AskPeriod = AskRules.period(words, now: now, calendar: calendar) ?? AskPeriod(interval: FactPeriods.week(now, calendar: calendar), label: "cette semaine")
-            let days: Set<Date> = Set(facts.shifts.filter { $0.start >= period.interval.start && $0.start < period.interval.end }.map { calendar.startOfDay(for: $0.start) })
+            let days: Set<Date> = Set(LivedShifts.real(facts, calendar: calendar).filter { $0.start >= period.interval.start && $0.start < period.interval.end }.map { calendar.startOfDay(for: $0.start) })
             let count: Int = days.filter { AskService.gap(on: $0, facts: facts, calendar: calendar) != nil }.count
             return reply(count == 0 ? "Aucune coupure \(period.label)." : "\(DonneesText.plural(count, "coupure", "coupures")) \(period.label).", "D'après ton planning.")
         }
@@ -78,6 +83,23 @@ struct AskService {
         guard let gap = AskService.gap(on: day, facts: facts, calendar: calendar) else { return reply("Pas de coupure \(name).", "D'après ton planning.") }
         let length: String = Formatting.duration(minutes: Int(gap.duration / 60))
         return reply("\(length) \(name), de \(Formatting.clock(gap.start, calendar: calendar)) à \(Formatting.clock(gap.end, calendar: calendar)).", "D'après ton planning.")
+    }
+
+    /// « Amplitude max » : du premier début à la dernière fin, coupure comprise.
+    private func amplitude() -> AskAnswer? {
+        guard words.contains("amplitude") else { return nil }
+        return reply("13 h entre ton début et ta fin, coupure comprise.", "Il te faut 11 h de repos avant le lendemain, sauf accord. À vérifier", "short_night", source: sheet("F990"))
+    }
+
+    /// « Les 39 h, c'est payé comment ? »
+    private func longWeek() -> AskAnswer? {
+        guard has("paye", "payee", "remuner"), let said = words.first(where: { ["39h", "39", "37h", "37", "42h", "42", "43h", "43"].contains($0) }), let hours = Int(said.filter { $0.isNumber }), !has("euro", "facture"), !folded.contains("€") else { return nil }
+        return reply("35 h au taux normal, puis \(hours - 35) h majorées.", "+25 % en principe, un accord peut descendre à 10 %. À vérifier", "pay", source: sheet("F2391"))
+    }
+
+    private func covers() -> AskAnswer? {
+        guard words.contains("couverts"), words.contains("combien") else { return nil }
+        return reply("Je compte tes heures, pas tes couverts.")
     }
 
     // MARK: Le repas, les pourboires, les extras

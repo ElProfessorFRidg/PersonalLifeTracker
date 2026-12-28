@@ -97,6 +97,11 @@ enum AskReading: Equatable {
         // « Mercredi je suis de quelle heure à quelle heure ? » : les horaires de ce jour.
         if text.contains("de quelle heure a quelle heure"), !words.contains("cours"), let day = words.first(where: { DonneesText.weekdays.contains($0) || $0 == "demain" }) { return DonneesText.words("je bosse \(day)") }
         if let days = freeDays(text, words: words) { return days }
+        // « Je suis de service ce soir ? » : le taf, dit comme en salle.
+        if text.contains("suis de service"), let index = words.firstIndex(of: "service") { return DonneesText.words("je bosse") + words[(index + 1)...] }
+        if ["c est quand mon prochain week end", "mon prochain week end", "mon prochain week end c est quand", "c est quand mon prochain weekend", "mon prochain weekend"].contains(text) { return DonneesText.words("mon prochain week-end libre") }
+        if words.count == 3, words[0] == "combien", words[1] == "en", DonneesText.months.contains(where: { DonneesText.fold($0) == words[2] }) { return DonneesText.words("combien d heures j ai fait en") + [words[2]] }
+        if ["repas compris", "le repas est compris", "les repas sont compris"].contains(text) { return DonneesText.words("j ai droit a un repas") }
         if ["combien par semaine", "combien par mois", "combien par an", "combien par jour"].contains(text) { return DonneesText.words("combien je gagne") + words.dropFirst() }
         if ["colle mon planning", "coller mon planning", "coller un planning", "colle un planning", "prends une photo", "prendre une photo", "prends mon planning en photo", "lis mon planning"].contains(text) { return DonneesText.words("importer mon planning") }
         // « On se voit samedi ? » : c'est toi qu'on cherche.

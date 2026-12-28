@@ -56,8 +56,13 @@ struct AskTrouble {
         return reply("Soigne-toi, puis préviens ton taf sous 24 h : le trajet compte.", "Le détour compte pas toujours. À vérifier", "work_messages", message: .accident, source: sheet("F31881"))
     }
 
+    /// Un jour de taf, « je me suis brûlé » s'est sans doute passé là-bas.
+    private var worksToday: Bool {
+        return !words.contains("hier") && !words.contains("maison") && LivedShifts.real(facts, calendar: calendar).contains { $0.start <= now && calendar.isDate($0.start, inSameDayAs: now) }
+    }
+
     private func injury() -> AskAnswer? {
-        guard isHurt, atWork, !words.contains("combien"), !words.contains("quand"), !has("panne", "voiture", "telephone", "caisse", "chute") else { return nil }
+        guard isHurt, atWork || facts.running?.activity == .work || worksToday, !words.contains("combien"), !words.contains("quand"), !has("panne", "voiture", "telephone", "caisse", "chute") else { return nil }
         return reply("Soigne-toi, puis préviens ton taf dans la journée, 24 h au plus.", "Même pour une petite coupure : c'est à lui de le déclarer. À vérifier", "work_messages",
                      message: .accident, source: sheet("F171"))
     }
@@ -79,7 +84,8 @@ struct AskTrouble {
     }
 
     private func uniform() -> AskAnswer? {
-        let isOutfit: Bool = has("uniforme", "blouse", "tablier") || says("ma tenue", "la tenue", "tenue de travail", "mes chaussures de securite", "chaussures de securite")
+        let isOutfit: Bool = has("uniforme", "blouse", "tablier") || says("ma tenue", "la tenue", "tenue de travail", "mes chaussures de securite", "chaussures de securite", "ma tenue de travail")
+        if words.contains("securite"), has("chaussure", "casque", "gant"), words.count <= 6, !has("temps") { return reply("C'est à ton patron de te les fournir, gratuitement.", "Dès que ton poste en a besoin. À vérifier", "expenses", source: ContratSource(title: "Code du travail, R4323-95", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018531306")) }
         guard isOutfit, has("lav", "pay", "charge", "achet", "rembours", "entret", "fourni", "nettoy"), !has("temps", "habill", "change", "oubli") else { return nil }
         return reply("Si elle est obligatoire, c'est à ton patron de la fournir et de payer son lavage.", "Prime, remboursement ou pressing : il choisit. À vérifier", "expenses", source: sheet("F18211"))
     }
