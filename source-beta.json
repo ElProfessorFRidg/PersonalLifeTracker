@@ -14,6 +14,16 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.2.368",
+          "buildVersion": "368",
+          "marketingVersion": "0.2.368-beta",
+          "date": "2026-12-28T00:44:48Z",
+          "downloadURL": "https://github.com/ElProfessorFRidg/PersonalLifeTracker/releases/download/v0.2.368-beta/PersonalLifeTracker-0.2.368-beta.ipa",
+          "size": 16682976,
+          "minOSVersion": "17.0",
+          "localizedDescription": "- Lieux : une croix sur chaque endroit repéré, « Aucun, juste un endroit » dans sa fiche. En voyage loin de chez toi, l'app ne demande plus rien, et « Tu habites ici ? » refusé ne revient pas pendant un mois.\n- Chaque question de l'app a un vrai non, et la réponse compte partout : dite sur l'Accueil, elle ne revient pas dans Sessions ni dans les notifications.\n- Détection : une session supprimée sur place ne revient plus toute seule. « Oui » à l'arrivée ne casse plus la pause du midi. Un midi de plus de 45 minutes ne pose plus deux questions quand la journée suit le planning.\n- Détection : deux tafs qui se touchent se suivent, le deuxième commence quand le premier finit. Une position trop vieille au moment d'arriver est vérifiée une deuxième fois.\n- Un jour de congé, ou un « Pas venu » déjà dit, ne confirme plus une session d'après le planning. « Annuler » fait aussi oublier ce que l'app venait d'apprendre.\n- Réglage d'un lieu : les mesures de plus de trois mois ne comptent plus, celles d'avant un déménagement s'effacent, et la zone proposée ne descend plus sous 80 m.\n- Paie : le net du mois suit le jour de clôture partout (Accueil, Paie, Outils, Demande-moi). Deux jobs, un contrat fini dans le mois, une semaine de congé et un lieu supprimé sont bien comptés.\n- Paie : heures sup comparées au contrat de la semaine en question, prime annuelle versée le bon mois, primes par session comptées une fois.\n- Congés : le solde ne retombe plus à zéro le 1er juin, ce qui reste de l'année d'avant est gardé.\n- Fin de mois et seuil d'impôt comptent tous tes jobs.\n- Supprimer un lieu ou un employeur range aussi ses créneaux et ses trajets, et « Annuler » remet tout. Un employeur avec un contrat se supprime.\n- Sauvegarde : après une réinstallation, réglages et modules retrouvent leurs lieux et leurs contrats. Les instantanés gardent les pauses.\n- Outils : deux fonctions qui ouvrent le même écran n'ont plus qu'une tuile.\n- Un contrat sans heures se modifie et s'enregistre. « Perso » s'ajoute aux réponses d'une session inconnue. Configuration se ferme avec une croix.\n- Import d'un planning : « Enregistrer » valide tout ce que tu as sous les yeux, et dit combien de créneaux restent à corriger.\n- Modifier marche aussi pour un mémo, un échange, un remplacement, une note et une dette. Un devoir et un jour J se suppriment depuis leur fiche.\n- Rendez-vous : un nom suffit, le jour et l'heure se choisissent ensuite. Jusqu'à la paie : le jour et le mois du virement se changent.\n- Une session qui en chevauche une autre ouvre l'autre d'un toucher. Mode vacances arrête la session en cours. Fonctionnalités : toucher une fonction éteinte montre ce qu'elle fait, sans l'allumer."
+        },
+        {
           "version": "0.2.366",
           "buildVersion": "366",
           "marketingVersion": "0.2.366-beta",
