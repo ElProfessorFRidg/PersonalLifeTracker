@@ -81,8 +81,8 @@ final class SendHoursReminderRulesTests: XCTestCase {
         let cal: Calendar = TestCalendar.paris
         let dates: [Date] = [makeDate(cal, 2026, 12, 31, 18, 0), makeDate(cal, 2027, 1, 31, 18, 0), makeDate(cal, 2027, 2, 28, 18, 0)]
         XCTAssertEqual(SendHoursReminderRules.useful(dates, lastDay: nil, calendar: cal), dates)
-        XCTAssertEqual(SendHoursReminderRules.useful(dates, lastDay: makeDate(cal, 2027, 1, 15), calendar: cal), Array(dates.prefix(2)))
-        XCTAssertEqual(SendHoursReminderRules.useful(dates, lastDay: makeDate(cal, 2026, 10, 1), calendar: cal), [])
+        XCTAssertEqual(SendHoursReminderRules.useful(dates, lastDay: makeDate(cal, 2027, 1, 15, 0, 0), calendar: cal), Array(dates.prefix(2)))
+        XCTAssertEqual(SendHoursReminderRules.useful(dates, lastDay: makeDate(cal, 2026, 10, 1, 0, 0), calendar: cal), [])
     }
 
     func testBodyHasNoNumberAndNoEmDash() {
