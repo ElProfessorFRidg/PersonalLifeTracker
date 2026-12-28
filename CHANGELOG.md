@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Planning : la barre de la semaine dessine le prévu en pointillés, comme les jauges. Les hachures ne veulent plus dire qu'un conflit.
 - En plein service : « je suis pas au taf » propose d'enlever la session en cours, « un client m'a donné 5 € » note le pourboire, « j'ai cassé un verre » dit ce qu'on n'a pas le droit de te retirer.
 - « Quels jours je bosse pas ? » donne tes jours libres. Et l'orthographe des SMS va plus loin : « jai toucher 480e », « annul samedi », « chui en pose ».
 - Devoirs : « exposé anglais jeudi 14 » se note au 14, plus au jeudi d'avant.

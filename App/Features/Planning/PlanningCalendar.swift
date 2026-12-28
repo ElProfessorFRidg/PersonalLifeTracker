@@ -232,7 +232,7 @@ private struct PlanningLanding: ViewModifier {
     }
 }
 
-/// La semaine qui se remplit : fait en plein, à confirmer et prévu en hachures, le vide est ce qui reste à placer.
+/// La semaine qui se remplit : fait en plein, à confirmer et prévu en pointillés, le vide est ce qui reste à placer.
 struct PlanningWeekBar: View {
     @Environment(\.palette) private var palette
     let summary: PlanningWeekSummary
@@ -245,8 +245,8 @@ struct PlanningWeekBar: View {
             let width: CGFloat = proxy.size.width
             HStack(spacing: 0) {
                 palette.chartWork.frame(width: width * CGFloat(Double(summary.doneMinutes) / total))
-                stripes(palette.warning).frame(width: width * CGFloat(Double(summary.waitingMinutes) / total))
-                stripes(palette.chartWork).frame(width: width * CGFloat(Double(summary.upcomingMinutes) / total))
+                outline(palette.warning).frame(width: width * CGFloat(Double(summary.waitingMinutes) / total))
+                outline(palette.chartWork).frame(width: width * CGFloat(Double(summary.upcomingMinutes) / total))
                 Spacer(minLength: 0)
             }
             .overlay(alignment: .leading) {
@@ -261,19 +261,9 @@ struct PlanningWeekBar: View {
         .accessibilityHidden(true)
     }
 
-    private func stripes(_ color: Color) -> some View {
-        color.opacity(0.28).overlay {
-            Canvas { (context: inout GraphicsContext, size: CGSize) in
-                var path: Path = Path()
-                var x: CGFloat = -size.height
-                while x < size.width {
-                    path.move(to: CGPoint(x: x, y: size.height))
-                    path.addLine(to: CGPoint(x: x + size.height, y: 0))
-                    x += 6
-                }
-                context.stroke(path, with: .color(color), lineWidth: 2)
-            }
-        }
-        .clipped()
+    /// Le prévu se dessine en pointillés, comme dans les jauges et le ruban du jour.
+    private func outline(_ color: Color) -> some View {
+        Capsule().fill(color.opacity(0.16))
+            .overlay { Capsule().strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])) }
     }
 }
