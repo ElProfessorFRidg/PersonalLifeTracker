@@ -70,6 +70,19 @@ final class EverydayPhrasesTests: XCTestCase {
         XCTAssertEqual(ask("ma pose est fini").text, "Aucune pause en cours.")
     }
 
+    /// En plein service : le pourboire, l'argent du jour, et la session qui n'aurait pas dû tourner.
+    func testSaidDuringTheShift() {
+        var facts: AppFacts = AppFacts()
+        facts.sessions = [SessionFact(start: makeDate(cal, 2027, 1, 6, 10, 0), end: nil)]
+        XCTAssertEqual(wish("un client m'a donné 5€"), .tip(cents: 500))
+        XCTAssertEqual(DuringShift.said("ça fait combien d'argent depuis tout à l'heure", facts: facts, now: now, calendar: cal), "combien j'ai gagné aujourd'hui")
+        guard case .change(let change)? = AskReading.correction("je suis pas au taf", facts: facts, now: now, calendar: cal) else { return XCTFail("rien de lu") }
+        XCTAssertEqual(change.action, .delete)
+        // Rien ne tourne : la phrase ne supprime rien.
+        XCTAssertEqual(DuringShift.said("je suis pas au taf", facts: AppFacts(), now: now, calendar: cal), "je suis pas au taf")
+        XCTAssertTrue(ask("j'ai cassé 3 verres").text.contains("retirer de ta paie"))
+    }
+
     func testWhereThingsAre() {
         XCTAssertEqual(wish("mon badge est dans mon sac"), .memo("Mon badge est dans mon sac"))
     }

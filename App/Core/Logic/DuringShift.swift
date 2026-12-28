@@ -33,6 +33,10 @@ enum DuringShift {
         if matched("(?:j['’]ai (?:gagn[ée]|fait) combien l[àa]|combien (?:j['’]ai (?:gagn[ée]|fait) l[àa]|l[àa]))") != nil {
             return bare.lowercased().contains("fait") ? "combien j'ai fait aujourd'hui" : "combien j'ai gagné aujourd'hui"
         }
+        if matched("[çc]a fait combien (?:d['’]argent|de sous|d['’]euros)(?: depuis .{2,20})?") != nil { return "combien j'ai gagné aujourd'hui" }
+        if matched("(?:c['’]est )?(?:dans )?combien de temps avant (?:la fermeture|la fin|de finir|que je finisse)") != nil || matched("la fermeture c['’]est dans combien(?: de temps)?") != nil { return "je finis dans combien de temps" }
+        // « Je suis pas au taf », alors qu'une session tourne : l'enlever, avec confirmation.
+        if running.activity == .work, matched("(?:mais )?(?:je (?:ne )?suis pas|j['’]suis pas) (?:au|à mon) (?:taf|taff|travail|boulot)(?: l[àa])?") != nil { return "supprime la session" }
         return line
     }
 

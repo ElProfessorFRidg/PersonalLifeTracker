@@ -23,7 +23,7 @@ struct AskStated {
     }
 
     func answer() -> AskAnswer? {
-        for one in [rotation, resumed, part, needed, uncounted, habit, changed, swap, amendment] {
+        for one in [rotation, resumed, onShift, part, needed, uncounted, habit, changed, swap, amendment] {
             if let found = one() { return found }
         }
         return nil
@@ -47,6 +47,14 @@ struct AskStated {
         else { return nil }
         guard let shift = planned(day) else { return reply("À quelle heure ? Écris « \(day) \(hours) ».") }
         return reply("\(DonneesText.capitalized(day)) : de \(Formatting.clock(shift.start, calendar: calendar)) à \(Formatting.clock(shift.end, calendar: calendar)).", "Si ça a changé, écris « \(day) \(hours) finalement ».")
+    }
+
+    /// « Je suis arrivé en avance », « c'est pas le bon lieu », pendant une session.
+    private func onShift() -> AskAnswer? {
+        if says("je suis arrive en avance", "je suis arrivee en avance", "j ai commence plus tot", "je suis arrive plus tot"), !words.contains(where: { $0.first?.isNumber ?? false }) { return reply("À quelle heure ? Écris « j'ai commencé à 16h50 ».") }
+        if facts.running != nil, says("pas le bon lieu", "pas le bon endroit", "mauvais lieu", "mauvais endroit") { return reply("Touche ta session dans Sessions, le lieu se change là.") }
+        if says("je rentre a la maison", "je rentre chez moi"), !isQuestion, words.count <= 7 { return reply("Bonne route.", nil, "going_home") }
+        return nil
     }
 
     /// « Pause finie », quand aucune ne tourne.

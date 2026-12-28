@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- En plein service : « je suis pas au taf » propose d'enlever la session en cours, « un client m'a donné 5 € » note le pourboire, « j'ai cassé un verre » dit ce qu'on n'a pas le droit de te retirer.
 - « Quels jours je bosse pas ? » donne tes jours libres. Et l'orthographe des SMS va plus loin : « jai toucher 480e », « annul samedi », « chui en pose ».
 - Devoirs : « exposé anglais jeudi 14 » se note au 14, plus au jeudi d'avant.
 - « Sport 2 fois par semaine », « boire de l'eau tous les jours » deviennent une résolution suivie. « Mcdo 12 € ce midi », « j'ai emprunté 50 € à ma mère », « mon badge est dans mon sac » se notent.

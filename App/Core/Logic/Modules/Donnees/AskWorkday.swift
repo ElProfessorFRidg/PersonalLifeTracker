@@ -115,7 +115,7 @@ struct AskWorkday {
     private func tillGap() -> AskAnswer? {
         let isTill: Bool = words.contains("caisse") && (has("erreur", "trou", "manqu", "ecart", "rembours", "tromp", "retir") || says("est fausse", "pas juste", "pas bonne"))
         let isBroken: Bool = says("j ai casse", "payer la casse", "rembourser la casse") && (isWork || words.contains("casse") && has("payer", "rembours", "retir"))
-        let isWalkout: Bool = has("client") && says("sans payer", "pas paye")
+        let isWalkout: Bool = has("client") && says("sans payer", "pas paye") || says("j ai casse", "j ai fait tomber", "j ai renverse") && words.count <= 9 && !has("bras", "jambe", "pied", "doigt", "ongle", "telephone", "voiture", "figure")
         let isTaken: Bool = has("retire", "enleve", "preleve", "retient") && has("paie", "paye", "salaire") && says("on me", "mon patron me", "ils me", "mon chef me", "on m a")
         if isTaken, !isTill, !isBroken, !isWalkout, !has("net", "cotis", "impot", "pause", "repas", "mutuelle", "retard", "minute", "absence") {
             return reply("Les amendes sont interdites. Demande la raison par écrit.", "Les cotisations et tes absences, elles, se retirent. À vérifier", source: ContratSource(title: "Code du travail, L1331-2", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901446"))

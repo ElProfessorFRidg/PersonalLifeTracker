@@ -135,6 +135,7 @@ enum QuickTyping {
         ("^(?!je |j['’]|combien|on |il |mon |ma |rappelle|taff?\\b|boulot|cours\\b|r[ée]solution)(\\p{L}[\\p{L}'’ -]{2,30}?) (\\d|une|deux|trois|quatre|cinq) fois (?:par|/) ?semaine$", "résolution : $1 $2 fois par semaine"),
         ("^(?!je |j['’]|combien|on |il |mon |ma |rappelle|taff?\\b|boulot|cours\\b|r[ée]solution)(\\p{L}[\\p{L}'’ -]{2,30}?) (?:tous les jours|chaque jour)$", "résolution : $1 7 fois par semaine"),
         ("^(?:c['’]est )?quel(?:le)?s? jours? (?:est[- ]ce que )?(?:je|j['’]) ?(?:ne )?(?:bosse|travaille|taffe) pas(?: cette semaine)? ?\\??$", "c'est quand mes prochains jours libres"),
+        ("^(?:un|une|des|le|la|mon|ma) (?:client|cliente|clients) (?:m['’]a|m['’]ont|vient de me) (?:donn[ée]e?r?|laiss[ée]e?r?|fil[ée]e?r?) (\\d{1,3}(?:[.,]\\d{1,2})?) ?(?:€|euros?|balles)$", "pourboire $1 €"),
         ("^(?:ma )?pause (?:est )?finie?$", "pause finie"),
         ("^(?:appelle|appeler) (?!le |la |les |un |une |mon |ma )(\\p{L}{2,20})$", "numéro de $1"),
         ("^((?:mon|ma|mes) (?:badge|cl[ée]s?|tenue|casquette|chaussures|papiers|carte|veste|gants|tablier|polo) (?:est|sont) (?:dans|sur|chez|sous|derri[èe]re) [^\\d?]{2,40})$", "mémo : $1"),
