@@ -39,6 +39,11 @@ struct RetroOffer: Equatable {
     let retro: Retro
     /// Déjà ouvert : l'Accueil le garde en plus petit, pour le revoir.
     let isOpened: Bool
+    /// Un autre vient d'arriver, mais celui-ci a été ouvert il y a peu.
+    var again: Retro? = nil
+
+    /// Ce qui se revoit depuis l'Accueil, en plus petit.
+    var seen: RetroOffer? { return isOpened ? self : again.map { RetroOffer(retro: $0, isOpened: true) } }
 }
 
 struct RetroLine: Identifiable, Equatable {
@@ -93,20 +98,21 @@ enum RetroRules {
         return result
     }
 
-    /// La première pas encore ouverte qui a de quoi raconter. Toutes ouvertes : la plus rare reste là, à revoir.
+    /// La première pas encore ouverte qui a de quoi raconter. La plus rare déjà ouverte reste là, à revoir.
     static func offer(facts: AppFacts, opened: Set<String>, hidden: Set<String>, now: Date, calendar: Calendar) -> RetroOffer? {
         let job: Retro? = RetroJob.ending(facts, now: now, calendar: calendar).flatMap { make(contract: $0, facts: facts, gross: nil, now: now, calendar: calendar) }
             .flatMap { hidden.contains($0.id) ? nil : $0 }
         let shown: [(kind: RetroKind, interval: DateInterval)] = offered(now: now, calendar: calendar).filter { !hidden.contains(Retro.id($0.kind, $0.interval)) }
-        for isOpened in [false, true] {
-            if let job, opened.contains(job.id) == isOpened { return RetroOffer(retro: job, isOpened: isOpened) }
+        func first(isOpened: Bool) -> Retro? {
+            if let job, opened.contains(job.id) == isOpened { return job }
             for item in shown where opened.contains(Retro.id(item.kind, item.interval)) == isOpened {
-                if let retro = make(item.kind, interval: item.interval, facts: facts, gross: nil, now: now, calendar: calendar) {
-                    return RetroOffer(retro: retro, isOpened: isOpened)
-                }
+                if let retro = make(item.kind, interval: item.interval, facts: facts, gross: nil, now: now, calendar: calendar) { return retro }
             }
+            return nil
         }
-        return nil
+        let again: Retro? = first(isOpened: true)
+        if let new = first(isOpened: false) { return RetroOffer(retro: new, isOpened: false, again: again) }
+        return again.map { RetroOffer(retro: $0, isOpened: true) }
     }
 
     // MARK: Rappels

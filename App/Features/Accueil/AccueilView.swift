@@ -177,7 +177,7 @@ struct AccueilView: View {
                 AccueilDaysCard(data: data)
             }
             Group {
-                if let offer = data.retro, offer.isOpened { invite(offer, facts: data.facts) }
+                if let seen = data.retro?.seen { invite(seen, facts: data.facts) }
                 if data.week.quotaMinutes != nil || data.monthSeconds > 0 || data.nextWeek != nil {
                     weekCard(data)
                 }
