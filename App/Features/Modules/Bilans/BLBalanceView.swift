@@ -6,7 +6,8 @@ struct BLBalanceView: View {
     @Environment(\.palette) private var palette
     @AppStorage("plt.weekly_balance.sleepFrom") private var sleepFrom: Int = 23
     @AppStorage("plt.weekly_balance.sleepTo") private var sleepTo: Int = 7
-    @State private var offset: Int = 0
+    /// Nil : cette semaine, ou la dernière tant que rien n'est fini.
+    @State private var chosen: Int? = nil
     /// Jour touché sur le graphique, nil sinon.
     @State private var touched: String? = nil
 
@@ -38,13 +39,14 @@ struct BLBalanceView: View {
 
     @ViewBuilder
     private func page(_ facts: AppFacts) -> some View {
+        let offset: Int = chosen ?? (days(facts, offset: 0).isEmpty ? -1 : 0)
         let current: [BilansStats.DayBalance] = days(facts, offset: offset)
         let free: Int = current.reduce(0) { $0 + $1.free }
         FonctionPage(title: "Équilibre de la semaine", hero: {
             ReponseHero(label: current.isEmpty ? "Temps libre estimé" : "Temps libre estimé, \(DonneesText.plural(current.count, "jour", "jours"))",
                         value: current.isEmpty ? "Aucun jour terminé" : "≈ " + Formatting.duration(minutes: free),
-                        note: current.isEmpty ? nil : difference(facts, free: free, count: current.count))
-            Picker("Semaine", selection: $offset) {
+                        note: current.isEmpty ? nil : difference(facts, offset: offset, free: free, count: current.count))
+            Picker("Semaine", selection: Binding<Int>(get: { offset }, set: { chosen = $0 })) {
                 Text("Cette semaine").tag(0)
                 Text("La dernière").tag(-1)
             }
@@ -52,16 +54,13 @@ struct BLBalanceView: View {
         }, content: {
             if !current.isEmpty {
                 chart(current)
-            } else if offset == 0 {
-                Button("Voir la semaine dernière") { offset = -1 }
-                    .buttonStyle(.pltSecondary)
             }
         }, settings: {
             options
         })
     }
 
-    private func difference(_ facts: AppFacts, free: Int, count: Int) -> String? {
+    private func difference(_ facts: AppFacts, offset: Int, free: Int, count: Int) -> String? {
         let before: Int = days(facts, offset: offset - 1).prefix(count).reduce(0) { $0 + $1.free }
         let diff: Int = free - before
         if diff == 0 { return nil }

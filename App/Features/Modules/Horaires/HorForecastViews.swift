@@ -78,7 +78,8 @@ struct HorEndView: View {
 /// Taf et cours prévus d'une semaine, jour par jour.
 struct HorLoadView: View {
     @AppStorage("plt.load_forecast.maxHours") private var maxHours: Int = 0
-    @State private var offset: Int = 1
+    /// Nil : la semaine prochaine, ou celle-ci tant que la prochaine n'a pas de planning.
+    @State private var chosen: Int? = nil
 
     var body: some View {
         FactsReader { facts in
@@ -94,12 +95,13 @@ struct HorLoadView: View {
     private func content(_ all: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
         let facts: AppFacts = all.withoutLeaveShifts(calendar: calendar)
+        let offset: Int = chosen ?? HorLoadRules.opening(shifts: facts.shifts, now: Date(), calendar: calendar)
         let monday: Date = PlanningRules.shiftWeek(PlanningRules.weekStart(for: Date(), calendar: calendar), by: offset, calendar: calendar)
         let load: HorWeekLoad = HorLoadRules.load(shifts: facts.shifts, monday: monday, calendar: calendar)
         let average: Int? = HorLoadRules.average(shifts: facts.shifts, before: monday, calendar: calendar)
         let heavy: Bool = HorLoadRules.isHeavy(total: load.total, average: average, maximum: maxHours > 0 ? maxHours * 60 : nil)
         return PLTHeroScreen(title: "Charge à venir") {
-            HorWeekPicker(offset: $offset)
+            HorWeekPicker(offset: Binding<Int>(get: { offset }, set: { chosen = $0 }))
             if load.total == 0 {
                 ToolHeadline("Pas de planning")
             } else {

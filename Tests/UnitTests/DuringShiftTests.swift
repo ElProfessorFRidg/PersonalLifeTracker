@@ -198,4 +198,14 @@ final class DuringShiftTests: XCTestCase {
         XCTAssertTrue(RoughDayStore.isRough(makeDate(cal, 2027, 1, 14, 20, 0), marked: 0, notes: notes, calendar: cal))
         XCTAssertFalse(RoughDayStore.isRough(makeDate(cal, 2027, 1, 15, 20, 0), marked: 0, notes: notes, calendar: cal))
     }
+
+    /// « Charge à venir » s'ouvre sur une semaine qui a un planning.
+    func testLoadOpensOnAWeekWithShifts() {
+        let now: Date = makeDate(cal, 2027, 1, 13, 12, 0)
+        func shift(_ day: Int) -> ShiftFact { return ShiftFact(start: makeDate(cal, 2027, 1, day, 16, 0), end: makeDate(cal, 2027, 1, day, 20, 0)) }
+        XCTAssertEqual(HorLoadRules.opening(shifts: [shift(15), shift(19)], now: now, calendar: cal), 1)
+        XCTAssertEqual(HorLoadRules.opening(shifts: [shift(15)], now: now, calendar: cal), 0)
+        XCTAssertEqual(HorLoadRules.opening(shifts: [shift(12), shift(26)], now: now, calendar: cal), 2)
+        XCTAssertEqual(HorLoadRules.opening(shifts: [shift(12)], now: now, calendar: cal), 1)
+    }
 }

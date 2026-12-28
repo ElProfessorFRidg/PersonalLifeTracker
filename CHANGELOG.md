@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Équilibre, Fiabilité, Charge à venir : ils s'ouvrent sur la période qui a quelque chose à montrer. Le lundi, plus d'écran vide avec un bouton pour voir la semaine dernière.
 - Notes de journée : une ligne par jour avec ses lieux, au lieu de trois fois le même dimanche. Une note « Dur » compte aussi dans Journée difficile.
 - Message au taf : jour libre ou congés acceptés ? « C'est accepté, le noter » les met dans ton planning, sans aller ailleurs.
 - Retards : un retard annoncé depuis « Message au taf » s'y note tout seul, une fois par créneau. Même ton que tes autres messages (tu ou vous), et « j'ai été en retard combien de fois ? » a sa réponse.

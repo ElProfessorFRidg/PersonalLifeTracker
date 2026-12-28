@@ -73,6 +73,15 @@ enum HorLoadRules {
         return HorWeekLoad(days: days)
     }
 
+    /// La semaine montrée en arrivant : la prochaine, sinon celle-ci s'il y reste quelque chose, sinon celle d'après.
+    static func opening(shifts: [ShiftFact], now: Date, calendar: Calendar) -> Int {
+        let monday: Date = PlanningRules.weekStart(for: now, calendar: calendar)
+        let coming: [ShiftFact] = shifts.filter { $0.end > now }
+        return [1, 0, 2].first { (offset: Int) -> Bool in
+            load(shifts: coming, monday: PlanningRules.shiftWeek(monday, by: offset, calendar: calendar), calendar: calendar).total > 0
+        } ?? 1
+    }
+
     /// Moyenne des semaines passées qui ont un planning (8 au plus), nil s'il n'y en a aucune.
     static func average(shifts: [ShiftFact], before monday: Date, calendar: Calendar) -> Int? {
         var totals: [Int] = []

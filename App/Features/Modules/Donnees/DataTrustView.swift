@@ -33,7 +33,8 @@ struct TrustReasonsList: View {
 /// Écran `data_trust` : est-ce que je peux me fier à mes chiffres ?
 struct DataTrustView: View {
     @Query(FetchDescriptor<DetectionEvent>.trust) private var events: [DetectionEvent]
-    @State private var showsMonth: Bool = false
+    /// Nil : cette semaine, ou ce mois-ci tant que rien n'y est fini.
+    @State private var chosen: Bool? = nil
     /// Les fichiers réparés récemment, dont l'original est gardé.
     @State private var damaged: [URL] = []
 
@@ -44,15 +45,18 @@ struct DataTrustView: View {
         .task { damaged = JSONRepair.recentCopies(in: JSONFileStore<Int>.defaultDirectory(), now: Date()) }
     }
 
-    private var interval: DateInterval {
-        let now: Date = Date()
-        return showsMonth ? FactPeriods.month(now, calendar: Calendar.current) : FactPeriods.week(now, calendar: Calendar.current)
+    private func report(_ facts: AppFacts, in interval: DateInterval) -> TrustReport? {
+        return DataTrustRules.period(interval, facts: facts, now: Date(), calendar: Calendar.current)
     }
 
     private func content(_ facts: AppFacts) -> some View {
-        let report: TrustReport? = DataTrustRules.period(interval, facts: facts, now: Date(), calendar: Calendar.current)
+        let week: DateInterval = FactPeriods.week(Date(), calendar: Calendar.current)
+        let month: DateInterval = FactPeriods.month(Date(), calendar: Calendar.current)
+        let showsMonth: Bool = chosen ?? (self.report(facts, in: week) == nil && self.report(facts, in: month) != nil)
+        let interval: DateInterval = showsMonth ? month : week
+        let report: TrustReport? = self.report(facts, in: interval)
         return PLTHeroScreen(title: "Fiabilité") {
-            Picker("Période", selection: $showsMonth) {
+            Picker("Période", selection: Binding<Bool>(get: { showsMonth }, set: { chosen = $0 })) {
                 Text("Cette semaine").tag(false)
                 Text("Ce mois-ci").tag(true)
             }
@@ -73,7 +77,7 @@ struct DataTrustView: View {
                         TrustReasonsList(reasons: report.reasons)
                     }
                 }
-                daysSection(facts)
+                daysSection(facts, in: interval)
             }
             placesSection(facts)
             DOMention(text: "Calcul du score", detail: DataTrustRules.scale)
@@ -96,7 +100,7 @@ struct DataTrustView: View {
         var id: Date { return day }
     }
 
-    private func daysSection(_ facts: AppFacts) -> some View {
+    private func daysSection(_ facts: AppFacts, in interval: DateInterval) -> some View {
         let calendar: Calendar = Calendar.current
         let days: [DayScore] = FactPeriods.days(in: interval, calendar: calendar).reversed().compactMap { (day: Date) -> DayScore? in
             let one: DateInterval = FactPeriods.day(day, calendar: calendar)

@@ -230,3 +230,6 @@ Jours en rangées et gens en colonnes : le lecteur mélangeait les colonnes sans
 - 28/12 : les périodes bloquées et l'agenda n'étaient lus que par « Mes dispos ». Une donnée qui dit « je suis pris » passe par `AppFacts.withOwnTimes()` partout où l'app cherche un trou libre.
 - 28/12 : « Demande-moi » disait « j'ai pas compris » sur des données que l'app garde (échanges, stage, temps en plus). Une fonction qui garde des données ajoute sa question à `AskKept`.
 - 28/12 : la recherche ne connaissait que les heures, les lieux et les outils. Une nouvelle fonction où l'on note du texte s'ajoute à `NotedSource`.
+- 28/12 : une clé écrite deux fois dans une table (`"icloud"` dans `ToolTwins`) compile mais plante au premier accès (jamais arrivé dans une bêta, le banc l'a vue). Relire toute la table avant d'ajouter une ligne ; un contrôle cherche maintenant les clés en double avant chaque envoi.
+- 28/12 : plusieurs écrans s'ouvraient sur une période vide (« cette semaine » un lundi) avec un bouton vers la bonne. La période de départ est celle qui a quelque chose à montrer, et reste modifiable.
+- 28/12 : deux écrans écrivaient le même message de retard sans se parler. Quand une fonction dit ou note la même chose qu'une autre, elle écrit dans les données de l'autre.
