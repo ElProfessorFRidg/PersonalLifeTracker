@@ -260,7 +260,7 @@ struct BreakInView: View {
         if !recent.isEmpty {
             let known: [TrustEvent] = events.map { $0.trustEvent }
             VStack(alignment: .leading, spacing: 12) {
-                PLTSectionHeader(title: "Déjà validées")
+                PLTSectionHeader(title: "Déjà comptées")
                 TrustReviewList(sessions: recent, origin: { BreakInRules.origin(of: $0.trustFact, events: known)?.text })
             }
         }
