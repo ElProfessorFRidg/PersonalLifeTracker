@@ -22,6 +22,11 @@ extension AppFacts {
         return !contracts(on: day, calendar: calendar).isEmpty || contracts(on: now, calendar: calendar).isEmpty
     }
 
+    /// Des créneaux proposés, sans le taf d'après ton dernier jour. Les cours restent.
+    func whileHired(_ items: [HorPlanned], now: Date, calendar: Calendar) -> [HorPlanned] {
+        return items.filter { $0.activity != .work || isHired(on: $0.start, now: now, calendar: calendar) }
+    }
+
     private static let nearby: Double = 45 * 86_400
 
     private func hasWork(_ c: ContractFact, around day: Date) -> Bool {

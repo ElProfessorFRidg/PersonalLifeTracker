@@ -10,7 +10,7 @@
 - « Combien je vais toucher en janvier » : quand ton planning s'arrête au milieu du mois, la suite est comptée d'après tes jours habituels, comme dans Fin de mois. Un contrat qui finit dans le mois compte jusqu'à son dernier jour.
 - « Je suis libre samedi ? » : Demande-moi regarde aussi l'agenda de l'iPhone, s'il est branché.
 - Demande-moi, fin de contrat : « combien je vais gagner jusqu'à la fin de mon contrat », « mon CDD est renouvelé », « je suis passé en CDI » ont une vraie réponse. Rien de prévu en mars ? Elle dit que ton contrat finit avant.
-- Contrat qui se termine : l'app ne propose plus de poser des congés ni de remplir le planning après ton dernier jour. Si un autre contrat suit, elle continue.
+- Contrat qui se termine : l'app ne propose plus de poser des congés ni de remplir le planning après ton dernier jour, Semaines A et B et Habitudes comprises. Si un autre contrat suit, elle continue.
 - Notes de journée : ce que tu écris « sur cette session » y est aussi, à son jour, et s'y cherche. Un toucher ouvre la session.
 - Demande-moi : « je peux dormir combien cette nuit ? » part de la fin de ta soirée, « combien d'heures avant la fin du mois ? » compte ton planning, et « je mange quand ce soir ? », « je peux faire une sieste ? », « j'ai pointé ? », « pourquoi j'ai touché moins ? », « combien j'ai gagné cet été ? » ont leur réponse.
 - « Autoriser les notifications » a sa croix dans Bilans, Fériés, Ta fin de semaine, Fin de journée, Départ en vacances et Règles selon l'âge : fermé une fois, fermé partout. Un rappel que tu as allumé toi-même dit toujours s'il ne peut pas sonner.

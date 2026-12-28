@@ -99,8 +99,9 @@ struct HorRotationView: View {
     private func generate(_ facts: AppFacts) -> some View {
         let next: Date = PlanningRules.shiftWeek(monday, by: 1, calendar: Calendar.current)
         let blocks: [HorBlock] = HorStores.activeBlocks(modules.isActive("blocked_periods"))
-        let items: [HorPlanned] = HorRotationRules.generate(rotation, from: next, count: ahead, existing: facts.shifts,
-                                                            leaves: facts.leaves, blocks: blocks, now: Date(), calendar: Calendar.current)
+        let all: [HorPlanned] = HorRotationRules.generate(rotation, from: next, count: ahead, existing: facts.shifts,
+                                                          leaves: facts.leaves, blocks: blocks, now: Date(), calendar: Calendar.current)
+        let items: [HorPlanned] = facts.whileHired(all, now: Date(), calendar: Calendar.current)
         let current: Int = HorRotationRules.weekIndex(rotation, monday: monday, calendar: Calendar.current) ?? 0
         let addTitle: String = "Ajouter \(DonneesText.plural(items.count, "créneau", "créneaux"))"
         // Une seule semaine type : ni ordre à régler, ni lettre à changer.

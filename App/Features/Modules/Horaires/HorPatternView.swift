@@ -86,8 +86,9 @@ struct HorPatternView: View {
     /// Les créneaux pas encore au planning, hors jours passés et congés.
     private func newItems(_ slots: [HorSlot], monday: Date, facts: AppFacts) -> [HorPlanned] {
         let single: HorRotation = HorRotation(anchor: monday, weeks: [slots])
-        return HorRotationRules.generate(single, from: monday, count: 1, existing: facts.shifts,
+        let items: [HorPlanned] = HorRotationRules.generate(single, from: monday, count: 1, existing: facts.shifts,
                                          leaves: facts.leaves, blocks: [], now: Date(), calendar: Calendar.current)
+        return facts.whileHired(items, now: Date(), calendar: Calendar.current)
     }
 
     private func apply(_ items: [HorPlanned]) {
