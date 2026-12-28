@@ -27,10 +27,26 @@ struct AskNumbers {
     }
 
     func answer() -> AskAnswer? {
-        for one in [everyWeek, rights, afterBill, lastDay, ifHours, ifIWork, worth, usual, compare, seniority, record, lateNights, perWeek, usualHours, everything, holiday, rich] {
+        for one in [tillTheEnd, everyWeek, rights, afterBill, lastDay, ifHours, ifIWork, worth, usual, compare, seniority, record, lateNights, perWeek, usualHours, everything, holiday, rich] {
             if let found = one() { return found }
         }
         return nil
+    }
+
+    /// « Combien je vais gagner jusqu'à la fin de mon contrat ? » : le planning, ou les heures du contrat quand elles sont plus longues.
+    private func tillTheEnd() -> AskAnswer? {
+        guard says("fin du contrat", "fin de mon contrat", "fin du cdd", "fin de mon cdd", "fin de la mission", "fin de ma mission"), has("gagn", "touch", "rapport"),
+              says("jusqu a la", "d ici la", "avant la", "d ici a la"), !has("prime", "conge"),
+              let one = facts.job(on: now, calendar: calendar), let end = one.end, let rate = facts.hourlyGross(on: now, contract: one), one.weeklyHours > 0 else { return nil }
+        let today: Date = calendar.startOfDay(for: now)
+        let after: Date = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: end)) ?? end
+        let days: Int = calendar.dateComponents([.day], from: today, to: after).day ?? 0
+        if days <= 1 { return nil }
+        let planned: Int = facts.only(one, on: now, calendar: calendar).shifts.filter { $0.activity == .work && $0.start > now && $0.start < after }.reduce(0) { $0 + $1.minutes }
+        let total: Double = max(Double(planned) / 60, one.weeklyHours * Double(days) / 7)
+        let extra: String = one.kind == .cdd || one.kind == .interim ? "Prime de fin et congés pas pris en plus." : "Congés pas pris en plus."
+        return reply("Environ \(pay(total * rate)) d'ici le \(DonneesText.day(end, calendar: calendar)).",
+                     "\(hours(Int(total.rounded()) * 60)) de taf. \(extra) Estimation, sans majoration", "leaving_job")
     }
 
     // MARK: Ce que l'app sait dire en une ligne

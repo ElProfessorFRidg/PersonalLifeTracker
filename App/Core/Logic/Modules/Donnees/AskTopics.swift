@@ -276,6 +276,14 @@ struct AskTopics {
            has("stage", "alternance", "cdd", "cdi", "contrat", "mission", "apprentissage", "embauche"), !words.contains("pas"), !words.contains("quand") {
             return reply("Bravo. Une photo du contrat le remplit.", nil, nil, page: .employment)
         }
+        if has("renouvel", "prolong", "reconduit"), words.contains("pas"), has("contrat", "cdd", "mission"), !has("combien", "peut", "peuvent", "si") {
+            return reply("Aïe. Ta dernière paie et tes papiers se préparent ici.", nil, "leaving_job")
+        }
+        // « Mon CDD est renouvelé », « je suis passé en CDI » : la suite se note, sinon l'app croit que tu pars.
+        if has("prolong", "renouvel", "reconduit", "reconduis") || says("passe en cdi", "passee en cdi", "signe un avenant", "eu un avenant"), !words.contains("pas"), !words.contains("si"), !has("combien", "peut", "peuvent", "comment", "fois", "quand", "abonnement", "carte", "passeport"),
+           has("contrat", "cdd", "cdi", "avenant", "mission") || says("me prolonge", "me prolongent", "m ont prolonge", "m a prolonge", "suis prolonge", "suis prolongee") {
+            return reply("Bien joué ! Change la date de fin dans ton contrat.", nil, nil, page: .employment)
+        }
         // Le taf est trouvé : c'est le contrat qui s'ajoute.
         if says("j ai trouve", "je commence mon nouveau", "j ai signe", "je suis pris", "je suis prise", "j ai ete pris", "j ai ete prise"), has("taf", "job", "boulot", "travail", "contrat", "cdi", "cdd"), !words.contains("pas") {
             return reply("Bravo. Une photo du contrat le remplit.", nil, nil, page: .employment)

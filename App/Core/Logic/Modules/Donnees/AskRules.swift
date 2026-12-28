@@ -273,6 +273,14 @@ enum AskRules {
         return AskMiss.answer(words, question: question, now: now, calendar: calendar) ?? unknown
     }
 
+    /// Rien de prévu, et pour cause : ton contrat est fini à cette date.
+    private static func nothing(from date: Date, facts: AppFacts, now: Date, calendar: Calendar) -> String {
+        if date > now, !facts.isHired(on: date, now: now, calendar: calendar), let end = facts.job(on: now, calendar: calendar)?.end {
+            return "Ton contrat finit le \(DonneesText.day(end, calendar: calendar))."
+        }
+        return "D'après ton planning dans l'app."
+    }
+
     /// Un jour d'une autre année que celle-ci : elle se dit, « samedi 1er janvier 2028 ».
     static func farYear(_ date: Date, now: Date, calendar: Calendar) -> String {
         guard date.timeIntervalSince(now) > 200 * 86_400 else { return "" }
@@ -386,11 +394,11 @@ enum AskRules {
         facts.sessions = all.sessions.filter { $0.isConfirmed }
         let kind: ActivityType = activity(words)
         let p: AskPeriod = defaultPeriod(words, now: now, calendar: calendar)
-        if p.interval.start > now || AskContext.isAhead(words) { return planned(p, kind: kind, facts: facts, now: now) }
+        if p.interval.start > now || AskContext.isAhead(words) { return planned(p, kind: kind, facts: facts, now: now, calendar: calendar) }
         // « Combien de temps je bosse samedi » parle du samedi qui vient.
         if !words.contains("ai"), !words.contains("fait"), words.contains("bosse") || words.contains("travaille") || words.contains("fais"),
            let day = DonneesText.weekdayDate(words, now: now, calendar: calendar, future: true) {
-            return planned(AskPeriod(interval: FactPeriods.day(day, calendar: calendar), label: DonneesText.day(day, calendar: calendar)), kind: kind, facts: facts, now: now)
+            return planned(AskPeriod(interval: FactPeriods.day(day, calendar: calendar), label: DonneesText.day(day, calendar: calendar)), kind: kind, facts: facts, now: now, calendar: calendar)
         }
         let count: Int = facts.sessions(in: p.interval, activity: kind, now: now).count
         let what: String = kind == .work ? "taf" : "cours"
@@ -414,10 +422,10 @@ enum AskRules {
     }
 
     /// Heures encore à venir dans la période.
-    private static func planned(_ p: AskPeriod, kind: ActivityType, facts: AppFacts, now: Date) -> AskAnswer {
+    private static func planned(_ p: AskPeriod, kind: ActivityType, facts: AppFacts, now: Date, calendar: Calendar) -> AskAnswer {
         let what: String = kind == .work ? "taf" : "cours"
         let next: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.start >= max(now, p.interval.start) && $0.start < p.interval.end }
-        if next.isEmpty { return AskAnswer(text: "Rien de prévu en \(what) \(p.label).", basis: "D'après ton planning dans l'app.", understood: true) }
+        if next.isEmpty { return AskAnswer(text: "Rien de prévu en \(what) \(p.label).", basis: kind == .work ? nothing(from: p.interval.start, facts: facts, now: now, calendar: calendar) : "D'après ton planning dans l'app.", understood: true) }
         let minutes: Int = next.reduce(0) { $0 + $1.minutes }
         return AskAnswer(text: "\(Formatting.duration(minutes: minutes)) de \(what) prévues \(p.label).",
                          basis: "\(DonneesText.plural(next.count, "créneau", "créneaux")) de ton planning.", understood: true)
@@ -464,7 +472,7 @@ enum AskRules {
                 return AskAnswer(text: "Environ \(amount(c.weeklyHours * rate * 52 / 12)) \(p.label), avec les \(Formatting.duration(minutes: Int((c.weeklyHours * 60).rounded()))) de ton contrat.",
                                  basis: "Rien au planning pour l'instant. Estimation, sans majoration.", understood: true, moduleID: "month_forecast")
             }
-            if next.isEmpty, p.interval.start > now { return AskAnswer(text: "Rien de prévu en taf \(p.label)\(farYear(p.interval.start, now: now, calendar: calendar)).", basis: "D'après ton planning dans l'app.", understood: true) }
+            if next.isEmpty, p.interval.start > now { return AskAnswer(text: "Rien de prévu en taf \(p.label)\(farYear(p.interval.start, now: now, calendar: calendar)).", basis: nothing(from: p.interval.start, facts: facts, now: now, calendar: calendar), understood: true) }
             if ahead + done > 0 {
                 return AskAnswer(text: "Environ \(amount(ahead + done)) \(p.label), avec ton planning.",
                                  basis: "Tes heures notées plus \(DonneesText.plural(next.count, "créneau prévu", "créneaux prévus")), sans majoration ni prime.", understood: true)
@@ -544,7 +552,7 @@ enum AskRules {
         let namesMonth: Bool = DonneesText.months.contains { words.contains(DonneesText.fold($0)) }
         if namesMonth, let p = period(words, now: now, calendar: calendar), p.interval.end > now {
             let list: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.start > now && $0.start >= p.interval.start && $0.start < p.interval.end }
-            guard let first = list.first else { return AskAnswer(text: "Rien de prévu en \(what) \(p.label).", basis: "D'après ton planning dans l'app.", understood: true) }
+            guard let first = list.first else { return AskAnswer(text: "Rien de prévu en \(what) \(p.label).", basis: kind == .work ? nothing(from: p.interval.start, facts: facts, now: now, calendar: calendar) : "D'après ton planning dans l'app.", understood: true) }
             let days: Int = Set(list.map { calendar.startOfDay(for: $0.start) }).count
             return AskAnswer(text: "\(DonneesText.plural(days, "jour", "jours")) de \(what) \(p.label), \(Formatting.duration(minutes: list.reduce(0) { $0 + $1.minutes })).",
                              basis: "Le premier : \(DonneesText.day(first.start, calendar: calendar)), \(span(first, calendar: calendar)).", understood: true)

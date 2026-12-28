@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Demande-moi, fin de contrat : « combien je vais gagner jusqu'à la fin de mon contrat », « mon CDD est renouvelé », « je suis passé en CDI » ont une vraie réponse. Rien de prévu en mars ? Elle dit que ton contrat finit avant.
 - Contrat qui se termine : l'app ne propose plus de poser des congés ni de remplir le planning après ton dernier jour. Si un autre contrat suit, elle continue.
 - Notes de journée : ce que tu écris « sur cette session » y est aussi, à son jour, et s'y cherche. Un toucher ouvre la session.
 - Demande-moi : « je peux dormir combien cette nuit ? » part de la fin de ta soirée, « combien d'heures avant la fin du mois ? » compte ton planning, et « je mange quand ce soir ? », « je peux faire une sieste ? », « j'ai pointé ? », « pourquoi j'ai touché moins ? », « combien j'ai gagné cet été ? » ont leur réponse.

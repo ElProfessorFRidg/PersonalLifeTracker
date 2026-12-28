@@ -64,6 +64,11 @@ struct AskStraight {
         let after: Date = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: end)) ?? end
         let coming: [ShiftFact] = facts.only(contract, on: now, calendar: calendar).shifts.filter { $0.activity == .work && $0.start > now && $0.start < after }
         let time: String = left == 0 ? "C'est aujourd'hui" : left < 14 ? DonneesText.plural(left, "jour", "jours") : "\(left / 7) semaines"
+        // « Combien d'heures » sans planning : celles du contrat.
+        if coming.isEmpty, left > 6, has("heure"), contract.weeklyHours > 0 {
+            let total: Int = Int((contract.weeklyHours * Double(left + 1) / 7).rounded())
+            return reply("Environ \(Formatting.duration(minutes: total * 60)), jusqu'au \(day).", "Avec les \(Formatting.duration(minutes: Int((contract.weeklyHours * 60).rounded()))) de ton contrat.", page: .employment)
+        }
         if coming.isEmpty || left == 0 { return reply("\(time)\(left == 0 ? "" : ", jusqu'au \(day)").", "Rien au planning d'ici là.", page: .employment) }
         return reply("\(time), et \(Formatting.duration(minutes: coming.reduce(0) { $0 + $1.minutes })) de taf notées.", "Jusqu'au \(day). \(DonneesText.plural(coming.count, "créneau", "créneaux")) au planning.", page: .employment)
     }

@@ -115,7 +115,7 @@ enum AskReading: Equatable {
         }
         if ["pourquoi j ai moins ce mois ci", "pourquoi j ai moins ce mois", "pourquoi je gagne moins ce mois ci", "pourquoi j ai gagne moins ce mois ci"].contains(text) { return DonneesText.words("compare ce mois et le mois dernier gagne") }
         // « Je finis mon CDD, j'ai droit à quoi ? », « combien je touche à la fin de mon CDD ? » : la prime de fin.
-        if words.contains("cdd"), !words.contains("quand"), !words.contains("chomage"), text.contains("droit a quoi") || text.contains("combien je touche a la fin") || text.contains("combien je touche quand") || text.contains("je touche quoi a la fin") { return DonneesText.words("combien prime de precarite") }
+        if words.contains("cdd"), !words.contains("quand"), !words.contains("chomage"), text.contains("droit a quoi") || text.contains("combien je touche a la fin") || text.contains("touche combien a la fin") || text.contains("combien je touche quand") || text.contains("je touche quoi a la fin") { return DonneesText.words("combien prime de precarite") }
         if text == "je peux partir en week end" || text == "je peux partir ce week end" || text == "je peux partir en week end ce week end" { return DonneesText.words("je suis libre ce week-end") }
         // « À combien je suis cette semaine ? » : les heures faites. « En moyenne, je fais combien ? » : celles d'une semaine.
         for opening in ["a combien je suis", "je suis a combien", "j en suis a combien", "a combien j en suis"] where text.hasPrefix(opening) {

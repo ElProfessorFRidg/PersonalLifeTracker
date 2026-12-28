@@ -50,4 +50,17 @@ final class AskEveningTests: XCTestCase {
         XCTAssertTrue(answer("combien je vais gagner cet été ?", worked).text.hasPrefix("Trop tôt"))
         XCTAssertEqual(answer("pourquoi j'ai touché moins ?", facts()).moduleID, "payslip_check")
     }
+
+    /// Un CDD qui finit le 26 février : ce qu'il reste à gagner, et rien après.
+    func testTheEndOfTheContract() {
+        var ending: AppFacts = AppFacts()
+        ending.contracts = [ContractFact(kind: .cdd, start: makeDate(cal, 2026, 9, 1, 0, 0), end: makeDate(cal, 2027, 2, 26, 0, 0), weeklyHours: 14, hourlyGross: 10)]
+        // 45 jours du 13 janvier au 26 février, à 2 h par jour en moyenne.
+        XCTAssertEqual(answer("combien je vais gagner jusqu'à la fin de mon contrat ?", ending).text, "Environ 900 € brut d'ici le vendredi 26 février.")
+        XCTAssertEqual(answer("combien d'heures il me reste avant la fin du contrat ?", ending).text, "Environ 90 h, jusqu'au vendredi 26 février.")
+        XCTAssertEqual(answer("je bosse en avril ?", ending).basis, "Ton contrat finit le vendredi 26 février.")
+        XCTAssertTrue(answer("mon cdd est renouvelé", ending).text.hasPrefix("Bien joué"))
+        XCTAssertEqual(answer("mon cdd est pas renouvelé", ending).moduleID, "leaving_job")
+        XCTAssertTrue(answer("je touche combien à la fin de mon cdd ?", ending).text.hasPrefix("10 %"))
+    }
 }
