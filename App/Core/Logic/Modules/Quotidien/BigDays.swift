@@ -83,6 +83,13 @@ enum BigDays {
 
     /// « permis dans 3 semaines ».
     private static func later(_ line: String, now: Date, calendar: Calendar) -> (name: String, date: Date)? {
+        // « Anniversaire de Tom le 12 » : le prochain 12.
+        if let found = DonneesText.matches("(?i)^\\s*((?:l['’])?anniv(?:ersaire)?\\b.{2,30}?)\\s+(?:c['’]est\\s+)?le\\s+(\\d{1,2})(?:er)?[\\s.!]*$", in: line).first, found.count > 2, let day = Int(found[2]), (1...31).contains(day),
+           found[1].rangeOfCharacter(from: .decimalDigits) == nil {
+            let today: Date = calendar.startOfDay(for: now)
+            if calendar.component(.day, from: today) == day { return (title(found[1]), today) }
+            return calendar.nextDate(after: today, matching: DateComponents(day: day), matchingPolicy: .strict).map { (title(found[1]), calendar.startOfDay(for: $0)) }
+        }
         guard let found = DonneesText.matches("(?i)^\\s*(\\S.*?)\\s+dans\\s+(\\d{1,3})\\s+(jours?|semaines?|mois)\\s*$", in: line).first, let count = Int(found[2]), count > 0 else { return nil }
         let name: String = found[1]
         let unit: String = found[3].lowercased()

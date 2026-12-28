@@ -161,6 +161,13 @@ final class OutilsCache {
         case "wake_alarm":
             let alarms: [WakeAlarm] = WakeAlarmService.alarms(facts: facts, settings: WakeAlarmService.store.load(defaultValue: WakeAlarmSettings()))
             return OutilsValues.wake(alarms.first(where: { $0.isOn })?.date, now: now, calendar: calendar)
+        case "school_calendar":
+            let school: SchoolCalendarStore = SchoolCalendarStore()
+            return OutilsValues.schoolBreak(school.allBreaks(), zone: school.zone, now: now, calendar: calendar)
+        case "shift_swaps":
+            return OutilsValues.swaps(EchStores.swaps.load(defaultValue: []))
+        case "extra_time":
+            return OutilsValues.extraTime(CTExtraTimeView.store.load(defaultValue: []), now: now, calendar: calendar)
         case "tips":
             return OutilsValues.tips(TipsData.load().tips, now: now, calendar: calendar, money: money)
         case "savings":

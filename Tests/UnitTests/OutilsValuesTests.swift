@@ -142,6 +142,23 @@ final class OutilsValuesTests: XCTestCase {
         XCTAssertNil(OutilsValues.backToSchool(all, zone: nil, now: makeDate(cal, 2027, 1, 4, 9, 0), calendar: cal))
     }
 
+    func testSchoolBreakSwapsAndExtraTime() {
+        let all: [SchoolBreak] = [SchoolBreak(id: "noel", name: "Noël", zone: "all", startDay: "2026-12-19", endDay: "2027-01-03", isCustom: true)]
+        XCTAssertEqual(OutilsValues.schoolBreak(all, zone: nil, now: makeDate(cal, 2026, 12, 9, 9, 0), calendar: cal), OutilsValue(text: "10 jours", caption: "Noël", activity: .education))
+        XCTAssertEqual(OutilsValues.schoolBreak(all, zone: nil, now: makeDate(cal, 2026, 12, 25, 9, 0), calendar: cal)?.caption, "fin des vacances")
+        XCTAssertNil(OutilsValues.schoolBreak(all, zone: nil, now: makeDate(cal, 2026, 8, 1, 9, 0), calendar: cal))
+        let now: Date = nov17(20, 0)
+        let took: EchSwap = EchSwap(date: now, person: "Léa", direction: .took, minutes: 300)
+        let gave: EchSwap = EchSwap(date: now, person: "Tom", direction: .gave, minutes: 180)
+        XCTAssertNil(OutilsValues.swaps([]))
+        XCTAssertEqual(OutilsValues.swaps([took, gave]), OutilsValue(text: "2 h", caption: "qu'on te doit", activity: .work))
+        XCTAssertEqual(OutilsValues.swaps([gave]), OutilsValue(text: "3 h", caption: "à rendre", activity: .work))
+        XCTAssertNil(OutilsValues.extraTime([], now: now, calendar: cal))
+        XCTAssertEqual(OutilsValues.extraTime([CTExtraEntry(date: now, label: "Briefing", minutes: 60)], now: now, calendar: cal)?.caption, "en plus ce mois-ci")
+        XCTAssertEqual(OutilsValues.extraTime([CTExtraEntry(date: makeDate(cal, 2026, 9, 1, 9, 0), label: "Briefing", minutes: 120, paid: "no")], now: now, calendar: cal),
+                       OutilsValue(text: "2 h", caption: "pas payées", activity: .work))
+    }
+
     func testMonthEndHolidayAndExam() {
         let now: Date = nov17(20, 0)
         var facts: AppFacts = workFacts()

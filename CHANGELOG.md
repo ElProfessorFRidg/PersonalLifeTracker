@@ -3,10 +3,11 @@
 ## Unreleased
 
 ### 28 décembre
+- Dit en une phrase : « je bosse comme d'habitude ce week-end » pose tes créneaux habituels, « 3 pourboires de 5 € » compte 15 €, « anniversaire de Tom le 12 » trouve le prochain 12, « 432 € de paie » note ta paie.
 - « Je suis libre samedi ? » sans planning rentré : si tu bosses tous les samedis, l'app le dit au lieu de répondre « Oui, rien de prévu ». Les créneaux pour réviser ou faire un devoir évitent aussi ces heures-là, et l'Accueil montre ton prochain créneau d'habitude plutôt que « Rien de prévu ».
 - Demande-moi comprend mieux l'orthographe des SMS : « jveux gagner 200e », « jai fais cb samedi dernier », « on ma pas payer mes heures sup », « mon boss me crie dessus ».
 - Pourboires : leur total du mois est sur la tuile d'Outils, dans Récaps et dans la page argent du récap du mois, de l'année ou du contrat.
-- Jusqu'à la paie : « À rendre » rappelle ce que tu dois à quelqu'un. Sa tuile dans Outils montre ce que tu peux dépenser par jour, ou le jour de la paie.
+- Jusqu'à la paie : « À rendre » rappelle ce que tu dois à quelqu'un. Sa tuile dans Outils montre ce que tu peux dépenser par jour, ou le jour de la paie. Les prochaines vacances, les heures d'échange à rendre et le temps pas payé ont aussi leur chiffre.
 - Accueil, du jeudi au dimanche : tes semaines se ressemblent et la prochaine est vide ? « Ta semaine est prête », deux touchers et elle est au planning. « C'est pas mes horaires » l'arrête pour de bon.
 - Ajouter des créneaux depuis Habitudes, Rotation, Plannings proposés ou une demande de dernière minute : un seul toucher, annulable, sans « Ajouter ? ». Habitudes saute aussi tes heures bloquées.
 - Tes horaires types s'apprennent aussi avec tes heures faites : même sans planning rentré, l'app propose tes créneaux, ta semaine et ta rotation. 8 h 52, 9 h 03, 8 h 58 un samedi, c'est ton 9 h. Une semaine qui a un planning garde le sien. « Mêmes horaires que la semaine dernière » et « samedi fermeture » les lisent aussi.

@@ -29,6 +29,43 @@ final class QuickWishTests: XCTestCase {
         XCTAssertNil(read("fin"))
     }
 
+    func testSmallNewPhrases() {
+        XCTAssertEqual(read("3 pourboires de 5€"), .tip(cents: 1_500))
+        XCTAssertEqual(read("2 tips de 2,50 euros"), .tip(cents: 500))
+        XCTAssertEqual(read("432 € de paie"), .paid(cents: 43_200))
+        XCTAssertEqual(read("covoiturage 5€"), .expense(cents: 500, category: "Transport"))
+        XCTAssertEqual(read("covoiturage avec Tom 5€"), .expense(cents: 500, category: "Transport"))
+        XCTAssertEqual(read("anniversaire de Tom le 12"), .bigDay(name: "Anniversaire de Tom", date: makeDate(cal, 2026, 12, 12, 0, 0)))
+        XCTAssertEqual(read("anniv de Léa le 20"), .bigDay(name: "Anniv de Léa", date: makeDate(cal, 2026, 11, 20, 0, 0)))
+    }
+
+    /// « Comme d'habitude » : les jours que tu fais toutes les semaines, notés ou non au planning. Mercredi 18 novembre 2026.
+    func testAsUsual() {
+        let now: Date = makeDate(cal, 2026, 11, 18, 12, 0)
+        var facts: AppFacts = AppFacts()
+        for week in 1...6 {
+            for day in [21, 22] {
+                guard let start = cal.date(byAdding: .day, value: -7 * week, to: makeDate(cal, 2026, 11, day, 9, 0)) else { continue }
+                facts.sessions.append(SessionFact(activity: .work, start: start, end: start.addingTimeInterval(6 * 3_600)))
+            }
+        }
+        facts.sessions.sort { $0.start < $1.start }
+        func read(_ line: String) -> [DateInterval]? {
+            guard case .slots(let slots)? = QuickWish.read(line, categories: [], facts: facts, isRunning: false, now: now, calendar: cal) else { return nil }
+            return slots
+        }
+        for line in ["comme d'habitude", "je bosse comme d'habitude", "je bosse comme d'hab ce week-end", "horaires habituels cette semaine"] {
+            XCTAssertEqual(read(line), [slot(21, 9, 15), slot(22, 9, 15)], line)
+        }
+        XCTAssertEqual(read("je bosse samedi comme d'habitude"), [slot(21, 9, 15)])
+        XCTAssertEqual(read("semaine prochaine comme d'habitude sauf samedi"), [slot(29, 9, 15)])
+        XCTAssertNil(read("je bosse lundi comme d'habitude"))
+        XCTAssertNil(read("je bosse pas samedi comme d'habitude"))
+        XCTAssertNil(read("je bosse comme d'habitude ?"))
+        facts.shifts = [ShiftFact(start: makeDate(cal, 2026, 11, 21, 10, 0), end: makeDate(cal, 2026, 11, 21, 16, 0))]
+        XCTAssertEqual(read("je bosse comme d'habitude ce week-end"), [slot(22, 9, 15)], "samedi est déjà posé")
+    }
+
     /// « Mêmes horaires que la semaine dernière » : le taf décalé, sans ce qui est déjà posé.
     func testSameWeek() {
         let cal: Calendar = TestCalendar.paris

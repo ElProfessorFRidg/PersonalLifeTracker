@@ -19,6 +19,8 @@ enum JobSaying {
     /// Un seul montant, dit avec « paie », « salaire », « virement », ou « j'ai touché … ce mois ».
     static func paid(_ text: String) -> Int? {
         if let whole = plainPay(text) { return whole }
+        // « 432 € de paie ».
+        if let found = DonneesText.matches("^(\\d{2,5}(?:[.,]\\d{1,2})?) ?(?:€|euros?|balles) de (?:paie|paye|salaire)$", in: text).first, found.count > 1, let cents = ArgentParse.cents(found[1]), cents >= 2_000 { return cents }
         let words: [String] = DonneesText.words(text)
         let set: Set<String> = Set(words)
         // « Paie 620 € » : le mot et le montant, rien d'autre. « Paie 2027 » parle d'une année.

@@ -111,6 +111,7 @@ enum QuickWish: Equatable {
         if let change = NotedChange.skipped(query, in: noted, now: now, calendar: calendar) { return .noted(change) }
         if let change = PlanChange.read(query, facts: facts, now: now, calendar: calendar) { return .plan(change) }
         if let same = sameWeek(query, facts: facts, now: now, calendar: calendar) { return .slots(same) }
+        if let usual = usualDays(query, facts: facts, now: now, calendar: calendar) { return .slots(usual) }
         if let debt = Debts.read(query, in: noted.debts, now: now) { return .debt(debt) }
         if let cents = UntilPayday.read(query) { return .balance(cents: cents) }
         // « Loyer 420 le 5 » : un loyer tombe chaque mois.
@@ -302,7 +303,7 @@ enum QuickWish: Equatable {
 
     private static let bought: [(category: String, words: Set<String>)] = [
         ("Repas", ["resto", "restaurant", "kebab", "sandwich", "burger", "mcdo", "tacos", "pizza", "cafe", "dejeuner", "midi", "manger", "mange", "bouffe", "cantine", "boulangerie", "grec", "sushi", "sushis", "snack", "crepe", "boisson", "gouter", "macdo", "kfc", "panini", "wrap", "salade", "glace", "biere", "verre"]),
-        ("Transport", ["uber", "taxi", "bus", "train", "metro", "tram", "ticket", "essence", "gasoil", "bolt", "trottinette", "navigo", "plein", "blablacar", "tgv", "ter", "velib", "peage"]),
+        ("Transport", ["uber", "taxi", "bus", "train", "metro", "tram", "ticket", "essence", "gasoil", "bolt", "trottinette", "navigo", "plein", "covoiturage", "covoit", "blablacar", "tgv", "ter", "velib", "peage"]),
         ("Tenue", ["pantalon", "chaussures", "chemise", "tablier"]),
         ("Courses", ["courses", "carrefour", "lidl", "leclerc", "auchan", "monoprix", "intermarche", "aldi", "franprix", "supermarche"]),
         ("Sorties", ["cinema", "cine", "bar", "boite", "soiree", "concert", "bowling", "billard", "laser", "escape", "musee"]),
@@ -351,8 +352,13 @@ enum QuickWish: Equatable {
 
     /// Un seul montant, et rien d'autre que « frais », une catégorie et des petits mots : « repas 8,50 », « frais parking 3 € ».
     private static func expense(_ text: String, categories: [String]) -> QuickWish? {
+        // « 3 pourboires de 5 € » : quinze euros.
+        if let found = DonneesText.matches("^(\\d{1,2}) (?:pourboires|tips) (?:de|a) (\\d{1,3}(?:[.,]\\d{1,2})?) ?(?:€|e|euros?|balles)?(?: chacun)?$", in: text).first, found.count > 2,
+           let count = Int(found[1]), let each = ArgentParse.cents(found[2]), count > 0, each > 0 { return .tip(cents: count * each) }
         // « Resto 18 € avec Tom » : la compagnie ne change pas le prix.
         let alone: String = text.replacingOccurrences(of: "(\\d ?(?:€|e|euros?|balles?)?) avec (?:mon |ma |mes |la |le |les |des )?[a-z-]+(?: et (?:mon |ma |mes )?[a-z-]+)?$", with: "$1", options: .regularExpression)
+            // « Covoiturage avec Tom 5 € ».
+            .replacingOccurrences(of: "^([a-z]+) avec [a-z-]+ (?=\\d[\\d.,]* ?(?:€|euros?|balles?)$)", with: "$1 ", options: .regularExpression)
         // « 8€50 » et « 25 balles » sont des euros.
         let spaced: String = alone.replacingOccurrences(of: "(\\d)\\s*(?:€|euros?)\\s*(\\d{2})(?!\\d)", with: "$1,$2€", options: .regularExpression)
             .replacingOccurrences(of: "\\bballes?\\b", with: "€", options: .regularExpression).replacingOccurrences(of: "€", with: " € ")
@@ -487,6 +493,28 @@ enum QuickWish: Equatable {
         let first: [DateInterval] = moved(isFromLast && isToNext ? 2 : 1)
         let found: [DateInterval] = first.isEmpty && isFromLast && !isToNext && day == nil ? moved(2) : first
         return found.isEmpty ? nil : found.sorted { $0.start < $1.start }
+    }
+
+    /// « Je bosse comme d'habitude ce week-end », « horaires habituels la semaine prochaine sauf samedi » : tes créneaux d'habitude pas encore posés.
+    static func usualDays(_ query: String, facts: AppFacts, now: Date, calendar: Calendar) -> [DateInterval]? {
+        if query.contains("?") || query.rangeOfCharacter(from: .decimalDigits) != nil { return nil }
+        let words: [String] = DonneesText.words(query)
+        let text: String = " " + words.joined(separator: " ") + " "
+        guard words.count <= 12, ["comme d habitude", "comme d hab", "horaires habituels", "horaires d habitude", "comme toujours"].contains(where: { text.contains(" \($0) ") }),
+              Set(words).isDisjoint(with: ["pas", "hier", "derniere", "dernier", "ai", "etais", "cours", "si", "retard", "ferme", "fermee"]) else { return nil }
+        let halves: [String] = text.components(separatedBy: " sauf ")
+        let asked: [String] = DonneesText.words(halves[0])
+        let isBare: Bool = ["comme d habitude", "comme d hab", "horaires habituels"].contains(text.trimmingCharacters(in: .whitespaces))
+        let period: DateInterval? = AskContext.nextDay(asked, now: now, calendar: calendar).map { FactPeriods.day($0, calendar: calendar) } ?? AskRules.period(asked, now: now, calendar: calendar)?.interval
+        guard isBare || period != nil || DonneesText.hasStem(asked, ["boss", "travail", "taf", "boulot", "horaire", "planning"]) else { return nil }
+        let except: Set<Int> = Set(DonneesText.weekdays.indices.filter { halves.dropFirst().joined(separator: " ").contains(DonneesText.weekdays[$0]) }.map { $0 + 1 })
+        let from: Date = max(period?.start ?? now, now)
+        let to: Date = period?.end ?? from.addingTimeInterval(7 * 86_400)
+        let days: Int = min(31, max(1, (calendar.dateComponents([.day], from: from, to: to).day ?? 6) + 1))
+        let found: [DateInterval] = PlanningHabits.upcoming(shifts: LivedShifts.habits(facts, now: now, calendar: calendar), leaves: facts.leaves, from: from, days: days, now: now, calendar: calendar)
+            .filter { $0.start < to && !except.contains(calendar.component(.weekday, from: $0.start)) && facts.isHired(on: $0.start, now: now, calendar: calendar) }
+            .map { DateInterval(start: $0.start, end: $0.end) }
+        return found.isEmpty ? nil : found
     }
 
     /// Ce que l'import relit : la phrase, ou les créneaux écrits en clair quand elle ne dit pas les heures.

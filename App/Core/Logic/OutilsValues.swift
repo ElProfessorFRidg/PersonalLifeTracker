@@ -84,6 +84,30 @@ enum OutilsValues {
         return OutilsValue(text: shortDay(back, calendar), caption: "fin des vacances", activity: .education)
     }
 
+    /// Pendant des vacances, leur fin. Sinon, celles qui arrivent dans les trois mois.
+    static func schoolBreak(_ all: [SchoolBreak], zone: SchoolZone?, now: Date, calendar: Calendar) -> OutilsValue? {
+        if let back = backToSchool(all, zone: zone, now: now, calendar: calendar) { return back }
+        guard let next = SchoolCalendarRules.nextBreak(from: now, in: all, zone: zone, calendar: calendar),
+              let start = SchoolCalendarRules.parseDay(next.startDay, calendar: calendar) else { return nil }
+        let days: Int = SchoolCalendarRules.daysBetween(now, start, calendar: calendar)
+        return days > 0 && days <= 92 ? OutilsValue(text: inDays(days), caption: next.name, activity: .education) : nil
+    }
+
+    /// Les heures d'échange qu'on te doit, sinon celles que tu dois.
+    static func swaps(_ swaps: [EchSwap]) -> OutilsValue? {
+        let balance: EchBalance = EchSwapRules.balance(swaps)
+        if balance.owedToMe > balance.iOwe { return OutilsValue(text: ContractHoursText.hours(balance.owedToMe - balance.iOwe), caption: "qu'on te doit", activity: .work) }
+        return balance.iOwe > balance.owedToMe ? OutilsValue(text: ContractHoursText.hours(balance.iOwe - balance.owedToMe), caption: "à rendre", activity: .work) : nil
+    }
+
+    /// Le temps noté comme pas payé, tous mois confondus : il reste dû. Sinon le temps en plus du mois.
+    static func extraTime(_ entries: [CTExtraEntry], now: Date, calendar: Calendar) -> OutilsValue? {
+        let unpaid: Int = entries.filter { $0.paid == "no" }.reduce(0) { $0 + $1.minutes }
+        if unpaid > 0 { return OutilsValue(text: ContractHoursText.hours(unpaid), caption: "pas payées", activity: .work) }
+        let month: Int = CTExtraSummary.of(entries, in: FactPeriods.month(now, calendar: calendar)).total
+        return month > 0 ? OutilsValue(text: ContractHoursText.hours(month), caption: "en plus ce mois-ci", activity: .work) : nil
+    }
+
     /// Fin de la session en cours, d'après le planning (exacte) ou l'habitude (≈). Nil si elle est déjà passée.
     static func endOfDay(facts: AppFacts, now: Date, calendar: Calendar) -> OutilsValue? {
         guard let session = facts.running,

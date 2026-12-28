@@ -62,4 +62,49 @@ final class LivedShiftsTests: XCTestCase {
         facts.sessions = [doubtful, SessionFact(activity: .work, start: now.addingTimeInterval(-7_200), end: nil)]
         XCTAssertTrue(LivedShifts.habits(facts, now: now, calendar: calendar).isEmpty)
     }
+
+    private struct Dice: RandomNumberGenerator {
+        var state: UInt64
+        mutating func next() -> UInt64 {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            return state ^ (state >> 33)
+        }
+    }
+
+    /// Trois cents historiques au hasard, nuits, coupures et changement d'heure compris : rien d'impossible n'est proposé.
+    func testRandomHistoriesStaySensible() {
+        for seed in 0..<300 {
+            var dice: Dice = Dice(state: UInt64(seed) &* 104_729 &+ 3)
+            let today: Date = makeDate(calendar, 2026, [1, 4, 10, 11][seed % 4], 14, Int.random(in: 0...23, using: &dice), 20)
+            var facts: AppFacts = AppFacts()
+            let places: [UUID] = [UUID(), UUID()]
+            let usual: [(day: Int, hour: Int, length: Int, place: UUID)] = (0..<Int.random(in: 1...5, using: &dice)).map { _ in
+                (Int.random(in: 0...6, using: &dice), Int.random(in: 5...23, using: &dice), Int.random(in: 1...10, using: &dice), places[Int.random(in: 0...1, using: &dice)])
+            }
+            for week in 0...13 {
+                for one in usual where Int.random(in: 0...9, using: &dice) > 1 {
+                    let monday: Date = PlanningRules.shiftWeek(PlanningRules.weekStart(for: today, calendar: calendar), by: -week, calendar: calendar)
+                    guard let day = calendar.date(byAdding: .day, value: one.day, to: monday), let hour = calendar.date(bySettingHour: one.hour, minute: 0, second: 0, of: day) else { continue }
+                    let start: Date = hour.addingTimeInterval(Double(Int.random(in: -12...12, using: &dice)) * 60)
+                    let end: Date = start.addingTimeInterval(Double(one.length) * 3_600 + Double(Int.random(in: -12...12, using: &dice)) * 60)
+                    if end < today { facts.sessions.append(SessionFact(activity: .work, start: start, end: end, isConfirmed: Int.random(in: 0...9, using: &dice) > 0, placeID: one.place)) }
+                }
+            }
+            facts.sessions.sort { $0.start < $1.start }
+            if seed % 3 == 0 { facts.leaves = [LeaveFact(startDay: today.addingTimeInterval(2 * 86_400), endDay: today.addingTimeInterval(4 * 86_400))] }
+            if seed % 5 == 0 { facts.contracts = [ContractFact(start: today.addingTimeInterval(-200 * 86_400), end: today.addingTimeInterval(3 * 86_400))] }
+            let likely: [ShiftFact] = LivedShifts.likely(facts, from: today, days: 14, now: today, calendar: calendar)
+            XCTAssertEqual(likely.map { $0.start }, likely.map { $0.start }.sorted(), "seed \(seed)")
+            XCTAssertEqual(Set(likely.map { calendar.startOfDay(for: $0.start) }).count, likely.count, "un par jour, seed \(seed)")
+            let known: Set<Int> = Set(facts.sessions.map { calendar.component(.weekday, from: $0.start.addingTimeInterval(900)) } + facts.sessions.map { calendar.component(.weekday, from: $0.start) })
+            for one in likely {
+                XCTAssertGreaterThan(one.start, today, "seed \(seed)")
+                XCTAssertTrue((45...900).contains(one.minutes), "seed \(seed) : \(one.minutes) min")
+                XCTAssertEqual(calendar.component(.minute, from: one.start) % 15, 0, "seed \(seed)")
+                XCTAssertTrue(known.contains(calendar.component(.weekday, from: one.start)), "seed \(seed)")
+                XCTAssertFalse(PlanningWeekRules.isOnLeave(one, leaves: facts.leaves, calendar: calendar), "seed \(seed)")
+                if seed % 5 == 0 { XCTAssertLessThan(one.start, today.addingTimeInterval(5 * 86_400), "seed \(seed)") }
+            }
+        }
+    }
 }
