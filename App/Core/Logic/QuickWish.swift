@@ -111,7 +111,7 @@ enum QuickWish: Equatable {
         if let change = NotedChange.skipped(query, in: noted, now: now, calendar: calendar) { return .noted(change) }
         if let change = PlanChange.read(query, facts: facts, now: now, calendar: calendar) { return .plan(change) }
         if let same = sameWeek(query, facts: facts, now: now, calendar: calendar) { return .slots(same) }
-        if let usual = usualDays(query, facts: facts, now: now, calendar: calendar) { return .slots(usual) }
+        if let usual = usualDays(query, facts: facts, now: now, calendar: calendar) ?? UsualPart.read(query, facts: facts, now: now, calendar: calendar) { return .slots(usual) }
         if let debt = Debts.read(query, in: noted.debts, now: now) { return .debt(debt) }
         if let cents = UntilPayday.read(query) { return .balance(cents: cents) }
         // « Loyer 420 le 5 » : un loyer tombe chaque mois.

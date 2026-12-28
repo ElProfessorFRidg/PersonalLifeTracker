@@ -69,7 +69,7 @@ enum AskReading: Equatable {
     }
 
     private static let questions: Set<String> = ["combien", "quand", "quoi", "quel", "quelle", "quels", "quelles", "pourquoi", "comment"]
-    private static let deeds: [String] = ["boss", "travail", "taff", "fini", "commenc", "termin", "arriv", "parti", "sorti", "rest", "pause", "mang", "quitt", "debut", "session", "fait", "debauch", "embauch", "revis", "etudi", "sup"]
+    private static let deeds: [String] = ["boss", "travail", "taff", "fini", "commenc", "termin", "arriv", "parti", "sorti", "rest", "pause", "mang", "quitt", "debut", "session", "fait", "debauch", "embauch", "revis", "etudi", "sup", "ferme", "ouvert"]
     private static let edits: Set<String> = ["ajoute", "rajoute", "ajouter", "enleve", "enlever", "retire", "retirer", "supprime", "supprimer", "annule", "annuler", "decale", "decaler", "rallonge", "rallonger", "raccourcis", "raccourci", "raccourcir"]
     private static let targets: Set<String> = ["minute", "minutes", "min", "mn", "session", "pause", "note", "hier", "matin", "heure", "demi"]
 
@@ -202,7 +202,7 @@ enum AskReading: Equatable {
         if folded.contains(" j ai cours "), !words.contains("hier") { return false }
         // « Mardi dernier 9h 13h ».
         if words.contains("dernier"), words.contains(where: { DonneesText.weekdays.contains($0) }), DonneesText.matches("\\d{1,2} ?(?:h|:)", in: text.lowercased()).count == 2 { return true }
-        let isPast: Bool = words.contains("hier") || [" j ai ", " j etais ", " je suis reste", " je suis arrive", " je suis parti", " je suis la depuis ", " je suis pas alle", " je suis pas venu"].contains { folded.contains($0) }
+        let isPast: Bool = words.contains("hier") || [" j ai ", " j etais ", " je suis reste", " je suis arrive", " je suis parti", " je suis la depuis ", " je suis pas alle", " je suis pas venu", " on a ferme ", " on a ouvert ", " on a fini "].contains { folded.contains($0) }
         // « J'ai pas été au taf samedi ».
         if isPast, !DonneesText.matches(" pas (?:allee? |venue?\\b|ete au (?:taf|travail|boulot))", in: folded).isEmpty { return true }
         return isPast && (DonneesText.hasStem(words, deeds) || words.contains("depuis") || words.contains("hier"))

@@ -39,7 +39,7 @@ enum PlanningMessageParser {
     /// `known` : créneaux déjà notés, pour « mêmes horaires que la semaine dernière ».
     /// « 2main », « dmain », « ajd » : le jour écrit en SMS.
     static func spelled(_ raw: String) -> String {
-        var text: String = sameDays(weekFirst(withoutThanks(withoutNamedSam(withoutStreetDates(raw)))))
+        var text: String = sameDays(weekFirst(withoutThanks(withoutNamedSam(withoutStreetDates(oneNight(raw))))))
         for (pattern, word) in [("(?i)\\bapr[eè]s[- ](?:2|d)main\\b", "après-demain"), ("(?i)\\b(?:2main|dmain|2m1|dm1)\\b", "demain"), ("(?i)\\b(?:ajd|ajrd|ojd|auj)\\b", "aujourd'hui"),
                                 // « Lun. 18/01 » : le point ne coupe pas le jour de sa date.
                                 ("(?i)(?<![\\d\\p{L}] |\\p{L}|\\d)\\b(lun|mar|mer|jeu|ven|sam|dim)\\.\\s*(?=\\d{1,2}\\s?/)", "$1 "),
@@ -57,6 +57,25 @@ enum PlanningMessageParser {
         text = wholeWeek(withoutLengths(numberedDays(text)))
         text = nextDays(text.replacingOccurrences(of: "(?i)\\b(repos|off)\\s+le\\s+lendemain\\b", with: "le lendemain $1", options: .regularExpression))
         return rangesInWords(dayList(spans(halfDays(lengths(early(lengthsInBrackets(columns(weekEnds(legend(englishMonths(text)))))))))))
+    }
+
+    /// « Nuit du 14 au 15 », « nuit de lundi à mardi » : une seule nuit, celle du 14.
+    static func oneNight(_ text: String) -> String {
+        guard text.range(of: "nuit", options: .caseInsensitive) != nil else { return text }
+        let names: String = DonneesText.weekdays.joined(separator: "|")
+        let months: String = DonneesText.months.joined(separator: "|") + "|fevrier|aout|decembre"
+        guard let regex = try? NSRegularExpression(pattern: "(?i)(?<!de )\\bnuit (?:du |de )(?:(\\d{1,2})(?:er)?( (?:\(months)))? au (\\d{1,2})(?:er)?( (?:\(months)))?|(\(names)) (?:au|à|a) (\(names)))\\b") else { return text }
+        var result: String = text
+        for found in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            func part(_ index: Int) -> String { return Range(found.range(at: index), in: text).map { String(text[$0]) } ?? "" }
+            guard let whole = Range(found.range, in: result) else { continue }
+            if let first = Int(part(1)), let last = Int(part(3)), last == first + 1 || last == 1 && first >= 28 {
+                result.replaceSubrange(whole, with: "nuit le \(first)\(part(2).isEmpty && last > first ? part(4) : part(2))")
+            } else if let first = DonneesText.weekdays.firstIndex(of: part(5).lowercased()), let last = DonneesText.weekdays.firstIndex(of: part(6).lowercased()), last == (first + 1) % 7 {
+                result.replaceSubrange(whole, with: "nuit \(part(5))")
+            }
+        }
+        return result
     }
 
     private static let dayNames: String = "(?:lun(?:di)?|mar(?:di)?|mer(?:credi)?|jeu(?:di)?|ven(?:d|dredi)?|sam(?:edi)?|dim(?:anche)?)"

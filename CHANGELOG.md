@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 28 décembre
+- Deux services dans la journée : « ce midi j'ai fini à 15h20 » corrige le service du midi (l'app mettait 12:00), « hier soir j'ai fini à 1h » et « on a fermé à 1h » passent, « demain que le soir » enlève le midi.
+- « Nuit lundi », « samedi midi et soir », « je suis de nuit la semaine prochaine » : tes heures d'habitude se posent toutes seules. « Nuit du 14 au 15 » n'en fait plus deux.
 - Demande-moi la nuit : combien de nuits, d'affilée, la plus longue, la dernière, l'heure de la relève, l'astreinte et le repos de sécurité, tes fériés bossés. « Le 31 je bossais ? » parle du 31 passé.
 - « Annuler » aussi après avoir retiré une option du bac ou oublié un code d'horaire.
 - Demande-moi en resto : la coupure compte le midi déjà fait et dit ce qu'il en reste, « j'ai fermé combien de fois » compte les soirs faits, « je suis en repos quand » et « mon prochain week-end » continuent avec tes jours d'habitude quand le planning s'arrête. Réponses sur l'amplitude, les 39 h, l'argent retiré de la paie, un client parti sans payer, les chaussures de sécurité.

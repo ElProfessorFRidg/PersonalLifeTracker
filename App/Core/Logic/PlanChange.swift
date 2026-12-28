@@ -140,6 +140,8 @@ struct PlanChange: Equatable {
         func hour(_ date: Date) -> Int { return calendar.component(.hour, from: date) }
         if text.contains(" matin ") { return list.filter { hour($0.start) < 12 } }
         if text.contains(" apres midi ") || text.contains(" aprem ") { return list.filter { hour($0.start) >= 11 && hour($0.start) < 18 } }
+        // « Annule samedi midi » : le service du midi. « À midi » est une heure.
+        if !DonneesText.matches("(?<! a| de| vers) midi ", in: text).isEmpty { return list.filter { hour($0.start) < 13 && hour($0.end) >= 12 } }
         if text.contains(" soir ") { return list.filter { hour($0.start) >= 15 || hour($0.end) >= 19 || hour($0.end) < 6 } }
         return list
     }

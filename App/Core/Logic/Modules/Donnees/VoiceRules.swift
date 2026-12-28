@@ -52,6 +52,10 @@ enum VoiceRules {
         var text: String = DonneesText.fold(raw)
         if text.isEmpty { return .failure(help) }
         for form in ["apres-midi", "apres midi"] { text = text.replacingOccurrences(of: form, with: "aprem") }
+        // « Ce midi j'ai fini à 15h20 » : le service de midi, pas l'heure.
+        if !times(text).isEmpty || !DonneesText.matches("\\d ?(?:min|mn)\\b", in: text).isEmpty {
+            text = text.replacingOccurrences(of: "\\b(?<!a |vers |jusqu'a |de )(ce|hier|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)( dernier)? midi\\b(?! ?(?:a|et|-|jusqu'a) ?(?:\\d|minuit))", with: "$1$2 dej", options: .regularExpression)
+        }
         text = text.replacingOccurrences(of: "midi", with: "12 h").replacingOccurrences(of: "minuit", with: "0 h")
         // « J'ai oublié ma pause hier, 30 min » : la durée se remet avec le mot.
         text = text.replacingOccurrences(of: "\\boublie (?:de noter |de mettre )?(?:ma |la |une )?pause( [a-z' ]{0,20}?)?,? ?(?:de )?(\\d{1,3} ?(?:min(?:utes?)?|mn)|une heure|1 ?h)$", with: "pris une pause de $2$1", options: .regularExpression)
@@ -95,8 +99,8 @@ enum VoiceRules {
         // « De 14 à 18h30 » : le « h » manque à la première heure.
         text = text.replacingOccurrences(of: "\\b(?:de|entre) (\\d{1,2}) (a|et) (?=\\d{1,2} ?h)", with: "de $1 h $2 ", options: .regularExpression)
         let clocks: [Clock] = times(text)
-        let isEnd: Bool = DonneesText.hasStem(words, ["fini", "termin", "parti", "sorti", "debauch", "quitt", "arret", "jusqu"]) || words.contains("fin")
-        let isStart: Bool = DonneesText.hasStem(words, ["commenc", "arriv", "debut", "demarr", "embauch", "attaqu"]) || words.contains("depuis")
+        let isEnd: Bool = DonneesText.hasStem(words, ["fini", "termin", "parti", "sorti", "debauch", "quitt", "arret", "jusqu"]) || words.contains("fin") || clocks.count == 1 && words.contains("ferme")
+        let isStart: Bool = DonneesText.hasStem(words, ["commenc", "arriv", "debut", "demarr", "embauch", "attaqu"]) || words.contains("depuis") || clocks.count == 1 && words.contains("ouvert")
         let isWork: Bool = isEnd || isStart || DonneesText.hasStem(words, ["boss", "travail", "taff", "session"]) || words.contains("taf")
         // « J'ai fini ma pause à 16h » ne change pas la fin de la session.
         if pause == nil, clocks.count == 1, namesPause(words), !text.contains("sans pause"), !text.contains("pas de pause"), !text.contains("pas pris de pause") {
@@ -151,8 +155,8 @@ enum VoiceRules {
     private static func readings(_ c: Clock, words: [String]) -> [Int] {
         let base: Int = c.hour * 60 + c.minute
         if c.hour == 0 || c.hour >= 12 || c.isPadded || words.contains("matin") { return [base] }
-        if words.contains("soir") || words.contains("aprem") { return [base + 720] }
-        return [base, base + 720]
+        if words.contains("soir") || words.contains("aprem") || words.contains("dej") && c.hour < 9 { return [base + 720] }
+        return words.contains("dej") ? [base] : [base, base + 720]
     }
 
     private static func namedDay(_ words: [String], now: Date, calendar: Calendar) -> Date? {
@@ -161,7 +165,7 @@ enum VoiceRules {
             let back: Int = words.contains("avant") ? -2 : -1
             return calendar.date(byAdding: .day, value: back, to: today)
         }
-        if words.contains("aujourd") || words.contains("ce") && (words.contains("matin") || words.contains("soir") || words.contains("aprem")) { return today }
+        if words.contains("aujourd") || words.contains("ce") && (words.contains("matin") || words.contains("soir") || words.contains("aprem") || words.contains("dej")) { return today }
         if let day = AskContext.namedDay(words, now: now, calendar: calendar, future: false) { return day }
         let day: Date? = DonneesText.weekdayDate(words, now: now, calendar: calendar, future: false)
         // Un lundi, « lundi dernier » est celui d'avant.
@@ -219,13 +223,14 @@ enum VoiceRules {
 
     /// « Hier matin », jamais « 1 h du matin ».
     private static func part(_ words: [String]) -> String? {
-        for (index, word) in words.enumerated() where ["matin", "aprem", "soir"].contains(word) && !(index > 0 && words[index - 1] == "du") { return word }
+        for (index, word) in words.enumerated() where ["matin", "dej", "aprem", "soir"].contains(word) && !(index > 0 && words[index - 1] == "du") { return word }
         return nil
     }
 
     private static func isIn(_ part: String, _ session: SessionFact, calendar: Calendar) -> Bool {
         let start: Int = calendar.component(.hour, from: session.start)
         if part == "matin" { return start < 12 }
+        if part == "dej" { return start >= 9 && start < 14 }
         if part == "aprem" { return start >= 11 && start < 18 }
         return start >= 16 || session.end.map { calendar.component(.hour, from: $0) >= 19 || calendar.component(.hour, from: $0) < 6 } ?? true
     }
@@ -251,7 +256,7 @@ enum VoiceRules {
         return moved(m[2] + (m[1].hasSuffix("ajoute") || m[1] == "rallonge" ? " de plus" : " de moins"))
     }
 
-    private static let spentWords: Set<String> = ["j", "ai", "fait", "bosse", "travaille", "taffe", "que", "n", "seulement", "hier", "avant", "dernier", "ce", "matin", "soir", "aprem", "midi", "aujourd", "hui",
+    private static let spentWords: Set<String> = ["j", "ai", "fait", "bosse", "travaille", "taffe", "que", "n", "seulement", "hier", "avant", "dernier", "ce", "matin", "soir", "aprem", "midi", "dej", "cette", "nuit", "aujourd", "hui",
                                                   "au", "de", "taf", "travail", "boulot", "h", "heure", "heures", "et", "demi", "demie", "une"]
 
     /// « J'ai fait 5h hier », « j'ai bossé que 3h30 samedi » : une durée, pas une heure. Un mot de trop (« 2h de maths ») parle d'autre chose.
@@ -327,6 +332,8 @@ enum VoiceRules {
             let all: [SessionFact] = facts.sessions.filter { calendar.isDate($0.start, inSameDayAs: day) && $0.start <= now && (!isMorning || $0.start < noon) }
             // Cours et taf le même jour : « j'ai bossé 6h hier » parle du taf.
             let said: [SessionFact] = activity(words).map { (one: ActivityType) in all.filter { $0.activity == one } } ?? []
+            // Deux services le même jour : « hier midi » vise le premier.
+            if let part = part(words), let found = (said.isEmpty ? all : said).last(where: { isIn(part, $0, calendar: calendar) }) { return found }
             if let found = said.last ?? all.last { return found }
             // « Ce matin j'ai fini à 1 h » : la nuit commencée la veille, finie ce jour-là ou encore en cours.
             guard DonneesText.hasStem(words, ["fini", "termin"]) else { return nil }
@@ -372,7 +379,9 @@ enum VoiceRules {
     private static func moveEnd(_ s: SessionFact, to clock: Clock, words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {
         var changes: [VoiceChange] = []
         var clash: Bool = false
-        for m in readings(clock, words: words) {
+        // « Hier soir j'ai fini à 1 h » : 1 h du matin.
+        let isLate: Bool = words.contains("soir") && clock.hour < 5
+        for m in isLate ? [clock.hour * 60 + clock.minute] : readings(clock, words: words) {
             var end: Date = at(m, on: s.start, calendar: calendar)
             if end <= s.start {
                 let next: Date = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: s.start)) ?? s.start
