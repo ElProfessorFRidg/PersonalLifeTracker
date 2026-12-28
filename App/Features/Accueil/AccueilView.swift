@@ -267,7 +267,7 @@ struct AccueilView: View {
     }
 
     private func isRough(_ now: Date) -> Bool {
-        return modules.isActive("rough_day") && calendar.isDate(Date(timeIntervalSince1970: roughDay), inSameDayAs: now)
+        return modules.isActive("rough_day") && RoughDayStore.isRough(now, marked: roughDay, notes: DayNoteStore.shared.notes, calendar: calendar)
     }
 
     private func today(_ data: AccueilData) -> [WorkSession] {

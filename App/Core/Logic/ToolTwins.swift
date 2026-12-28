@@ -18,6 +18,7 @@ enum ToolTwins {
         "pay_reconciliation": ["payslip_check"],
         "exam_budget": ["exam_mode"],
         "delay_log": ["work_messages"],
+        "pay_date": ["until_payday"],
         "multi_site": ["multi_employer"]
     ]
 

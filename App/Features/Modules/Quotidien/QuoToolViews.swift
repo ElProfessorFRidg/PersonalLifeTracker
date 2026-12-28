@@ -25,7 +25,7 @@ struct RoughDayView: View {
                 Toggle("Compter ces journées", isOn: $showsCount)
                     .frame(minHeight: 44)
                 if showsCount {
-                    ToolFigure("\(RoughDayStore.count(days, inMonthOf: Date(), calendar: Calendar.current))", unit: "ce mois-ci")
+                    ToolFigure("\(RoughDayStore.count(days, notes: DayNoteStore.shared.notes, inMonthOf: Date(), calendar: Calendar.current))", unit: "ce mois-ci")
                 }
             }
         } bar: {

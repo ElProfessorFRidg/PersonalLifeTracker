@@ -24,7 +24,7 @@ final class StartersTests: XCTestCase {
         XCTAssertEqual(list.first?.detail, "17:00 à 21:00")
     }
 
-    func testNotesOfferTheLastFinishedSessionsOncePerDayAndPlace() {
+    func testNotesOfferEachDayOnceWithItsPlaces() {
         var facts: AppFacts = AppFacts()
         let now: Date = makeDate(cal, 2026, 11, 17, 12, 0)
         func session(_ day: Int, _ hour: Int, _ place: String?, ended: Bool = true) -> SessionFact {
@@ -32,8 +32,13 @@ final class StartersTests: XCTestCase {
         }
         facts.sessions = [session(1, 9, "Fac"), session(16, 9, "Fac"), session(16, 13, "Fac"), session(16, 18, nil), session(17, 10, "Fac", ended: false)]
         let list: [Starter] = Starters.notes(facts: facts, now: now, calendar: cal)
-        XCTAssertEqual(list.map { $0.detail }, ["Taf", "Fac"])
-        XCTAssertEqual(list.map { $0.title }, ["Lundi 16 novembre", "Lundi 16 novembre"])
+        XCTAssertEqual(list.map { $0.detail }, ["Fac, Taf"])
+        XCTAssertEqual(list.map { $0.title }, ["Lundi 16 novembre"])
+        XCTAssertNil(list.first?.sourceID, "deux lieux : la note est celle du jour")
+        facts.sessions = [session(15, 9, "Fac"), session(16, 9, "Fac"), session(16, 13, "Fac")]
+        let single: [Starter] = Starters.notes(facts: facts, now: now, calendar: cal)
+        XCTAssertEqual(single.map { $0.detail }, ["Fac", "Fac"])
+        XCTAssertEqual(single.first?.sourceID, facts.sessions.last?.id)
     }
 
     func testBlocksOfferTheNextWeekendAndTheHolidays() {

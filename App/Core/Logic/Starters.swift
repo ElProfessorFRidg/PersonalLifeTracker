@@ -26,16 +26,21 @@ enum Starters {
             }
     }
 
-    /// Notes de journée : tes dernières sessions finies, une par jour et par lieu.
+    /// Notes de journée : une ligne par jour, avec ses lieux. Un seul lieu : la note s'y rattache.
     static func notes(facts: AppFacts, now: Date, calendar: Calendar) -> [Starter] {
-        var seen: Set<String> = []
         var result: [Starter] = []
         for s in facts.sessions.sorted(by: { $0.start > $1.start }) {
-            guard let end = s.end, s.start > now.addingTimeInterval(-7 * 86_400), result.count < limit else { continue }
+            guard let end = s.end, s.start > now.addingTimeInterval(-7 * 86_400) else { continue }
             let name: String = s.placeName ?? s.activity.title
-            let day: String = title(s.start, calendar: calendar)
-            if !seen.insert("\(day)\(name)").inserted { continue }
-            result.append(Starter(id: s.id.uuidString, title: day, detail: name, start: s.start, end: end, sourceID: s.id))
+            if let last = result.last, calendar.isDate(last.start, inSameDayAs: s.start) {
+                let places: String = last.detail ?? ""
+                if places.components(separatedBy: ", ").contains(name) { continue }
+                // Du plus tôt au plus tard. Plusieurs lieux : la note est celle du jour.
+                result[result.count - 1] = Starter(id: last.id, title: last.title, detail: "\(name), \(places)", start: s.start, end: last.end, sourceID: nil)
+                continue
+            }
+            if result.count >= limit { break }
+            result.append(Starter(id: s.id.uuidString, title: title(s.start, calendar: calendar), detail: name, start: s.start, end: end, sourceID: s.id))
         }
         return result
     }

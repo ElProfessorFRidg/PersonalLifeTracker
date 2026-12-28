@@ -220,9 +220,19 @@ enum RoughDayStore {
         return words[day % words.count]
     }
 
-    static func count(_ days: [RoughDay], inMonthOf date: Date, calendar: Calendar) -> Int {
+    /// Une note de journée « Dur » compte aussi, et un jour ne compte qu'une fois.
+    static func count(_ days: [RoughDay], notes: [DayNote] = [], inMonthOf date: Date, calendar: Calendar) -> Int {
         let month: DateInterval = FactPeriods.month(date, calendar: calendar)
-        return days.filter { $0.date >= month.start && $0.date < month.end }.count
+        let all: [Date] = days.map { $0.date } + notes.filter { isHard($0) }.map { $0.day }
+        return Set(all.filter { $0 >= month.start && $0 < month.end }.map { calendar.startOfDay(for: $0) }).count
+    }
+
+    static func isHard(_ note: DayNote) -> Bool { return note.mood == "Dur" }
+
+    /// Marquée ici, ou notée « Dur » dans les notes de journée.
+    static func isRough(_ day: Date, marked: Double, notes: [DayNote], calendar: Calendar) -> Bool {
+        return calendar.isDate(Date(timeIntervalSince1970: marked), inSameDayAs: day)
+            || notes.contains { isHard($0) && calendar.isDate($0.day, inSameDayAs: day) }
     }
 }
 

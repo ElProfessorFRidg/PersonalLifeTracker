@@ -165,6 +165,7 @@ struct WorkMessageView: View {
             }
         case .dayOff:
             PLTCard { DatePicker("Quel jour ?", selection: $day, in: Date()..., displayedComponents: .date).frame(minHeight: 44) }
+            accepted(from: day, to: day, kind: .other, facts: facts)
         case .leave:
             if let first = known.leaveFirst {
                 let last: Date = max(first, known.leaveLast ?? first)
@@ -178,6 +179,7 @@ struct WorkMessageView: View {
                     }), in: first..., displayedComponents: .date)
                         .frame(minHeight: 44)
                 }
+                accepted(from: first, to: last, kind: .paid, facts: facts)
             }
         case .sick:
             if let shift = known.shift { sickDay(shift, facts: facts) }
@@ -206,6 +208,24 @@ struct WorkMessageView: View {
             delays = QuoDelayRules.noting(QuoDelay(date: now, expectedArrival: arrival, shiftStart: shift.start), in: QuoStores.delays.load(defaultValue: []))
         }
         QuoStores.delays.save(delays)
+    }
+
+    /// La réponse est oui : le planning et les congés le savent, sans aller le noter ailleurs.
+    private func accepted(from first: Date, to last: Date, kind: LeaveKindChoice, facts: AppFacts) -> some View {
+        let calendar: Calendar = Calendar.current
+        let isNoted: Bool = [first, last].allSatisfy { (date: Date) -> Bool in
+            facts.leaves.contains { PlanningRules.leaveCovers(day: date, startDay: $0.startDay, endDay: $0.endDay, calendar: calendar) }
+        }
+        return PLTListGroup {
+            if isNoted {
+                PLTRow(symbol: "checkmark", title: "Noté dans ton planning", showsSeparator: false)
+            } else {
+                PLTRow(symbol: "calendar.badge.checkmark", title: "C'est accepté, le noter", showsSeparator: false) {
+                    PlanningActions.addLeave(from: calendar.startOfDay(for: first), to: calendar.startOfDay(for: last), kind: kind.rawValue,
+                                             note: kind == .other ? "Jour libre" : "", employerUID: nil, message: kind == .other ? "Jour libre noté" : "Congés notés", context: context, undo: undoCenter)
+                }
+            }
+        }
     }
 
     /// Changer le premier jour garde la durée.

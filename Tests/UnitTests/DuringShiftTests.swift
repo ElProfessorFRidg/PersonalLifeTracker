@@ -185,4 +185,17 @@ final class DuringShiftTests: XCTestCase {
         XCTAssertEqual(answer.text, "3 retards notés ce mois-ci.")
         XCTAssertEqual(QuoDelayRules.message(cause: "Panne", arrival: nil, formal: false, calendar: cal), "Salut, je vais être en retard à cause d'une panne.")
     }
+
+    /// « Dur » dans une note de journée vaut une journée difficile marquée, sans compter deux fois.
+    func testAHardNoteIsARoughDay() {
+        let day: Date = makeDate(cal, 2027, 1, 13, 0, 0)
+        func note(_ day: Date, _ mood: String?) -> DayNote {
+            return DayNote(id: UUID(), day: day, text: "Rush", tags: [], sessionUID: nil, createdAt: day, updatedAt: day, mood: mood)
+        }
+        let notes: [DayNote] = [note(day, "Dur"), note(makeDate(cal, 2027, 1, 14, 0, 0), "Dur"), note(makeDate(cal, 2027, 1, 15, 0, 0), "Bien")]
+        let marked: [RoughDay] = [RoughDay(date: makeDate(cal, 2027, 1, 13, 21, 0))]
+        XCTAssertEqual(RoughDayStore.count(marked, notes: notes, inMonthOf: day, calendar: cal), 2)
+        XCTAssertTrue(RoughDayStore.isRough(makeDate(cal, 2027, 1, 14, 20, 0), marked: 0, notes: notes, calendar: cal))
+        XCTAssertFalse(RoughDayStore.isRough(makeDate(cal, 2027, 1, 15, 20, 0), marked: 0, notes: notes, calendar: cal))
+    }
 }
