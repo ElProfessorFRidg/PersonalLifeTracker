@@ -51,6 +51,25 @@ final class EverydayPhrasesTests: XCTestCase {
         XCTAssertTrue(ask("j'arrive à combien d'heures fin janvier", facts: facts).text.contains("8 h"))
     }
 
+    /// « Quels jours je bosse pas ? » demande les jours libres, pas les jours de taf.
+    func testDaysWithoutWork() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: makeDate(cal, 2027, 1, 7, 17, 0), end: makeDate(cal, 2027, 1, 7, 21, 0)),
+                        ShiftFact(start: makeDate(cal, 2027, 1, 9, 9, 0), end: makeDate(cal, 2027, 1, 9, 13, 0))]
+        for question in ["quel jour je bosse pas", "kel jour jbosse pas", "quels jours je bosse pas cette semaine ?"] {
+            let text: String = ask(question, facts: facts).text
+            XCTAssertTrue(text.contains("endredi 8 janvier"), question + " : " + text)
+            XCTAssertFalse(text.contains("eudi 7 janvier"), question)
+        }
+    }
+
+    func testTypedLikeAText() {
+        XCTAssertEqual(QuickTyping.fixed("jai toucher 480e"), "j'ai touché 480 €")
+        XCTAssertEqual(QuickTyping.fixed("annul samedi"), "annule samedi")
+        XCTAssertEqual(QuickTyping.fixed("chui en pose"), "je suis en pause")
+        XCTAssertEqual(ask("ma pose est fini").text, "Aucune pause en cours.")
+    }
+
     func testWhereThingsAre() {
         XCTAssertEqual(wish("mon badge est dans mon sac"), .memo("Mon badge est dans mon sac"))
     }

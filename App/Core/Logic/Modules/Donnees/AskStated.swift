@@ -23,7 +23,7 @@ struct AskStated {
     }
 
     func answer() -> AskAnswer? {
-        for one in [rotation, part, needed, uncounted, habit, changed, swap, amendment] {
+        for one in [rotation, resumed, part, needed, uncounted, habit, changed, swap, amendment] {
             if let found = one() { return found }
         }
         return nil
@@ -47,6 +47,12 @@ struct AskStated {
         else { return nil }
         guard let shift = planned(day) else { return reply("À quelle heure ? Écris « \(day) \(hours) ».") }
         return reply("\(DonneesText.capitalized(day)) : de \(Formatting.clock(shift.start, calendar: calendar)) à \(Formatting.clock(shift.end, calendar: calendar)).", "Si ça a changé, écris « \(day) \(hours) finalement ».")
+    }
+
+    /// « Pause finie », quand aucune ne tourne.
+    private func resumed() -> AskAnswer? {
+        guard ["pause finie", "fin de pause", "fin de la pause", "j ai fini ma pause", "ma pause est finie"].contains(folded) else { return nil }
+        return reply("Aucune pause en cours.", nil, "breaks")
     }
 
     /// « J'ai fait du sport », « ma série de sport », sans résolution notée : comment la suivre.

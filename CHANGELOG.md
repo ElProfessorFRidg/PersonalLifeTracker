@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- « Quels jours je bosse pas ? » donne tes jours libres. Et l'orthographe des SMS va plus loin : « jai toucher 480e », « annul samedi », « chui en pose ».
 - Devoirs : « exposé anglais jeudi 14 » se note au 14, plus au jeudi d'avant.
 - « Sport 2 fois par semaine », « boire de l'eau tous les jours » deviennent une résolution suivie. « Mcdo 12 € ce midi », « j'ai emprunté 50 € à ma mère », « mon badge est dans mon sac » se notent.
 - « Mon salaire de janvier », dit en janvier, compte aussi ton planning.

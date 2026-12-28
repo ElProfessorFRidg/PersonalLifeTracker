@@ -16,7 +16,10 @@ enum QuickTyping {
                                                   "jfai": "je fais", "jdoi": "je dois", "apeler": "appeler", "dapeler": "d'appeler", "vien": "viens", "bcp": "beaucoup",
                                                   "semain": "semaine", "smaine": "semaine", "demin": "demain", "deman": "demain", "dmin": "demain", "heur": "heure", "eure": "heure", "eur": "heure", "comence": "commence", "comencer": "commencer", "jcomence": "je commence", "jprend": "je prends", "jpe": "je peux",
                                                   "jve": "je veux", "ve": "veux", "ferier": "férié", "feries": "fériés", "congee": "congé", "vacance": "vacances", "travaill": "travaille", "jtravail": "je travaille", "merkredi": "mercredi", "vendredie": "vendredi",
-                                                  "novanbre": "novembre", "desambre": "décembre", "fevrie": "février", "orair": "horaire", "oraire": "horaire", "oraires": "horaires", "salair": "salaire", "argen": "argent"]
+                                                  "novanbre": "novembre", "desambre": "décembre", "fevrie": "février", "orair": "horaire", "oraire": "horaire", "oraires": "horaires", "salair": "salaire", "argen": "argent",
+                                                  "annul": "annule", "decal": "décale", "pri": "pris", "doive": "doivent", "pay": "paie", "arive": "arrive"]
+    /// « J'ai toucher 480 » : le participe après « j'ai ».
+    private static let pasts: Set<String> = ["bosser", "toucher", "travailler", "commencer", "payer", "acheter", "oublier", "manger", "pointer", "badger", "noter", "demander", "reviser", "gagner", "rater", "terminer"]
 
     static func fixed(_ line: String) -> String {
         let parts: [String] = asked(SpokenNumbers.short(SpokenNumbers.digits(line))).components(separatedBy: " ")
@@ -53,6 +56,11 @@ enum QuickTyping {
                 out.append("ça")
             } else if word == "pose", before == "une" {
                 // « J'ai droit à une pose ».
+                out.append("pause")
+            } else if pasts.contains(word), ["j'ai", "jai", "ai", "g"].contains(before) {
+                out.append(part.dropLast(2) + "é")
+            } else if word == "pose", before == "en" || before == "ma" && after == "est" || before == "de" && index >= 2 && ["min", "minutes", "mn", "h"].contains(DonneesText.fold(parts[index - 2])) {
+                // « Chui en pose », « 20 min de pose ».
                 out.append("pause")
             } else if word == "pose", before == "ma", index >= 2, ["prends", "prend", "fini", "en", "pendant", "de"].contains(DonneesText.fold(parts[index - 2])) {
                 // « Je prends ma pose ».
@@ -126,6 +134,8 @@ enum QuickTyping {
         // Une habitude à tenir : une résolution, comptée par semaine.
         ("^(?!je |j['’]|combien|on |il |mon |ma |rappelle|taff?\\b|boulot|cours\\b|r[ée]solution)(\\p{L}[\\p{L}'’ -]{2,30}?) (\\d|une|deux|trois|quatre|cinq) fois (?:par|/) ?semaine$", "résolution : $1 $2 fois par semaine"),
         ("^(?!je |j['’]|combien|on |il |mon |ma |rappelle|taff?\\b|boulot|cours\\b|r[ée]solution)(\\p{L}[\\p{L}'’ -]{2,30}?) (?:tous les jours|chaque jour)$", "résolution : $1 7 fois par semaine"),
+        ("^(?:c['’]est )?quel(?:le)?s? jours? (?:est[- ]ce que )?(?:je|j['’]) ?(?:ne )?(?:bosse|travaille|taffe) pas(?: cette semaine)? ?\\??$", "c'est quand mes prochains jours libres"),
+        ("^(?:ma )?pause (?:est )?finie?$", "pause finie"),
         ("^(?:appelle|appeler) (?!le |la |les |un |une |mon |ma )(\\p{L}{2,20})$", "numéro de $1"),
         ("^((?:mon|ma|mes) (?:badge|cl[ée]s?|tenue|casquette|chaussures|papiers|carte|veste|gants|tablier|polo) (?:est|sont) (?:dans|sur|chez|sous|derri[èe]re) [^\\d?]{2,40})$", "mémo : $1"),
         // « 40 de pourboire ce midi » : aujourd'hui.

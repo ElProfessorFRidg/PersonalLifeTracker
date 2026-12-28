@@ -46,7 +46,7 @@ struct AskEveryday {
             let index: Int = abs(calendar.dateComponents([.day], from: Date(timeIntervalSinceReferenceDate: 0), to: now).day ?? 0) + calendar.component(.minute, from: now)
             return reply(AskEveryday.jokes[index % AskEveryday.jokes.count])
         }
-        if says("j en ai marre", "j ai la flemme", "la flemme d y aller", "flemme d aller bosser", "la flemme de bosser", "ras le bol", "j en ai ras le bol", "ca me saoule", "ca me soule", "j ai pas envie d y aller", "pas envie d aller bosser", "pas envie d y aller", "j en peux plus de ce taf", "j en peux plus du taf", "j en peux plus de ce boulot", "pas envie de bosser") {
+        if says("j en ai marre", "j ai la flemme", "la flemme d y aller", "flemme d aller bosser", "la flemme de bosser", "ras le bol", "j en ai ras le bol", "ca me saoule", "ca me soule", "me stresse", "me stress", "m enerve", "me gonfle", "me prend la tete", "j ai pas envie d y aller", "pas envie d aller bosser", "pas envie d y aller", "j en peux plus de ce taf", "j en peux plus du taf", "j en peux plus de ce boulot", "pas envie de bosser") {
             guard let next = nextFreeDay else { return reply("Je comprends. Souffle, ça va passer.") }
             let left: Int = calendar.dateComponents([.day], from: today, to: next).day ?? 0
             return reply("Je comprends. T'es libre \(left == 1 ? "demain" : day(next)).", nil, "rest_alert")
