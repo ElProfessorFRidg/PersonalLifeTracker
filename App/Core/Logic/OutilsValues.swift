@@ -338,6 +338,22 @@ enum OutilsValues {
         return nil
     }
 
+    /// La lettre de cette semaine. Nil quand toutes les semaines se ressemblent.
+    static func rotation(facts: AppFacts, saved: HorRotation, now: Date, calendar: Calendar) -> OutilsValue? {
+        let known: [ShiftFact] = LivedShifts.habits(facts, now: now, calendar: calendar)
+        guard let cycle = PlanningCycle.of(shifts: known, leaves: facts.leaves, saved: saved, now: now, calendar: calendar),
+              let letter = cycle.letter(PlanningRules.weekStart(for: now, calendar: calendar), calendar: calendar) else { return nil }
+        return OutilsValue(text: letter, caption: "cette semaine", activity: .work)
+    }
+
+    /// Les trajets du mois, remboursement déduit : le chiffre de l'écran.
+    static func travel(_ data: ArgentTravelData, facts: AppFacts, now: Date, calendar: Calendar, money: (Double) -> String) -> OutilsValue? {
+        let month: DateInterval = FactPeriods.month(now, calendar: calendar)
+        let days: Int = ArgentTravel.workDays(ArgentJob.from(facts: facts, now: now, calendar: calendar).sessions, in: month, calendar: calendar)
+        guard let cents = ArgentTravel.monthlyCents(data, days: days), cents > 0 else { return nil }
+        return OutilsValue(text: money(PayMath.units(fromCents: cents)), caption: "de trajets ce mois")
+    }
+
     /// À ta charge ce mois-ci. Nil sans frais noté.
     static func expenses(_ all: [ArgentExpense], now: Date, calendar: Calendar, money: (Double) -> String) -> OutilsValue? {
         let own: Int = ArgentExpenses.ownCents(all, in: FactPeriods.month(now, calendar: calendar))

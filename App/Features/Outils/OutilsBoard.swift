@@ -170,6 +170,10 @@ final class OutilsCache {
             return OutilsValues.extraTime(CTExtraTimeView.store.load(defaultValue: []), now: now, calendar: calendar)
         case "tips":
             return OutilsValues.tips(TipsData.load().tips, now: now, calendar: calendar, money: money)
+        case "schedule_rotation":
+            return OutilsValues.rotation(facts: facts, saved: HorStores.rotation.load(defaultValue: HorRotation(anchor: now, weeks: [])), now: now, calendar: calendar)
+        case "travel_cost":
+            return OutilsValues.travel(ArgentTravelData.load(), facts: facts, now: now, calendar: calendar, money: money)
         case "savings":
             return OutilsValues.savings(ArgentSavingsData.load().goals)
         case "expenses":

@@ -24,6 +24,23 @@ final class OutilsValuesTests: XCTestCase {
         XCTAssertEqual(value, OutilsValue(text: "3 h", caption: "sur 13 h, 1 à confirmer", activity: .work, done: 180, planned: 180, target: 780))
     }
 
+    func testRotationShowsThisWeeksLetter() {
+        func week(_ hour: Int) -> [HorSlot] { return [HorSlot(day: 0, startMinutes: hour * 60, endMinutes: (hour + 5) * 60)] }
+        let two: HorRotation = HorRotation(anchor: makeDate(cal, 2026, 11, 9, 0, 0), weeks: [week(8), week(14)])
+        XCTAssertEqual(OutilsValues.rotation(facts: workFacts(), saved: two, now: nov17(20, 0), calendar: cal), OutilsValue(text: "B", caption: "cette semaine", activity: .work))
+        XCTAssertNil(OutilsValues.rotation(facts: workFacts(), saved: HorRotation(anchor: nov18(0), weeks: []), now: nov17(20, 0), calendar: cal))
+    }
+
+    /// Un seul jour confirmé ce mois-ci : 10 km aller, 0,50 € du km.
+    func testTravelShowsTheMonth() {
+        func value(_ data: ArgentTravelData) -> OutilsValue? {
+            return OutilsValues.travel(data, facts: workFacts(), now: nov17(20, 0), calendar: cal) { (amount: Double) -> String in "\(Int(amount)) €" }
+        }
+        XCTAssertEqual(value(ArgentTravelData(mode: .car, oneWayKm: 10, costPerKm: 0.5)), OutilsValue(text: "10 €", caption: "de trajets ce mois"))
+        XCTAssertNil(value(ArgentTravelData(mode: .car, oneWayKm: 0, costPerKm: 0.5)))
+        XCTAssertNil(value(ArgentTravelData(mode: .walk, oneWayKm: 2, costPerKm: 0)))
+    }
+
     func testTipsShowTheMonthThenTheLastOne() {
         func value(_ tips: [Tip]) -> OutilsValue? {
             return OutilsValues.tips(tips, now: nov17(20, 0), calendar: cal) { (amount: Double) -> String in "\(Int(amount)) €" }
