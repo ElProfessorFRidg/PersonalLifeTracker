@@ -27,6 +27,8 @@ struct PaiePrimesView: View {
     }
 
     var body: some View {
+        let pack: ConventionPack = ConventionCatalog.pack(for: employer.conventionID, in: ConventionCatalog.bundled.packs)
+        let missing: [PackPremium] = loadFailed ? [] : PackPremium.missing(pack.premiums, in: mine)
         PLTScreen(title: "Primes") {
             if loadFailed {
                 PLTBanner(kind: .error, title: "Je n'ai pas pu relire tes primes",
@@ -35,8 +37,9 @@ struct PaiePrimesView: View {
             if saveFailed {
                 PLTBanner(kind: .error, title: "Prime pas enregistrée, réessaie")
             }
-            listSection
-            plannedSection
+            // Rien à toi, mais une prime à proposer : elle passe devant « Aucune prime ».
+            if !mine.isEmpty || missing.isEmpty { listSection }
+            plannedSection(missing)
             Button("Ajouter une prime") { formRequest = PaiePremiumFormRequest(premium: nil) }
                 .buttonStyle(.pltPrimary)
                 .disabled(loadFailed)
@@ -98,15 +101,21 @@ struct PaiePrimesView: View {
 
     /// Prévues par ta convention, pas encore dans ta liste.
     @ViewBuilder
-    private var plannedSection: some View {
-        let pack: ConventionPack = ConventionCatalog.pack(for: employer.conventionID, in: ConventionCatalog.bundled.packs)
-        let missing: [PackPremium] = loadFailed ? [] : PackPremium.missing(pack.premiums, in: mine)
+    private func plannedSection(_ missing: [PackPremium]) -> some View {
         if !missing.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 PLTSectionHeader(title: "Prévu par ta convention")
                 ForEach(missing) { (one: PackPremium) in
                     PLTCard {
-                        PLTRow(title: one.name, subtitle: one.note, value: "+" + PaieRuleText.percent(one.percent), showsSeparator: false)
+                        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(one.name).font(.headline)
+                                if let note = one.note { Text(note).font(.subheadline).foregroundStyle(palette.textSecondary) }
+                            }
+                            Spacer(minLength: Theme.Spacing.s)
+                            Text("+" + PaieRuleText.percent(one.percent)).font(.headline.monospacedDigit())
+                        }
+                        .accessibilityElement(children: .combine)
                         Button("Ajouter à ma paie") { add(one) }
                             .buttonStyle(.pltSecondary)
                         ArgentNote("\(one.source) À vérifier.")

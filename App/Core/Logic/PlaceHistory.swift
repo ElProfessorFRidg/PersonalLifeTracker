@@ -5,8 +5,10 @@ struct PlaceHistoryItem: Equatable, Identifiable {
     let id: UUID
     let start: Date
     let seconds: Int
-    /// Fausse : à confirmer, ou en cours. Montrée, jamais additionnée.
+    /// Fausse : à confirmer. Montrée, jamais additionnée.
     let isCounted: Bool
+    /// En cours : dans les totaux comme sur la fiche du lieu, mais pas encore une durée habituelle.
+    var isRunning: Bool = false
 }
 
 struct PlaceMonth: Equatable, Identifiable {
@@ -52,7 +54,7 @@ enum PlaceHistory {
 
     /// La durée habituelle des autres sessions du lieu, à cinq minutes près. Rien avant trois : ce serait du hasard.
     static func usualSeconds(_ items: [PlaceHistoryItem], besides id: UUID) -> Int? {
-        let others: [Int] = items.filter { $0.isCounted && $0.id != id && $0.seconds > 0 }
+        let others: [Int] = items.filter { $0.isCounted && !$0.isRunning && $0.id != id && $0.seconds > 0 }
             .sorted { $0.start > $1.start }.prefix(12).map { $0.seconds }.sorted()
         guard others.count >= 3 else { return nil }
         let half: Int = others.count / 2

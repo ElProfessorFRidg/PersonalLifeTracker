@@ -270,6 +270,13 @@ final class ConventionPackTests: XCTestCase {
         XCTAssertEqual(outcome.rejected[1].fileName, "convention_test.json")
     }
 
+    /// Deux conventions de 1972 et 1973 étaient écartées pour leur date.
+    func testAnOldAgreementIsAccepted() {
+        XCTAssertTrue(ConventionPackValidator.isValidDate("1972-06-30", since: ConventionPackValidator.firstAgreementYear))
+        XCTAssertFalse(ConventionPackValidator.isValidDate("1972-06-30"))
+        XCTAssertFalse(ConventionPackValidator.isValidDate("1872-06-30", since: ConventionPackValidator.firstAgreementYear))
+    }
+
     // MARK: fichiers livrés avec l'app
 
     func testBundledPacksLoadWithoutRejection() {

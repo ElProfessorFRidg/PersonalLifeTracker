@@ -467,12 +467,15 @@ enum ConventionPackValidator {
     static let maxWeeklyMinutes: Int = 7 * 24 * 60
 
     /// "AAAA-MM-JJ" valide, année de 1990 à 2100.
-    static func isValidDate(_ text: String) -> Bool {
+    /// Une convention peut dater d'avant ses avenants : la plus vieille loi sur elles est de 1936.
+    static let firstAgreementYear: Int = 1936
+
+    static func isValidDate(_ text: String, since: Int = 1990) -> Bool {
         let parts: [String] = text.components(separatedBy: "-")
         if parts.count != 3 { return false }
         if parts[0].count != 4 || parts[1].count != 2 || parts[2].count != 2 { return false }
         guard let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]) else { return false }
-        if y < 1990 || y > 2100 || m < 1 || m > 12 || d < 1 { return false }
+        if y < since || y > 2100 || m < 1 || m > 12 || d < 1 { return false }
         let leap: Bool = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
         let lengths: [Int] = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
         return d <= lengths[m - 1]
@@ -572,7 +575,7 @@ enum ConventionPackValidator {
             for ch in idcc where !(ch.isASCII && ch.isNumber) { valid = false }
             if !valid { errors.append(.invalidIDCC(idcc)) }
         }
-        if let d = pack.validFrom, !isValidDate(d) { errors.append(.invalidDate(field: "validité", value: d)) }
+        if let d = pack.validFrom, !isValidDate(d, since: firstAgreementYear) { errors.append(.invalidDate(field: "validité", value: d)) }
         if let d = pack.verifiedOn, !isValidDate(d) { errors.append(.invalidDate(field: "vérification", value: d)) }
         errors.append(contentsOf: validate(rules: pack.rules))
         for choice in pack.choices {

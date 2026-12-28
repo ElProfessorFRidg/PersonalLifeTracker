@@ -46,6 +46,15 @@ final class PlaceHistoryTests: XCTestCase {
         XCTAssertEqual(PlaceHistory.usualSeconds(others + [item(12, 26, hours: 20, isCounted: false)], besides: mine.id), 5 * 3600)
     }
 
+    /// La fiche disait 13 h 49 et la liste 12 h 35 : la session en cours manquait dans la liste.
+    func testTheSessionInProgressIsInTheTotalsOnly() {
+        let running: PlaceHistoryItem = PlaceHistoryItem(id: UUID(), start: at(12, 28, 18), seconds: 3600, isCounted: true, isRunning: true)
+        let done: [PlaceHistoryItem] = [item(12, 12), item(12, 20), item(12, 27)]
+        XCTAssertEqual(PlaceHistory.months(done + [running], calendar: cal).map { $0.seconds }, [16 * 3600])
+        XCTAssertEqual(PlaceHistory.weeks(done + [running], now: at(12, 28, 21), calendar: cal).last?.seconds, 3600)
+        XCTAssertEqual(PlaceHistory.usualSeconds(done + [running], besides: UUID()), 5 * 3600)
+    }
+
     func testOneWeekAloneShowsNoChart() {
         XCTAssertEqual(PlaceHistory.weeks([item(12, 28)], now: at(12, 28, 21), calendar: cal), [])
         XCTAssertEqual(PlaceHistory.weeks([item(12, 28), item(12, 20, isCounted: false)], now: at(12, 28, 21), calendar: cal), [])

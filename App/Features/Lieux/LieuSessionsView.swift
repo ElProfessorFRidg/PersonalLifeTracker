@@ -25,7 +25,7 @@ struct PlaceSessionRow: View {
 extension WorkSession {
     @MainActor
     func historyItem(base: CalculationBase, now: Date) -> PlaceHistoryItem {
-        return PlaceHistoryItem(id: uid, start: startDate, seconds: worked(base: base, now: now).seconds, isCounted: isConfirmed && endDate != nil)
+        return PlaceHistoryItem(id: uid, start: startDate, seconds: worked(base: base, now: now).seconds, isCounted: isConfirmed, isRunning: endDate == nil)
     }
 }
 

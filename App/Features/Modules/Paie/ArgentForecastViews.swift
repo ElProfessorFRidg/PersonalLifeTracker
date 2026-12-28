@@ -170,14 +170,17 @@ private struct ArgentPremiumBody: View {
         let others: [ArgentSpecialDay] = Array(days.filter { $0.planned.isEmpty && $0.extraGrossCents > 0 }.prefix(8))
         let isKnown: Bool = days.contains(where: { $0.extraGrossCents > 0 })
         let total: Int = (mine + others.filter { chosen.contains($0.day) }).reduce(0) { $0 + $1.extraGrossCents }
+        let asked: [Date] = (mine.isEmpty ? days : mine).map { $0.day }
+        let pack: ConventionPack = ArgentConfig.pack(facts: ctx.facts, contract: ctx.job.contract)
+        let waiting: [PackChoice.Rule] = OpenRates.waiting(days: asked, rules: config.rules, pack: pack, calendar: ctx.calendar)
         FonctionPage(title: "Primes à venir", hero: {
-            hero(mine, total: total, isKnown: isKnown)
+            hero(mine, total: total, isKnown: isKnown, isOpen: !waiting.isEmpty)
         }, content: {
-            PaieOpenRates(days: (mine.isEmpty ? days : mine).map { $0.day }, pack: ArgentConfig.pack(facts: ctx.facts, contract: ctx.job.contract), rules: config.rules,
+            PaieOpenRates(days: asked, pack: pack, rules: config.rules,
                           onChange: { picked = ArgentConfig.load(facts: ctx.facts, job: ctx.job) })
             if !mine.isEmpty { plannedList(mine, isKnown: isKnown) }
             if !others.isEmpty { dayList(others, title: mine.isEmpty ? "Tu travailles quels jours ?" : "Et si tu travaillais aussi ?") }
-            if !isKnown { ArgentConventionLink(employerKey: ctx.job.employerKey) }
+            if !isKnown && waiting.isEmpty { ArgentConventionLink(employerKey: ctx.job.employerKey) }
             ArgentNote("Estimation selon " + ConventionPackName.spoken(ctx.config.packName) + ", hors Alsace-Moselle. À vérifier.")
         }, settings: {
             PLTCard {
@@ -188,15 +191,15 @@ private struct ArgentPremiumBody: View {
     }
 
     @ViewBuilder
-    private func hero(_ mine: [ArgentSpecialDay], total: Int, isKnown: Bool) -> some View {
+    private func hero(_ mine: [ArgentSpecialDay], total: Int, isKnown: Bool, isOpen: Bool) -> some View {
         if isKnown {
             ReponseHero(label: mine.isEmpty ? "En plus de tes heures normales" : "En plus, avec ton planning",
                         value: money.about(config.net(total)), note: "Net, brut " + money.text(total))
         } else if mine.isEmpty {
-            ReponseHero(label: "En plus de tes heures normales", value: "Aucune majoration connue", note: "Dimanches et jours fériés")
+            ReponseHero(label: "En plus de tes heures normales", value: isOpen ? "Choisis ton taux" : "Aucune majoration connue", note: "Dimanches et jours fériés")
         } else {
             ReponseHero(label: "Dimanches et fériés à ton planning", value: mine.count == 1 ? "1 jour" : "\(mine.count) jours",
-                        note: "Majoration inconnue")
+                        note: isOpen ? "Majoration à choisir" : "Majoration inconnue")
         }
     }
 
