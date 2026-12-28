@@ -67,8 +67,11 @@ struct PLTBanner: View {
     private let message: String?
     private let actionTitle: String?
     private let action: (() -> Void)?
+    /// Une croix, quand on peut s'en passer.
+    private let onClose: (() -> Void)?
 
-    init(kind: PLTBannerKind, title: String, message: String? = nil, actionTitle: String? = nil, action: (() -> Void)? = nil) {
+    init(kind: PLTBannerKind, title: String, message: String? = nil, actionTitle: String? = nil, onClose: (() -> Void)? = nil, action: (() -> Void)? = nil) {
+        self.onClose = onClose
         self.kind = kind
         self.title = title
         self.message = message
@@ -131,6 +134,20 @@ struct PLTBanner: View {
                 }
             }
             Spacer(minLength: 0)
+            if let onClose = onClose {
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(foreground)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.pltTap)
+                .accessibilityLabel("Ne plus afficher")
+                // La croix fait 44 points sans grossir le bandeau.
+                .padding(.vertical, -Theme.Spacing.s - Theme.Spacing.xs)
+                .padding(.trailing, -Theme.Spacing.s)
+            }
         }
         .padding(Theme.Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)

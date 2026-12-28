@@ -247,7 +247,7 @@ struct VacationPrepView: View {
             if let day = data.departure, let text = QuoPrepRules.countdown(day, now: Date(), calendar: Calendar.current) { PLTHeroCaption(text) }
         } content: {
             if data.departure != nil {
-                NotificationAccessBanner(onGranted: { Task { await QuotidienReminders.sync("vacation_prep", facts: AppFacts()) } })
+                NotificationAccessBanner(isOptional: true, onGranted: { Task { await QuotidienReminders.sync("vacation_prep", facts: AppFacts()) } })
             }
             FactsReader { facts in
                 PLTListGroup {

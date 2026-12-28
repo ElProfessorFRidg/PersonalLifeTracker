@@ -323,7 +323,7 @@ private struct EndOfDayCountdownContent: View {
                 }
             }
             if !enabled.isEmpty {
-                NotificationAccessBanner(onGranted: { Task { await QuotidienReminders.sync("end_of_day_countdown", facts: facts) } })
+                NotificationAccessBanner(isOptional: true, onGranted: { Task { await QuotidienReminders.sync("end_of_day_countdown", facts: facts) } })
             }
             PLTCard {
                 Text("Me prévenir")

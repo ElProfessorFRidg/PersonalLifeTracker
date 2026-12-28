@@ -50,7 +50,7 @@ struct BLHolidayView: View {
                 if !typeSize.isAccessibilitySize, let kind = next.flatMap({ FeastKind.named($0.name) }) { FeastObject(kind: kind, side: 124) }
             }
         }, content: {
-            NotificationAccessBanner(title: "Le rappel d'avant férié ne sonnera pas", onGranted: { schedule(facts) })
+            NotificationAccessBanner(title: "Le rappel d'avant férié ne sonnera pas", isOptional: true, onGranted: { schedule(facts) })
             ForEach(closed ?? []) { (holiday: ClosedHoliday) in ClosedHolidayCard(holiday: holiday, onWorked: { worked(holiday) }) }
             if !coming.isEmpty { section(year, coming, facts) }
             section(year + 1, nextYear, facts)

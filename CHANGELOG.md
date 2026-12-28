@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- « Autoriser les notifications » a sa croix dans Bilans, Fériés, Ta fin de semaine, Fin de journée, Départ en vacances et Règles selon l'âge : fermé une fois, fermé partout. Un rappel que tu as allumé toi-même dit toujours s'il ne peut pas sonner.
 - « Ajouter mon domicile » a sa croix : un toucher, et plus aucun écran ne te le demande. Tu peux toujours l'ajouter dans Lieux.
 - Équilibre, Fiabilité, Charge à venir : ils s'ouvrent sur la période qui a quelque chose à montrer. Le lundi, plus d'écran vide avec un bouton pour voir la semaine dernière.
 - Notes de journée : une ligne par jour avec ses lieux, au lieu de trois fois le même dimanche. Une note « Dur » compte aussi dans Journée difficile.

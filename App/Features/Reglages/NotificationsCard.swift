@@ -41,18 +41,25 @@ enum NotificationGate {
 
 /// Bandeau posé sur une fonction qui prévient : sans autorisation, le rappel ne sonnerait jamais.
 struct NotificationAccessBanner: View {
+    static let hiddenKey: String = "plt.notifications.bannerHidden"
+
     var title: String = "Aucun rappel ne sonnera"
+    /// Un écran qui rappelle de lui-même : tu peux t'en passer. Faux pour un rappel que tu as allumé, qui doit dire qu'il ne sonnera pas.
+    var isOptional: Bool = false
     var onGranted: () -> Void = {}
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @AppStorage(NotificationAccessBanner.hiddenKey) private var isHidden: Bool = false
     @State private var status: UNAuthorizationStatus? = nil
 
     var body: some View {
         Group {
-            if let status, !NotificationGate.allows(status) {
+            if let status, !NotificationGate.allows(status), !(isOptional && isHidden) {
                 PLTBanner(kind: .warning,
                           title: title,
                           actionTitle: status == .notDetermined ? "Autoriser les notifications" : "Réglages de l'iPhone",
+                          onClose: isOptional ? { hide() } : nil,
                           action: { repair() })
             } else {
                 // Une vue toujours présente : sans elle, la lecture de l'état ne partirait jamais.
@@ -62,10 +69,20 @@ struct NotificationAccessBanner: View {
         .task(id: scenePhase) { await refresh() }
     }
 
+    /// Fermé une fois, fermé sur tous les écrans qui rappellent d'eux-mêmes.
+    private func hide() {
+        withAnimation(.snappy) { isHidden = true }
+        undoCenter?.register(message: "Bandeau masqué partout") {
+            UserDefaults.standard.set(false, forKey: NotificationAccessBanner.hiddenKey)
+        }
+    }
+
     private func refresh() async {
         let before: UNAuthorizationStatus? = status
         let now: UNAuthorizationStatus = await NotificationGate.status()
         status = now
+        // Autorisées puis coupées plus tard : le bandeau a de nouveau quelque chose à dire.
+        if isHidden && NotificationGate.allows(now) { isHidden = false }
         if let before, !NotificationGate.allows(before), NotificationGate.allows(now) { onGranted() }
     }
 

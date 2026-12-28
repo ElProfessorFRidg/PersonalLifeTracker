@@ -30,7 +30,7 @@ struct CTAgeView: View {
                     alerts(facts)
                 }
                 rules
-                if change != nil { NotificationAccessBanner(onGranted: { schedule() }) }
+                if change != nil { NotificationAccessBanner(isOptional: true, onGranted: { schedule() }) }
             }, settings: {
                 editor
             })

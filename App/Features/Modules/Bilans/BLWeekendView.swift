@@ -32,7 +32,7 @@ struct BLWeekendView: View {
                         note: WeekAheadRules.free(block, facts: facts, now: Date(), calendar: calendar))
             if !facts.shifts.isEmpty { DaySkyView(days: DaySky.days(block, shifts: facts.shifts, now: Date(), calendar: calendar)) }
         }, content: {
-            NotificationAccessBanner(onGranted: { schedule(facts) })
+            NotificationAccessBanner(isOptional: true, onGranted: { schedule(facts) })
             if block.isEmpty {
                 CTEmpty(symbol: "calendar", title: "Aucun jour choisi", actionTitle: "Choisir samedi et dimanche",
                         action: { daysRaw = "67" })

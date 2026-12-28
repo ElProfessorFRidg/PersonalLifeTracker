@@ -59,7 +59,7 @@ struct BLRecapsView: View {
                         note: isReady ? DonneesText.plural(r.workedDays, "jour travaillé", "jours travaillés") : nil)
             periodPicker
         }, content: {
-            NotificationAccessBanner(title: "Le rappel de fin de mois ne sonnera pas", onGranted: { schedule(all) })
+            NotificationAccessBanner(title: "Le rappel de fin de mois ne sonnera pas", isOptional: true, onGranted: { schedule(all) })
             if waiting > 0 { toConfirm(waiting) }
             let year: DateInterval = FactPeriods.year(interval.start, calendar: Calendar.current)
             if BilansStats.tracked(facts, in: year).count >= RetroRules.yearMinimum { RetroGallery(year: year, facts: all) }
