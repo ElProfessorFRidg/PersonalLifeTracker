@@ -117,6 +117,7 @@ enum QuickTyping {
         // « Taf demain 14 18h » : le premier « h » manque. Après un jour nommé, 14 pourrait être la date.
         ("^((?:je (?:bosse|travaille|taffe) |taff? |boulot )?(?:demain|hier|aujourd['’]hui|ce soir)(?: matin| soir)?)(?: de)? (\\d{1,2}) (\\d{1,2}) ?h? ?([0-5]\\d)?$", "$1 $2h $3h$4"),
         ("^(.{2,40}?) midi (?:à |a )?minuit$", "$1 12h à minuit"),
+        ("^(?:corrige|rectifie|modifie|c'[ée]tait|en fait|finalement) (hier|avant[- ]hier),? (?:c'[ée]tait )?(?:de )?(\\d{1,2} ?h(?: ?\\d{2}(?! ?h))?) ?(?:[àa-] ?)?(\\d{1,2} ?h ?\\d{0,2})$", "j'ai bossé $1 de $2 à $3"),
         // « 40 de pourboire ce midi » : aujourd'hui.
         ("^(?!combien)((?=.*\\d).*\\b(?:pourboires?|tips?)\\b.*?) (?:ce midi|ce matin|ce soir|cette nuit|aujourd['’]hui)$", "$1"),
         ("^(demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?: je (?:bosse|travaille|taffe|fais))? que le soir$", "annule $1 midi"),

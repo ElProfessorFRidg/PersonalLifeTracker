@@ -135,6 +135,7 @@ enum VoiceRules {
         if isEnd == isStart { return .failure(help) }
         if isStart, let begun = begin(first, words: words, facts: facts, now: now, calendar: calendar) { return .change(begun) }
         guard let session = target(words, facts: facts, now: now, calendar: calendar) else {
+            if let made = fromPlan(first, isEnd: isEnd, words: words, facts: facts, now: now, calendar: calendar) { return made }
             return .failure("Je trouve aucune session à corriger ce jour-là. Tu peux en créer une : « J'ai bossé de 9 h à 17 h ».")
         }
         return isEnd ? moveEnd(session, to: first, words: words, facts: facts, now: now, calendar: calendar)
@@ -476,6 +477,20 @@ enum VoiceRules {
         if !others.isEmpty { return .failure("T'as déjà une session à ces heures-là. Corrige-la plutôt.") }
         return .change(VoiceChange(sessionID: nil, action: .create(start: start, end: end, activity: kind),
                                    summary: "J'ajoute une session de \(kind.title.lowercased()) le \(DonneesText.day(start, calendar: calendar)), \(hours)", pauseMinutes: kept))
+    }
+
+    /// « Hier j'ai fini à 21h30 », sans session ce jour-là : l'autre heure vient de ton planning.
+    private static func fromPlan(_ said: Clock, isEnd: Bool, words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult? {
+        guard let day = namedDay(words, now: now, calendar: calendar) else { return nil }
+        let kind: ActivityType = AskRules.activity(words)
+        let planned: [ShiftFact] = facts.shifts.filter { $0.activity == kind && $0.end <= now && calendar.isDate($0.start, inSameDayAs: day) }
+        guard planned.count == 1, let shift = planned.first else { return nil }
+        func clock(_ date: Date) -> Clock { return Clock(hour: calendar.component(.hour, from: date), minute: calendar.component(.minute, from: date), isPadded: true) }
+        let from: Clock = isEnd ? clock(shift.start) : said
+        let to: Clock = isEnd ? said : clock(shift.end)
+        let isOvernight: Bool = !calendar.isDate(shift.end, inSameDayAs: shift.start) || to.hour < 6
+        guard isOvernight || to.hour * 60 + to.minute > from.hour * 60 + from.minute else { return nil }
+        return create(from: from, to: to, words: words, facts: facts, now: now, calendar: calendar, pause: nil)
     }
 
     private static func namesPause(_ words: [String]) -> Bool {

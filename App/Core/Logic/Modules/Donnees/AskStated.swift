@@ -23,7 +23,7 @@ struct AskStated {
     }
 
     func answer() -> AskAnswer? {
-        for one in [rotation, part, changed, swap, amendment] {
+        for one in [rotation, part, needed, uncounted, changed, swap, amendment] {
             if let found = one() { return found }
         }
         return nil
@@ -47,6 +47,29 @@ struct AskStated {
         else { return nil }
         guard let shift = planned(day) else { return reply("À quelle heure ? Écris « \(day) \(hours) ».") }
         return reply("\(DonneesText.capitalized(day)) : de \(Formatting.clock(shift.start, calendar: calendar)) à \(Formatting.clock(shift.end, calendar: calendar)).", "Si ça a changé, écris « \(day) \(hours) finalement ».")
+    }
+
+    /// « On a besoin de toi dimanche » : il manque les heures.
+    private func needed() -> AskAnswer? {
+        guard says("besoin de toi", "besoin de moi"), !words.contains("pas"), !words.contains("plus"), let day = named else { return nil }
+        if let shift = planned(day) { return reply("Tu bosses déjà \(day), de \(Formatting.clock(shift.start, calendar: calendar)) à \(Formatting.clock(shift.end, calendar: calendar)).", "D'après ton planning dans l'app.") }
+        return reply("À quelle heure ? Écris « \(day) 10h 18h ».")
+    }
+
+    /// Ce qui n'a pas été compté : la phrase qui le note.
+    private func uncounted() -> AskAnswer? {
+        let isForgotten: Bool = JobSaying.isForgotten(folded) && !words.contains(where: { $0.first?.isNumber ?? false })
+        guard isForgotten || says("pas compte", "pas enregistre", "pas detecte", "pas note"), let day = words.first(where: { DonneesText.weekdays.contains($0) || $0 == "hier" }) else { return nil }
+        let date: Date? = (1...7).lazy.compactMap { calendar.date(byAdding: .day, value: -$0, to: calendar.startOfDay(for: now)) }.first { (one: Date) -> Bool in
+            day == "hier" || DonneesText.weekdays[(calendar.component(.weekday, from: one) + 6) % 7] == day
+        }
+        guard let past = date else { return nil }
+        if let found = facts.sessions.first(where: { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: past) }), let end = found.end {
+            return reply("Si : \(day), de \(Formatting.clock(found.start, calendar: calendar)) à \(Formatting.clock(end, calendar: calendar)).")
+        }
+        let shift: ShiftFact? = facts.shifts.first { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: past) }
+        let hours: String = shift.map { Formatting.clock($0.start, calendar: calendar) + " à " + Formatting.clock($0.end, calendar: calendar) }?.replacingOccurrences(of: ":00", with: "h").replacingOccurrences(of: ":", with: "h") ?? "9h à 17h"
+        return reply("\(isForgotten ? "C'est rattrapable" : "J'ai rien vu ce jour-là"). Écris « j'ai bossé \(day) de \(hours) ».")
     }
 
     /// « Ils ont changé mon samedi ».

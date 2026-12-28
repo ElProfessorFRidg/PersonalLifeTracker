@@ -68,7 +68,7 @@ enum AskMiss {
         if says("j ai rate mon", "j ai foire mon", "j ai loupe mon", "j ai plante mon", "je me suis plante"), has("controle", "interro", "ds", "bac", "exam", "partiel", "oral") {
             return reply("Ça se rattrape. Écris ta note, « 8 en maths », je te dis combien viser au prochain.", Grades.moduleID)
         }
-        if [" je suis en vacances ", " en vacances ", " enfin en vacances ", " je suis en conge "].contains(text) { return reply("Profite. Écris « en congé jusqu'au 28 », je le note.", "leave") }
+        if [" je suis en vacances ", " en vacances ", " enfin en vacances ", " je suis en conge "].contains(text) || words.count <= 9 && !words.contains(where: { $0.first?.isNumber ?? false }) && !AskReading.asks(question) && says("je suis en vacances chez", "je suis en vacances a", "je suis en vacances au", "je suis en vacances en", "je suis en vacances avec") { return reply("Profite. Écris « en congé jusqu'au 28 », je le note.", "leave") }
         if [" vacances finies ", " fin des vacances ", " les vacances sont finies ", " retour de vacances ", " je rentre de vacances "].contains(text) { return reply("Bon retour. Ce qui t'attend est là.", "return_recap") }
         if words.first == "je", says("dans le bus", "dans le train", "dans le metro", "dans le tram", "en route"), words.count <= 6, !has("bloqu", "coinc") { return reply("Bonne route.", "going_home") }
         if says("batterie faible", "plus de batterie", "presque plus de batterie", "telephone va s eteindre") { return reply("Si ton iPhone s'éteint, je retrouve ton heure ensuite.", "battery_recovery") }
@@ -108,6 +108,11 @@ enum AskMiss {
         if says("compare ma fiche", "verifie ma fiche", "analyse ma fiche", "scanne ma fiche", "lis ma fiche") { return reply("Prends-la en photo, je la compare à tes heures.", "payslip_check") }
         if says("previens mon chef", "previens mon patron", "previens mon manager", "previens mon taf", "previens mon boss", "previens les") { return reply("Dis ce que t'as à leur dire, le message est déjà écrit.", "work_messages") }
         if says("pas pris ma pause", "pas pris de pause", "pas eu ma pause", "pas eu de pause", "saute ma pause") { return reply("Enlève-la de ta session : ce temps-là compte.", "breaks") }
+        // « C'est pas chez moi », « je suis juste passé » : la croix, et l'endroit est oublié.
+        let isNothing: Bool = says("je suis juste passe", "je suis juste passee", "je passais juste", "c est pas chez moi", "c etait pas chez moi", "c est pas mon domicile", "j habite pas la", "c etait rien", "je suis pas chez moi", "je connais pas cet endroit", "c est pas mon taf", "oublie cet endroit", "oublie ce lieu")
+        let isEnough: Bool = says("arrete de me demander", "arrete de demander", "me demande plus", "me redemande pas", "me demande toujours", "me demande tout le temps")
+        if (isNothing || isEnough) && !words.contains(where: { $0.first?.isNumber ?? false }) { return reply("Touche la croix sur la question, je redemande plus.", page: .places) }
+        if words.contains("double"), has("session") { return reply("Ouvre Sessions et glisse la ligne en trop vers la gauche.", "") }
         if words.contains("lieu") || words.contains("lieux"), has("supprim", "enlev", "effac") { return reply("Ouvre-le dans Lieux, c'est tout en bas.", page: .places) }
         if ["nouveautes", "les nouveautes", "quoi de neuf", "c est quoi les nouveautes", "nouveaute", "il y a quoi de nouveau", "quoi de nouveau"].contains(text.trimmingCharacters(in: .whitespaces)) { return reply("Tout est dans « Quoi de neuf », en bas des Réglages.", page: .settings) }
         if says("mode vacances") { return reply("Il coupe tout le suivi, le temps qu'il faut.", "vacation_mode") }

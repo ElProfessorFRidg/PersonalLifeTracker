@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 28 décembre
+- « Hier j'ai fini à 21h30 » sans session ce jour-là : le début vient de ton planning, la session est prête à noter. « J'ai oublié de pointer hier » donne la phrase avec tes heures prévues.
+- « C'est pas chez moi », « je suis juste passé », « arrête de me demander » mènent à la croix dans Lieux. « Pas besoin de toi samedi » enlève le créneau, « on a besoin de toi dimanche » demande les heures.
 - « Je suis du matin lundi », « ils ont changé mon samedi », « mon avenant finit quand » : Demande-moi donne la phrase à écrire, à un toucher. « Je suis en 3x8 » ouvre Rotation, « changer de jour » ouvre Échanges.
 - « Je termine à 6h » en pleine nuit change la nuit en cours. « On ferme plus tôt samedi à 15h », « je suis remplacé samedi », « j'ai été augmenté 13 € » et « n'oublie pas mes chaussures » se notent.
 - Ta fiche de paie sert partout : son net devient le montant reçu du mois dans Paie, Jour de paie, le seuil fiscal et Demande-moi, et l'app apprend ta vraie part de net au lieu de 79 %. Un réglage choisi à la main ne bouge pas.

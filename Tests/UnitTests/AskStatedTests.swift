@@ -61,6 +61,39 @@ final class AskStatedTests: XCTestCase {
         XCTAssertEqual(PlanChange.read("je suis remplacé samedi", facts: facts(), now: now, calendar: cal)?.shifts.count, 1)
     }
 
+    /// Un endroit de vacances, une visite : la croix suffit, et la réponse le dit.
+    func testNothingPlacesAreForgottenWithTheCross() {
+        for text in ["c'est pas chez moi", "je suis juste passé", "arrête de me demander"] {
+            XCTAssertEqual(ask(text).page, .places, text)
+            XCTAssertTrue(ask(text).text.contains("croix"), text)
+        }
+        XCTAssertEqual(ask("je suis en vacances chez mes parents").moduleID, "leave")
+    }
+
+    func testTheBossNeedsYouOrNot() {
+        XCTAssertEqual(ask("on a besoin de toi dimanche").phrase, "dimanche 10h 18h")
+        XCTAssertTrue(ask("ils ont besoin de moi samedi").text.contains("Tu bosses déjà samedi"))
+        let change: PlanChange? = PlanChange.read("pas besoin de toi samedi", facts: facts(), now: makeDate(cal, 2027, 1, 6, 12, 0), calendar: cal)
+        XCTAssertEqual(change?.shifts.count, 1)
+        XCTAssertNil(change?.moved)
+    }
+
+    /// Aucune session hier, mais un créneau prévu : une seule heure dite suffit.
+    func testOneHourIsEnoughWhenThePlanKnowsTheOther() {
+        var planned: AppFacts = facts()
+        planned.shifts.append(ShiftFact(start: makeDate(cal, 2027, 1, 5, 17, 0), end: makeDate(cal, 2027, 1, 5, 21, 0)))
+        let now: Date = makeDate(cal, 2027, 1, 6, 12, 0)
+        let wanted: [(String, Date, Date)] = [("hier j'ai fini à 21h30", makeDate(cal, 2027, 1, 5, 17, 0), makeDate(cal, 2027, 1, 5, 21, 30)),
+                                              ("hier j'ai commencé à 16h45", makeDate(cal, 2027, 1, 5, 16, 45), makeDate(cal, 2027, 1, 5, 21, 0)),
+                                              ("corrige hier 17h 21h30", makeDate(cal, 2027, 1, 5, 17, 0), makeDate(cal, 2027, 1, 5, 21, 30))]
+        for (text, start, end) in wanted {
+            guard case .change(let change)? = AskReading.correction(text, facts: planned, now: now, calendar: cal) else { XCTFail(text); continue }
+            XCTAssertEqual(change.action, .create(start: start, end: end, activity: .work), text)
+        }
+        let answer: AskAnswer = AskRules.answer("j'ai oublié de pointer hier", facts: planned, now: now, calendar: cal) { String(format: "%.2f €", $0) }
+        XCTAssertEqual(answer.phrase, "j'ai bossé hier de 17h à 21h")
+    }
+
     func testRaiseAndThingsToTake() {
         XCTAssertEqual(JobSaying.hourly("j'ai ete augmente 13 €"), 1_300)
         XCTAssertEqual(JobSaying.hourly("je suis paye 13 euros de l'heure maintenant"), 1_300)
