@@ -2,7 +2,7 @@ import SwiftUI
 
 struct BLRegularityView: View {
     @State private var weeks: Int = 4
-    @State private var activity: ActivityType = .work
+    @State private var picked: ActivityType? = nil
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
@@ -12,6 +12,9 @@ struct BLRegularityView: View {
 
     @ViewBuilder
     private func page(_ facts: AppFacts) -> some View {
+        // Que des cours de notés : c'est eux qu'on regarde.
+        let hasWork: Bool = facts.sessions.contains { $0.activity == .work }
+        let activity: ActivityType = picked ?? (!hasWork && facts.sessions.contains { $0.activity == .education } ? .education : .work)
         let r: BLRegularity = BilansStats.regularity(facts: facts, activity: activity, weeks: weeks, now: Date(), calendar: Calendar.current)
         let isReady: Bool = r.sample >= BilansStats.minimumSample
         FonctionPage(title: "Régularité", hero: {
@@ -19,11 +22,11 @@ struct BLRegularityView: View {
                         value: isReady ? arrivalText(r) : "\(r.sample) sur \(BilansStats.minimumSample)",
                         note: isReady ? "D'habitude, sur \(DonneesText.plural(r.plannedSample, "créneau", "créneaux"))" : nil)
             if !isReady { PLTSegmentBar(done: r.sample, total: BilansStats.minimumSample) }
-            pickers
+            pickers(activity)
         }, content: {
             if isReady {
                 if r.medianArrivalDelta != nil { PLTCard { BLArrivalDots(deltas: r.arrivalDeltas, tone: activity.tone) } }
-                chart(r)
+                chart(r, tone: activity.tone)
                 weekdays(r)
             } else {
                 BLAddSessionButton(activity: activity)
@@ -32,8 +35,8 @@ struct BLRegularityView: View {
     }
 
     @ViewBuilder
-    private var pickers: some View {
-        Picker("Activité", selection: $activity) {
+    private func pickers(_ activity: ActivityType) -> some View {
+        Picker("Activité", selection: Binding(get: { activity }, set: { picked = $0 })) {
             Text("Taf").tag(ActivityType.work)
             Text("Cours").tag(ActivityType.education)
         }
@@ -62,7 +65,7 @@ struct BLRegularityView: View {
         return delta < 0 ? "\(-delta) min avant" : "\(delta) min après"
     }
 
-    private func chart(_ r: BLRegularity) -> some View {
+    private func chart(_ r: BLRegularity, tone: PLTTone) -> some View {
         let perWeek: String = String(format: "%.1f", r.daysPerWeek).replacingOccurrences(of: ".", with: ",")
         let items: [PLTBarItem] = (1...7).map { (index: Int) -> PLTBarItem in
             let mean: Int = r.weekdays.first(where: { $0.id == index })?.meanDuration ?? 0
@@ -73,7 +76,7 @@ struct BLRegularityView: View {
         return PLTCard {
             PLTTwinFigures(left: (label: "Session moyenne", value: Formatting.duration(minutes: r.meanDurationMinutes)),
                            right: (label: "Jours par semaine", value: perWeek))
-            PLTBarChart(items: items, tone: activity.tone)
+            PLTBarChart(items: items, tone: tone)
         }
     }
 }

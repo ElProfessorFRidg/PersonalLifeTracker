@@ -263,7 +263,8 @@ struct PlanningShiftEditView: View {
     private func prefill() {
         if isPrefilled || shift != nil || isCopy { return }
         isPrefilled = true
-        let known: [ShiftFact] = allShifts.map { ShiftFact(id: $0.uid, start: $0.start, end: $0.end, activity: $0.activity, placeID: $0.placeUID) }
+        let facts: AppFacts? = try? FactsBuilder.load(context: context, base: AppSettings().calculationBase)
+        let known: [ShiftFact] = facts.map { LivedShifts.habits($0, now: Date(), calendar: calendar) } ?? allShifts.map { ShiftFact(id: $0.uid, start: $0.start, end: $0.end, activity: $0.activity, placeID: $0.placeUID) }
         let draft: PlanningDraft = PlanningDrafts.make(on: start, drafts: [], shifts: known, defaultPlace: nil, now: Date(), calendar: calendar)
         start = draft.start
         end = draft.end

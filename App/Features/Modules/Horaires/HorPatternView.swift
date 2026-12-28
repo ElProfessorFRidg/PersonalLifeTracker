@@ -26,7 +26,7 @@ struct HorPatternView: View {
     private func content(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
         let monday: Date = PlanningRules.shiftWeek(PlanningRules.weekStart(for: Date(), calendar: calendar), by: weekOffset, calendar: calendar)
-        let weeks: [HorWeek] = HorPatternRules.weeks(shifts: facts.shifts, before: Date(), calendar: calendar)
+        let weeks: [HorWeek] = HorPatternRules.weeks(shifts: LivedShifts.habits(facts, now: Date(), calendar: calendar), before: Date(), calendar: calendar)
         if let pattern = HorPatternRules.detect(weeks, tolerance: tolerance), rejected != pattern.period {
             found(pattern, slots: HorPatternRules.suggestion(weeks, pattern: pattern, monday: monday, calendar: calendar), monday: monday, facts: facts)
         } else if weeks.count < HorPatternRules.minimumRepeats {

@@ -32,7 +32,7 @@ struct HorRotationView: View {
     @ViewBuilder
     private func setup(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
-        let past: [HorWeek] = HorPatternRules.weeks(shifts: facts.shifts, before: PlanningRules.shiftWeek(monday, by: 1, calendar: calendar), calendar: calendar)
+        let past: [HorWeek] = HorPatternRules.weeks(shifts: LivedShifts.habits(facts, now: Date(), calendar: calendar), before: PlanningRules.shiftWeek(monday, by: 1, calendar: calendar), calendar: calendar)
         if !choosesByHand, let found = HorRotationRules.detect(past, leaves: facts.leaves, calendar: calendar) {
             detected(found)
         } else if past.contains(where: { !$0.slots.isEmpty }) {

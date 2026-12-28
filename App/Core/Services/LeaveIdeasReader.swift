@@ -20,13 +20,14 @@ enum LeaveIdeasReader {
         var planned: [Date] = facts.shifts.filter { $0.activity == .work && $0.start > now }.map { $0.start }
         let empty: HorRotation = HorRotation(anchor: now, weeks: [])
         let saved: HorRotation = ModuleFlag.isEnabled("schedule_rotation") ? HorStores.rotation.load(defaultValue: empty) : empty
-        if let cycle = PlanningCycle.of(shifts: facts.shifts, leaves: facts.leaves, saved: saved, now: now, calendar: calendar) {
+        let known: [ShiftFact] = LivedShifts.habits(facts, now: now, calendar: calendar)
+        if let cycle = PlanningCycle.of(shifts: known, leaves: facts.leaves, saved: saved, now: now, calendar: calendar) {
             let first: Date = PlanningRules.shiftWeek(PlanningRules.weekStart(for: now, calendar: calendar), by: 1, calendar: calendar)
             let weeks: [Date] = (0..<(LeaveIdeas.horizonDays / 7)).map { PlanningRules.shiftWeek(first, by: $0, calendar: calendar) }.filter { (monday: Date) -> Bool in
                 let end: Date = PlanningRules.shiftWeek(monday, by: 1, calendar: calendar)
                 return !planned.contains { $0 >= monday && $0 < end }
             }
-            planned += cycle.items(weeks: weeks, shifts: facts.shifts, leaves: facts.leaves, blocks: [], now: now, calendar: calendar)
+            planned += cycle.items(weeks: weeks, shifts: known, leaves: facts.leaves, blocks: [], now: now, calendar: calendar)
                 .filter { $0.activity == .work && facts.isHired(on: $0.start, now: now, calendar: calendar) }.map { $0.start }
         }
         let school: EcoleSnapshot? = followsSchool ? EcoleSnapshotLoader.load() : nil

@@ -81,7 +81,7 @@ struct EchOfferView: View {
             start = ScheduleTextParser.date(day: Date(), minutes: a, calendar: calendar)
             end = ScheduleTextParser.date(day: Date(), minutes: b % 1440, calendar: calendar)
         } else {
-            let usual: PlanningDraft = PlanningDrafts.make(on: day, drafts: [], shifts: facts.shifts, defaultPlace: nil, now: Date(), calendar: calendar)
+            let usual: PlanningDraft = PlanningDrafts.make(on: day, drafts: [], shifts: LivedShifts.habits(facts, now: Date(), calendar: calendar), defaultPlace: nil, now: Date(), calendar: calendar)
             start = usual.start
             end = usual.end
             missing.append("les heures")

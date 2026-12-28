@@ -112,7 +112,7 @@ struct EchSwapView: View {
                 .onAppear {
                     // L'heure d'habitude de ce jour-là, plutôt qu'une heure au hasard.
                     guard let day = planning?.date else { return }
-                    startTime = PlanningDrafts.make(on: day, drafts: [], shifts: facts.shifts, defaultPlace: nil, now: Date(), calendar: Calendar.current).start
+                    startTime = PlanningDrafts.make(on: day, drafts: [], shifts: LivedShifts.habits(facts, now: Date(), calendar: Calendar.current), defaultPlace: nil, now: Date(), calendar: Calendar.current).start
                 }
         }
     }

@@ -13,6 +13,8 @@ struct PlanningHorizonData {
     let active: Set<String>
     /// Semaines A, B… réglées ou reconnues. Nil sans rythme.
     let cycle: PlanningCycle?
+    /// Le planning, plus les semaines où t'as noté seulement tes heures : de quoi reconnaître tes horaires.
+    let habitShifts: [ShiftFact]
     /// Leçons de conduite et jours J.
     let personal: [PlanningPersonal]
 
@@ -58,7 +60,8 @@ struct PlanningHorizonData {
         self.weeks = source.build(from: range.first, count: range.count)
         self.personal = PlanningPersonal.load(active: active, facts: facts, calendar: calendar)
         let none: HorRotation = HorRotation(anchor: now, weeks: [])
-        self.cycle = PlanningCycle.of(shifts: facts.shifts, leaves: facts.leaves,
+        self.habitShifts = LivedShifts.habits(facts, now: now, calendar: calendar)
+        self.cycle = PlanningCycle.of(shifts: habitShifts, leaves: facts.leaves,
                                       saved: active.contains("schedule_rotation") ? HorStores.rotation.load(defaultValue: none) : none,
                                       now: now, calendar: calendar)
     }
@@ -102,7 +105,7 @@ struct PlanningHorizonData {
 
     /// Ce que le rythme pose dans ces semaines.
     func fill(_ weeks: [Date]) -> [PlanningCycleItem] {
-        let items: [PlanningCycleItem] = cycle?.items(weeks: weeks, shifts: facts.shifts, leaves: facts.leaves,
+        let items: [PlanningCycleItem] = cycle?.items(weeks: weeks, shifts: habitShifts, leaves: facts.leaves,
                                                       blocks: HorStores.activeBlocks(active.contains("blocked_periods")), now: now, calendar: calendar) ?? []
         return items.filter { $0.activity != .work || facts.isHired(on: $0.start, now: now, calendar: calendar) }
     }

@@ -102,7 +102,7 @@ private struct ArgentSimulatorBody: View {
 
     /// Un jour, puis un horaire : chaque horaire dit ce qu'il rapporte.
     private func addCard(_ now: ArgentEstimate) -> some View {
-        let usual: [ArgentSimSlot] = ArgentSimulator.usual(weekday: weekday, weekStart: weekStart, shifts: ctx.facts.shifts, now: ctx.now, calendar: ctx.calendar)
+        let usual: [ArgentSimSlot] = ArgentSimulator.usual(weekday: weekday, weekStart: weekStart, shifts: LivedShifts.habits(ctx.facts, now: ctx.now, calendar: ctx.calendar), now: ctx.now, calendar: ctx.calendar)
         let custom: ArgentSimSlot = ArgentSimSlot(weekday: weekday, startHour: startHour, hours: hours)
         return PLTCard {
             PLTWeekStrip(start: weekStart, calendar: ctx.calendar, busy: busyDays, day: $weekday)

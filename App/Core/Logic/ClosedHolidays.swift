@@ -66,7 +66,7 @@ enum ClosedHolidays {
             return ClosedHoliday(name: holiday.name, day: day, start: shift.start, end: shift.end, placeID: shift.placeID,
                                  employerID: shift.employerID ?? contract.employerID, shiftID: shift.id, paidFrom: from)
         }
-        guard let usual = PlanningHabits.expected(on: day, shifts: facts.shifts, now: now, calendar: calendar) else { return nil }
+        guard let usual = PlanningHabits.expected(on: day, shifts: LivedShifts.habits(facts, now: now, calendar: calendar), now: now, calendar: calendar) else { return nil }
         return ClosedHoliday(name: holiday.name, day: day, start: usual.start, end: usual.end, placeID: usual.placeID, employerID: contract.employerID, paidFrom: from)
     }
 

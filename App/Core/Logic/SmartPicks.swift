@@ -574,7 +574,9 @@ struct SmartMoment {
             pool = [SmartPick("internship_log", key: "neuf", title: "Ton stage doit être payé", reason: "Plus de deux mois", score: 30)]
         }
         if weeks >= 4 { pool.append(SmartPick("regularity", key: "neuf", title: "Es-tu régulier ?", reason: "\(weeks) semaines comparées", score: 20)) }
-        if weeks >= 6 { pool.append(SmartPick("pattern_detection", key: "neuf", title: "Tes habitudes de planning", reason: "Sur \(weeks) semaines", score: 20)) }
+        // Sans rythme, l'écran n'aurait rien à dire.
+        let rhythm: [HorWeek] = HorPatternRules.weeks(shifts: LivedShifts.habits(facts, now: now, calendar: calendar), before: now, calendar: calendar)
+        if weeks >= 6, HorPatternRules.detect(rhythm) != nil, facts.lastDay().map({ $0.addingTimeInterval(86_400) > now }) ?? true { pool.append(SmartPick("pattern_detection", key: "neuf", title: "Tes habitudes de planning", reason: "Sur \(rhythm.count) semaines", score: 20)) }
         if weeks >= 8 { pool.append(SmartPick("self_compare", key: "neuf", title: "Toi, avant et maintenant", reason: "Depuis \(DonneesText.months[calendar.component(.month, from: first.start) - 1])", score: 20)) }
         let fresh: [SmartPick] = pool.filter { !seen.contains($0.moduleID) && !hidden.contains($0.id) }
         if fresh.isEmpty { return [] }

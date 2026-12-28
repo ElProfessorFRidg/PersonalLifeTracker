@@ -147,15 +147,16 @@ struct EchProposalView: View {
                                                      startHour: startHour > 0 ? startHour : usual.startMinutes / 60, avoidedDays: avoids(facts) ? [6] : [])
         if startHour == 0 { request.startMinute = usual.startMinutes % 60 }
         var habits: [Int: [PlanningHabitHours]] = [:]
+        let known: [ShiftFact] = LivedShifts.habits(facts, now: Date(), calendar: calendar)
         for (index, day) in PlanningRules.days(ofWeekStarting: monday, calendar: calendar).enumerated() {
-            habits[index] = PlanningHabits.ownHours(for: day, shifts: facts.shifts, now: Date(), calendar: calendar)
+            habits[index] = PlanningHabits.ownHours(for: day, shifts: known, now: Date(), calendar: calendar)
         }
         return EchPlanRules.proposals(request, busy: c.hard, work: c.work, blocked: c.soft, habits: habits, now: Date(), calendar: calendar)
     }
 
     /// Sans créneau connu : 5 h à partir de 9 h.
     private func usualHours(_ facts: AppFacts) -> PlanningHabitHours {
-        return PlanningHabits.usual(shifts: facts.shifts, now: Date(), calendar: Calendar.current) ?? PlanningHabitHours(startMinutes: 540, lengthMinutes: 300)
+        return PlanningHabits.usual(shifts: LivedShifts.habits(facts, now: Date(), calendar: Calendar.current), now: Date(), calendar: Calendar.current) ?? PlanningHabitHours(startMinutes: 540, lengthMinutes: 300)
     }
 
     /// Tant que tu n'as pas choisi : le dimanche est évité, sauf si tu bosses déjà ce jour-là.

@@ -33,7 +33,7 @@ struct PlanningAddView: View {
         self.onSaved = onSaved
         _firstWeek = State(initialValue: PlanningRules.weekStart(for: day, calendar: calendar))
         let first: PlanningDraft? = !isPicked ? nil : PlanningDrafts.make(
-            on: day, drafts: [], shifts: data.facts.shifts, defaultPlace: PlanningAddView.defaultPlace(data.facts), now: data.now, calendar: calendar)
+            on: day, drafts: [], shifts: data.habitShifts, defaultPlace: PlanningAddView.defaultPlace(data.facts), now: data.now, calendar: calendar)
         _drafts = State(initialValue: first.map { [$0] } ?? [])
         _activeID = State(initialValue: first?.id)
     }
@@ -65,7 +65,7 @@ struct PlanningAddView: View {
         let from: Date = max(firstWeek, calendar.startOfDay(for: data.now))
         let end: Date = PlanningRules.shiftWeek(firstWeek, by: PlanningAddView.weekCount, calendar: calendar)
         let days: Int = calendar.dateComponents([.day], from: from, to: end).day ?? 0
-        return PlanningHabits.upcoming(shifts: shifts, leaves: data.facts.leaves, from: from, days: days, now: data.now, calendar: calendar)
+        return PlanningHabits.upcoming(shifts: data.habitShifts, leaves: data.facts.leaves, from: from, days: days, now: data.now, calendar: calendar)
             .filter { !SchoolCalendar.isHoliday($0.start, calendar: calendar) && data.facts.isHired(on: $0.start, now: data.now, calendar: calendar) }
     }
 
@@ -271,7 +271,7 @@ struct PlanningAddView: View {
             if !drafts.contains(where: { $0.id == activeID }) { activeID = drafts.last?.id }
             return
         }
-        let draft: PlanningDraft = PlanningDrafts.make(on: day, drafts: drafts, shifts: shifts, defaultPlace: PlanningAddView.defaultPlace(data.facts),
+        let draft: PlanningDraft = PlanningDrafts.make(on: day, drafts: drafts, shifts: data.habitShifts, defaultPlace: PlanningAddView.defaultPlace(data.facts),
                                                        now: data.now, calendar: calendar)
         drafts.append(draft)
         activeID = draft.id
@@ -351,7 +351,7 @@ struct PlanningAddView: View {
     /// Tes autres horaires, à un toucher, puis le lieu quand tu en as plusieurs.
     @ViewBuilder
     private func choices(_ draft: PlanningDraft) -> some View {
-        let others: [PlanningHabitHours] = Array(PlanningDrafts.others(for: draft, drafts: drafts, shifts: shifts, now: data.now, calendar: calendar).prefix(4))
+        let others: [PlanningHabitHours] = Array(PlanningDrafts.others(for: draft, drafts: drafts, shifts: data.habitShifts, now: data.now, calendar: calendar).prefix(4))
         if !others.isEmpty {
             DOFlowLayout {
                 ForEach(others) { (hours: PlanningHabitHours) in
