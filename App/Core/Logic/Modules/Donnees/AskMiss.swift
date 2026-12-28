@@ -46,6 +46,10 @@ enum AskMiss {
         }
         if has("chef", "patron", "manager", "responsable", "gerant"), says("s appelle") || has("numero") { return reply("Garde son nom et son numéro ici.", "work_contacts") }
         if says("j ai eu une reponse de", "j ai recu une reponse de", "ils m ont repondu", "ils m ont rappele", "j ai decroche un entretien", "j ai eu un refus") { return reply("Mets ta candidature à jour.", "job_hunt") }
+        if words.count <= 6, says("refus de", "refus chez", "refuse chez", "refuse par") { return reply("Mets ta candidature à jour.", "job_hunt") }
+        if words.count <= 6, has("pause"), !has("rappel", "notif", "alerte"), !Set(words).isDisjoint(with: ["enleve", "supprime", "retire", "efface"]) { return reply("Aucune pause trouvée ce jour-là. Elles sont ici.", "breaks") }
+        if ["bonne journee", "bonne soiree", "bon week end", "bon weekend", "a plus", "a demain", "bisous"].contains(words.joined(separator: " ")) { return reply("À toi aussi.") }
+        if words.count <= 6, has("client", "collegue"), has("relou", "chiant", "insupportable", "agressi", "penible", "mechant", "horrible") { return reply("Aïe. Note ta journée, ça sert si ça recommence.", "rough_day") }
         if words.count <= 6, says("nouveau taf chez", "nouveau taff chez", "nouveau job chez", "nouveau boulot chez", "nouveau travail chez", "embauche chez", "prise chez", "pris chez") {
             return reply("Bien joué ! Une photo du contrat remplit tout.", page: .employment)
         }
@@ -54,7 +58,7 @@ enum AskMiss {
         if says("mon dernier jour c est le", "mon dernier jour est le", "mon dernier jour sera le", "mon dernier jour le"), isDatedDay(words) { return reply("Ta lettre et ta dernière paie se préparent ici.", "leaving_job") }
         if words.count <= 6, says("besoin d economiser", "faut que j economise", "je veux economiser", "je voudrais economiser") { return reply("Dis ton but, « objectif 500 € pour le permis ».", "savings") }
         if text == " mode avion " || says("j ai pas de reseau", "pas de reseau au taf") { return reply("Sans réseau, vérifie tes heures après.", "reliability_center") }
-        if [" reprends ", " reprendre ", " on reprend "].contains(text) { return reply("Aucune pause en cours.", "breaks") }
+        if [" reprends ", " reprendre ", " on reprend ", " je reprends "].contains(text) { return reply("Aucune pause en cours.", "breaks") }
         if says("je suis dans le bus jusqu", "je suis dans le train jusqu") { return reply("Bonne route.", "going_home") }
         if [" j ai postule ", " j ai candidate ", " j ai envoye mon cv ", " j ai depose mon cv "].contains(text) { return reply("Où ça ? Dis « j'ai postulé chez Fnac ».", "job_hunt") }
         if says("j ai change de numero") { return reply("Préviens ton taf, pour qu'ils puissent te joindre.", "work_messages") }

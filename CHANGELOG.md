@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 28 décembre
+- Corriger en parlant : « enlève la pause d'hier » et « pas de pause hier » enlèvent la pause, jamais la session. « J'ai bossé hier de 9 à 17 » se lit sans les « h ».
+- Écrire vite : « demain 14 18h », « demain midi minuit », « je suis à 80 balles », « rappel appeler maman dimanche », « expo d'anglais le 3 février » et « 12,5 anglais coef 2 » sont compris.
 - Demande-moi : « les 7 derniers jours », « les deux derniers mois », « entre Noël et le nouvel an », « la semaine du 4 janvier », « d'ici la fin du mois » et « jours de taf avant Noël » comptent la bonne période.
 - Demande-moi : « combien de samedis ce mois-ci » ajoute ceux à venir, « combien de jours avant mon contrôle » ne répond plus avec tes jours de taf.
 - Mises à jour : si une nouvelle version ajoute un champ, les éléments gardés avant restent tous (choses à faire, dettes, leçons, réglages, lieux repérés).

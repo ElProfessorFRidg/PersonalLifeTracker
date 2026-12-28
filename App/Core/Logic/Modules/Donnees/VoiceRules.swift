@@ -11,6 +11,8 @@ struct VoiceChange: Equatable, Identifiable {
         case begin(start: Date, activity: ActivityType)
         case note(String)
         case pause(start: Date, end: Date)
+        /// « Enlève la pause d'hier » : la session reste.
+        case noPause
         case activity(ActivityType)
         case delete
     }
@@ -58,9 +60,14 @@ enum VoiceRules {
         if let two = DonneesText.matches("\\b(2|deux|3|trois) pauses? (?:de |d')(\\d{1,2}) ?(?:min(?:utes?)?|mn)\\b", in: text).first, let each = Int(two[2]) {
             text = text.replacingOccurrences(of: two[0], with: "une pause de \(each * (two[1] == "2" || two[1] == "deux" ? 2 : 3)) min")
         }
+        if dropsPause(text), times(text).isEmpty { return dropPause(DonneesText.words(text), facts: facts, now: now, calendar: calendar) }
         let pause: Int? = pauseMinutes(text)
         if pause != nil {
             for form in [pausePattern, pauseFirstPattern] { text = text.replacingOccurrences(of: form, with: " ", options: .regularExpression) }
+        }
+        // « J'ai bossé de 9 à 17 » : les deux « h » manquent.
+        if DonneesText.hasStem(DonneesText.words(text), ["boss", "travaill", "taff"]), times(text).isEmpty {
+            text = text.replacingOccurrences(of: "\\b(?:de |entre )?(\\d{1,2}) ?(?:a|et|-) ?(\\d{1,2})\\b(?! ?(?:h\\b|heure|:|min|mn|€|euro|balle|km|jour|janv|fevr|mars|avril|mai|juin|juil|aout|sept|octo|nove|dece))", with: "de $1 h a $2 h", options: .regularExpression)
         }
         // « En retard de 10 min » se lit comme « 10 min de retard ».
         text = text.replacingOccurrences(of: "\\ben (retard|avance) (?:de |d')?((?:\\d{1,3}|une?) ?[a-z' -]*?(?:min(?:utes?)?|mn|h(?:eures?)?(?: ?[0-5]\\d)?))\\b", with: "$2 de $1", options: .regularExpression)
@@ -152,9 +159,27 @@ enum VoiceRules {
 
     /// « J'ai pas bossé hier », « supprime ma session de samedi ».
     private static func isRemoval(_ text: String) -> Bool {
+        // « Enlève la pause d'hier » ne touche jamais à la session.
+        if !DonneesText.matches("\\b(?:pauses?|coupures?)\\b", in: text).isEmpty { return false }
         let notThere: String = "\\bpas (?:bosse|travaille|taffe|eu cours|venue?|allee?|(?:ete )?au (?:taf|travail|boulot|lycee))\\b|\\b(?:malade|absente?)\\b"
         let order: String = "\\b(?:supprime|efface|enleve|retire|annule)r?\\b.*\\b(?:session|hier|matin|soir|aprem|aujourd|\(DonneesText.weekdays.joined(separator: "|")))\\b"
         return !DonneesText.matches(notThere + "|" + order, in: text).isEmpty
+    }
+
+    /// « Enlève la pause d'hier », « j'ai pas pris de pause samedi », « pas de pause hier » : seulement la pause.
+    private static func dropsPause(_ text: String) -> Bool {
+        let days: String = "(?:hier|aujourd|ce|\(DonneesText.weekdays.joined(separator: "|")))"
+        let forms: [String] = ["\\b(?:supprime|efface|enleve|retire|annule)r? (?:la |ma |une |les |mes |cette )?pauses?\\b", "\\bpas (?:eu|pris|fait) (?:de |ma |la )?pause\\b",
+                               "^(?:pas de|aucune|zero) pause \(days)\\b", "^\(days)[a-z' ]{0,8},? (?:pas de|aucune|zero) pause$"]
+        return !DonneesText.matches(forms.joined(separator: "|"), in: text).isEmpty
+    }
+
+    private static func dropPause(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {
+        guard let s = target(words, facts: facts, now: now, calendar: calendar) else { return .failure("Je trouve aucune session à corriger ce jour-là.") }
+        if s.unpaid.isEmpty { return .failure("Aucune pause à enlever ce jour-là.") }
+        let isOne: Bool = s.unpaid.count == 1
+        return .change(VoiceChange(sessionID: s.id, action: .noPause,
+                                   summary: "J'enlève \(isOne ? "la pause" : "les \(s.unpaid.count) pauses") de ta session du \(DonneesText.day(s.start, calendar: calendar)) ?"))
     }
 
     private static func remove(_ words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceResult {

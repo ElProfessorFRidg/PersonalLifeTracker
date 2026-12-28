@@ -40,6 +40,7 @@ enum VoiceApply {
         }
         let before: ExportedSession = UndoSnapshots.exportedSession(session)
         var pause: BreakRecord? = nil
+        var dropped: [BreakRecord] = []
         switch change.action {
         case .setStart(let date):
             session.startDate = date
@@ -59,6 +60,10 @@ enum VoiceApply {
                 return Outcome(text: "Une pause est déjà notée à ce moment-là.", failed: true)
             }
             pause = try? BreakStore.shared.addManual(sessionUID: session.uid, start: start, end: end)
+        case .noPause:
+            dropped = BreakStore.shared.breaks(for: session.uid)
+            if dropped.isEmpty { return Outcome(text: "Aucune pause notée ce jour-là.", failed: true) }
+            dropped.forEach { BreakStore.shared.delete(id: $0.id) }
         case .note(let text):
             session.note = session.note.isEmpty ? text : session.note + "\n" + text
         case .activity(let kind):
@@ -68,6 +73,7 @@ enum VoiceApply {
         }
         return finish("Correction faite", in: ctx, undo: undoCenter) {
             if let pause = pause { BreakStore.shared.delete(id: pause.id) }
+            dropped.forEach { BreakStore.shared.restore($0) }
             session.startDate = before.start
             session.endDate = before.end
             session.chosenStart = before.chosenStart

@@ -45,6 +45,43 @@ final class QuickTypingTests: XCTestCase {
         XCTAssertEqual(read("jsuis a 12€ sur mon compte"), .balance(cents: 1_200))
     }
 
+    /// Tapé vite : la deuxième façon de dire la même chose se lit aussi.
+    func testOtherWaysToSayIt() {
+        let slot: DateInterval = DateInterval(start: makeDate(calendar, 2027, 1, 14, 14, 0), end: makeDate(calendar, 2027, 1, 14, 18, 0))
+        XCTAssertEqual(read("taff demain 14 18h"), .slots([slot]))
+        XCTAssertEqual(read("demain 14 18"), .slots([slot]))
+        XCTAssertNotEqual(read("samedi 14 18h"), .slots([slot]), "14 peut être la date")
+        XCTAssertEqual(read("demain midi minuit"), .slots([DateInterval(start: makeDate(calendar, 2027, 1, 14, 12, 0), end: makeDate(calendar, 2027, 1, 15, 0, 0))]))
+        XCTAssertEqual(read("jsuis à 80 balles"), .balance(cents: 8_000))
+        XCTAssertEqual(read("j'arrive au taf"), .start)
+        XCTAssertEqual(QuickTyping.fixed("rappel appeler maman dimanche"), "rappelle appeler maman dimanche")
+        XCTAssertEqual(QuickTyping.fixed("rappel de salaire"), "rappel de salaire")
+        XCTAssertEqual(QuickTyping.fixed("remboursé 20 par Léa"), "Léa m'a rendu 20 €")
+        if case .homework(let subject, _, _)? = read("expo d'anglais le 3 février") { XCTAssertEqual(subject, "Anglais") } else { XCTFail("un exposé est un devoir") }
+        XCTAssertTrue(Grades.read("12,5 anglais coef 2", subjects: ["Anglais"])?.isSure ?? false)
+    }
+
+    /// « Enlève la pause d'hier » proposait de supprimer toute la session.
+    func testRemovingAPauseKeepsTheSession() {
+        var facts: AppFacts = worked([12], hours: 8)
+        let noon: Date = makeDate(calendar, 2027, 1, 12, 13, 0)
+        facts.sessions[0].unpaid = [BreakInterval(start: noon, end: noon.addingTimeInterval(3_600))]
+        func action(_ text: String, _ facts: AppFacts) -> VoiceChange? {
+            if case .change(let change)? = AskReading.correction(text, facts: facts, now: now, calendar: calendar) { return change }
+            return nil
+        }
+        for line in ["enlève la pause d'hier", "supprime ma pause d'hier", "pas de pause hier", "j'ai pas pris de pause hier", "hier pas de pause"] {
+            XCTAssertEqual(action(line, facts)?.action, .noPause, line)
+        }
+        XCTAssertNil(action("enlève la pause d'hier", worked([12])), "aucune pause : rien à enlever, et surtout pas la session")
+        XCTAssertEqual(action("enlève hier", facts)?.action, .delete)
+        XCTAssertNil(action("c'est normal que j'ai pas de pause", facts))
+        // Les « h » oubliés.
+        XCTAssertEqual(action("j'ai bossé hier de 9 à 17 avec 1h de pause", facts)?.pauseMinutes, 60)
+        XCTAssertEqual(action("j'ai travaillé entre 10 et 15 hier", facts)?.action, .setRange(start: makeDate(calendar, 2027, 1, 12, 10, 0), end: makeDate(calendar, 2027, 1, 12, 15, 0)))
+        XCTAssertNil(action("j'ai bossé 3 à 4 heures hier", facts))
+    }
+
     func testOneHourIsEnough() {
         let facts: AppFacts = worked([2, 5, 6, 9])
         let slot: DateInterval = DateInterval(start: makeDate(calendar, 2027, 1, 14, 14, 0), end: makeDate(calendar, 2027, 1, 14, 19, 0))

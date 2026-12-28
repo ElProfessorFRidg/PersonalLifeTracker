@@ -45,7 +45,7 @@ enum QuickTyping {
             } else if word == "pose", before == "ma", index >= 2, ["prends", "prend", "fini", "en", "pendant", "de"].contains(DonneesText.fold(parts[index - 2])) {
                 // « Je prends ma pose ».
                 out.append("pause")
-            } else if word == "rappel", after == "moi" {
+            } else if word == "rappel", after == "moi" || index == 0 && after.count > 3 && ["er", "ir", "re"].contains(where: { after.hasSuffix($0) }) {
                 out.append("rappelle")
             } else if word == "veu" || word == "peu", before == "je" {
                 out.append(part + "x")
@@ -102,6 +102,13 @@ enum QuickTyping {
 
     /// La même chose dite autrement : ramenée à la phrase que l'app sait déjà lire.
     private static let sameAs: [(said: String, read: String)] = [
+        // « Taf demain 14 18h » : le premier « h » manque. Après un jour nommé, 14 pourrait être la date.
+        ("^((?:je (?:bosse|travaille|taffe) |taff? |boulot )?(?:demain|hier|aujourd['’]hui|ce soir)(?: matin| soir)?)(?: de)? (\\d{1,2}) (\\d{1,2}) ?h? ?([0-5]\\d)?$", "$1 $2h $3h$4"),
+        ("^(.{2,40}?) midi (?:à |a )?minuit$", "$1 12h à minuit"),
+        ("^(?:je suis|j['’]en suis) [aà] (\\d{1,5}(?:[.,]\\d{1,2})?) ?(?:€|euros?|balles)$", "il me reste $1 € sur mon compte"),
+        ("^rembours[eé]e? (?:de )?(\\d{1,4}(?:[.,]\\d{1,2})?) ?(?:€|euros?|balles)? par (\\p{L}{2,20})$", "$2 m'a rendu $1 €"),
+        ("^j['’]arrive (?:au taf|au boulot|au travail)$", "je suis arrivé au taf"),
+        ("^expo (d['’]|de |en )([^\\d]+?)((?: pour| le)? (?:\\d{1,2}(?:er)? \\p{L}+|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain))?$", "exposé $1$2$3"),
         ("^(?:tkt |allez |bon |voil[aà] )?(?:c['’]est bon|[cç]a y est|voil[aà]|bon),? j['’]ai fini$", "j'ai fini"),
         ("^(?:mets|met|passe|change) (?:ma|la) pause [aà] (\\d{1,3} ?(?:min(?:utes?)?|mn))$", "pause de $1"),
         ("^(?:on m['’]a prolong[eé](?:e)?|on me prolonge|je suis prolong[eé]e?|je reste(?: au taf)?|je fais plus|je continue)(?: ce soir)? jusqu['’][aà] (\\d{1,2} ?h ?\\d{0,2})(?: ce soir)?$", "je finis à $1 aujourd'hui"),

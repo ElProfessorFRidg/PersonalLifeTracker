@@ -74,6 +74,7 @@ enum Grades {
             }
         }
         text = text.replacingOccurrences(of: " zero ", with: " 0 ")
+        let hasWeight: Bool = text.contains(" coef")
         let weight: Int = take("\\s\\(?coef(?:f|ficient)?\\.?\\s*(\\d{1,2}(?:[.,]\\d{1,2})?)\\)?(?=\\s)").flatMap { cents($0[1]) } ?? 100
         var value: Int? = nil
         var outOf: Int = full
@@ -102,7 +103,7 @@ enum Grades {
             return nil
         }
         let folded: String = " " + words.joined(separator: " ") + " "
-        return Reading(value: value, outOf: outOf, weight: weight, subject: subject, isSure: isKnown && (isSure || folded.contains(" j ai eu ") || folded.contains(" en ") || !words.allSatisfy { !proof.contains($0) }))
+        return Reading(value: value, outOf: outOf, weight: weight, subject: subject, isSure: isKnown && (isSure || hasWeight || folded.contains(" j ai eu ") || folded.contains(" en ") || !words.allSatisfy { !proof.contains($0) }))
     }
 
     /// Dans la recherche ou avec Siri : seulement une matière connue, et une phrase qui parle bien d'une note.
