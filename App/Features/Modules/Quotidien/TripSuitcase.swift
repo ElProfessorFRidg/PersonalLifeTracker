@@ -12,11 +12,19 @@ struct TripSuitcase: View {
 
     private static let size: CGSize = CGSize(width: 292, height: 168)
     private static let tint: Color = Color(hex: 0xE46F4A)
-    /// Une place, un angle et une couleur par autocollant, toujours les mêmes.
-    private static let spots: [(x: CGFloat, y: CGFloat, angle: Double, tone: UInt32)] = [
-        (52, 48, -10, 0x2FA88A), (122, 40, 6, 0xF3C34B), (193, 50, -5, 0x3F7BD8), (247, 92, 9, 0xD9569C),
-        (60, 118, 8, 0x7A5BD0), (133, 112, -8, 0xE9ECF5), (198, 124, 5, 0x39A3C6)
-    ]
+    /// Un angle et une couleur par autocollant, toujours les mêmes. Les places remplissent la coque, à deux comme à cinq.
+    private static let looks: [(angle: Double, tone: UInt32)] = [(-10, 0x2FA88A), (6, 0xF3C34B), (-5, 0x3F7BD8), (9, 0xD9569C), (-8, 0x7A5BD0)]
+
+    private static func spots(_ count: Int) -> [(x: CGFloat, y: CGFloat, angle: Double, tone: UInt32)] {
+        let places: [(x: CGFloat, y: CGFloat)]
+        switch count {
+        case ...2: places = [(94, 78), (196, 92)]
+        case 3: places = [(66, 72), (146, 98), (226, 70)]
+        case 4: places = [(76, 50), (206, 46), (98, 120), (218, 116)]
+        default: places = [(58, 50), (146, 44), (234, 54), (100, 120), (192, 118)]
+        }
+        return zip(places, looks).map { ($0.x, $0.y, $1.angle, $1.tone) }
+    }
 
     private var isReady: Bool { return !steps.isEmpty && steps.allSatisfy { done.contains($0.id) } }
 
@@ -24,8 +32,9 @@ struct TripSuitcase: View {
         ZStack {
             handle
             shell
-            ForEach(Array(steps.prefix(TripSuitcase.spots.count).enumerated()), id: \.element.id) { (item: (offset: Int, element: QuoPrepStep)) in
-                sticker(item.element, at: TripSuitcase.spots[item.offset])
+            let spots = TripSuitcase.spots(steps.count)
+            ForEach(Array(steps.prefix(spots.count).enumerated()), id: \.element.id) { (item: (offset: Int, element: QuoPrepStep)) in
+                sticker(item.element, at: spots[item.offset])
             }
         }
         .frame(width: TripSuitcase.size.width, height: TripSuitcase.size.height)
@@ -86,7 +95,7 @@ struct TripSuitcase: View {
 
     private func sticker(_ step: QuoPrepStep, at spot: (x: CGFloat, y: CGFloat, angle: Double, tone: UInt32)) -> some View {
         let isOn: Bool = done.contains(step.id)
-        let ink: Color = spot.tone == 0xE9ECF5 || spot.tone == 0xF3C34B ? Color(hex: 0x3A2A20) : Color.white
+        let ink: Color = spot.tone == 0xF3C34B ? Color(hex: 0x3A2A20) : Color.white
         return Button { onToggle(step.id) } label: {
             ZStack {
                 Circle()

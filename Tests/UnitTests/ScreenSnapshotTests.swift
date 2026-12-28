@@ -682,7 +682,7 @@ final class ScreenSnapshotTests: XCTestCase {
                 BreakCup(start: nil, action: {})
                 BreakCup(start: Date().addingTimeInterval(-11 * 60), action: {})
                 TripSuitcase(steps: steps, done: [], onToggle: { (_: String) in })
-                TripSuitcase(steps: steps, done: ["leave", "employer", "export"], onToggle: { (_: String) in })
+                TripSuitcase(steps: steps, done: ["leave", "employer", "planning"], onToggle: { (_: String) in })
                 TripSuitcase(steps: steps, done: Set(steps.map { $0.id }), onToggle: { (_: String) in })
             }.padding(16) })
         }

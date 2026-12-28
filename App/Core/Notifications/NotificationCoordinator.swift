@@ -30,9 +30,9 @@ enum NotificationCoordinator {
     /// Lancés exprès par l'utilisateur, ou annonce de la reprise : jamais retirés.
     static let untouchable: Set<String> = ["focus", "vacation_mode", "wake_alarm"]
 
-    /// Collés à un créneau ou à une session : tu es forcément debout. « Pars maintenant » à 4 h 40, la fin de pause ou la fin de service à 23 h 15
+    /// Collés à un créneau ou à une session : tu es forcément debout. « Pars maintenant » à 4 h 40, la fin de pause, le quota ou la fin de service à 23 h 15
     /// sonnent même pendant les heures calmes.
-    static let whileAwake: Set<String> = ["travel_departure", "breaks", "end_of_day_countdown", "departure_checklist", "badge_reminder"]
+    static let whileAwake: Set<String> = ["travel_departure", "breaks", "end_of_day_countdown", "departure_checklist", "badge_reminder", "contract_hours"]
 
     /// Pur : identifiants à retirer (type coupé, heure silencieuse ou vacances).
     static func toRemove(_ pending: [PendingReminder], preferences: NotificationPreferences, pause: VacationPause?,

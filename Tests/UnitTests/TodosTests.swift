@@ -95,7 +95,18 @@ final class TodosTests: XCTestCase {
         XCTAssertEqual(Todos.summary(overdue, facts: facts, now: now, calendar: cal).components(separatedBy: "janvier").count, 2, "Le jour prévu s'écrit une fois")
         let rung: [ModuleReminder] = Todos.reminders(data, facts: facts, now: now, calendar: cal)
         XCTAssertEqual(rung.map { $0.title }, ["Demander mon planning", "Appeler le patron", "Rendre les clés"])
-        XCTAssertEqual(rung.map { $0.isAsked }, [false, true, false])
+        XCTAssertEqual(rung.map { $0.isAsked }, [true, true, false])
+    }
+
+    /// Une journée pleine jusqu'à 23 h : le rappel passe avant, il ne se perd pas dans les heures calmes.
+    func testAFullDayStillRings() {
+        var full: AppFacts = AppFacts()
+        full.shifts = [ShiftFact(start: at(15, 8), end: at(15, 17, 45), activity: .education), ShiftFact(start: at(15, 18), end: at(15, 23))]
+        guard let keys = read("rendre les clés vendredi"), let bread = read("acheter du pain vendredi en sortant du taf") else { return XCTFail("Lu") }
+        XCTAssertEqual(Todos.ring(keys, facts: full, now: now, calendar: cal), at(15, 7, 30))
+        let rung: [ModuleReminder] = Todos.reminders(TodosData(items: [keys, bread]), facts: full, now: now, calendar: cal)
+        XCTAssertEqual(rung.map { $0.date }, [at(15, 7, 30), at(15, 23)])
+        XCTAssertEqual(rung.map { $0.isAsked }, [false, true], "La sortie à 23 h sonne quand même")
     }
 
     /// Les trois boutons sous le rappel.

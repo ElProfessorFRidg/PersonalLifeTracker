@@ -171,12 +171,13 @@ enum JobHunt {
 
     // MARK: Rappels
 
-    /// La relance à 11 h le septième jour. Un entretien : la veille à 18 h et deux heures avant.
+    /// La relance à 11 h le septième jour, le lundi si ça tombe un dimanche. Un entretien : la veille à 18 h et deux heures avant.
     static func reminders(_ data: JobHuntData, now: Date, calendar: Calendar) -> [ModuleReminder] {
         var list: [ModuleReminder] = []
         for one in data.applications {
             if one.state == .sent, one.followedUp == nil,
-               let day = calendar.date(byAdding: .day, value: wait, to: calendar.startOfDay(for: one.sent)),
+               let week = calendar.date(byAdding: .day, value: wait, to: calendar.startOfDay(for: one.sent)),
+               let day = calendar.date(byAdding: .day, value: calendar.component(.weekday, from: week) == 1 ? 1 : 0, to: week),
                let date = calendar.date(bySettingHour: 11, minute: 0, second: 0, of: day) {
                 list.append(ModuleReminder(key: "\(one.id)-again", date: date, title: "Relance \(one.name)", body: "Une semaine sans réponse. Le message est prêt."))
             }

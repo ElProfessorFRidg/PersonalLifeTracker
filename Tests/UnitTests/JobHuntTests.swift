@@ -43,6 +43,12 @@ final class JobHuntTests: XCTestCase {
         XCTAssertEqual(steps.last, 1)
     }
 
+    /// Personne ne relance un magasin un dimanche.
+    func testAFollowUpSkipsSunday() {
+        let data: JobHuntData = JobHuntData(applications: [sent("Cinéma", at(1, 10))])
+        XCTAssertEqual(JobHunt.reminders(data, now: at(1, 11), calendar: cal).map { $0.date }, [at(1, 18, 11)])
+    }
+
     func testRemindersFollowTheState() {
         let data: JobHuntData = JobHuntData(applications: [sent("Cinéma", at(1, 9)), sent("Quai", at(1, 5), interview: at(1, 12, 14), state: .interview),
                                                           sent("Refus", at(1, 9), state: .no), sent("Relancée", at(1, 9), again: at(1, 10))])

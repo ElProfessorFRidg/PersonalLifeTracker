@@ -114,11 +114,10 @@ enum QuotidienModules: ModuleGroup {
     static func prepNudge(data: QuoPrepData, active: Set<String>, now: Date, calendar: Calendar) -> ModuleNudge? {
         guard let departure = data.departure else { return nil }
         let days: Int = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: departure)).day ?? -1
-        let left: Int = QuoPrepRules.remaining(data, active: active)
-        if days < 0 || days > 7 || left == 0 { return nil }
+        if days < 0 || days > 7 || QuoPrepRules.remaining(data, active: active) == 0 { return nil }
         let when: String = days == 0 ? "aujourd'hui" : (days == 1 ? "demain" : "dans \(days) jours")
         return ModuleNudge(id: "vacation_prep-\(QuoText.dayKey(departure, calendar: calendar))", moduleID: "vacation_prep", priority: 60,
                            symbol: "suitcase.fill", title: "Tu pars \(when)",
-                           message: "\(DonneesText.plural(left, "étape", "étapes")) à préparer")
+                           message: QuoPrepRules.leftText(data, active: active))
     }
 }

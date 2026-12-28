@@ -257,8 +257,9 @@ enum Todos {
         for one in busy where one.start.addingTimeInterval(-quarter) <= time && one.end > time { time = one.end.addingTimeInterval(10 * 60) }
         if time <= late { return time }
         guard let start = busy.first?.start else { return time }
-        let before: Date = start.addingTimeInterval(-3600)
-        return before >= early && before > made ? before : time
+        // Une journée pleine : avant de partir. À 23 h, le rappel tomberait dans les heures calmes et ne sonnerait jamais.
+        let before: Date = max(early, start.addingTimeInterval(-3600))
+        return before < start && before > made ? before : time
     }
 
     /// Début de clé d'un rappel à l'heure que tu as choisie : les heures calmes ne le retirent pas.
@@ -269,8 +270,8 @@ enum Todos {
         let rung: [(item: Todo, date: Date)] = open(data).compactMap { (item: Todo) in ring(item, facts: facts, now: now, calendar: calendar).map { (item, $0) } }
         return rung.filter { $0.date > now }.sorted { $0.date < $1.date }.prefix(12).map { (one: (item: Todo, date: Date)) -> ModuleReminder in
             let body: String = one.item.cue == .arriving ? "Tu commences." : (one.item.cue == .leaving ? "T'as fini, pense-y." : (one.item.minutes == nil ? "T'es libre là." : "C'est l'heure."))
-            // L'heure demandée passe même tard.
-            let key: String = (one.item.minutes == nil ? "" : askedKey) + one.item.id
+            // L'heure demandée passe même tard, la sortie du taf aussi : à 23 h, c'est toi qui l'as choisie.
+            let key: String = (one.item.minutes == nil && one.item.cue == nil ? "" : askedKey) + one.item.id
             return ModuleReminder(key: key, date: one.date, title: one.item.text, body: body, category: category, info: ["todoID": one.item.id])
         }
     }

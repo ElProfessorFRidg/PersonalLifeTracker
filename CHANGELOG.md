@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### 28 décembre
+- Rappels : « en sortant du taf » sonne aussi quand tu finis tard, une chose à faire un jour plein sonne avant de partir, et l'alerte d'heures du contrat passe pendant un service de nuit. Avant, ces trois-là disparaissaient dans les heures calmes.
+- Départ en vacances : cinq étapes utiles au lieu de sept, et le rappel dit lesquelles restent.
+- Candidatures : la relance attend le lundi quand elle tombe un dimanche.
 - Demande-moi : une session à confirmer ne gonfle plus aucun total ni aucun montant, elle est dite à part.
 - Demande-moi : « je finis tard cette semaine ? », « je peux bosser plus ? » et « je peux partir ? » ont une vraie réponse.
 - Rejouer ma journée : après minuit, la session commencée la veille est bien là.

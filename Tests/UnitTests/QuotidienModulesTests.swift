@@ -356,10 +356,11 @@ final class QuotidienModulesTests: XCTestCase {
     }
 
     func testPrepStepsFollowActiveModulesAndRemindThreeDaysBefore() {
-        XCTAssertEqual(QuoPrepRules.steps(active: []).map { $0.id }, ["employer", "planning", "export", "state"])
+        XCTAssertEqual(QuoPrepRules.steps(active: []).map { $0.id }, ["employer", "planning"])
         var data = QuoPrepData(departure: nov(20, 0, 0), done: [])
         XCTAssertEqual(QuoPrepRules.reminder(data, active: [], now: nov16(8, 0), calendar: utc).map { $0.date }, [nov17(18, 0)])
-        data.done = ["employer", "planning", "export", "state"]
+        XCTAssertEqual(QuoPrepRules.reminder(data, active: [], now: nov16(8, 0), calendar: utc).first?.body, "Prévenir ton employeur, vérifier les semaines autour.")
+        data.done = ["employer", "planning"]
         XCTAssertEqual(QuoPrepRules.reminder(data, active: [], now: nov16(8, 0), calendar: utc), [])
     }
 

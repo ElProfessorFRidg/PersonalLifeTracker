@@ -290,9 +290,7 @@ enum QuoPrepRules {
         QuoPrepStep(id: "blocked", title: "Bloquer la période", moduleID: "blocked_periods"),
         QuoPrepStep(id: "vacation", title: "Programmer le mode vacances", moduleID: "vacation_mode"),
         QuoPrepStep(id: "employer", title: "Prévenir ton employeur", moduleID: nil),
-        QuoPrepStep(id: "planning", title: "Vérifier les semaines autour", moduleID: nil),
-        QuoPrepStep(id: "export", title: "Exporter tes données", moduleID: nil),
-        QuoPrepStep(id: "state", title: "Vérifier l'état de l'app", moduleID: nil)
+        QuoPrepStep(id: "planning", title: "Vérifier les semaines autour", moduleID: nil)
     ]
 
     /// L'autocollant de l'étape sur la valise.
@@ -302,9 +300,7 @@ enum QuoPrepRules {
         case "blocked": return "calendar.badge.minus"
         case "vacation": return "moon.zzz.fill"
         case "employer": return "envelope.fill"
-        case "planning": return "calendar"
-        case "export": return "square.and.arrow.up"
-        default: return "checkmark.shield.fill"
+        default: return "calendar"
         }
     }
 
@@ -355,13 +351,19 @@ enum QuoPrepRules {
         return steps(active: active).filter { !data.done.contains($0.id) }.count
     }
 
+    /// « Prévenir ton employeur, vérifier les semaines autour. »
+    static func leftText(_ data: QuoPrepData, active: Set<String>) -> String {
+        let left: [String] = steps(active: active).filter { !data.done.contains($0.id) }.map { $0.title }
+        return left.enumerated().map { $0.offset == 0 ? $0.element : $0.element.prefix(1).lowercased() + $0.element.dropFirst() }.joined(separator: ", ") + "."
+    }
+
     /// Un rappel à 18:00 trois jours avant le départ.
     static func reminder(_ data: QuoPrepData, active: Set<String>, now: Date, calendar: Calendar) -> [ModuleReminder] {
         guard let departure = data.departure, remaining(data, active: active) > 0,
               let day = calendar.date(byAdding: .day, value: -3, to: departure),
               let date = QuoText.date(on: day, minutes: 18 * 60, calendar: calendar), date > now else { return [] }
         return [ModuleReminder(key: "depart", date: date, title: "Tu pars dans 3 jours",
-                               body: "Il te reste des trucs à préparer, jette un œil à ta liste.")]
+                               body: leftText(data, active: active))]
     }
 
     static func employerMessage(departure: Date?, calendar: Calendar) -> String {

@@ -341,8 +341,6 @@ struct VacationPrepView: View {
     private func stepDestination(_ step: QuoPrepStep) -> some View {
         switch step.id {
         case "planning": PlanningView()
-        case "export": ReglagesView()
-        case "state": DiagnosticView()
         default: ModuleScreenHost(moduleID: step.moduleID ?? step.id)
         }
     }
