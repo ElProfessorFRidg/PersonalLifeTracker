@@ -310,7 +310,8 @@ struct AskTopics {
 
     private static let hollow: Set<String> = ["faire", "fais", "fait", "faut", "veux", "veut", "voudrais", "peux", "peut", "dois", "doit", "suis", "etre", "avoir", "avec", "sans", "comment", "pourquoi",
                                               "combien", "quand", "quel", "quelle", "quoi", "mais", "plus", "moins", "tout", "tous", "bien", "aussi", "encore", "cette", "mois", "semaine", "jour", "jours",
-                                              "annee", "aujourd", "demain", "hier", "soir", "matin", "heure", "heures", "mange", "beau", "job", "taf", "travail", "boulot"]
+                                              "annee", "aujourd", "demain", "hier", "soir", "matin", "heure", "heures", "mange", "beau", "job", "taf", "travail", "boulot",
+                                              "regler", "changer", "modifier", "activer", "desactiver", "ouvrir", "gerer", "mettre", "cherche", "trouver", "pour", "avec", "dans"]
 
     /// La fonction qui répond le mieux aux mots de la question. Nil : rien d'assez proche.
     static func closest(_ question: String) -> ModuleDefinition? {
@@ -322,7 +323,9 @@ struct AskTopics {
             let count: Int = words.filter { SearchWords.finds(parts: [$0], in: known) }.count
             if count > (best?.count ?? 0) { best = (module, count) }
         }
-        return best?.module
+        // Un mot sur deux ou moins : « le code c'est combien » n'est pas Face ID.
+        guard let found = best, found.count * 2 > words.count else { return nil }
+        return found.module
     }
 
     /// « J'ai pas compris » devient « C'est dans « Pourboires » » quand un écran en parle.

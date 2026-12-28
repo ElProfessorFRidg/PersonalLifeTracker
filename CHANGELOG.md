@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Demande-moi pour les lycéens et étudiants : sans taf noté, « je finis à quelle heure demain ? » parle des cours, « j'ai cours vendredi ? » du vendredi qui vient. Et des réponses sur le permis à 17 ans, le prix du code, le pass Culture, la convention de stage, les cours particuliers et le baby-sitting. Une question pas comprise n'envoie plus vers un écran sans rapport.
 - Dit en une phrase : « je bosse comme d'habitude ce week-end » pose tes créneaux habituels, « 3 pourboires de 5 € » compte 15 €, « anniversaire de Tom le 12 » trouve le prochain 12, « 432 € de paie » note ta paie.
 - « Je suis libre samedi ? » sans planning rentré : si tu bosses tous les samedis, l'app le dit au lieu de répondre « Oui, rien de prévu ». Les créneaux pour réviser ou faire un devoir évitent aussi ces heures-là, et l'Accueil montre ton prochain créneau d'habitude plutôt que « Rien de prévu ».
 - Demande-moi comprend mieux l'orthographe des SMS : « jveux gagner 200e », « jai fais cb samedi dernier », « on ma pas payer mes heures sup », « mon boss me crie dessus ».

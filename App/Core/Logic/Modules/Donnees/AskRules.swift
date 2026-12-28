@@ -73,7 +73,7 @@ enum AskRules {
         // « Il me reste combien de CP ? »
         let asked: [String] = DonneesText.words(question).map { $0 == "cp" ? "conges" : $0 }
         if asked.isEmpty { return unknown }
-        let words: [String] = AskReading.turned(AskShort.full(asked, now: now, calendar: calendar).map { DonneesText.words($0) } ?? asked)
+        let words: [String] = AskStudent.said(AskReading.turned(AskShort.full(asked, now: now, calendar: calendar).map { DonneesText.words($0) } ?? asked), facts: facts, classes: classes)
         let folded: String = words.joined(separator: " ")
         if let help = AskRights.grave(folded) { return help }
         if let how = AskHow.answer(words, folded: folded) { return how }
@@ -187,13 +187,14 @@ enum AskRules {
         if words.contains("code"), DonneesText.hasStem(words, ["exam", "passe"]), DonneesText.hasStem(words, ["quand", "date", "heure"]) {
             return AskAnswer(text: "Je l'ai pas. Écris « code mardi 14h », c'est noté.", basis: nil, understood: true, moduleID: Driving.moduleID)
         }
+        if let homework = homework, let test = Homeworks.test(words, items: homework, now: now, calendar: calendar) { return test }
+        if let student = AskStudent(words: words, folded: folded, facts: facts, now: now, calendar: calendar).answer() { return student }
         if DonneesText.hasStem(words, ["permis", "conduite", "conduire"]) || folded.contains("auto ecole") {
             return AskAnswer(text: Driving.answer(driving, now: now, calendar: calendar), basis: nil, understood: true, moduleID: Driving.moduleID)
         }
         if [" a faire ", " ma liste ", " dois faire ", " ma todo ", " mes todos ", " to do ", " mes taches "].contains(where: { (" " + folded + " ").contains($0) }), !DonneesText.hasStem(words, ["devoir", "maths"]), !words.contains("si"), !words.contains("combien") {
             return AskAnswer(text: Todos.answer(todos, now: now, calendar: calendar), basis: nil, understood: true, moduleID: Todos.moduleID)
         }
-        if let homework = homework, let test = Homeworks.test(words, items: homework, now: now, calendar: calendar) { return test }
         if let homework = homework, DonneesText.hasStem(words, ["devoir"]) || (words.contains("rendre") && !words.contains("me")) {
             return Homeworks.answer(question, items: homework, now: now, calendar: calendar)
         }
@@ -257,8 +258,10 @@ enum AskRules {
             return AskAnswer(text: "Pas noté. Écris sa date, je compte les jours.", basis: nil, understood: true, moduleID: "big_day")
         }
         if let special = ask.special() { return special }
-        let past: Bool = (words.contains("ai") || words.contains("etais")) && !words.contains("demain")
-        let topic: Bool = words.contains("cours") || DonneesText.hasStem(words, ["boss", "travail", "taf", "boulot", "fac", "etudi", "revis", "fini", "termin", "commenc"])
+        // « J'ai cours vendredi ? » parle du vendredi qui vient.
+        let isPlan: Bool = ["j ai cours", "j ai classe", "j ai taf", "j ai boulot"].contains(where: { folded.contains($0) }) && !words.contains("dernier") && !words.contains("combien") && !words.contains("hier")
+        let past: Bool = (words.contains("ai") || words.contains("etais")) && !words.contains("demain") && !isPlan
+        let topic: Bool = words.contains("cours") || words.contains("fac") || DonneesText.hasStem(words, ["boss", "travail", "taf", "boulot", "etudi", "revis", "fini", "termin", "commenc"])
         let isFollowUp: Bool = ask.onlyNamesAPeriod
         if words.contains("combien") || (hoursNamed && !asksWhen) || (past && (topic || words.contains("fait"))) || isFollowUp {
             // « Combien j'ai mangé » : aucun mot connu, donc pas de réponse à côté.
