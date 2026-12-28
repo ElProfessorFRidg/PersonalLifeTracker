@@ -288,7 +288,11 @@ enum VoiceRules {
             let all: [SessionFact] = facts.sessions.filter { calendar.isDate($0.start, inSameDayAs: day) && $0.start <= now && (!isMorning || $0.start < noon) }
             // Cours et taf le même jour : « j'ai bossé 6h hier » parle du taf.
             let said: [SessionFact] = activity(words).map { (one: ActivityType) in all.filter { $0.activity == one } } ?? []
-            return said.last ?? all.last
+            if let found = said.last ?? all.last { return found }
+            // « Ce matin j'ai fini à 1 h » : la nuit commencée la veille, finie ce jour-là ou encore en cours.
+            guard DonneesText.hasStem(words, ["fini", "termin"]) else { return nil }
+            let midnight: Date = calendar.startOfDay(for: day)
+            return facts.sessions.last(where: { $0.start < midnight && ($0.end ?? now) > midnight && calendar.isDate($0.end ?? now, inSameDayAs: day) })
         }
         if let running = facts.running { return running }
         return facts.sessions.last(where: { $0.start <= now && now.timeIntervalSince($0.start) <= 36 * 3600 })
@@ -313,10 +317,14 @@ enum VoiceRules {
     /// « J'ai commencé à 9h », et rien ne tourne : la session d'hier n'y est pour rien, celle de maintenant part de 9 h.
     private static func begin(_ clock: Clock, words: [String], facts: AppFacts, now: Date, calendar: Calendar) -> VoiceChange? {
         let today: Date = calendar.startOfDay(for: now)
-        if let named = namedDay(words, now: now, calendar: calendar), named != today { return nil }
+        let isNight: Bool = calendar.component(.hour, from: now) < 6
+        let yesterday: Date = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+        if let named = namedDay(words, now: now, calendar: calendar), named != today, !(isNight && named == yesterday) { return nil }
         guard facts.running == nil, !facts.sessions.contains(where: { $0.start >= today || ($0.end ?? now) > today }) else { return nil }
         let starts: [Date] = readings(clock, words: words).map { at($0, on: today, calendar: calendar) }
-        guard let start = starts.last(where: { $0 < now }), now.timeIntervalSince(start) <= 12 * 3600 else { return nil }
+        // À 0 h 30, « j'ai commencé à 20 h » : hier soir.
+        let evening: [Date] = isNight ? readings(clock, words: words).map { at($0, on: yesterday, calendar: calendar) }.filter { isFree(start: $0, end: now, except: nil, facts: facts, now: now) } : []
+        guard let start = starts.last(where: { $0 < now }) ?? evening.last, now.timeIntervalSince(start) <= 12 * 3600 else { return nil }
         let kind: ActivityType = AskRules.activity(words)
         return VoiceChange(sessionID: nil, action: .begin(start: start, activity: kind),
                            summary: "Je démarre ta session de \(kind.title.lowercased()) à \(Formatting.clock(start, calendar: calendar)) ?")

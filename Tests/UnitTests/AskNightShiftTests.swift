@@ -35,6 +35,23 @@ final class AskNightShiftTests: XCTestCase {
         XCTAssertEqual(ask("je bosse aujourd'hui", now: at(13, 9)), "Mercredi 13 janvier : de 21:00 à 05:00.")
     }
 
+    /// Les corrections dites autour de minuit visent la nuit de taf, jamais une suppression.
+    func testSpokenCorrectionsAroundMidnight() {
+        func said(_ text: String, _ sessions: [SessionFact], _ now: Date) -> String {
+            var facts: AppFacts = AppFacts()
+            facts.sessions = sessions
+            guard case .change(let change) = VoiceRules.parse(text, facts: facts, now: now, calendar: cal) else { return "" }
+            return change.summary
+        }
+        let night: [SessionFact] = [SessionFact(start: at(12, 21), end: at(13, 5))]
+        XCTAssertEqual(said("ce matin j'ai fini à 4h", night, at(13, 9)), "Je mets la fin de ta session de taf du mardi 12 janvier à 04:00 ?")
+        XCTAssertEqual(said("j'ai pas bossé aujourd'hui", night, at(13, 9)), "")
+        XCTAssertEqual(said("j'ai commencé à 20h", [], at(13, 0)), "Je démarre ta session de taf à 20:00 ?")
+        XCTAssertEqual(said("j'ai commencé à 21h hier", [], at(13, 1)), "Je démarre ta session de taf à 21:00 ?")
+        // Déjà une session à ces heures-là : rien n'est démarré par-dessus.
+        XCTAssertEqual(said("j'ai commencé à 20h", [SessionFact(start: at(12, 18), end: at(12, 23))], at(13, 1)), "Je mets le début de ta session de taf du mardi 12 janvier à 20:00 ?")
+    }
+
     func testTheMorningAfter() {
         XCTAssertEqual(ask("combien j'ai fait aujourd'hui", now: at(13, 9)), "8 h cette nuit.")
         XCTAssertEqual(ask("j'ai fini à quelle heure", now: at(13, 9)), "05:00.")
