@@ -3,6 +3,7 @@ import SwiftUI
 /// Module bac_grade : tape tes notes, chaque case vide affiche celle qu'il te faut.
 struct BacGradeView: View {
     @Environment(\.palette) private var palette
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @State private var grades: BacGrades
     /// Ce qui est tapé, même si ce n'est pas encore une note.
     @State private var texts: [String: String]
@@ -223,10 +224,23 @@ struct BacGradeView: View {
     }
 
     private func remove(_ id: String) {
+        guard let index = grades.options.firstIndex(where: { $0.id == id }) else { return }
+        let option: BacGrades.Option = grades.options[index]
+        let note: Double? = grades.notes[id]
         withAnimation(.snappy) {
             grades.options.removeAll { $0.id == id }
             grades.notes[id] = nil
             texts[id] = nil
+        }
+        undoCenter?.register(message: "Option retirée") {
+            var fresh: BacGrades = BacGrades.load()
+            fresh.options.insert(option, at: min(index, fresh.options.count))
+            fresh.notes[id] = note
+            fresh.save()
+            withAnimation(.snappy) {
+                grades = fresh
+                texts[id] = note.map { BacRules.text($0) }
+            }
         }
     }
 }
