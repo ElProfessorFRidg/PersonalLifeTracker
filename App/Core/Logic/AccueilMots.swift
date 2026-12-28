@@ -349,7 +349,7 @@ enum AccueilMots {
         case .earlyTomorrow(let at):
             return ["Ça commence à \(at) demain, bonne nuit.", "Demain \(at), pense au réveil.", "C'est tôt demain, \(at). Repose-toi."]
         case .done(let minutes, let gap):
-            return doneVariants(minutes, gap: gap, isEvening: calendar.component(.hour, from: now) >= 17)
+            return doneVariants(minutes, gap: gap, hour: calendar.component(.hour, from: now))
         case .nightDone:
             return ["Nuit finie. Volets fermés, téléphone loin.", "T'as fait ta nuit, va dormir tranquille.", "Les autres se lèvent, toi tu vas te coucher.",
                     "Bonne nuit, même s'il fait jour."]
@@ -389,11 +389,13 @@ enum AccueilMots {
         }
     }
 
-    private static func doneVariants(_ minutes: Int, gap: HoursGap?, isEvening: Bool) -> [String] {
-        let rest: String = isEvening ? "de ta soirée" : "du reste de ta journée"
+    private static func doneVariants(_ minutes: Int, gap: HoursGap?, hour: Int) -> [String] {
+        let rest: String = hour >= 17 ? "de ta soirée" : "du reste de ta journée"
         let today: String = hours(minutes)
         var list: [String] = ["\(today) aujourd'hui, bien joué.", "C'est fait. Profite \(rest).", "Journée pliée, repose-toi bien.",
                               "\(today) de plus au compteur.", "Voilà une bonne chose de faite.", "T'as assuré aujourd'hui."]
+        // Fini après minuit : on parle de la nuit, pas de la journée qui commence.
+        if hour < 5 { list = ["\(today) cette nuit, bien joué.", "C'est fait. Au lit.", "Service plié, dors bien.", "\(today) de plus au compteur.", "Voilà une bonne chose de faite.", "T'as assuré ce soir."] }
         switch gap {
         case .even?: list[4] = "Pile ton contrat cette semaine, joli."
         case .more(let extra)?: list[4] = "Déjà \(hours(extra)) en plus cette semaine."

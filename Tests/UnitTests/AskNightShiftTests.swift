@@ -52,6 +52,23 @@ final class AskNightShiftTests: XCTestCase {
         XCTAssertEqual(said("j'ai commencé à 20h", [SessionFact(start: at(12, 18), end: at(12, 23))], at(13, 1)), "Je mets le début de ta session de taf du mardi 12 janvier à 20:00 ?")
     }
 
+    /// Rentré après minuit : l'Accueil dit tout le service, pas ses vingt dernières minutes.
+    func testTheHomeScreenCountsTheWholeNight() {
+        var facts: AppFacts = AppFacts()
+        facts.shifts = [ShiftFact(start: at(12, 20), end: at(13, 1))]
+        facts.sessions = [SessionFact(start: at(12, 20), end: at(13, 1))]
+        let now: Date = makeDate(cal, 2027, 1, 13, 1, 40)
+        XCTAssertEqual(AccueilRules.lateNight(facts, now: now, calendar: cal)?.countedMinutes(base: facts.base, now: now, calendar: cal), 300)
+        XCTAssertTrue(AccueilRules.isDayDone(facts, now: now, calendar: cal))
+        XCTAssertNil(AccueilRules.lateNight(facts, now: at(13, 9), calendar: cal))
+        var input: MotsInput = MotsInput(now: now, calendar: cal)
+        input.doneMinutes = 300
+        XCTAssertEqual(AccueilMots.variants(AccueilMots.moment(input), now: now, calendar: cal).first, "5\u{00A0}h cette nuit, bien joué.")
+        // Encore en service : la session en cours garde la main.
+        facts.sessions[0].end = nil
+        XCTAssertNil(AccueilRules.lateNight(facts, now: now, calendar: cal))
+    }
+
     func testTheMorningAfter() {
         XCTAssertEqual(ask("combien j'ai fait aujourd'hui", now: at(13, 9)), "8 h cette nuit.")
         XCTAssertEqual(ask("j'ai fini à quelle heure", now: at(13, 9)), "05:00.")

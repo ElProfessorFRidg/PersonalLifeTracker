@@ -5,6 +5,7 @@
 ### 28 décembre
 - Rejouer ma journée : après minuit, la session commencée la veille est bien là.
 - Demande-moi : pendant un service de nuit, les questions posées après minuit parlent de ce service.
+- Accueil : rentré après minuit, tu vois tout ton service (« Taf cette nuit »), plus seulement ce qui dépasse minuit.
 - Corriger en parlant : « ce matin j'ai fini à 1h » et « j'ai commencé à 20h », dits après minuit, sont compris.
 - Lieux : une croix sur chaque endroit repéré, « Aucun, juste un endroit » dans sa fiche. En voyage loin de chez toi, l'app ne demande plus rien, et « Tu habites ici ? » refusé ne revient pas pendant un mois.
 - Chaque question de l'app a un vrai non, et la réponse compte partout : dite sur l'Accueil, elle ne revient pas dans Sessions ni dans les notifications.

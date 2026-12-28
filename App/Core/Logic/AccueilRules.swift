@@ -139,11 +139,19 @@ enum AccueilRules {
         return (title: next, figure: String(day.prefix(1)).uppercased() + String(day.dropFirst()), caption: range(slot, calendar: calendar))
     }
 
+    /// Rentré à 0 h 20 d'un service commencé la veille : jusqu'à 5 h, c'est ce service entier qui se lit, pas ses vingt dernières minutes.
+    static func lateNight(_ facts: AppFacts, now: Date, calendar: Calendar) -> SessionFact? {
+        guard calendar.component(.hour, from: now) < 5, let night = AskNight.current(facts, now: now, calendar: calendar), night.end != nil, night.isConfirmed else { return nil }
+        return night
+    }
+
     /// Tout ce qui était prévu aujourd'hui est fini, et t'as bossé : redémarrer n'est plus l'action du jour. Sans planning, on ne sait pas.
     static func isDayDone(_ facts: AppFacts, now: Date, calendar: Calendar) -> Bool {
-        let planned: [ShiftFact] = facts.shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: now) }
+        // Une nuit commencée hier et finie ce matin compte pour aujourd'hui.
+        let midnight: Date = calendar.startOfDay(for: now)
+        let planned: [ShiftFact] = facts.shifts.filter { $0.activity == .work && ($0.end > midnight && $0.start < now || calendar.isDate($0.start, inSameDayAs: now)) }
         guard !planned.isEmpty, planned.allSatisfy({ $0.end <= now }) else { return false }
-        return facts.sessions.contains { (one: SessionFact) -> Bool in one.activity == .work && one.end.map { $0 <= now && calendar.isDate(one.start, inSameDayAs: now) } == true }
+        return facts.sessions.contains { (one: SessionFact) -> Bool in one.activity == .work && one.end.map { $0 <= now && $0 > midnight } == true }
     }
 
     /// « Démarrer le taf ». Le nom du lieu seulement quand il y en a plusieurs du même type.

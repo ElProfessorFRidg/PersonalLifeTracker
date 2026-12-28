@@ -14,6 +14,8 @@ struct AccueilData {
     let summary: String
     let work: ActivityDayTotal
     let study: ActivityDayTotal
+    /// Le service entier quand il vient de finir après minuit, nil sinon.
+    let nightSeconds: Int?
     let idle: AccueilIdle
     let week: AccueilWeek
     /// Prévu la semaine prochaine, nil sans rien au planning.
@@ -88,9 +90,11 @@ struct AccueilData {
         let study: ActivityDayTotal = DaySummary.total(activity: .education, day: now, inputs: confirmed, base: facts.base, now: now, calendar: calendar)
         self.work = work
         self.study = study
+        let nightSeconds: Int? = AccueilRules.lateNight(facts, now: now, calendar: calendar).map { $0.countedMinutes(base: facts.base, now: now, calendar: calendar) * 60 }
+        self.nightSeconds = nightSeconds
         // « Non » à « Tu y es ? » : le créneau n'attend plus rien.
         let refused: Set<String> = Set(PlannedWorkDismissals.decode(UserDefaults.standard.data(forKey: PlannedWorkDismissals.key) ?? Data()).keys)
-        idle = AccueilRules.idle(slots: slots.filter { !$0.isRefused(refused) }, sessions: facts.sessions, workSeconds: work.seconds, studySeconds: study.seconds,
+        idle = AccueilRules.idle(slots: slots.filter { !$0.isRefused(refused) }, sessions: facts.sessions, workSeconds: nightSeconds ?? work.seconds, studySeconds: study.seconds,
                                  tracksClasses: AccueilRules.tracksClasses(facts, now: now),
                                  now: now, calendar: calendar)
         var current: AccueilWeek = AccueilRules.week(facts: facts, confirmed: confirmed, now: now, calendar: calendar)

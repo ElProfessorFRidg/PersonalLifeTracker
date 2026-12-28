@@ -92,10 +92,11 @@ struct AccueilDial: View {
         case .next(let slot):
             slotLink(AccueilRules.centerText(slot, name: data.name(slot), now: data.now, calendar: data.calendar), slot: slot)
         case .total(let activity, let seconds):
-            idleTitle("\(activity.title) aujourd'hui", activity: activity)
+            let isNight: Bool = activity == .work && data.nightSeconds != nil
+            idleTitle("\(activity.title) \(isNight ? "cette nuit" : "aujourd'hui")", activity: activity)
             PLTHeroFigure(Formatting.duration(seconds: seconds))
             PLTHeroCaption(isRough ? AccueilDial.rest : lastRange(activity))
-            if !isRough, !hidesMoney, activity == .work, let cents = data.todayNetCents, cents > 0 {
+            if !isRough, !hidesMoney, !isNight, activity == .work, let cents = data.todayNetCents, cents > 0 {
                 PLTHeroCaption("≈ \(settings.formatMoney(PayMath.units(fromCents: cents))) net")
             }
         case .nothing:
