@@ -504,6 +504,19 @@ final class PaieModulesTests: XCTestCase {
         XCTAssertEqual(hours([d(2026, 11, 18, 8, 0), d(2026, 12, 1, 8, 0)]), [])
     }
 
+    /// Le créneau type d'un dimanche : le tien, pas 9 h à 15 h pour tout le monde.
+    func testTheTypicalSundayComesFromYourHours() {
+        XCTAssertNil(ArgentPremiumPlanner.typical(job: job([]), now: d(2026, 11, 12), calendar: cal))
+        let weekdays: [PaySessionInput] = [3, 5, 10].map { session(d(2026, 11, $0, 17, 50), d(2026, 11, $0, 21, 0)) }
+        let evening = ArgentPremiumPlanner.typical(job: job(weekdays), now: d(2026, 11, 12), calendar: cal)
+        XCTAssertEqual(evening?.startHour, 18)
+        XCTAssertEqual(evening?.hours, 3)
+        // Le 8 novembre 2026 est un dimanche.
+        let sunday = ArgentPremiumPlanner.typical(job: job(weekdays + [session(d(2026, 11, 8, 10, 0), d(2026, 11, 8, 17, 0))]), now: d(2026, 11, 12), calendar: cal)
+        XCTAssertEqual(sunday?.startHour, 10)
+        XCTAssertEqual(sunday?.hours, 7)
+    }
+
     /// Ton choix passe avant la fiche. Sans choix ni fiche, ce sont tes heures.
     func testYourChoiceComesBeforeThePayslip() {
         let slips: ArgentPayslipData = ArgentPayslipData(slips: ["a|2026-10": ArgentPayslip(paidMinutes: 3380)])

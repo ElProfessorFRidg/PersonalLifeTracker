@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Primes à venir : le créneau compté pour un dimanche ou un férié est le tien, d'après tes trois derniers mois, plus 9 h à 15 h pour tout le monde.
 - « Combien j'ai gagné avec les pourboires » donne la paie, et les pourboires à côté. « C'était pas moi hier », « j'étais pas là hier » proposent d'enlever la session.
 - « Ton prénom ? » sur l'Accueil a sa croix.
 - Fin de mois : un créneau noté loin devant n'efface plus les semaines vides d'avant, comptées d'après tes jours habituels.

@@ -90,6 +90,10 @@ struct EchSwapView: View {
                            isOn: Calendar.current.isDate(slot.start, inSameDayAs: date) && length == minutes(slot)) { fill(slot) }
                 }
             }
+            .onChange(of: date) { _, day in
+                // Une date choisie à la main : la durée du créneau que t'as ce jour-là.
+                if edited == nil, let slot = slots.first(where: { Calendar.current.isDate($0.start, inSameDayAs: day) }) { length = minutes(slot) }
+            }
         }
     }
 

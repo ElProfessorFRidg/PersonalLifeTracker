@@ -498,6 +498,19 @@ struct ArgentSpecialDay: Equatable {
 }
 
 enum ArgentPremiumPlanner {
+    /// Ton créneau type un dimanche ou un férié, d'après tes trois derniers mois. Aucun ce jour-là : tes autres jours. Nil sans session.
+    static func typical(job: ArgentJob, now: Date, calendar: Calendar) -> (startHour: Int, hours: Int)? {
+        let from: Date = calendar.date(byAdding: .month, value: -3, to: now) ?? now
+        let done: [PaySessionInput] = job.sessions.filter { $0.isConfirmed && $0.end != nil && $0.start >= from && $0.start <= now }
+        let special: [PaySessionInput] = done.filter { calendar.component(.weekday, from: $0.start) == 1 || SchoolCalendarRules.isPublicHoliday($0.start, calendar: calendar) }
+        let list: [PaySessionInput] = special.isEmpty ? done : special
+        if list.isEmpty { return nil }
+        // Un quart d'heure d'avance : 8:50 compte pour 9 h.
+        let starts: [Int] = list.map { calendar.component(.hour, from: $0.start.addingTimeInterval(15 * 60)) }.sorted()
+        let lengths: [Int] = list.map { Int((($0.end ?? $0.start).timeIntervalSince($0.start) / 3600).rounded()) }.sorted()
+        return (starts[starts.count / 2], min(12, max(1, lengths[lengths.count / 2])))
+    }
+
     /// Dimanches et fériés à venir. Un jour où tu travailles compte tes vraies heures, les autres un créneau type.
     static func days(from now: Date, count: Int, startHour: Int, hours: Int, job: ArgentJob, config: ArgentConfig,
                      calendar: Calendar) -> [ArgentSpecialDay] {

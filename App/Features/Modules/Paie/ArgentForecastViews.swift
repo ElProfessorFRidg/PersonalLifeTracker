@@ -148,14 +148,18 @@ struct ArgentPremiumPlannerView: View {
 private struct ArgentPremiumBody: View {
     @Environment(AppSettings.self) private var settings
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
-    @AppStorage("plt.premium_planner.startHour") private var startHour: Int = 9
-    @AppStorage("plt.premium_planner.hours") private var hours: Int = 6
+    @AppStorage("plt.premium_planner.startHour") private var chosenStart: Int?
+    @AppStorage("plt.premium_planner.hours") private var chosenHours: Int?
     let ctx: ArgentContext
     @State private var chosen: Set<Date> = []
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
 
     var body: some View {
+        // Tes réglages, sinon tes horaires d'habitude.
+        let usual: (startHour: Int, hours: Int)? = ArgentPremiumPlanner.typical(job: ctx.job, now: ctx.now, calendar: ctx.calendar)
+        let startHour: Int = chosenStart ?? usual?.startHour ?? 9
+        let hours: Int = chosenHours ?? usual?.hours ?? 6
         let days: [ArgentSpecialDay] = ArgentPremiumPlanner.days(from: ctx.now, count: 60, startHour: startHour, hours: hours,
                                                                  job: ctx.job, config: ctx.config, calendar: ctx.calendar)
         let mine: [ArgentSpecialDay] = days.filter { !$0.planned.isEmpty }
@@ -171,8 +175,8 @@ private struct ArgentPremiumBody: View {
             ArgentNote("Estimation selon " + ConventionPackName.spoken(ctx.config.packName) + ", hors Alsace-Moselle. À vérifier.")
         }, settings: {
             PLTCard {
-                PLTStepperRow("Début", valueText: "\(startHour) h", value: $startHour, in: 0...23, wraps: true)
-                PLTStepperRow("Durée", valueText: "\(hours) h", value: $hours, in: 1...12)
+                PLTStepperRow("Début", valueText: "\(startHour) h", value: Binding(get: { startHour }, set: { chosenStart = $0 }), in: 0...23, isKnown: chosenStart == nil && usual != nil, wraps: true)
+                PLTStepperRow("Durée", valueText: "\(hours) h", value: Binding(get: { hours }, set: { chosenHours = $0 }), in: 1...12, isKnown: chosenHours == nil && usual != nil)
             }
         })
     }
