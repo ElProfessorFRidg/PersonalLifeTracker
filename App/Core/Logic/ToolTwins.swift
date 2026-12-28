@@ -10,7 +10,11 @@ enum ToolTwins {
         "battery_recovery": ["reliability_center", "clock_check"],
         "clock_check": ["reliability_center"],
         "icloud": ["folder_backup"],
-        "nfc": ["backup_signals"]
+        "nfc": ["backup_signals"],
+        "data_trust": ["reliability_center"],
+        "low_period_alert": ["load_forecast"],
+        "end_prediction": ["end_of_day_countdown"],
+        "share_import": ["planning_ocr"]
     ]
 
     static func visible(_ ids: Set<String>) -> Set<String> {

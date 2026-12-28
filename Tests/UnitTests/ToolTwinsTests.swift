@@ -10,6 +10,14 @@ final class ToolTwinsTests: XCTestCase {
         XCTAssertEqual(ToolTwins.visible(["clock_check", "battery_recovery"]), ["clock_check"])
     }
 
+    /// Une tuile en moins, seulement si l'écran gardé mène à l'autre.
+    func testTheKeptScreenLeadsToTheHiddenOne() {
+        XCTAssertTrue(ToolLinks.table["load_forecast"]?.contains("low_period_alert") == true)
+        XCTAssertTrue(ToolLinks.table["end_of_day_countdown"]?.contains("end_prediction") == true)
+        XCTAssertEqual(ToolTwins.visible(["planning_ocr", "share_import"]), ["planning_ocr"])
+        XCTAssertEqual(ToolTwins.visible(["reliability_center", "data_trust"]), ["reliability_center"])
+    }
+
     /// Aucune fonction ne peut disparaître : celle qui remplace existe et reste visible.
     func testNothingIsLost() {
         let known: Set<String> = Set(ModuleRegistry.all.map { $0.id })
