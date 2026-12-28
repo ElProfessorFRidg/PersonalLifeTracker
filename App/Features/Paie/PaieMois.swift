@@ -224,7 +224,7 @@ struct PaieNetHero: View {
             .contentShape(Rectangle())
             .onTapGesture { if hideAmounts { revealed.toggle() } }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel((mois.receivedCents.map { "Net reçu, \(monthTitle), " + money.exact($0) + ", net estimé, " } ?? "Net estimé, \(monthTitle), ") + money.spoken(net))
+            .accessibilityLabel(spokenLabel(net))
             .accessibilityAddTraits(hideAmounts ? .isButton : [])
             // Un salaire fixe ne monte pas jour après jour.
             if mois.monthly == nil && !mois.curve.isEmpty && !money.isMasked {
@@ -232,6 +232,12 @@ struct PaieNetHero: View {
                              summary: curveSummary(net))
             }
         }
+    }
+
+    private func spokenLabel(_ net: Int) -> String {
+        let estimate: String = money.spoken(net)
+        guard let got = mois.receivedCents, !money.isMasked else { return "Net estimé, \(monthTitle), \(estimate)" }
+        return "Net reçu, \(monthTitle), \(money.exact(got)). Estimé, \(estimate)"
     }
 
     private func curveSummary(_ net: Int) -> String {
