@@ -245,8 +245,8 @@ struct PlanningWeekBar: View {
             let width: CGFloat = proxy.size.width
             HStack(spacing: 0) {
                 palette.chartWork.frame(width: width * CGFloat(Double(summary.doneMinutes) / total))
-                outline(palette.warning).frame(width: width * CGFloat(Double(summary.waitingMinutes) / total))
-                outline(palette.chartWork).frame(width: width * CGFloat(Double(summary.upcomingMinutes) / total))
+                if summary.waitingMinutes > 0 { outline(palette.warning).frame(width: width * CGFloat(Double(summary.waitingMinutes) / total)) }
+                if summary.upcomingMinutes > 0 { outline(palette.chartWork).frame(width: width * CGFloat(Double(summary.upcomingMinutes) / total)) }
                 Spacer(minLength: 0)
             }
             .overlay(alignment: .leading) {
