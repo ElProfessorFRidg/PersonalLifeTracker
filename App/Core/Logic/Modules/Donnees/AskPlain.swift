@@ -227,7 +227,7 @@ struct AskPlain {
             if words.contains("quand") || says("quelle heure") { return reply("J'ai pas les horaires des transports.") }
             return reply("J'ai pas les horaires des transports. Dis-le au taf : le message est prêt.", nil, "work_messages")
         }
-        if words.count <= 5, says("quelle heure", "quand", "prochain", "horaire", "horaires"), !says("je prends", "je dois prendre", "prendre") { return reply("J'ai pas les horaires des transports. Je sais te dire quand partir.", nil, "travel_departure") }
+        if words.count <= 6, says("quelle heure", "quand", "prochain", "horaire", "horaires", "y a un bus", "y a un train", "y a un metro", "y a un tram", "y a un rer"), !says("je prends", "je dois prendre", "prendre") { return reply("J'ai pas les horaires des transports. Je sais te dire quand partir.", nil, "travel_departure") }
         guard says("quelle heure", "quand"), says("je prends", "je dois prendre", "prendre"), let next = facts.shifts.filter({ $0.start > now }).min(by: { $0.start < $1.start }) else { return nil }
         return reply("Tu commences à \(Formatting.clock(next.start, calendar: calendar)) \(DonneesText.day(next.start, calendar: calendar)). J'ai pas les horaires des transports.", nil, "travel_departure")
     }

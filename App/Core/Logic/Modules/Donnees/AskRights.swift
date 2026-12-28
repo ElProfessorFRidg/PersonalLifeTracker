@@ -219,7 +219,7 @@ struct AskRights {
 
     /// « 13e mois », « prime de fin d'année » : jamais dans la loi, souvent dans la convention.
     private func yearBonus() -> AskAnswer? {
-        guard ["j ai une prime", "est ce que j ai une prime", "j ai droit a une prime", "y a une prime", "j aurai une prime", "les primes"].contains(folded) || says("13e mois", "13eme mois", "treizieme mois", "13 e mois", "prime de fin d annee", "prime de noel", "prime d ete", "prime annuelle"), !has("recu", "touche", "eu") || asksRight else { return nil }
+        guard ["j ai une prime", "est ce que j ai une prime", "j ai droit a une prime", "y a une prime", "j aurai une prime", "les primes"].contains(folded) || says("13e mois", "13eme mois", "treizieme mois", "13 e mois", "prime de fin d annee", "prime de noel", "prime noel", "prime d ete", "prime annuelle"), !has("recu", "touche", "eu") || asksRight else { return nil }
         return reply("Pas obligatoire, sauf si ton contrat, ta convention ou l'habitude de ta boîte le prévoit.", "À vérifier", source: "F2301")
     }
 

@@ -7,7 +7,7 @@ enum QuickTyping {
     private static let gluedVowel: Set<String> = ["ai", "arrete", "arrive", "annule", "ajoute", "echange", "avais", "etais", "irai", "aurai", "oublie", "embauche"]
     private static let verbs: Set<String> = ["appeler", "acheter", "aller", "envoyer", "imprimer", "ecrire", "amener", "emmener", "annuler", "arroser", "enlever", "apporter", "avoir", "etre", "ouvrir", "eteindre", "aider", "inscrire"]
     /// « Ma rendu » : un participe après « ma », jamais un nom.
-    private static let given: Set<String> = ["rendu", "rembourse", "prete", "paye", "donne", "file", "avance", "doit", "vire"]
+    private static let given: Set<String> = ["rendu", "rembourse", "prete", "paye", "donne", "file", "avance", "doit", "vire", "pas"]
     private static let short: [String: String] = ["jen": "j'en", "dheure": "d'heure", "dheures": "d'heures", "dy": "d'y", "jy": "j'y", "fe": "fait", "jsp": "je sais pas", "chepa": "je sais pas", "ojd": "aujourd'hui", "jvais": "je vais", "mtn": "maintenant", "jsuis": "je suis", "tjr": "toujours", "tjrs": "toujours", "dja": "déjà", "vrmt": "vraiment",
                                                   "ajd": "aujourd'hui", "auj": "aujourd'hui", "ajrd": "aujourd'hui", "ajdh": "aujourd'hui", "aujourdhui": "aujourd'hui", "ctrl": "contrôle", "controle": "contrôle", "dmn": "demain", "2main": "demain", "dem1": "demain", "2m1": "demain", "vdr": "vendredi",
                                                   "chuis": "je suis", "chui": "je suis", "jsui": "je suis", "jvai": "je vais", "jveu": "je veux", "jpeu": "je peux", "sem": "semaine", "ya": "y a", "koi": "quoi", "kan": "quand", "kand": "quand", "qd": "quand", "kel": "quelle", "kelle": "quelle", "kestu": "qu'est-ce que tu", "tt": "tout", "jme": "je me", "pk": "pourquoi", "pq": "pourquoi", "slmt": "seulement", "cb": "combien", "cmb": "combien", "cbien": "combien", "kombien": "combien", "komb": "combien", "jgagn": "je gagne", "planing": "planning", "plannig": "planning", "pannel": "planning", "conger": "congé", "samdi": "samedi", "dimanch": "dimanche",
@@ -27,13 +27,25 @@ enum QuickTyping {
             let after: String = index + 1 < parts.count ? DonneesText.fold(parts[index + 1]) : ""
             if let long = short[word], !(word == "cb" && index > 0), !(word == "dheure" && (before == "plus" || before == "moins")) {
                 out.append(long)
+            } else if word == "cb", !["en", "par", "ma", "la", "sa", "une"].contains(before), ["de", "d", "d'heure", "d'heures", "dheure", "dheures", "samedi", "dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "hier", "par"].contains(after) || ["a", "à", "fait", "fais", "gagne", "touche", "reste", "de", "coute"].contains(before) {
+                // « 1 pause de cb », « j'ai fait cb samedi ». « Payé en CB » reste une carte.
+                out.append("combien")
+            } else if word == "fais", ["ai", "j'ai", "jai", "g"].contains(before) {
+                out.append("fait")
+            } else if word == "boss", ["mon", "ma", "le", "la", "au", "du"].contains(before) {
+                out.append("chef")
+            } else if word == "payer", before == "pas", index >= 2, ["ma", "m'a", "mont", "m'ont"].contains(DonneesText.fold(parts[index - 2])) {
+                out.append("payé")
+            } else if word.count >= 3, word.count <= 6, word.hasSuffix("e"), word.dropLast().allSatisfy({ $0.isASCII && $0.isNumber }), !["le", "la", "du", "au", "dans"].contains(before), !["mois", "jour", "fois", "heure", "arr", "arrondissement", "etage", "place", "rang", "anniversaire"].contains(after) {
+                // « Je veux gagner 200e ». « Le 20e » est un rang.
+                out.append("\(word.dropLast()) €")
             } else if word.hasPrefix("j"), glued.contains(String(word.dropFirst())) {
                 out.append("je " + part.dropFirst())
             } else if word.hasPrefix("j"), gluedVowel.contains(String(word.dropFirst())) {
                 out.append("j'" + part.dropFirst())
             } else if word.hasPrefix("d"), verbs.contains(String(word.dropFirst())) {
                 out.append("d'" + part.dropFirst())
-            } else if word == "ma", index > 0, !["de", "sur", "avec", "a", "pour", "dans", "c'est", "et", "sous", "avant", "apres"].contains(before), given.contains(after) {
+            } else if word == "ma", index > 0, !["de", "sur", "avec", "a", "pour", "dans", "c'est", "et", "sous", "avant", "apres", "recu", "eu", "touche", "attends", "verse", "voir"].contains(before), given.contains(after) {
                 out.append("m'a")
             } else if word == "h", ["quel", "quelle", "kel", "kelle"].contains(before) {
                 out.append("heure")

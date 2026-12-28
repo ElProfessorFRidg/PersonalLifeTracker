@@ -26,6 +26,18 @@ final class QuickTypingTests: XCTestCase {
         }
     }
 
+    /// L'orthographe des SMS.
+    func testTextMessageSpelling() {
+        XCTAssertEqual(QuickTyping.fixed("jai pa reçu ma paye"), "j'ai pas reçu ma paye")
+        XCTAssertEqual(QuickTyping.fixed("on ma pas payer mes heures sup"), "on m'a pas payé mes heures sup")
+        XCTAssertEqual(QuickTyping.fixed("on ma payé hier"), "on m'a payé hier")
+        XCTAssertEqual(QuickTyping.fixed("mon boss me crie dessus"), "mon chef me crie dessus")
+        XCTAssertEqual(QuickTyping.fixed("jai fais cb samedi dernier"), "j'ai fait combien samedi dernier")
+        XCTAssertEqual(QuickTyping.fixed("payé en cb hier"), "payé en cb hier")
+        XCTAssertEqual(QuickTyping.fixed("je veux gagner 200e"), "je veux gagner 200 €")
+        XCTAssertEqual(QuickTyping.fixed("dans le 20e"), "dans le 20e")
+    }
+
     func testMyPayIsNotAVerb() {
         XCTAssertEqual(QuickTyping.fixed("ma paye tombe quand"), "ma paye tombe quand")
         XCTAssertEqual(QuickTyping.fixed("ma file"), "ma file")
@@ -215,7 +227,7 @@ final class QuickTypingTests: XCTestCase {
 
     func testTextSpeak() {
         XCTAssertEqual(QuickTyping.fixed("jbosse kan"), "je bosse quand")
-        for (typed, wanted) in [("je prends ma pose", "je prends ma pause"), ("rappel moi dappeler maman", "rappelle moi d'appeler maman"), ("je veu economiser 300e", "je veux economiser 300e"),
+        for (typed, wanted) in [("je prends ma pose", "je prends ma pause"), ("rappel moi dappeler maman", "rappelle moi d'appeler maman"), ("je veu economiser 300e", "je veux economiser 300 €"),
                                 ("c koi mes horaire", "c'est quoi mes horaires"), ("met un reveil a 7h", "mets un reveil a 7h"), ("ma pose de vernis samedi", "ma pose de vernis samedi")] {
             XCTAssertEqual(QuickTyping.fixed(typed), wanted)
         }

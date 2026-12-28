@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### 28 décembre
+- Demande-moi comprend mieux l'orthographe des SMS : « jveux gagner 200e », « jai fais cb samedi dernier », « on ma pas payer mes heures sup », « mon boss me crie dessus ».
 - Pourboires : leur total du mois est sur la tuile d'Outils, dans Récaps et dans la page argent du récap du mois, de l'année ou du contrat.
 - Jusqu'à la paie : « À rendre » rappelle ce que tu dois à quelqu'un. Sa tuile dans Outils montre ce que tu peux dépenser par jour, ou le jour de la paie.
 - Accueil, du jeudi au dimanche : tes semaines se ressemblent et la prochaine est vide ? « Ta semaine est prête », deux touchers et elle est au planning. « C'est pas mes horaires » l'arrête pour de bon.
