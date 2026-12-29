@@ -14,6 +14,16 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.2.388",
+          "buildVersion": "388",
+          "marketingVersion": "0.2.388-beta",
+          "date": "2026-12-29T08:44:56Z",
+          "downloadURL": "https://github.com/ElProfessorFRidg/PersonalLifeTracker/releases/download/v0.2.388-beta/PersonalLifeTracker-0.2.388-beta.ipa",
+          "size": 17274785,
+          "minOSVersion": "17.0",
+          "localizedDescription": "- Planning : toucher un créneau montre toute l'équipe du jour, avec les noms en entier et les heures de chacun. Ceux que tu croises passent devant, et changer tes heures dit tout de suite qui sera là. « Voir la journée » ouvre le jour complet.\n- Détail d'un jour et d'une session : tes collègues y sont tous, même une fois la journée faite. Avant, la liste s'arrêtait à « et 3 autres », puis disparaissait.\n- Planning : chaque créneau à venir dit avec qui tu bosses.\n- Équipe : un horaire mal lu sur la photo se dit (« Horaire pas lu : Lina ») au lieu de faire disparaître la personne, et ceux qui ne sont pas prévus sont nommés.\n- Détail d'un jour à venir : plus de barre « Réel » vide."
+        },
+        {
           "version": "0.2.387",
           "buildVersion": "387",
           "marketingVersion": "0.2.387-beta",
