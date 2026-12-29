@@ -89,6 +89,8 @@ struct PlanningSheetHost: ViewModifier {
     let show: (Date) -> Void
     /// Montre la semaine où des créneaux viennent d'être copiés.
     var showWeek: (Date) -> Void = { _ in }
+    /// Ouvre le détail d'un jour. Nil : il est déjà à l'écran.
+    var openDay: ((Date) -> Void)? = nil
     let refresh: () -> Void
 
     func body(content: Content) -> some View {
@@ -137,7 +139,13 @@ struct PlanningSheetHost: ViewModifier {
             PlanningShiftSheet(shift: shift, seen: seen, isWaiting: isWaiting, clash: clash, moves: clash.map { moves($0) } ?? [],
                                prep: ShiftPrep.of(shift.uid, facts: facts, now: now, calendar: PlanningSupport.calendar),
                                apply: { (move: PlanningMove) in if let clash = clash { apply(move, to: clash) } },
-                               open: { (next: PlanningSheet) in route.sheet = next }, swap: swapAction, refresh: refresh)
+                               open: { (next: PlanningSheet) in route.sheet = next }, swap: swapAction,
+                               openDay: openDay.map { (open: @escaping (Date) -> Void) -> (() -> Void) in
+                                   return {
+                                       route.sheet = nil
+                                       open(PlanningSupport.calendar.startOfDay(for: shift.start))
+                                   }
+                               }, refresh: refresh)
         case .edit(let shift, let hours):
             PlanningShiftEditView(shift: shift, defaultDay: shift.start, hours: hours, onSaved: show)
         case .duplicate(let shift):

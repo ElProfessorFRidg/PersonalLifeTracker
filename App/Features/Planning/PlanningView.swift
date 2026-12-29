@@ -48,6 +48,7 @@ private struct PlanningScreen: View {
     /// Nil : à partir de maintenant. Sinon : ce mois-là, en entier.
     @State private var month: Date?
     @State private var showsImport: Bool = false
+    @State private var team: [EchMember] = []
     @State private var showsAllWaiting: Bool = false
     @State private var openedDay: Date? = nil
     @Namespace private var zoom
@@ -81,7 +82,8 @@ private struct PlanningScreen: View {
         }
         .modifier(PlanningSheetHost(route: $route, facts: data.facts, now: data.now, horizon: { data },
                                     moves: { (clash: PlanningClash) in data.moves(for: clash) },
-                                    show: { (_: Date) in }, refresh: refresh))
+                                    show: { (_: Date) in }, openDay: { (day: Date) in openedDay = day }, refresh: refresh))
+        .onAppear { team = TeamImport.known(modules) }
         .navigationDestination(isPresented: $showsImport) { PlanningImportView(week: data.currentWeek) }
         .navigationDestination(item: $openedDay) { (day: Date) in
             // Depuis le mois, la case touchée grandit. Une ligne de liste ouvre l'écran comme d'habitude.
@@ -465,10 +467,17 @@ private struct PlanningScreen: View {
     // MARK: Lignes
 
     private func row(_ item: PlanningRow, isFollowing: Bool = false) -> some View {
-        PlanningRowView(row: item, data: data, isFollowing: isFollowing,
+        PlanningRowView(row: item, data: data, isFollowing: isFollowing, company: company(item),
                         open: { open(item) },
                         tick: { (line: PlanningWeekLine) in tick([line]) })
             .pltSwipeActions(rowActions(item))
+    }
+
+    /// Avec qui, tant que le créneau n'est pas fini. Tout le monde est dans sa feuille.
+    private func company(_ item: PlanningRow) -> String? {
+        guard !team.isEmpty, case .line(let line) = item, line.activity == .work, line.state == .plain || line.state == .running else { return nil }
+        guard let end = line.planned?.end ?? line.end, end > data.now else { return nil }
+        return EchTeamRules.company(team, start: line.planned?.start ?? line.start, end: end)
     }
 
     /// Un créneau pas encore fait se retire sans ouvrir sa feuille.

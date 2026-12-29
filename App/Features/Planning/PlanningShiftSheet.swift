@@ -7,6 +7,7 @@ struct PlanningShiftSheet: View {
     @Environment(\.modelContext) private var context
     @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(ModuleStore.self) private var modules
     @Query private var allShifts: [PlannedShift]
     @Query private var places: [Place]
 
@@ -19,8 +20,11 @@ struct PlanningShiftSheet: View {
     let apply: (PlanningMove) -> Void
     let open: (PlanningSheet) -> Void
     let swap: (() -> Void)?
+    /// Nil quand la feuille s'ouvre déjà depuis ce jour.
+    let openDay: (() -> Void)?
     let refresh: () -> Void
 
+    @State private var team: [EchMember] = []
     @State private var start: Date
     @State private var end: Date
     @State private var asksReason: Bool = false
@@ -30,7 +34,8 @@ struct PlanningShiftSheet: View {
     @State private var isClosed: Bool = false
 
     init(shift: PlannedShift, seen: DateInterval?, isWaiting: Bool, clash: PlanningClash?, moves: [PlanningMove], prep: ShiftPrep = ShiftPrep(),
-         apply: @escaping (PlanningMove) -> Void, open: @escaping (PlanningSheet) -> Void, swap: (() -> Void)?, refresh: @escaping () -> Void) {
+         apply: @escaping (PlanningMove) -> Void, open: @escaping (PlanningSheet) -> Void, swap: (() -> Void)?,
+         openDay: (() -> Void)? = nil, refresh: @escaping () -> Void) {
         // Le jour se change ici : la marge couvre un déplacement de plusieurs semaines.
         _allShifts = Query(FetchDescriptor<PlannedShift>.since(shift.start.addingTimeInterval(-60 * 86_400)))
         self.shift = shift
@@ -42,6 +47,7 @@ struct PlanningShiftSheet: View {
         self.apply = apply
         self.open = open
         self.swap = swap
+        self.openDay = openDay
         self.refresh = refresh
         var line: PlanningWeekLine = PlanningWeekLine(id: "", activity: shift.activity, start: shift.start, end: shift.end, state: .missed, minutes: 0)
         line.seen = isWaiting ? seen : nil
@@ -106,6 +112,7 @@ struct PlanningShiftSheet: View {
                 Button("Annuler", role: .cancel) { }
             }
         }
+        .onAppear { team = TeamImport.known(modules) }
         .interactiveDismissDisabled(!isClosed && !isWaiting && hasChanges)
     }
 
@@ -125,8 +132,11 @@ struct PlanningShiftSheet: View {
                          marks: isWaiting ? [planned.start, planned.end] + (seen.map { [$0.start, $0.end] } ?? []) : [], latest: isWaiting ? Date() : nil)
         PlanningTimeTiles(start: $start, end: $end)
         if let problem = problem { PLTBanner(kind: .error, title: problem) }
+        // L'équipe suit les heures choisies : décaler le créneau montre qui sera là.
+        if shift.activity == .work && end > start { TeamDayCard(team: team, date: start, mine: [ShiftFact(start: start, end: end)]) }
         if !isWaiting && !hasChanges { ShiftPrepGroup(prep: prep, calendar: calendar) }
         PLTListGroup {
+            if let openDay = openDay, !hasChanges || isWaiting { PLTRow(symbol: "calendar.day.timeline.left", title: "Voir la journée", action: openDay) }
             if isSoon { ToolRow("delay_log", title: "Je suis en retard") }
             PLTRow(symbol: "calendar.badge.minus", title: isWaiting ? "J'y étais pas" : "J'y serai pas") { asksReason = true }
             PLTRow(symbol: "plus.square.on.square", title: "Dupliquer") { open(.duplicate(shift)) }

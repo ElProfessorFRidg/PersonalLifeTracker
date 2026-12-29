@@ -11,6 +11,8 @@ struct EchMember: Codable, Equatable, Identifiable {
     var slots: [EchTeamSlot] = []
     /// Lundis des semaines dont on a lu le planning de cette personne.
     var weeks: [Date] = []
+    /// Jours dont la case n'a pas pu être lue : ni là, ni en repos. Nil dans les anciens fichiers.
+    var unread: [Date]? = nil
 }
 
 enum EchTeamRules {
@@ -24,6 +26,7 @@ enum EchTeamRules {
         let end: Date = PlanningRules.shiftWeek(monday, by: 1, calendar: calendar)
         result[index].slots.removeAll { $0.start >= monday && $0.start < end }
         result[index].slots += slots
+        result[index].unread?.removeAll { $0 >= monday && $0 < end }
         if !result[index].weeks.contains(monday) { result[index].weeks.append(monday) }
         return result
     }
@@ -52,6 +55,13 @@ enum EchTeamRules {
             return m.weeks.contains(monday) && !m.slots.contains { calendar.isDate($0.start, inSameDayAs: day) }
         }.map { $0.name }
     }
+
+    /// Personnes sur le planning dont l'horaire de ce jour n'a pas pu être lu.
+    static func unread(_ team: [EchMember], on day: Date, calendar: Calendar) -> [String] {
+        return team.filter { (m: EchMember) -> Bool in
+            (m.unread ?? []).contains { calendar.isDate($0, inSameDayAs: day) } && !m.slots.contains { calendar.isDate($0.start, inSameDayAs: day) }
+        }.map { $0.name }
+    }
 }
 
 /// Une journée de l'équipe : chacun sur sa ligne, toi compris. Pur.
@@ -77,12 +87,16 @@ struct TeamDay: Equatable {
         return length <= 0 ? 0 : min(1, max(0, date.timeIntervalSince(from) / length))
     }
 
-    /// Pour une barre étroite : « 12h-15h30 ».
-    static func shortSpan(_ start: Date, _ end: Date, calendar: Calendar) -> String {
-        return [start, end].map { (date: Date) -> String in
-            let minute: Int = calendar.component(.minute, from: date)
-            return "\(calendar.component(.hour, from: date))h" + (minute == 0 ? "" : String(format: "%02d", minute))
-        }.joined(separator: "-")
+    /// Vrai si tes heures croisent celles de cette personne, même un moment.
+    func isWithYou(_ row: Row) -> Bool {
+        guard !row.isMe, let me = rows.first(where: { $0.isMe }) else { return false }
+        return row.slots.contains { (slot: EchTeamSlot) -> Bool in me.slots.contains { slot.start < $0.end && $0.start < slot.end } }
+    }
+
+    /// Toi et ceux qui croisent tes heures. Un jour sans toi, ou sans personne avec toi : tout le monde.
+    var together: [Row] {
+        let near: [Row] = rows.filter { $0.isMe || isWithYou($0) }
+        return near.contains { !$0.isMe } ? near : rows
     }
 
     init?(team: [EchMember], mine: [ShiftFact], on day: Date, calendar: Calendar) {
@@ -111,7 +125,8 @@ struct TeamDay: Equatable {
     static let relayMinutes: Double = 30
 
     /// Qui est déjà là quand tu arrives, et qui prend ta suite.
-    func relay(calendar: Calendar) -> [String] {
+    /// `isSure` faux : il manque l'horaire de quelqu'un, l'app ne dit pas que tu fermes.
+    func relay(isSure: Bool = true, calendar: Calendar) -> [String] {
         guard let me = rows.first(where: { $0.isMe }), let start = me.slots.first?.start, let end = me.slots.last?.end else { return [] }
         let mates: [Row] = rows.filter { !$0.isMe }
         let there: [String] = mates.filter { $0.slots.contains { $0.start < start && $0.end > start } }.map { $0.name }
@@ -125,7 +140,7 @@ struct TeamDay: Equatable {
             lines.append("\(relay.name) prend la suite à \(Formatting.clock(relay.at, calendar: calendar))")
         } else if !closing.isEmpty {
             lines.append("Encore là quand tu pars : \(closing.joined(separator: ", "))")
-        } else if mates.count >= 2 {
+        } else if mates.count >= 2 && isSure {
             // Une seule personne connue ne dit rien des autres.
             lines.append("Tu fermes")
         }

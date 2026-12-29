@@ -42,6 +42,7 @@ struct SessionDetailView: View {
     @State private var errorMessage: String? = nil
     @State private var addRequest: SessionAddRequest? = nil
     @State private var ticket: ShiftTicket? = nil
+    @State private var team: [EchMember] = []
 
     private var base: CalculationBase { return settings.calculationBase }
     private var calendar: Calendar { return session.calendar }
@@ -59,6 +60,7 @@ struct SessionDetailView: View {
             }
         }
         .closesScreen(when: isGone)
+        .onAppear { team = TeamImport.known(modules) }
     }
 
     private var content: some View {
@@ -218,6 +220,9 @@ struct SessionDetailView: View {
         if !needsAnswer && choices.count > 1 { choiceSection }
         boundTiles(facts: facts, now: now)
         detailSection(facts: facts, now: now)
+        if session.activity == .work {
+            TeamDayCard(team: team, date: session.startDate, mine: [ShiftFact(start: session.startDate, end: max(session.startDate, session.endDate ?? now))])
+        }
         SessionPausesSection(session: session)
         SessionReplacementRow(session: session, facts: facts)
         noteSection

@@ -6,6 +6,12 @@ enum TeamImport {
     static let yes: String = "yes"
     static let no: String = "no"
 
+    /// L'équipe retenue, vide si la fonction est coupée.
+    @MainActor
+    static func known(_ store: ModuleStore) -> [EchMember] {
+        return store.isActive("team_swaps") ? EchStores.team.load(defaultValue: []) : []
+    }
+
     static func store(_ mates: [ScheduleTeamReader.Mate], now: Date = Date(), calendar: Calendar) {
         if mates.isEmpty { return }
         let old: Date = calendar.date(byAdding: .day, value: -60, to: now) ?? now
@@ -13,6 +19,7 @@ enum TeamImport {
         for index in team.indices {
             team[index].slots.removeAll { $0.end < old }
             team[index].weeks.removeAll { $0 < old }
+            team[index].unread?.removeAll { $0 < old }
         }
         EchStores.team.save(team)
     }

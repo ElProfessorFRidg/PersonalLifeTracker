@@ -9,6 +9,8 @@ enum ScheduleTeamReader {
         let weeks: [Date]
         /// Faux si une case de sa ligne n'a pas été lue : un jour vide ne veut alors plus dire « libre ».
         let isComplete: Bool
+        /// Les jours de ces cases : la personne est sur le planning, son horaire reste à voir.
+        var unread: [Date] = []
     }
 
     /// Au-delà, ce n'est plus une équipe : une liste de clients ou de produits.
@@ -33,7 +35,8 @@ enum ScheduleTeamReader {
             if weeks.isEmpty { continue }
             let isShared: Bool = short.filter { $0.caseInsensitiveCompare(short[index]) == .orderedSame }.count > 1
             result.append(Mate(name: isShared ? tidy(rowNames[index]) : short[index], slots: slots, weeks: weeks.sorted(),
-                               isComplete: read.unreadable.isEmpty && slots.count == read.shifts.count))
+                               isComplete: read.unreadable.isEmpty && slots.count == read.shifts.count,
+                               unread: read.unreadable.map { $0.day } + read.shifts.filter { $0.level == .low }.map { $0.day }))
         }
         return result
     }
@@ -48,6 +51,7 @@ enum ScheduleTeamReader {
                                               slots: mate.slots.filter { $0.start >= monday && $0.start < next }, calendar: calendar)
                 if !mate.isComplete, let index = result.firstIndex(where: { $0.name.caseInsensitiveCompare(mate.name) == .orderedSame }) {
                     result[index].weeks.removeAll { $0 == monday }
+                    result[index].unread = (result[index].unread ?? []) + mate.unread.filter { $0 >= monday && $0 < next }
                 }
             }
         }

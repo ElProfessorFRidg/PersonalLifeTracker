@@ -1492,6 +1492,39 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(page)
     }
 
+    /// L'équipe en entier là où un jour s'ouvre : le Planning, le créneau touché, le détail du jour.
+    func test120EquipeDuJour() {
+        let cal: Calendar = PlanningSupport.calendar
+        let before: [EchMember] = EchStores.team.load(defaultValue: [])
+        let day: Date = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: Date())) ?? Date()
+        func at(_ hour: Double) -> Date { return day.addingTimeInterval(hour * 3600) }
+        let hours: [(name: String, from: Double, to: Double)] = [("Karim", 14, 20), ("Zoé", 18, 22), ("Inès B.", 17, 21), ("Paul", 8, 13), ("Marie-Charlotte D.", 19, 21.5)]
+        let monday: Date = PlanningRules.weekStart(for: day, calendar: cal)
+        var team: [EchMember] = hours.map { (one: (name: String, from: Double, to: Double)) -> EchMember in
+            EchMember(name: one.name, slots: [EchTeamSlot(start: at(one.from), end: at(one.to))], weeks: [monday])
+        }
+        team.append(EchMember(name: "Sam", weeks: [monday]))
+        team.append(EchMember(name: "Lina", unread: [day]))
+        EchStores.team.save(team)
+        defer { EchStores.team.save(before) }
+        let modules: ModuleStore = defaultModules
+        modules.setEnabled("team_swaps", true)
+        let week: [ShotResult] = shoot("120-planning-equipe", height: 1100, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(PlanningView().environment(modules))
+        }
+        let whole: [ShotResult] = shoot("120b-jour-equipe", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(PlanningJourView(day: day).environment(modules))
+        }
+        let sheet: [ShotResult] = shoot("120c-creneau-equipe", height: 1300, themes: ShotTheme.twoThemes, navigation: false) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            let known: [PlannedShift] = (try? h.tafPlace.modelContext?.fetch(FetchDescriptor<PlannedShift>())) ?? []
+            guard let shift = known.first(where: { cal.isDate($0.start, inSameDayAs: day) }) else { return AnyView(EmptyView()) }
+            return AnyView(PlanningShiftSheet(shift: shift, seen: nil, isWaiting: false, clash: nil, moves: [], apply: { _ in }, open: { _ in },
+                                              swap: nil, openDay: {}, refresh: {}).environment(modules))
+        }
+        XCTAssertEqual(week.count + whole.count + sheet.count, 6)
+        assertRendered(week + whole + sheet)
+    }
+
     /// Un abonnement sans remboursement : la part de l'employeur, et le message pour la demander.
     func test81Transport() {
         let store: JSONFileStore<ArgentTravelData> = ArgentStore.file("travel_cost")

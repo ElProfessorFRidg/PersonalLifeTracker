@@ -116,6 +116,8 @@ struct PlanningRowView: View {
     let data: PlanningHorizonData
     /// Même jour que la ligne du dessus : la date reste lue par VoiceOver, sans s'écrire deux fois.
     var isFollowing: Bool = false
+    /// « Avec Karim, Zoé ».
+    var company: String? = nil
     let open: () -> Void
     let tick: (PlanningWeekLine) -> Void
 
@@ -297,6 +299,7 @@ struct PlanningRowView: View {
     private func lineTexts(_ line: PlanningWeekLine) -> some View {
         headline(PlanningText.hours(line), isStruck: line.state == .skipped)
         if let name = name(line) { note(name) }
+        if let company = company { note(company) }
         if line.activity == .work, let holiday = SchoolCalendar.holidayName(line.start, calendar: calendar) {
             Label("\(holiday), férié", systemImage: "flag.fill")
                 .font(.footnote.weight(.semibold))

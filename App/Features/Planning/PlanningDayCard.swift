@@ -35,7 +35,6 @@ struct PlanningDayCard: View {
     /// Vrai au Planning : le titre ouvre le détail du jour.
     var linksToDay: Bool = false
     let actions: PlanningDayActions
-    @State private var team: [EchMember] = []
 
     private var calendar: Calendar { return PlanningSupport.calendar }
 
@@ -94,11 +93,6 @@ struct PlanningDayCard: View {
         return !sessions.contains(where: { $0.activity == .work && calendar.isDate($0.startDate, inSameDayAs: day) })
     }
 
-    /// Les collègues qui bossent en même temps.
-    private func company(_ shift: PlannedShift) -> String? {
-        return shift.activity == .work ? EchTeamRules.company(team, start: shift.start, end: shift.end) : nil
-    }
-
     /// Une période bloquée touche ce jour (section 114).
     private var isBlocked: Bool {
         let blocks: [HorBlock] = HorStores.activeBlocks(modules.isActive("blocked_periods"))
@@ -143,7 +137,6 @@ struct PlanningDayCard: View {
                 .padding(.vertical, Theme.Spacing.s)
             }
         }
-        .onAppear { team = modules.isActive("team_swaps") ? EchStores.team.load(defaultValue: []) : [] }
     }
 
     /// Une session sur plusieurs créneaux, ou l'inverse : l'écart se lit sur la journée.
@@ -261,7 +254,7 @@ struct PlanningDayCard: View {
         return HStack(spacing: Theme.Spacing.s) {
             Button(action: { actions.edit(shift) }) {
                 line(item, tag: isMissed ? "rien de noté" : "prévu", isDone: false,
-                     detail: isMissed ? data.seen(shift.uid).map { seenText($0) } : company(shift)).contentShape(Rectangle())
+                     detail: isMissed ? data.seen(shift.uid).map { seenText($0) } : nil).contentShape(Rectangle())
             }
             .buttonStyle(.pltTap)
             .accessibilityHint("Modifier les heures")

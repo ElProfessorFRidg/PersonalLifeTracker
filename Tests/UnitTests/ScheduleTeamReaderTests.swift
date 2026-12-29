@@ -56,6 +56,20 @@ final class ScheduleTeamReaderTests: XCTestCase {
         XCTAssertEqual(EchTeamRules.present(team, start: at(29, 9), end: at(29, 12)), ["Karim"])
     }
 
+    /// Une case illisible se dit, au lieu de faire disparaître la personne ; un planning relu l'efface.
+    func testAnUnreadableCellNamesThePerson() throws {
+        let part: ScheduleTeamReader.Mate = ScheduleTeamReader.Mate(name: "Karim", slots: [EchTeamSlot(start: at(29, 9), end: at(29, 13))],
+                                                                    weeks: [at(28, 0)], isComplete: false, unread: [at(30, 0)])
+        let team: [EchMember] = ScheduleTeamReader.merging([], mates: [part], calendar: cal)
+        XCTAssertEqual(EchTeamRules.unread(team, on: at(30, 12), calendar: cal), ["Karim"])
+        XCTAssertEqual(EchTeamRules.unread(team, on: at(29, 12), calendar: cal), [])
+        let read: [EchMember] = ScheduleTeamReader.merging(team, mates: mates(sheet), calendar: cal)
+        XCTAssertEqual(EchTeamRules.unread(read, on: at(30, 12), calendar: cal), [])
+        // Une équipe retenue avant cette version se relit toujours.
+        let old: Data = Data(#"{"id":"6B29FC40-CA47-1067-B31D-00DD010662DA","name":"Zoé","slots":[],"weeks":[]}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(EchMember.self, from: old).unread)
+    }
+
     func testShortNames() {
         XCTAssertEqual(ScheduleTeamReader.shortName("DURAND Zoé"), "Zoé D.")
         XCTAssertEqual(ScheduleTeamReader.shortName("KARIM"), "Karim")

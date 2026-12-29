@@ -246,3 +246,4 @@ Jours en rangées et gens en colonnes : le lecteur mélangeait les colonnes sans
 - 28/12 : « Majoration inconnue » s'affichait alors que la convention donne les choix possibles. Quand il ne manque qu'une décision, montrer la question, pas l'absence.
 - 28/12 : deux conventions neuves étaient écartées en silence, leur texte date de 1972 et 1973 et le contrôle refusait avant 1990. Seul le Mac l'a vu : `ConventionPackTests` et les fichiers de l'app manquaient sur le banc. Quand on ajoute des données, faire tourner ici le test qui les charge pour de vrai.
 - 28/12 : la fiche d'un lieu disait 13 h 49 et sa liste 12 h 35, la session en cours manquait dans l'une. Deux totaux de la même période comptent les mêmes sessions.
+- 29/12 : un collègue dont la case était mal lue disparaissait de la journée sans un mot, et la liste s'arrêtait à « et 3 autres » dans l'écran censé tout montrer. Un écran de détail montre tout ; ce qui n'a pas pu être lu se dit par son nom.

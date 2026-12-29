@@ -22,8 +22,25 @@ final class TeamDayTests: XCTestCase {
         XCTAssertEqual(day.relay(calendar: cal), ["Déjà là quand tu arrives : Karim", "Zoé prend la suite à 14:00"])
     }
 
-    func testShortSpanFitsASmallBar() {
-        XCTAssertEqual(TeamDay.shortSpan(at(12), at(15, 5), calendar: cal), "12h-15h05")
+    /// La feuille d'un créneau montre d'abord ceux que tu croises, le reste d'un toucher.
+    func testTogetherComesFirst() throws {
+        let team: [EchMember] = [member("Karim", [(at(8), at(10))]), member("Zoé", [(at(13), at(20))]), member("Paul", [(at(9), at(10, 30))])]
+        let day: TeamDay = try XCTUnwrap(TeamDay(team: team, mine: [ShiftFact(start: at(10), end: at(14))], on: at(9), calendar: cal))
+        XCTAssertEqual(day.together.map { $0.name }, ["Paul", "Toi", "Zoé"])
+        XCTAssertEqual(day.rows.count, 4)
+        // Personne ne te croise, ou un jour sans toi : tout le monde reste à l'écran.
+        let early: TeamDay = try XCTUnwrap(TeamDay(team: Array(team.prefix(1)), mine: [ShiftFact(start: at(10), end: at(14))], on: at(9), calendar: cal))
+        XCTAssertEqual(early.together.map { $0.name }, ["Karim", "Toi"])
+        let without: TeamDay = try XCTUnwrap(TeamDay(team: team, mine: [], on: at(9), calendar: cal))
+        XCTAssertEqual(without.together.count, 3)
+    }
+
+    /// Il manque l'horaire de quelqu'un : l'app ne dit pas que tu fermes.
+    func testNoClosingWhenSomeoneIsMissing() throws {
+        let two: [EchMember] = [member("Zoé", [(at(12), at(15))]), member("Karim", [(at(12), at(14))])]
+        let day: TeamDay = try XCTUnwrap(TeamDay(team: two, mine: [ShiftFact(start: at(12), end: at(16))], on: at(9), calendar: cal))
+        XCTAssertEqual(day.relay(isSure: false, calendar: cal), [])
+        XCTAssertEqual(day.relay(calendar: cal), ["Tu fermes"])
     }
 
     func testStillThereOrClosing() throws {

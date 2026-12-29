@@ -36,6 +36,7 @@ private struct PlanningDayScreen: View {
     let refresh: () -> Void
 
     @State private var route: PlanningRoute = PlanningRoute()
+    @State private var team: [EchMember] = []
 
     init(facts: AppFacts, data: PlanningWeekData, day: Binding<Date>, refresh: @escaping () -> Void) {
         self.facts = facts
@@ -61,7 +62,7 @@ private struct PlanningDayScreen: View {
         return PLTHeroScreen(title: "Jour") {
             hero
         } content: {
-            ribbons
+            if done > 0 || planned > 0 || !sessionsToday.isEmpty { ribbons }
             personal
             PlanningDayCard(day: day, data: data, shifts: shifts, sessions: sessions,
                             actions: PlanningDayActions.standard(route: $route, day: day, hasSwaps: modules.isActive("shift_swaps"),
@@ -71,6 +72,7 @@ private struct PlanningDayScreen: View {
                                   apply: { (move: PlanningMove) in PlanningActions.apply(move, to: clash, context: context, undo: undoCenter) },
                                   openAll: { route.sheet = .clash(clash) })
             }
+            TeamDayCard(team: team, date: day, mine: ownWork, showsEveryone: true, offersImport: true)
             tools
         } bar: {
             if clash == nil {
@@ -83,6 +85,15 @@ private struct PlanningDayScreen: View {
                                     horizon: { PlanningHorizonData(facts: facts, active: planningActiveIDs(modules), now: data.now, calendar: calendar) },
                                     moves: { (clash: PlanningClash) in data.moves(for: clash) }, show: { (saved: Date) in day = calendar.startOfDay(for: saved) },
                                     refresh: refresh))
+        .onAppear { team = TeamImport.known(modules) }
+    }
+
+    /// Tes heures prévues, sinon celles que tu as faites sans planning.
+    private var ownWork: [ShiftFact] {
+        let planned: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts.filter { $0.activity == .work && calendar.isDate($0.start, inSameDayAs: day) }
+        if !planned.isEmpty { return planned }
+        return sessions.filter { $0.activity == .work && calendar.isDate($0.startDate, inSameDayAs: day) }
+            .map { ShiftFact(start: $0.startDate, end: $0.endDate ?? max(data.now, $0.startDate)) }
     }
 
     /// Leçon de conduite, jour J : à ce jour-là, avec leur écran.
@@ -156,6 +167,10 @@ private struct PlanningDayScreen: View {
         .accessibilityLabel(label)
     }
 
+    private var sessionsToday: [WorkSession] {
+        return sessions.filter { calendar.isDate($0.startDate, inSameDayAs: day) }
+    }
+
     // MARK: Rubans
 
     private var ribbons: some View {
@@ -166,18 +181,22 @@ private struct PlanningDayScreen: View {
         let realSegments: [DaySegment] = DayTimeline.segments(day: day, inputs: sessions.map { $0.timelineInput }, now: data.now, calendar: calendar)
         let range: HourRange = DayTimeline.visibleRange(segments: plannedSegments + realSegments)
         let nowHour: Double? = DayTimeline.nowHour(day: day, now: data.now, calendar: calendar)
+        // Un jour pas encore commencé n'a pas de « Réel » : une barre vide n'apprend rien.
+        let hasBegun: Bool = day <= data.now
         return PLTCard {
             Text("Prévu")
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
             HourRibbon(segments: plannedSegments, range: range, nowHour: nowHour,
                        summary: "Prévu. " + DayTimeline.summary(segments: plannedSegments))
-            Text("Réel")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
-                .padding(.top, Theme.Spacing.xs)
-            HourRibbon(segments: realSegments, range: range, nowHour: nowHour,
-                       summary: "Réel. " + DayTimeline.summary(segments: realSegments))
+            if hasBegun {
+                Text("Réel")
+                    .font(.subheadline)
+                    .foregroundStyle(palette.textSecondary)
+                    .padding(.top, Theme.Spacing.xs)
+                HourRibbon(segments: realSegments, range: range, nowHour: nowHour,
+                           summary: "Réel. " + DayTimeline.summary(segments: realSegments))
+            }
         }
     }
 }

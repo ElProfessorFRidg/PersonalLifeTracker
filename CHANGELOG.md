@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 29 décembre
+- Planning : toucher un créneau montre toute l'équipe du jour, avec les noms en entier et les heures de chacun. Ceux que tu croises passent devant, et changer tes heures dit tout de suite qui sera là. « Voir la journée » ouvre le jour complet.
+- Détail d'un jour et d'une session : tes collègues y sont tous, même une fois la journée faite. Avant, la liste s'arrêtait à « et 3 autres », puis disparaissait.
+- Planning : chaque créneau à venir dit avec qui tu bosses.
+- Équipe : un horaire mal lu sur la photo se dit (« Horaire pas lu : Lina ») au lieu de faire disparaître la personne, et ceux qui ne sont pas prévus sont nommés.
+- Détail d'un jour à venir : plus de barre « Réel » vide.
+
 ### 28 décembre
 - Le même salaire partout : les récaps, « Demande-moi », les échanges, « Plusieurs employeurs », les propositions refusées et « Taf et cours » comptent maintenant les mêmes majorations que l'écran Paie, au lieu du taux seul.
 - Paie : un dimanche ou un férié travaillé dont ta convention prévoit plusieurs taux te demande le tien sur place, en un toucher, au lieu de « Majorations inconnues ». Pareil dans « Primes à venir ».
