@@ -936,6 +936,43 @@ final class ParcoursUITests: XCTestCase {
         }
     }
 
+    private func named(_ start: String, in app: XCUIApplication) -> XCUIElement {
+        return app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+    }
+
+    /// Un créneau à venir montre l'équipe, puis « Voir la journée » ferme la feuille et ouvre le jour. Deux fois : le retour doit laisser le Planning vivant.
+    func testTeamOfTheDay() {
+        guard let app = openTab("Planning", ["-plt.uitest.demo", "-plt.uitest.all", "-plt.uitest.team"]) else { return XCTFail("onglet introuvable") }
+        for turn in 1...2 {
+            let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Avec Karim")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 15) && reveal(row, in: app), "aucun créneau à venir ne dit avec qui (tour \(turn))")
+            row.tap()
+            XCTAssertTrue(app.staticTexts["Ton équipe"].waitForExistence(timeout: 10), "le créneau ne montre pas l'équipe (tour \(turn))")
+            XCTAssertTrue(named("Marie-Charlotte D.", in: app).exists, "un nom manque dans le créneau")
+            let more: XCUIElement = app.buttons["Voir 1 autre personne"]
+            XCTAssertTrue(more.exists && reveal(more, in: app), "« Voir 1 autre personne » ne se touche pas")
+            more.tap()
+            XCTAssertTrue(named("Paul,", in: app).waitForExistence(timeout: 5), "Paul reste caché")
+            picture(app, "equipe-creneau-\(turn)")
+            let whole: XCUIElement = app.buttons["Voir la journée"]
+            XCTAssertTrue(whole.exists && reveal(whole, in: app), "« Voir la journée » ne se touche pas")
+            whole.tap()
+            let isOpen: Bool = app.navigationBars["Jour"].waitForExistence(timeout: 8)
+            Thread.sleep(forTimeInterval: 1)
+            picture(app, "equipe-jour-\(turn)")
+            note("EQUIPE|\(turn)|\(isOpen ? "jour ouvert" : "rien")|\(title(app))")
+            XCTAssertTrue(isOpen, "« Voir la journée » n'ouvre pas le jour (tour \(turn))")
+            XCTAssertTrue(answers(app), "l'app ne répond plus")
+            for name in ["Karim,", "Marie-Charlotte D.,", "Paul,", "Pas prévus : Sam"] {
+                XCTAssertTrue(named(name, in: app).exists, "\(name) manque dans la journée")
+            }
+            if !isOpen { return }
+            backButton(app).tap()
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        XCTAssertTrue(answers(app), "le Planning ne répond plus au retour")
+    }
+
     /// L'écran suit le doigt : photographié depuis un autre fil pendant que le doigt est posé.
     func testScreenFollowsTheFinger() {
         let app: XCUIApplication = launch(["-plt.uitest.demo", "-plt.uitest.all"])

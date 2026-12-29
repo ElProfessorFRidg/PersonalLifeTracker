@@ -27,7 +27,7 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - { part: gestes, tests: "testSwipeBackFromAnywhere testScreenFollowsTheFinger testRowSwipeShowsItsActions testGesturesLikeAPerson" }
+          - { part: gestes, tests: "testSwipeBackFromAnywhere testScreenFollowsTheFinger testRowSwipeShowsItsActions testGesturesLikeAPerson testTeamOfTheDay" }
           # Ce que le gros robot demande de revoir, sans refaire toute sa tournée.
           - { part: reprise, tests: "testEveryButtonHasAName testScreenPlanning testScreenDepart testScreenAgenda testScreenWidgets" }
     steps:
