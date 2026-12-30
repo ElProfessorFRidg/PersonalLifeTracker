@@ -110,7 +110,6 @@ struct UnusualDaySection: View {
     /// Écart minimal en minutes avant de signaler : 60 faible, 30 normal, 15 fort.
     @AppStorage(UnusualDaySection.thresholdKey) private var threshold: Int = 30
     @AppStorage(UnusualDaySection.normalKey) private var normalRaw: String = ""
-    @AppStorage(PlannedWorkDismissals.key) private var dismissedData: Data = Data()
     let facts: AppFacts
     let day: Date
 
@@ -123,9 +122,13 @@ struct UnusualDaySection: View {
 
     var body: some View {
         let cal: Calendar = Calendar.current
-        let answered: [String: PlannedWorkDismissals.Entry] = PlannedWorkDismissals.decode(dismissedData)
+        // Un taf prévu sans session a déjà ses boutons sur sa ligne, juste dessous. Un cours, non.
+        let onRow: Set<UUID> = Set(facts.shifts.filter { $0.activity == .work }.map { $0.id })
         let odd: [QuoDayFact] = QuoDayStory.unusual(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), thresholdMinutes: threshold, now: Date(), calendar: cal)
-            .filter { !UnusualDaySection.accepted(normalRaw).contains($0.id) && !UnusualDaySection.isAnswered($0, answered) }
+            .filter { (fact: QuoDayFact) -> Bool in
+                if let missed = fact.missed, onRow.contains(missed.shiftID) { return false }
+                return !UnusualDaySection.accepted(normalRaw).contains(fact.id)
+            }
         ForEach(odd) { (fact: QuoDayFact) in factCard(fact) }
     }
 
@@ -141,18 +144,12 @@ struct UnusualDaySection: View {
                 .font(.headline)
             Text(fact.reason)
                 .font(.subheadline)
-            if let missed = fact.missed {
-                QuoMissedAnswers(missed: missed) { accept(fact.id) }
-            } else {
-                HStack(spacing: Theme.Spacing.l) {
-                    Button("C'est normal") { accept(fact.id) }
-                    if let id = fact.sessionID {
-                        QuoSessionLink(sessionID: id, title: "Corriger")
-                    } else {
-                        NavigationLink("Voir la semaine") {
-                            SessionsView(week: day)
-                        }
-                    }
+            HStack(spacing: Theme.Spacing.l) {
+                Button("C'est normal") { accept(fact.id) }
+                if let id = fact.sessionID {
+                    QuoSessionLink(sessionID: id, title: "Corriger")
+                } else {
+                    NavigationLink("Voir la semaine") { SessionsView(week: day) }
                 }
             }
         }
@@ -162,55 +159,6 @@ struct UnusualDaySection: View {
         var kept: [String] = normalRaw.split(separator: "\n").map { String($0) }
         kept.append(id)
         normalRaw = Array(kept.suffix(200)).joined(separator: "\n")
-    }
-}
-
-/// « Tu y étais ? » : les mêmes réponses qu'au planning, sans quitter la journée.
-private struct QuoMissedAnswers: View {
-    @Environment(\.modelContext) private var context
-    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Query private var shifts: [PlannedShift]
-    @State private var isEditing: Bool = false
-    @State private var asksReason: Bool = false
-    let missed: QuoMissedShift
-    let onNormal: () -> Void
-
-    init(missed: QuoMissedShift, onNormal: @escaping () -> Void) {
-        self.missed = missed
-        self.onNormal = onNormal
-        let id: UUID = missed.shiftID
-        _shifts = Query(filter: #Predicate<PlannedShift> { $0.uid == id })
-    }
-
-    var body: some View {
-        if let shift = shifts.first {
-            DOFlowLayout {
-                PlanningTick(label: PlanningSupport.range(start: missed.hours.start, end: missed.hours.end)) { log(shift) }
-                DOPill(title: "Autres heures") { isEditing = true }
-                // Deux créneaux collés : une absence n'en effacerait qu'un.
-                if shift.end == missed.hours.end {
-                    DOPill(title: "J'y étais pas") { asksReason = true }
-                } else {
-                    DOPill(title: "C'est normal", action: onNormal)
-                }
-            }
-            .sheet(isPresented: $isEditing) {
-                SessionAjoutView(plannedShift: shift, suggestedInterval: missed.hours)
-            }
-            .confirmationDialog("Pourquoi pas ?", isPresented: $asksReason, titleVisibility: .visible) {
-                ForEach(PlanningAbsence.choices(on: shift.start)) { (reason: PlanningAbsence) in
-                    Button(reason.rawValue) { PlanningActions.markAbsent(shift, reason: reason, context: context, undo: undoCenter) }
-                }
-                Button("Annuler", role: .cancel) {}
-            }
-        } else {
-            // Un cours de l'emploi du temps : rien à noter à la main.
-            Button("C'est normal", action: onNormal)
-        }
-    }
-
-    private func log(_ shift: PlannedShift) {
-        if !PlanningActions.logSession(shift, interval: missed.hours, context: context, undo: undoCenter) { isEditing = true }
     }
 }
 

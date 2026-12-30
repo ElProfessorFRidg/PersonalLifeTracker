@@ -41,7 +41,7 @@ struct WeekendReminderCard: View {
                         dayPill(index)
                     }
                 }
-                PLTStepperRow("Rappel la veille", valueText: "\(hour) h", value: $hour, in: 8...21)
+                PLTStepperRow("Heure du rappel", valueText: "\(hour) h", value: $hour, in: 8...21)
                 Toggle("Ma semaine, le dimanche", isOn: $showsWeek)
                     .frame(minHeight: 44)
             }
