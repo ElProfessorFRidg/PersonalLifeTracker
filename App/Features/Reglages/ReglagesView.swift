@@ -183,7 +183,7 @@ struct ReglagesView: View {
     private var privacySection: some View {
         PLTListGroup {
             settingLink("privacy_shield", symbol: "eye.slash.fill", title: "Confidentialité et verrouillage", value: isLocked ? "Verrouillée" : nil)
-            settingLink("live_activity_widgets", symbol: "rectangle.stack.fill", title: "Widgets et écran verrouillé", isLast: true)
+            settingLink("live_activity_widgets", symbol: "rectangle.stack.fill", title: "Widgets", isLast: true)
         }
     }
 

@@ -30,7 +30,7 @@ struct FonctionnalitesView: View {
             .filter { !$0.modules.isEmpty }
         return PLTHeroScreen(title: "Fonctions") {
             PLTHeroFigure("\(counts.active)", suffix: "actives sur \(counts.total)")
-            ToolSearchField(placeholder: "Chercher une fonctionnalité", query: $query)
+            ToolSearchField(placeholder: "Chercher une fonction", query: $query)
         } content: {
             let known: [ModuleDefinition] = ModuleCatalog.ranked(query: query).filter { ToolMerges.settings.contains($0.id) }
             if !known.isEmpty { settingsSection(known) }

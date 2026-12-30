@@ -131,11 +131,14 @@ private struct UntilPaydayBody: View {
         }
         let year: Int = ctx.calendar.component(.year, from: ctx.now)
         let total: Int = PaidMonths.yearTotal(received: payDates.received, employerKey: ctx.job.employerKey, year: year)
+        let coming: Int = estimate(closingMonth: next.closingMonth).netCents
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PLTSectionHeader(title: "Paies reçues", value: total > 0 ? "\(money.text(total)) en \(String(year))" : nil)
-            PLTListGroup {
-                PLTRow(title: "Prochaine, \(ArgentPeriod.monthTitle(next.closingMonth, calendar: ctx.calendar))",
-                       value: money.about(estimate(closingMonth: next.closingMonth).netCents), showsSeparator: false)
+            // Rien de fait dans ce mois-là : pas de « 0 € » à annoncer.
+            if coming > 0 {
+                PLTListGroup {
+                    PLTRow(title: "Prochaine, \(ArgentPeriod.monthTitle(next.closingMonth, calendar: ctx.calendar))", value: money.about(coming), showsSeparator: false)
+                }
             }
             PaidMonthsCard(months: months, calendar: ctx.calendar, money: money) { (key: String, cents: Int) in
                 withAnimation(.snappy) { payDates.received[key] = cents }
