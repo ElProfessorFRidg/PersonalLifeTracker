@@ -10,8 +10,10 @@ struct ScheduleReading {
         let unreadable: Int
         let shifts: Int
         let empty: Int
+        /// Heures lues sans certitude, que rien ne confirme.
+        let blurred: Int
 
-        var isDoubtful: Bool { return matchesTotal == false || unreadable > 0 }
+        var isDoubtful: Bool { return matchesTotal == false || unreadable + blurred > 0 }
     }
 
     let lines: [OCRTextLine]
@@ -40,7 +42,8 @@ struct ScheduleReading {
 
     private static func row(_ result: ScheduleParseResult) -> Row {
         return Row(band: result.highlight, matchesTotal: result.matchesTotal, unreadable: result.unreadable.count,
-                   shifts: result.shifts.count, empty: result.emptyCellCount)
+                   shifts: result.shifts.count, empty: result.emptyCellCount,
+                   blurred: result.shifts.filter { $0.reason == ScheduleTextParser.blurredReason }.count)
     }
 
     /// Un tableau d'équipe, ou la semaine d'une seule personne avec des heures.
@@ -54,7 +57,7 @@ struct ScheduleReading {
         if !isTable { return 0 }
         return (isChosen ? 100 : 0) + rows.reduce(0) { (sum: Int, row: Row) -> Int in
             let total: Int = row.matchesTotal.map { $0 ? 12 : -12 } ?? 0
-            return sum + 20 + total + min(7, row.shifts) - 3 * row.unreadable - row.empty
+            return sum + 20 + total + min(7, row.shifts) - 3 * row.unreadable - 2 * row.blurred - row.empty
         }
     }
 
@@ -63,7 +66,7 @@ struct ScheduleReading {
         let best: ScheduleReading = other.score > score ? other : self
         let second: ScheduleReading = other.score > score ? self : other
         if best.rows.count != second.rows.count { return best }
-        var result: ScheduleReading = best
+        var result: ScheduleReading = best.rows.contains { $0.blurred > 0 } ? ScheduleReading(best.confirmed(by: second), options: options) : best
         for index in best.rows.indices where best.rows[index].isDoubtful && !second.rows[index].isDoubtful {
             guard let old = result.rows[index].band, let new = second.rows[index].band else { continue }
             let mixed: [OCRTextLine] = result.lines.filter { !ScheduleReading.isInside($0, old) } + second.lines.filter { ScheduleReading.isInside($0, new) }
@@ -71,6 +74,18 @@ struct ScheduleReading {
             if candidate.rows.count == result.rows.count && candidate.score > result.score { result = candidate }
         }
         return result
+    }
+
+    /// Les mêmes heures lues deux fois au même endroit : elles sont sûres.
+    private func confirmed(by other: ScheduleReading) -> [OCRTextLine] {
+        return lines.map { (line: OCRTextLine) -> OCRTextLine in
+            let ranges: [ShiftTimeRange] = ScheduleTextParser.parseRanges(in: line.text)
+            guard line.confidence < 0.9, !ranges.isEmpty, other.lines.contains(where: { (twin: OCRTextLine) -> Bool in
+                abs(twin.midX - line.midX) < line.width / 2 && abs(twin.midY - line.midY) < line.height / 2
+                    && ScheduleTextParser.parseRanges(in: ScheduleLineCleaner.repairTimes(twin.text)) == ranges
+            }) else { return line }
+            return OCRTextLine(text: line.text, minX: line.minX, minY: line.minY, width: line.width, height: line.height, confidence: 0.9)
+        }
     }
 
     private static func isInside(_ line: OCRTextLine, _ band: NormalizedRect) -> Bool {

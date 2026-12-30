@@ -48,6 +48,7 @@ final class SchedulePageTests: XCTestCase {
             add(person.total, x: 101.5, y: top + 35.4, height: 9.5)
             for (cell, text) in person.cells.enumerated() {
                 add(text.isEmpty ? "Repos" : text, x: 185.5 + Double(cell) * 69.45, y: top + 10.2, height: 8, confidence: 0.3)
+                if text == "École" { add(cell == 0 ? "(4h00)" : "(3h00)", x: 185.5 + Double(cell) * 69.45, y: top + 20.4, height: 7) }
             }
         }
         return all
@@ -110,6 +111,20 @@ final class SchedulePageTests: XCTestCase {
         let mine: ScheduleParseResult = ScheduleReader.read(lines: read, options: options)
         let mates: [ScheduleTeamReader.Mate] = ScheduleTeamReader.mates(lines: read, options: options, rowNames: mine.rowNames, mine: mine.chosenRowIndex)
         XCTAssertEqual(mates.map { $0.isComplete }, [true, false])
+    }
+
+    /// Les heures d'école sont dans le total. Sans durée lisible, deux lectures pareilles suffisent.
+    func testSchoolHoursCountInTheTotal() {
+        var one: ScheduleParseOptions = options
+        one.forcedRowIndex = 0
+        XCTAssertEqual(ScheduleReader.read(lines: lines(), options: one).matchesTotal, true)
+        let blurred: [OCRTextLine] = lines { $0 == "(3h00)" ? "(3600)" : $0 }
+        XCTAssertNil(ScheduleReader.read(lines: blurred, options: one).matchesTotal)
+        let first: ScheduleReading = ScheduleReading(blurred, options: options)
+        XCTAssertEqual(first.rows.map { $0.isDoubtful }, [true, false, false])
+        let both: ScheduleReading = first.completed(by: first, options: options)
+        XCTAssertFalse(both.isDoubtful)
+        XCTAssertEqual(ScheduleReader.read(lines: both.lines, options: one).shifts.map { $0.level }, [.high, .high, .high, .high])
     }
 
     // MARK: - Où est la feuille

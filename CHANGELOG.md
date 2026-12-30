@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 30 décembre
+- Planning en photo : une capture d'écran où le tableau est tout petit au milieu du noir se lit enfin en entier. L'app trouve la feuille, la recadre et la lit seule. Avant, aucun créneau ne sortait. Pareil sur fond blanc.
+- Les totaux imprimés sous les noms (« 35h00 ») servent à vérifier : si les heures lues ne font pas le compte, l'app relit la feuille de plus près et ne corrige que la ligne fausse. Si le compte est bon, rien à vérifier à la main. Les heures d'école comptent aussi.
+- Tableaux serrés : le total du collègue du dessus n'est plus pris pour le tien.
+- Petites fautes de lecture comprises : « Hepos » pour « Repos », « 14:00-22-00 » pour « 14:00-22:00 ».
+
 ### 29 décembre
 - Planning : toucher un créneau montre toute l'équipe du jour, avec les noms en entier et les heures de chacun. Ceux que tu croises passent devant, et changer tes heures dit tout de suite qui sera là. « Voir la journée » ouvre le jour complet.
 - Détail d'un jour et d'une session : tes collègues y sont tous, même une fois la journée faite. Avant, la liste s'arrêtait à « et 3 autres », puis disparaissait.

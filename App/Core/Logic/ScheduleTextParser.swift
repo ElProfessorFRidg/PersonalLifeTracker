@@ -202,7 +202,7 @@ struct ScheduleParseOptions {
 }
 
 enum ScheduleTextParser {
-    private static let blurredReason: String = "La lecture de cette case est peu nette."
+    static let blurredReason: String = "La lecture de cette case est peu nette."
     static let strayTextWarning: String = "Du texte hors des colonnes a été ignoré."
 
     // MARK: - Texte
@@ -959,6 +959,11 @@ enum ScheduleTextParser {
         return letters == "h" && text.contains { $0.isNumber }
     }
 
+    /// « (4h00) » donne 240.
+    private static func printedDuration(_ text: String) -> Int? {
+        return isDuration(text) ? parseRowTotal(text.filter { $0 != "(" && $0 != ")" }).minutes : nil
+    }
+
     private static func isCell(_ text: String) -> Bool {
         switch parseCell(text) {
         case .shifts, .rest: return true
@@ -1468,6 +1473,8 @@ enum ScheduleTextParser {
             || clean.lazy.filter { tokens($0.text).joined(separator: " ") == "matin" }.prefix(2).count == 2
             && clean.contains { tokens($0.text).joined(separator: " ") == "apres midi" })
         let codes: [String: [ShiftTimeRange]] = options.codes.merging(legend) { (_, printed) in printed }
+        // « École (4h00) » : ces heures comptent dans le total de la feuille. Nil : un jour d'école sans durée lisible.
+        var schoolMinutes: Int? = 0
         for (k, column) in grid.columns.enumerated() {
             let day = columnDates[k]
             let cellLines: [OCRTextLine] = (row.cells[k] ?? []).sorted { a, b in
@@ -1497,6 +1504,11 @@ enum ScheduleTextParser {
                 case .empty:
                     result.emptyCellCount += 1
                 case .rest(let kind):
+                    if kind == .school {
+                        let words: Int = group.filter { parseCell($0.text) == .rest(.school) }.count
+                        let printed: [Int] = group.compactMap { printedDuration($0.text) }
+                        schoolMinutes = printed.count == words ? schoolMinutes.map { $0 + printed.reduce(0, +) } : nil
+                    }
                     if !result.restDays.contains(where: { $0.day == day }) {
                         result.restDays.append(ParsedRestDay(day: day, kind: kind))
                     }
@@ -1553,8 +1565,8 @@ enum ScheduleTextParser {
                 result.restDays.removeAll { $0.day == day }
             }
         }
-        if let total = row.totalMinutes, !result.restDays.contains(where: { $0.kind != .rest }) {
-            let read: Int = result.shifts.map { $0.endMinutes - $0.startMinutes }.reduce(0, +)
+        if let total = row.totalMinutes, let school = schoolMinutes, !result.restDays.contains(where: { $0.kind == .leave }) {
+            let read: Int = result.shifts.map { $0.endMinutes - $0.startMinutes }.reduce(0, +) + school
             result.matchesTotal = read == total
             if read == total && total > 0 {
                 // Le total imprimé confirme ces heures : une image floue ne les rend plus douteuses.
