@@ -9,9 +9,7 @@ enum HorairesModules: ModuleGroup {
         "schedule_rotation",
         "planning_diff",
         "notice_check",
-        "end_prediction",
-        "load_forecast",
-        "low_period_alert"
+        "load_forecast"
     ]
 
     @MainActor

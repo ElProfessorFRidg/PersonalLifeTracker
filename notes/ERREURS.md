@@ -256,3 +256,8 @@ Jours en rangées et gens en colonnes : le lecteur mélangeait les colonnes sans
 - 30/12 : réunir deux fonctions allume parfois celle qui contient l'autre. Si elle sonne ou coupe le suivi, elle s'allume muette (`ModuleStore.quieten`), sinon une vieille pause ou des rappels jamais demandés reviennent.
 - 30/12 : le compte de tests baisse d'un (3547 à 3546) : la courbe de « Fin de mois » (`EarningsCurve`) est retirée avec son écran, Paie dessine déjà celle du mois ; ses deux tests partent, un test de clôture arrive.
 - 30/12 : `ModuleRegistry.swift` s'est mis à lire `ToolMerges`, or la cible des tests d'écran (project.yml) compile ce fichier sans le reste de l'app : rien ne se construisait sur le Mac, alors que le banc Linux passait. Règle : un fichier partagé avec une autre cible ne lit que lui-même ; le contrôle local le compile seul avant chaque envoi.
+
+## 2026-12-30 : quatre fonctions listées sans écran à elles
+Le run 52841915057 échoue sur AppFactsTests.testAvailableGroupModulesHaveAScreen (`end_prediction`, `low_period_alert`, `return_recap`,
+`travel_calibration`) : leurs écrans sont partis dans une autre fonction, leur identifiant était resté dans la liste du groupe. L'app ouvrait déjà
+le bon écran par `ToolMerges`. Correction : ils quittent la liste. Le contrôle local compare maintenant chaque liste avec ses routes avant l'envoi.

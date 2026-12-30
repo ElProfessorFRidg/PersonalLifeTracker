@@ -14,7 +14,6 @@ enum QuotidienModules: ModuleGroup {
         "going_home",
         "vacation_mode",
         "vacation_prep",
-        "travel_calibration",
         "wake_alarm",
         "big_day",
         "shopping_list",

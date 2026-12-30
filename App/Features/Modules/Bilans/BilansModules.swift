@@ -13,7 +13,6 @@ enum BilansModules: ModuleGroup {
         "weekly_balance",
         "heatmap",
         "constraint_counters",
-        "return_recap",
         "holiday_outlook",
         "day_replay",
         "place_memos"
