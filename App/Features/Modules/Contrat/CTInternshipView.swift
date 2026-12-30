@@ -33,7 +33,7 @@ struct CTInternshipView: View {
         let minutes: [Date: Int] = minutesByDay(facts, week: week)
         let contract: ContractFact? = InternPay.current(facts, now: Date(), calendar: Calendar.current)
         let inWeek: [CTInternDay] = days.filter { $0.date >= week.start && $0.date < week.end }
-        return PLTHeroScreen(title: "Stage ou alternance") {
+        return PLTHeroScreen(title: "Stage et alternance") {
             ReponseHero(label: weekOffset == 0 ? "Cette semaine" : "Semaine dernière",
                         value: Formatting.duration(minutes: minutes.values.reduce(0, +)), note: noted(inWeek))
             Picker("Semaine", selection: $weekOffset) {

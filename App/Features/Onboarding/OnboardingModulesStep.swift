@@ -15,7 +15,7 @@ struct OnboardingModulesStep: View {
         "employment": "Employeurs et contrats",
         "pay": "Salaire et paie",
         "contract_hours": "Heures du contrat",
-        "leave": "Congés payés",
+        "leave": "Congés",
         "multi_employer": "Plusieurs employeurs",
         "school_calendar": "Calendrier scolaire",
         "exam_mode": "Mode examens",

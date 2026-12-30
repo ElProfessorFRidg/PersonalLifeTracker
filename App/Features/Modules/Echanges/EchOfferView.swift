@@ -37,7 +37,7 @@ struct EchOfferView: View {
 
     /// Avant lecture : le message est la seule chose à donner.
     private func ask(_ facts: AppFacts) -> some View {
-        PLTHeroScreen(title: "Demande de dernière minute") {
+        PLTHeroScreen(title: "Dernière minute") {
             messageField
         } content: {
             EchPasteBar { text in paste(text, facts: facts) }
@@ -115,7 +115,7 @@ struct EchOfferView: View {
         let others: [ShiftFact] = facts.withoutLeaveShifts(calendar: calendar).shifts(in: week, activity: .work).filter { $0.start != offered.start || $0.end != offered.end }
         let before: Int = others.reduce(0) { $0 + $1.minutes }
         let minutes: Int = Int(offered.end.timeIntervalSince(offered.start)) / 60
-        return PLTHeroScreen(title: "Demande de dernière minute") {
+        return PLTHeroScreen(title: "Dernière minute") {
             PLTHeroFigure(Formatting.duration(minutes: minutes), suffix: "de plus")
             PLTHeroCaption(isPlanned ? "Dans ton planning." : (conflict ? "Tu as déjà quelque chose à ce moment." : "Aucun conflit connu."))
         } content: {

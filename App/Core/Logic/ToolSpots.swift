@@ -27,7 +27,7 @@ enum ToolSpot: CaseIterable {
     /// Fonctions proposées ici, la plus utile d'abord. Le reste vit dans Outils.
     var toolIDs: [String] {
         switch self {
-        case .week: return ["schedule_rotation", "plan_proposals", "availability_planner", "meet_up"]
+        case .week: return ["pattern_detection", "plan_proposals", "availability_planner", "meet_up"]
         case .comingDay: return ["work_messages", "blocked_periods", "study_slots"]
         case .pastDay: return ["day_replay"]
         case .workPlace: return ["place_memos", "work_contacts", "badge_reminder", "departure_checklist"]

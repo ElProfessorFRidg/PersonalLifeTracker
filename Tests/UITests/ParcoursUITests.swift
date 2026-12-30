@@ -661,7 +661,7 @@ final class ParcoursUITests: XCTestCase {
             _ = reveal(element, in: app)
             XCTAssertTrue(center(element, in: app), "\(name) inatteignable")
             origin.withOffset(CGVector(dx: 150, dy: element.frame.midY)).tap()
-            let bar: XCUIElement = app.navigationBars["Fonctionnalité"]
+            let bar: XCUIElement = app.navigationBars["Fonction"]
             XCTAssertTrue(bar.waitForExistence(timeout: 5), "la ligne n'ouvre pas sa description")
             picture(app, "fonctionnalite-description")
             bar.buttons.element(boundBy: 0).tap()
@@ -866,7 +866,7 @@ final class ParcoursUITests: XCTestCase {
         XCTAssertTrue(bar.waitForExistence(timeout: 30))
         bar.buttons["Outils"].tap()
         // Une liste sans curseur ni période à changer : seul le retour peut prendre le geste.
-        let door: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Activer ou couper")).firstMatch
+        let door: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Fonctions")).firstMatch
         func drag(_ from: CGVector, _ to: CGVector, _ speed: XCUIGestureVelocity) {
             app.coordinate(withNormalizedOffset: from)
                 .press(forDuration: 0.03, thenDragTo: app.coordinate(withNormalizedOffset: to), withVelocity: speed, thenHoldForDuration: 0)
@@ -979,7 +979,7 @@ final class ParcoursUITests: XCTestCase {
         let bar: XCUIElement = app.tabBars.firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 30))
         bar.buttons["Outils"].tap()
-        let door: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Activer ou couper")).firstMatch
+        let door: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Fonctions")).firstMatch
         XCTAssertTrue(door.waitForExistence(timeout: 10))
         door.tap()
         Thread.sleep(forTimeInterval: 2)

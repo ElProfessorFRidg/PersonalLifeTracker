@@ -18,9 +18,9 @@ enum HorairesModules: ModuleGroup {
     static func screen(for id: String) -> AnyView? {
         switch id {
         case "blocked_periods": return AnyView(HorBlockedView())
-        case "pattern_detection": return AnyView(HorPatternView())
+        case "pattern_detection": return AnyView(TypicalWeeksView())
         case "schedule_archive": return AnyView(HorArchiveView())
-        case "schedule_rotation": return AnyView(HorRotationView())
+        case "schedule_rotation": return AnyView(TypicalWeeksView(page: .cycle))
         case "planning_diff": return AnyView(HorDiffView())
         case "notice_check": return AnyView(HorNoticeView())
         case "load_forecast": return AnyView(HorLoadView())

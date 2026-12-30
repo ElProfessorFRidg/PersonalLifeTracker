@@ -11,7 +11,7 @@ final class NotificationGroupsTests: XCTestCase {
 
     func testEachThemeHoldsItsOwn() {
         let all: [NotificationGroups.Group] = groups(["departure", "homework", "breaks", "pay_period", "arrival", "pay_date", "age_rules"])
-        XCTAssertEqual(all.map { $0.theme }, ["Lieux et détection", "Paie", "Contrat", "Études"])
+        XCTAssertEqual(all.map { $0.theme }, ["Lieux et détection", "Argent", "Taf", "Études"])
         XCTAssertEqual(all[0].types, ["arrival", "departure"])
         XCTAssertEqual(all[1].types, ["pay_date", "pay_period"])
         XCTAssertEqual(all[2].types, ["age_rules", "breaks"], "Un accent ne range pas à la fin")

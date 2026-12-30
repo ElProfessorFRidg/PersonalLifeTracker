@@ -16,8 +16,8 @@ struct ModuleDetailView: View {
         if let module = definition {
             content(for: module)
         } else {
-            PLTHeroScreen(title: "Fonctionnalité") {
-                ToolHeadline("Fonctionnalité inconnue")
+            PLTHeroScreen(title: "Fonction") {
+                ToolHeadline("Fonction inconnue")
             } content: {
                 NavigationLink {
                     FonctionnalitesView()
@@ -38,7 +38,7 @@ struct ModuleDetailView: View {
         let dependents: [ModuleDefinition] = titles(of: ModuleRules.dependents(of: module.id))
         let missing: [ModuleDefinition] = titles(of: ModuleRules.missingRequirements(for: module.id, enabled: modules.enabledIDs))
         let isOn: Bool = module.isAvailable && modules.isEnabled(module.id)
-        return PLTHeroScreen(title: module.isMandatory ? module.title : "Fonctionnalité") {
+        return PLTHeroScreen(title: module.isMandatory ? module.title : "Fonction") {
             PLTHeroCaption("\(ModuleCatalog.theme(for: module.id)), \(statusText(module: module, isOn: isOn))")
             ToolHeadline(module.title)
         } content: {

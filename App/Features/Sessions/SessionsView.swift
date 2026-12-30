@@ -76,6 +76,8 @@ private struct SessionsPage {
 /// Écran `sessions` : le seul endroit où confirmer ses heures, d'un coup ou semaine par semaine, et tout l'historique par jour.
 /// Poussé dans une NavigationStack existante.
 struct SessionsView: View {
+    /// Écart à partir duquel une journée sort de l\'ordinaire.
+    @AppStorage(UnusualDaySection.thresholdKey) private var oddThreshold: Int = 30
     /// Jours affichés d'abord : tout l'historique d'un coup ralentirait l'ouverture.
     private static let pageDays: Int = 30
 
@@ -355,6 +357,16 @@ struct SessionsView: View {
             questionToggle("Question sur l'Accueil", id: "now_card")
             DODivider()
             questionToggle("Créneaux prévus sans session", id: "missing_hours")
+            DODivider()
+            questionToggle("Ce qui sort de l'ordinaire", id: "day_assistant")
+            if modules.isActive("day_assistant") {
+                PLTPickerRow("Signaler à partir de", selection: $oddThreshold) {
+                    Text("15 min").tag(15)
+                    Text("30 min").tag(30)
+                    Text("1 h").tag(60)
+                }
+                .padding(.horizontal, Theme.Spacing.m)
+            }
         }
         .id("now_card")
     }

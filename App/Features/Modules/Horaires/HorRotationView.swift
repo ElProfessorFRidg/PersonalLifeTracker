@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 /// Des semaines types (A, B…) qui se suivent dans l'ordre de ton choix et préremplissent le planning.
-struct HorRotationView: View {
+struct HorRotationView<Top: View>: View {
     @Environment(\.modelContext) private var context
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
@@ -12,6 +12,10 @@ struct HorRotationView: View {
     @State private var ahead: Int = 4
     @State private var result: String? = nil
     @State private var choosesByHand: Bool = false
+    private let top: Top
+
+    /// `top` : le choix de la page, au-dessus du chiffre.
+    init(@ViewBuilder top: () -> Top) { self.top = top() }
 
     var body: some View {
         FactsReader { facts in
@@ -36,7 +40,8 @@ struct HorRotationView: View {
             detected(found)
         } else if past.contains(where: { !$0.slots.isEmpty }) {
             let used: [HorWeek] = Array(past.suffix(cycle))
-            PLTHeroScreen(title: "Rotation de planning") {
+            PLTHeroScreen(title: "Semaines types") {
+                top
                 cyclePicker
                 ToolHeadline(past.count < cycle ? "\(DonneesText.plural(past.count, "semaine", "semaines")) de planning sur \(cycle)" : "\(cycle) semaines qui tournent")
             } content: {
@@ -50,7 +55,8 @@ struct HorRotationView: View {
                     .disabled(past.count < cycle)
             }
         } else {
-            PLTHeroScreen(title: "Rotation de planning") {
+            PLTHeroScreen(title: "Semaines types") {
+                top
                 ToolHeadline("Il faut au moins 2 semaines de planning")
             } content: {
                 HorImportButton()
@@ -59,7 +65,8 @@ struct HorRotationView: View {
     }
 
     private func detected(_ found: HorRotation) -> some View {
-        return PLTHeroScreen(title: "Rotation de planning") {
+        return PLTHeroScreen(title: "Semaines types") {
+            top
             PLTHeroCaption("Ordre reconnu dans ton planning")
             ToolHeadline(WeekCycleRules.headline(found.sequence))
         } content: {
@@ -105,7 +112,8 @@ struct HorRotationView: View {
         let addTitle: String = "Ajouter \(DonneesText.plural(items.count, "créneau", "créneaux"))"
         // Une seule semaine type : ni ordre à régler, ni lettre à changer.
         let alternates: Bool = rotation.weeks.count > 1
-        return PLTHeroScreen(title: "Rotation de planning") {
+        return PLTHeroScreen(title: "Semaines types") {
+            top
             if alternates {
                 PLTHeroCaption("Cette semaine")
                 PLTHeroFigure("Semaine \(HorRotationRules.letter(current))")

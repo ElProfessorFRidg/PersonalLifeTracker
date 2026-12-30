@@ -30,8 +30,8 @@ final class ToolSortingTests: XCTestCase {
 
     /// Celles qui sonnent ne s'allument pas en glissant une carte.
     func testOneThatRingsWaitsForItsSwitch() {
-        XCTAssertFalse(next().contains("holiday_outlook"))
-        XCTAssertTrue(next(active: ["holiday_outlook"]).contains("holiday_outlook"))
+        XCTAssertFalse(next().contains("subscriptions"))
+        XCTAssertTrue(next(active: ["subscriptions"]).contains("subscriptions"))
     }
 
     func testEveryCardExists() {

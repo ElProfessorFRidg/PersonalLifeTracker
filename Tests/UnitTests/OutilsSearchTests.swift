@@ -13,7 +13,7 @@ final class OutilsSearchTests: XCTestCase {
     func testASentenceFindsTheSameToolAsItsMainWord() {
         // Le mot entier d'abord : « cours » n'est pas « courses », « caf » n'est pas « café ».
         let first: [(String, String)] = [("caf", "job_perks"), ("courses", "shopping_list"), ("jour de paie", "until_payday"), ("démission", "leaving_job"), ("uber", "travel_cost"),
-                                         ("acompte", "work_messages"), ("job d'été", "job_hunt"), ("deuxième job", "multi_employer"), ("18 ans", "age_rules"), ("stress", "rough_day"),
+                                         ("acompte", "work_messages"), ("job d'été", "job_hunt"), ("deuxième job", "multi_employer"), ("18 ans", "rest_alert"), ("stress", "rough_day"),
                                          ("quand je finis", "end_of_day_countdown"), ("focus", "focus"), ("grippe", "leave")]
         for (query, id) in first { XCTAssertEqual(ModuleCatalog.ranked(query: OutilsSearch.essential(query)).first?.id, id, query) }
         XCTAssertNotEqual(ModuleCatalog.ranked(query: "cours").first?.id, "shopping_list")

@@ -1,7 +1,10 @@
 import SwiftUI
 
+/// Jours d'affilée, repos courts et durées à ne pas dépasser.
 struct CTRestView: View {
     @AppStorage("plt.rest_alert.threshold") private var threshold: Int = 6
+    /// Saisie par toi, jamais déduite. 0 : pas saisie.
+    @AppStorage("plt.age_rules.birth") private var birthStamp: Double = 0
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
@@ -12,6 +15,11 @@ struct CTRestView: View {
     private var options: some View {
         PLTCard {
             PLTStepperRow("Me prévenir à partir de", valueText: "\(threshold) jours d'affilée", value: $threshold, in: 2...14)
+            if birthStamp != 0 {
+                DatePicker("Date de naissance", selection: Binding<Date>(get: { Date(timeIntervalSince1970: birthStamp) }, set: { birthStamp = $0.timeIntervalSince1970 }),
+                           in: ...Date(), displayedComponents: .date)
+                Button("Effacer ma date", role: .destructive) { birthStamp = 0 }.frame(minHeight: 44)
+            }
         }
     }
 
@@ -19,7 +27,7 @@ struct CTRestView: View {
     private var sources: some View {
         CTNote(text: "À vérifier. Repères relevés le \(ContratLaw.checkedOn).")
         CTSourceLink(source: ContratLaw.weeklyRestSource)
-        CTSourceLink(source: ContratLaw.adultSource)
+        if birthStamp == 0 { CTSourceLink(source: ContratLaw.adultSource) }
     }
 
     private var band: ContratAgeBand {
@@ -38,7 +46,7 @@ struct CTRestView: View {
         let inWeek: Int = days.filter { $0 >= week.start && $0 < week.end }.count
         let recent: [CTWorkSpan] = spans.filter { $0.start > now.addingTimeInterval(-14 * 86_400) }
         let short: [(restart: Date, minutes: Int)] = ContratWork.shortRests(recent, minimumMinutes: band.dailyRestMinutes, calendar: calendar)
-        FonctionPage(title: "Jours d'affilée et repos", hero: {
+        FonctionPage(title: "Repos et limites", hero: {
             ReponseHero(label: "D'affilée, prévu compris", value: DonneesText.plural(streak, "jour", "jours"),
                         note: "\(DonneesText.plural(inWeek, "jour travaillé", "jours travaillés")) cette semaine")
         }, content: {
@@ -56,6 +64,7 @@ struct CTRestView: View {
             }
             rests(short, isEmpty: spans.isEmpty)
             if spans.isEmpty { HorImportButton() }
+            AgeLimitsSection(facts: facts).id("age_rules")
             sources
         }, settings: {
             options

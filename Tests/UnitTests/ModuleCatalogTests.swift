@@ -42,14 +42,14 @@ final class ModuleCatalogTests: XCTestCase {
     }
 
     func testKnownModulesLandInExpectedThemes() {
-        XCTAssertEqual(ModuleCatalog.theme(for: "pay"), "Paie")
-        XCTAssertEqual(ModuleCatalog.theme(for: "contract_hours"), "Contrat")
-        XCTAssertEqual(ModuleCatalog.theme(for: "shift_swaps"), "Équipe")
-        XCTAssertEqual(ModuleCatalog.theme(for: "leave"), "Congés")
+        XCTAssertEqual(ModuleCatalog.theme(for: "pay"), "Argent")
+        XCTAssertEqual(ModuleCatalog.theme(for: "contract_hours"), "Taf")
+        XCTAssertEqual(ModuleCatalog.theme(for: "shift_swaps"), "Taf")
+        XCTAssertEqual(ModuleCatalog.theme(for: "leave"), "Planning et congés")
         XCTAssertEqual(ModuleCatalog.theme(for: "exam_mode"), "Études")
-        XCTAssertEqual(ModuleCatalog.theme(for: "going_home"), "Trajets")
+        XCTAssertEqual(ModuleCatalog.theme(for: "going_home"), "Trajets et réveil")
         XCTAssertEqual(ModuleCatalog.theme(for: "biometric_lock"), "Sécurité et données")
-        XCTAssertEqual(ModuleCatalog.theme(for: "planning_ocr"), "Planning")
+        XCTAssertEqual(ModuleCatalog.theme(for: "planning_ocr"), "Planning et congés")
     }
 
     func testUnknownIdentifierFallsBackToAutres() {
@@ -62,15 +62,15 @@ final class ModuleCatalogTests: XCTestCase {
 
     func testGroupsKeepThemeOrderAndRegistryOrderAndSkipEmpty() {
         let groups = ModuleCatalog.groups(registry: mini)
-        XCTAssertEqual(groups.map { $0.theme }, ["Paie", "Contrat", "Congés", "Autres"])
+        XCTAssertEqual(groups.map { $0.theme }, ["Argent", "Taf", "Planning et congés", "Autres"])
         let two: [ModuleDefinition] = [mod("tips", "B"), mod("pay", "A")]
         XCTAssertEqual(ModuleCatalog.groups(registry: two).first?.modules.map { $0.id }, ["tips", "pay"])
     }
 
-    func testSectionsCoverEveryThemeOnce() {
-        let listed: [String] = ModuleCatalog.sections.flatMap { $0.themes }
-        XCTAssertEqual(listed.count, Set(listed).count)
-        XCTAssertEqual(Set(listed), Set(ModuleCatalog.themeOrder))
+    /// Six sujets de tous les jours, puis l'app elle-même. Aucune fonction du registre ne finit dans « Autres ».
+    func testEveryModuleHasASubject() {
+        XCTAssertEqual(ModuleCatalog.themeOrder.count, Set(ModuleCatalog.themeOrder).count)
+        for module in ModuleRegistry.all where !module.isMandatory { XCTAssertNotEqual(ModuleCatalog.theme(for: module.id), ModuleCatalog.defaultTheme, module.id) }
     }
 
     // MARK: recherche
@@ -80,7 +80,7 @@ final class ModuleCatalogTests: XCTestCase {
         XCTAssertTrue(ids("smic").contains("pay"))
         XCTAssertTrue(ids("heures sup").contains("contract_hours"))
         XCTAssertTrue(ids("bus").contains("travel_departure"))
-        XCTAssertTrue(ids("férié").contains("holiday_outlook"))
+        XCTAssertTrue(ids("férié").contains("school_calendar"))
         XCTAssertTrue(ids("zzzzqq").isEmpty)
         XCTAssertTrue(ids("  ").isEmpty)
     }

@@ -9,7 +9,7 @@ enum ToolLinks {
 
     static let table: [String: [String]] = [
         // Argent
-        "premium_planner": ["pay", "simulator", "holiday_outlook"],
+        "premium_planner": ["pay", "simulator", "school_calendar"],
         "live_earnings": ["price_tag", "true_hourly_rate", "pay"],
         "true_hourly_rate": ["travel_cost", "expenses", "simulator"],
         "savings": ["price_tag", "subscriptions", "pay"],
@@ -28,18 +28,16 @@ enum ToolLinks {
         // Planning
         "blocked_periods": ["availability_planner", "study_slots", "leave"],
         "weekly_review": ["day_replay", "recaps", "backup_signals"],
-        "pattern_detection": ["schedule_rotation", "end_of_day_countdown", "regularity"],
-        "schedule_archive": ["planning_diff", "pattern_detection", "notice_check"],
-        "schedule_rotation": ["pattern_detection", "plan_proposals", "load_forecast"],
-        "planning_diff": ["notice_check", "schedule_archive", "shift_swaps"],
+        "pattern_detection": ["end_of_day_countdown", "regularity"],
+        "planning_diff": ["notice_check", "shift_swaps"],
         "notice_check": ["planning_diff", "contract_journal", "glossary"],
         "load_forecast": ["rest_alert"],
         "replacements": ["shift_swaps", "last_minute_offer", "extra_time"],
         "shift_swaps": ["replacements", "team_swaps", "work_contacts"],
         "team_swaps": ["shift_swaps", "work_contacts", "planning_diff"],
-        "plan_proposals": ["availability_planner", "schedule_rotation", "load_forecast"],
+        "plan_proposals": ["availability_planner", "load_forecast"],
         "availability_planner": ["blocked_periods", "meet_up", "study_slots"],
-        "meet_up": ["availability_planner", "blocked_periods", "weekend_preview"],
+        "meet_up": ["availability_planner", "blocked_periods"],
         "last_minute_offer": ["premium_planner", "rest_alert", "replacements"],
         "calendar_constraints": ["availability_planner", "blocked_periods", "study_slots"],
         // Contrat
@@ -58,7 +56,6 @@ enum ToolLinks {
         "extra_time": ["payslip_check", "contract_journal", "end_of_day_countdown"],
         "multi_site": ["travel_cost", "travel_departure", "multi_employer"],
         "rest_alert": ["load_forecast", "short_night"],
-        "age_rules": ["rest_alert", "job_perks", "glossary"],
         "glossary": ["contract_check", "payslip_check", "ask_assistant"],
         "proof_pack": ["contract_journal", "payslip_check"],
         // Bilans
@@ -66,16 +63,12 @@ enum ToolLinks {
         "self_compare": ["recaps"],
         "trophees": ["recaps", "resolutions"],
         "resolutions": ["recaps", "trophees"],
-        "weekend_preview": ["load_forecast", "study_slots"],
-        "holiday_outlook": ["premium_planner", "leave", "school_calendar"],
         "day_replay": ["recaps", "travel_departure", "notes"],
-        "search": ["ask_assistant", "notes", "day_replay"],
         // Au quotidien
-        "notes": ["place_memos", "rough_day", "search"],
+        "notes": ["place_memos", "rough_day"],
         "place_memos": ["work_contacts", "departure_checklist", "notes"],
-        "morning_brief": ["wake_alarm", "day_assistant", "travel_departure"],
+        "morning_brief": ["wake_alarm", "travel_departure"],
         "smart_notifications": ["morning_brief", "end_of_day_countdown", "badge_reminder"],
-        "day_assistant": ["morning_brief", "ask_assistant", "weekly_review"],
         "rough_day": ["notes", "rest_alert"],
         "focus": ["study_slots", "exam_mode", "breaks"],
         "end_of_day_countdown": ["going_home", "live_earnings"],
@@ -94,10 +87,9 @@ enum ToolLinks {
         "wake_alarm": ["travel_departure", "short_night", "morning_brief"],
         "short_night": ["wake_alarm", "rest_alert"],
         "breaks": ["rest_alert", "focus", "extra_time"],
-        "ask_assistant": ["voice_corrections", "search", "glossary"],
-        "voice_corrections": ["ask_assistant", "notes"],
+        "ask_assistant": ["glossary"],
         // Cours
-        "school_calendar": ["holiday_outlook", "leave", "exam_mode"],
+        "school_calendar": ["leave", "exam_mode"],
         "exam_mode": ["bac_grade", "flashcards"],
         "study_slots": ["focus", "exam_mode"],
         "bac_grade": ["grades", "exam_mode", "parcoursup"],
@@ -107,7 +99,7 @@ enum ToolLinks {
         "parcoursup": ["bac_grade", "exam_mode", "school_calendar"],
         "class_work_tradeoff": ["school_timetable", "shift_swaps", "availability_planner"],
         // Données
-        "break_in": ["day_replay", "voice_corrections"],
+        "break_in": ["day_replay"],
         "folder_backup": ["privacy_shield"],
         "privacy_shield": ["folder_backup"],
         "backup_signals": ["badge_reminder", "weekly_review"]

@@ -1,6 +1,7 @@
 import SwiftUI
 
-struct BLHolidayView: View {
+/// Onglet Fériés : le prochain, ceux de l'année, les ponts.
+struct BLHolidayView<Top: View>: View {
     private struct Pont: Identifiable {
         let id: Date
     }
@@ -12,12 +13,17 @@ struct BLHolidayView: View {
     @Environment(\.modelContext) private var context
     /// Gardé tel quel après ta réponse : le rideau reste baissé sous tes yeux.
     @State private var closed: [ClosedHoliday]? = nil
+    @Environment(ModuleStore.self) private var modules
+    private let top: Top
+
+    /// `top` : le choix de la page, au-dessus du chiffre.
+    init(@ViewBuilder top: () -> Top) { self.top = top() }
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
             page(facts)
                 .onAppear {
-                    schedule(facts)
+                    if modules.isActive("holiday_outlook") { schedule(facts) }
                     if closed == nil {
                         let worked: Set<String> = HolidayWorkedAnswers.load()
                         closed = ClosedHolidays.find(facts: facts, now: Date(), calendar: Calendar.current).filter { !worked.contains(HolidayWorkedAnswers.id($0.day)) }
@@ -41,7 +47,8 @@ struct BLHolidayView: View {
         let past: [BLHoliday] = current.filter { $0.date < today }
         let nextYear: [BLHoliday] = BilansStats.holidays(year: year + 1, calendar: calendar)
         let next: BLHoliday? = coming.first ?? nextYear.first
-        FonctionPage(title: "Fériés de l'année", hero: {
+        FonctionPage(title: "Vacances et fériés", hero: {
+            top
             HStack(spacing: Theme.Spacing.s) {
                 ReponseHero(label: next?.name ?? "Prochain férié", value: next.map { countdown($0.date, today: today) } ?? "Aucun",
                             note: next.map { Formatting.dayTitle($0.date, calendar: calendar) })
@@ -50,7 +57,6 @@ struct BLHolidayView: View {
                 if !typeSize.isAccessibilitySize, let kind = next.flatMap({ FeastKind.named($0.name) }) { FeastObject(kind: kind, side: 124) }
             }
         }, content: {
-            NotificationAccessBanner(title: "Le rappel d'avant férié ne sonnera pas", isOptional: true, onGranted: { schedule(facts) })
             ForEach(closed ?? []) { (holiday: ClosedHoliday) in ClosedHolidayCard(holiday: holiday, onWorked: { worked(holiday) }) }
             if !coming.isEmpty { section(year, coming, facts) }
             section(year + 1, nextYear, facts)
@@ -59,7 +65,23 @@ struct BLHolidayView: View {
                     group(past, facts)
                 }
             }
+            PLTCard {
+                Toggle("Me prévenir avant un férié", isOn: reminder(facts)).frame(minHeight: 44)
+            }
+            if modules.isActive("holiday_outlook") {
+                NotificationAccessBanner(title: "Le rappel d'avant férié ne sonnera pas", isOptional: true, onGranted: { schedule(facts) })
+            }
             CTNote(text: "Hors Alsace-Moselle et outre-mer.")
+        })
+    }
+
+    private func reminder(_ facts: AppFacts) -> Binding<Bool> {
+        return Binding<Bool>(get: { modules.isActive("holiday_outlook") }, set: { (on: Bool) in
+            modules.setEnabled("holiday_outlook", on)
+            if on {
+                ModulePermissions.ask(for: "holiday_outlook")
+                schedule(facts)
+            }
         })
     }
 

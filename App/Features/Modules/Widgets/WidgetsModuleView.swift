@@ -20,7 +20,7 @@ struct WidgetsModuleView: View {
     private var service: LiveActivityService? { return LiveActivityService.shared }
 
     var body: some View {
-        PLTHeroScreen(title: "Widgets et écran verrouillé") {
+        PLTHeroScreen(title: "Widgets") {
             ToolHeadline(headline)
         } content: {
             stateSection

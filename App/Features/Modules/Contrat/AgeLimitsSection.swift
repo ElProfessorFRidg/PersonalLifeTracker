@@ -1,40 +1,30 @@
 import SwiftUI
 
-struct CTAgeView: View {
+/// Les durées maximales et le repos minimum à ton âge, face à tes heures.
+struct AgeLimitsSection: View {
     @Environment(\.palette) private var palette
     /// Saisie par toi, jamais déduite. 0 : pas saisie.
     @AppStorage("plt.age_rules.birth") private var birthStamp: Double = 0
     @State private var isTyping: Bool = false
+    let facts: AppFacts
     @State private var draft: Date = Calendar.current.date(byAdding: .year, value: -18, to: Date()) ?? Date()
 
     var body: some View {
-        page
-            .onChange(of: birthStamp) { _, _ in schedule() }
-            .onAppear { schedule() }
-    }
-
-    @ViewBuilder
-    private var page: some View {
-        if birthStamp == 0 {
-            PLTScreen(title: "Règles selon l'âge") {
+        VStack(alignment: .leading, spacing: 12) {
+            PLTSectionHeader(title: "Tes limites", value: birthStamp == 0 ? nil : "\(ContratAge.age(birth: birth, on: Date(), calendar: Calendar.current)) ans")
+            if birthStamp == 0 {
                 entry
-            }
-        } else {
-            let change = ContratAge.nextChange(birth: birth, after: Date(), calendar: Calendar.current)
-            FonctionPage(title: "Règles selon l'âge", hero: {
-                ReponseHero(label: "Tes repères de travail",
-                            value: "\(ContratAge.age(birth: birth, on: Date(), calendar: Calendar.current)) ans",
-                            note: change.map { "Ça change le \(Formatting.dayTitle($0.date, calendar: Calendar.current)) (\($0.age) ans)" })
-            }, content: {
-                FactsReader { (facts: AppFacts) in
-                    alerts(facts)
-                }
+            } else {
+                alerts(facts)
                 rules
-                if change != nil { NotificationAccessBanner(isOptional: true, onGranted: { schedule() }) }
-            }, settings: {
-                editor
-            })
+                if let change = ContratAge.nextChange(birth: birth, after: Date(), calendar: Calendar.current) {
+                    CTNote(text: "Ça change le \(Formatting.dayTitle(change.date, calendar: Calendar.current)) (\(change.age) ans).")
+                    NotificationAccessBanner(isOptional: true, onGranted: { schedule() })
+                }
+            }
         }
+        .onChange(of: birthStamp) { _, _ in schedule() }
+        .onAppear { schedule() }
     }
 
     @ViewBuilder
@@ -43,7 +33,7 @@ struct CTAgeView: View {
             PLTCard {
                 DatePicker("Date de naissance", selection: $draft, in: ...Date(), displayedComponents: .date)
                     .frame(minHeight: 44)
-                Button("Voir mes repères") {
+                Button("Voir mes limites") {
                     birthStamp = draft.timeIntervalSince1970
                     isTyping = false
                 }
@@ -114,14 +104,6 @@ struct CTAgeView: View {
             .accessibilityHidden(true)
             PLTGauge(done: Double(minutes), target: Double(maximum), tone: minutes > maximum ? .danger : .work,
                      summary: "\(title), \(Formatting.duration(minutes: minutes)) sur \(maximum / 60) h")
-        }
-    }
-
-    private var editor: some View {
-        PLTCard {
-            DatePicker("Date de naissance", selection: Binding<Date>(get: { birth }, set: { birthStamp = $0.timeIntervalSince1970 }),
-                       in: ...Date(), displayedComponents: .date)
-            Button("Effacer ma date", role: .destructive) { birthStamp = 0 }.frame(minHeight: 44)
         }
     }
 

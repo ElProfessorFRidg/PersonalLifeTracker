@@ -19,7 +19,7 @@ struct EchSwapView: View {
     @State private var edited: EchSwap? = nil
 
     var body: some View {
-        PLTHeroScreen(title: "Carnet d'échanges") {
+        PLTHeroScreen(title: "Échanges") {
             balance
         } content: {
             if swaps.contains(where: { $0.status.isOpen && $0.dueDate != nil }) {

@@ -76,9 +76,9 @@ enum SmartSpot: CaseIterable {
         switch self {
         case .home: return nil
         case .planning:
-            return ["planning_ocr", "availability_planner", "meet_up", "study_slots", "blocked_periods", "plan_proposals", "schedule_rotation", "premium_planner",
+            return ["planning_ocr", "availability_planner", "meet_up", "study_slots", "blocked_periods", "plan_proposals", "pattern_detection", "premium_planner",
                     "short_night", "rest_alert", "load_forecast", "low_period_alert", "planning_diff", "class_work_tradeoff", "shift_swaps",
-                    "delay_log", "departure_checklist", "weekend_preview", "holiday_outlook", "notice_check", "last_minute_offer", "work_messages"]
+                    "delay_log", "departure_checklist", "school_calendar", "notice_check", "last_minute_offer", "work_messages"]
         case .stats:
             return ["trophees", "resolutions", "regularity", "self_compare", "day_replay", "true_hourly_rate", "pattern_detection", "month_forecast",
                     "data_trust", "send_hours_reminder"]
@@ -88,7 +88,7 @@ enum SmartSpot: CaseIterable {
         case .contract:
             return ["contract_check", "extra_time", "notice_check", "leaving_job", "interview_prep", "job_hunt", "job_duel", "experience_log", "proof_pack", "rest_alert", "employment",
                     "internship_log", "contract_journal", "availability_planner", "work_messages", "contract_hours", "job_perks", "till_codes", "multi_employer"]
-        case .leave: return ["vacation_prep", "vacation_mode", "return_recap", "holiday_outlook", "school_calendar"]
+        case .leave: return ["vacation_prep", "vacation_mode", "return_recap", "school_calendar"]
         case .study: return ["homework", "grades", "flashcards", "study_slots", "exam_mode", "bac_grade", "parcoursup", "exam_budget", "class_work_tradeoff", "school_timetable", "school_calendar"]
         }
     }

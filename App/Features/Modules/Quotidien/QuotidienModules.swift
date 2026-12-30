@@ -30,7 +30,7 @@ enum QuotidienModules: ModuleGroup {
         switch id {
         case "morning_brief": return AnyView(MorningBriefView())
         case "smart_notifications": return AnyView(SmartNotificationsView())
-        case "day_assistant": return AnyView(DayAssistantView())
+        case "day_assistant": return AnyView(PlanningJourView(day: Date()))
         case "rough_day": return AnyView(RoughDayView())
         case "focus": return AnyView(FocusTimerView())
         case "end_of_day_countdown": return AnyView(EndOfDayCountdownView())
@@ -89,11 +89,11 @@ enum QuotidienModules: ModuleGroup {
     static func assistantNudge(facts: AppFacts, now: Date, calendar: Calendar) -> ModuleNudge? {
         if facts.running != nil || calendar.component(.hour, from: now) < 18 { return nil }
         let defaults: UserDefaults = UserDefaults.standard
-        let threshold: Int = (defaults.object(forKey: DayAssistantView.thresholdKey) as? Int) ?? 30
-        let accepted: Set<String> = DayAssistantView.accepted(defaults.string(forKey: DayAssistantView.normalKey) ?? "")
+        let threshold: Int = (defaults.object(forKey: UnusualDaySection.thresholdKey) as? Int) ?? 30
+        let accepted: Set<String> = UnusualDaySection.accepted(defaults.string(forKey: UnusualDaySection.normalKey) ?? "")
         let answered: [String: PlannedWorkDismissals.Entry] = PlannedWorkDismissals.decode(defaults.data(forKey: PlannedWorkDismissals.key) ?? Data())
         let odd: [QuoDayFact] = QuoDayStory.unusual(day: now, facts: facts.withTrackedClassDay(now, calendar: calendar), thresholdMinutes: threshold, now: now, calendar: calendar)
-            .filter { !accepted.contains($0.id) && !DayAssistantView.isAnswered($0, answered) }
+            .filter { !accepted.contains($0.id) && !UnusualDaySection.isAnswered($0, answered) }
         guard let first = odd.first else { return nil }
         let more: String = odd.count > 1 ? " Et \(odd.count - 1) autre\(odd.count > 2 ? "s" : "")." : ""
         return ModuleNudge(id: "day_assistant-\(QuoText.dayKey(now, calendar: calendar))", moduleID: "day_assistant", priority: 45,

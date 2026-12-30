@@ -4,13 +4,13 @@ import XCTest
 final class ToolTwinsTests: XCTestCase {
     /// Le même écran n'a qu'une tuile. Sa jumelle éteinte, la fonction garde la sienne.
     func testTwinsShareOneTile() {
-        XCTAssertEqual(ToolTwins.visible(["ask_assistant", "search", "pay"]), ["ask_assistant", "pay"])
-        XCTAssertEqual(ToolTwins.visible(["search", "pay"]), ["search", "pay"])
+        XCTAssertEqual(ToolTwins.visible(["multi_employer", "multi_site", "pay"]), ["multi_employer", "pay"])
+        XCTAssertEqual(ToolTwins.visible(["multi_site", "pay"]), ["multi_site", "pay"])
     }
 
     /// Une tuile en moins, seulement si l'écran gardé mène à l'autre.
     func testTheKeptScreenLeadsToTheHiddenOne() {
-        for hidden in ["multi_site", "search", "schedule_archive"] {
+        for hidden in ["multi_site"] {
             for main in ToolTwins.table[hidden] ?? [] { XCTAssertTrue(ToolLinks.after(main).contains(hidden), hidden) }
         }
     }

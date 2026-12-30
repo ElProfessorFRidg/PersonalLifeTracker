@@ -29,7 +29,7 @@ struct CongesView: View {
             if modules.isActive("leave"), let employer = currentEmployer, !employer.contracts.isEmpty {
                 activeScreen(employer: employer)
             } else {
-                PLTScreen(title: "Congés payés") {
+                PLTScreen(title: "Congés") {
                     if modules.isActive("leave") {
                         noContractContent
                     } else {
@@ -103,7 +103,7 @@ struct CongesView: View {
 
     private var disabledContent: some View {
         PLTEmptyState(symbol: "sun.max",
-                      title: "Congés payés désactivés",
+                      title: "Congés désactivés",
                       actionTitle: "Activer",
                       action: { modules.setEnabled("leave", true) })
     }
@@ -123,7 +123,7 @@ struct CongesView: View {
                                                        asOf: Date(),
                                                        params: params,
                                                        calendar: calendar)
-        return PLTHeroScreen(title: "Congés payés") {
+        return PLTHeroScreen(title: "Congés") {
             balanceHero(balance)
         } content: {
             if let ill = list.first(where: { LeaveKindChoice.from(raw: $0.kindRaw).isIllness

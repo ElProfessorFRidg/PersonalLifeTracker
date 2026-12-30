@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### 30 décembre
-- Moins d'écrans qui se ressemblent : vingt-neuf fonctions rejoignent celle qui faisait presque la même chose. Une seule tuile, un seul interrupteur, et rien de perdu : chercher l'ancien nom ouvre le bon écran, au bon endroit.
+- Moins d'écrans qui se ressemblent : trente-sept fonctions rejoignent celle qui faisait presque la même chose. Une seule tuile, un seul interrupteur, et rien de perdu : chercher l'ancien nom ouvre le bon écran, au bon endroit.
   - Sessions est le seul endroit où confirmer tes heures : tout d'un coup, semaine par semaine ou mois par mois, avec les créneaux prévus qui n'ont pas de session. Revue de la semaine, Carte Maintenant et Heures manquantes y sont réunies, et leurs deux questions se coupent en bas de la liste à confirmer. L'Accueil garde sa question.
   - Statistiques a toujours une ligne « Sessions ».
   - Une session pas encore confirmée n'entre plus dans le total du mois affiché dans Sessions, comme partout ailleurs.
@@ -11,6 +11,14 @@
   - Un seul « Importer un planning » : photo, message, fichier ou calendrier. Un calendrier ou une liste collés gardent le choix taf ou cours.
   - Une seule page pour la détection, dans Réglages : Centre de fiabilité, avec la session ratée, le score, le diagnostic et ce que l'app apprend de tes lieux.
   - Statistiques a un onglet Année : total, récaps, bilan à partager, ta ville, la carte des jours, dimanches et nuits. La semaine montre ton temps libre, le mois son bilan. Équilibre, Carte de l'année et Compteurs de contraintes n'ont plus leur page à part.
+  - Outils se range par sujet : Argent, Taf, Planning et congés, Études, Trajets et réveil, Quotidien. Chaque fonction a un seul nom et une icône à elle. L'engrenage ouvre toujours les Réglages, les curseurs jamais.
+  - Une seule barre de recherche dans Outils : elle trouve tes écrans et tes données, répond à tes questions et corrige une session (« J'ai fini à 21 h 30 hier »). Tes dernières recherches reviennent en la touchant.
+  - Repos et limites : jours d'affilée, repos courts et durées maximales à ton âge, sur un écran.
+  - Vacances et fériés : un écran, deux onglets. Sans cours, il ouvre sur les fériés. Le rappel d'avant férié s'y règle.
+  - Semaines types : ta semaine habituelle, ou tes semaines A et B.
+  - Comparer deux semaines passées se fait depuis le menu de la semaine, dans le Planning.
+  - La journée du Planning montre ce qui sort de l'ordinaire et te laisse répondre. L'Assistant du jour n'a plus sa page.
+  - Le rappel de la veille du week-end et celui du dimanche se règlent dans Notifications.
   - Réglages contient enfin ses réglages : quelles notifications et quand, confidentialité et verrouillage, widgets, sauvegarde. Un seul interrupteur chacun, plus de « tes heures sont masquées » avec « le masquage est coupé » dessous. Ils quittent Outils, et la recherche les trouve toujours.
   - Le rappel d'envoi des heures se coupe aussi dans Notifications.
   - Paie devient la page de l'argent du mois : « Ce qu'il te reste » (tous tes jobs, moins frais, abonnements et ce que tu mets de côté), ton jour de clôture et ton virement. Fin de mois, Période de paie et Date de paie n'ont plus d'écran à elles.

@@ -237,7 +237,7 @@ struct AccueilView: View {
             NavigationLink {
                 PLTLazyScreen { ReglagesView() }
             } label: {
-                PLTHeroIcon(systemName: "slider.horizontal.3")
+                PLTHeroIcon(systemName: "gearshape")
             }
             .buttonStyle(.pltTap)
             .accessibilityLabel("Réglages")

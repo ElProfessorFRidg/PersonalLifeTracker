@@ -53,6 +53,7 @@ private struct PlanningScreen: View {
     @State private var openedDay: Date? = nil
     @Namespace private var zoom
     @State private var reviewedWeek: Date? = nil
+    @State private var comparedWeek: Date? = nil
     @State private var openedTool: String? = nil
     /// Réveil et départ du prochain créneau, quand il est dans la journée qui vient.
     @State private var prep: ShiftPrep = ShiftPrep()
@@ -94,6 +95,10 @@ private struct PlanningScreen: View {
             get: { return reviewedWeek != nil },
             set: { (shown: Bool) in if !shown { reviewedWeek = nil } }
         )) { SessionsView(week: reviewedWeek ?? data.now) }
+        .navigationDestination(isPresented: Binding<Bool>(
+            get: { return comparedWeek != nil },
+            set: { (shown: Bool) in if !shown { comparedWeek = nil } }
+        )) { HorArchiveView(week: comparedWeek) }
         // Ce que la position a vu passe en « Fait » sans attendre un tour par l'Accueil.
         .task(id: data.facts) {
             SeenShifts.settle(facts: data.facts, in: context)
@@ -438,6 +443,9 @@ private struct PlanningScreen: View {
             }
             if modules.isActive("weekly_review"), start <= data.now {
                 Button("Sessions de la semaine") { reviewedWeek = start }
+            }
+            if summary.week.end <= data.now {
+                Button("Comparer à une autre semaine") { comparedWeek = start }
             }
             Button("Poser un congé") { route.sheet = .leave(start <= data.now && summary.week.end > data.now ? data.now : start) }
             if summary.week.end > data.now {

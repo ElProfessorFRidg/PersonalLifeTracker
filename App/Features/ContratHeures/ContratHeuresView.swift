@@ -17,7 +17,7 @@ struct ContratHeuresView: View {
         if modules.isActive("contract_hours") && modules.isActive("employment") {
             activeContent
         } else {
-            PLTScreen(title: "Mon contrat") { disabledContent }
+            PLTScreen(title: "Heures du contrat") { disabledContent }
         }
     }
 
@@ -57,7 +57,7 @@ struct ContratHeuresView: View {
             ContractHoursBody(employer: employer, contract: contract, picker: candidates.count > 1 ? AnyView(employerPicker) : nil)
                 .id(employer.uid)
         } else {
-            PLTScreen(title: "Mon contrat") { noContractContent }
+            PLTScreen(title: "Heures du contrat") { noContractContent }
                 .sheet(isPresented: $showContract) { PremierContratSheet(employer: nil) }
         }
     }
@@ -166,7 +166,7 @@ private struct ContractHoursBody: View {
     private func page(_ facts: AppFacts) -> some View {
         let rep: ContractHoursReport = report(facts)
         let waiting: [Date: Int] = waitingByWeek(rep, facts)
-        return FonctionPage(title: "Mon contrat", hero: {
+        return FonctionPage(title: "Heures du contrat", hero: {
             hero(rep, waiting, facts)
         }, content: {
             if let picker = picker { picker }

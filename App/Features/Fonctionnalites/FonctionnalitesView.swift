@@ -28,7 +28,7 @@ struct FonctionnalitesView: View {
         let groups: [ModuleCatalog.Group] = ModuleCatalog.groups(query: query)
             .map { ModuleCatalog.Group(theme: $0.theme, modules: $0.modules.filter { (m: ModuleDefinition) -> Bool in m.isAvailable }) }
             .filter { !$0.modules.isEmpty }
-        return PLTHeroScreen(title: "Fonctionnalités") {
+        return PLTHeroScreen(title: "Fonctions") {
             PLTHeroFigure("\(counts.active)", suffix: "actives sur \(counts.total)")
             ToolSearchField(placeholder: "Chercher une fonctionnalité", query: $query)
         } content: {

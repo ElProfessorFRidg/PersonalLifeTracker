@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 /// Ce qui se répète dans tes semaines de taf.
-struct HorPatternView: View {
+struct HorPatternView<Top: View>: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Environment(ModuleStore.self) private var modules
@@ -10,6 +10,10 @@ struct HorPatternView: View {
     @AppStorage("plt.pattern_detection.rejected") private var rejected: Int = 0
     @State private var weekOffset: Int = 1
     @State private var result: String? = nil
+    private let top: Top
+
+    /// `top` : le choix de la page, au-dessus du chiffre.
+    init(@ViewBuilder top: () -> Top) { self.top = top() }
 
     var body: some View {
         FactsReader { facts in
@@ -30,7 +34,8 @@ struct HorPatternView: View {
         if let pattern = HorPatternRules.detect(weeks, tolerance: tolerance), rejected != pattern.period {
             found(pattern, slots: HorPatternRules.suggestion(weeks, pattern: pattern, monday: monday, calendar: calendar), monday: monday, facts: facts)
         } else if weeks.count < HorPatternRules.minimumRepeats {
-            PLTHeroScreen(title: "Habitudes de planning") {
+            PLTHeroScreen(title: "Semaines types") {
+                top
                 ToolHeadline("Pas assez de semaines")
                 PLTSegmentBar(done: weeks.count, total: HorPatternRules.minimumRepeats)
                 PLTHeroCaption("\(weeks.count) sur \(HorPatternRules.minimumRepeats) semaines de planning")
@@ -42,7 +47,8 @@ struct HorPatternView: View {
                 HorImportButton()
             }
         } else {
-            PLTHeroScreen(title: "Habitudes de planning") {
+            PLTHeroScreen(title: "Semaines types") {
+                top
                 ToolHeadline(rejected > 0 ? "T'as dit non" : "Tes semaines changent tout le temps")
             } content: {
                 if rejected > 0 {
@@ -56,7 +62,8 @@ struct HorPatternView: View {
 
     private func found(_ pattern: HorPattern, slots: [HorSlot], monday: Date, facts: AppFacts) -> some View {
         let missing: [HorPlanned] = newItems(slots, monday: monday, facts: facts)
-        return PLTHeroScreen(title: "Habitudes de planning") {
+        return PLTHeroScreen(title: "Semaines types") {
+            top
             PLTHeroFigure("\(pattern.percent) %", suffix: "de confiance")
             PLTHeroCaption(HorPatternRules.explanation(pattern))
         } content: {

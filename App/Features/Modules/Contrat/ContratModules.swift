@@ -37,8 +37,7 @@ enum ContratModules: ModuleGroup {
         case "till_codes": return AnyView(TillCodesView())
         case "extra_time": return AnyView(CTExtraTimeView())
         case "multi_site": return AnyView(CTMultiSiteView())
-        case "rest_alert": return AnyView(CTRestView())
-        case "age_rules": return AnyView(CTAgeView())
+        case "rest_alert", "age_rules": return AnyView(CTRestView())
         case "job_perks": return AnyView(JobPerksView())
         case "leaving_job": return AnyView(LeavingJobView())
         default: return nil

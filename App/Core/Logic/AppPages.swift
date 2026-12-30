@@ -40,7 +40,7 @@ enum AppPage: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .settings: return "slider.horizontal.3"
+        case .settings: return "gearshape"
         case .features: return "square.grid.2x2"
         case .setup: return "wand.and.stars"
         case .employment: return "briefcase"

@@ -15,7 +15,8 @@ enum DonneesModules: ModuleGroup {
         "nfc",
         "glossary",
         "ask_assistant",
-        "voice_corrections"
+        "voice_corrections",
+        "search"
     ]
 
     /// Écran d'un module, nil tant qu'il n'est pas construit.
@@ -31,8 +32,7 @@ enum DonneesModules: ModuleGroup {
         case "backup_signals": return AnyView(SignalsGuideView())
         case "nfc": return AnyView(SignalsGuideView(isTag: true))
         case "glossary": return AnyView(GlossaryView())
-        case "ask_assistant": return AnyView(AskView())
-        case "voice_corrections": return AnyView(VoiceCorrectionsView())
+        case "ask_assistant", "voice_corrections", "search": return AnyView(AskView())
         default: return nil
         }
     }

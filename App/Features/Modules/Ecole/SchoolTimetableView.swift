@@ -339,7 +339,7 @@ struct SchoolTimetableView: View {
                 Toggle("Sauter les vacances", isOn: skipBinding)
                     .frame(minHeight: 44)
                 if timetable.skipsHolidays == true && SchoolCalendarStore().zone == nil {
-                    NavigationLink("Choisir ta zone de vacances") { CalendrierScolaireView() }
+                    NavigationLink("Choisir ta zone de vacances") { HolidaysView(page: .school) }
                         .frame(minHeight: 44)
                 }
             }

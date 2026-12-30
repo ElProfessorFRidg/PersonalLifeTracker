@@ -280,6 +280,12 @@ enum BilansStats {
     // MARK: Fin de semaine
 
     /// Prochain bloc de jours choisis (indices 1 lundi ... 7 dimanche), aujourd'hui compris.
+    /// Le premier jour de ta prochaine fin de semaine, choisie dans les notifications. Aujourd'hui sans choix.
+    static func nextRestDay(raw: String, now: Date, calendar: Calendar) -> Date {
+        let days: Set<Int> = Set(raw.compactMap { $0.wholeNumberValue })
+        return nextBlock(selected: days, from: now, calendar: calendar).first ?? calendar.startOfDay(for: now)
+    }
+
     static func nextBlock(selected: Set<Int>, from now: Date, calendar: Calendar) -> [Date] {
         if selected.isEmpty { return [] }
         var day: Date = calendar.startOfDay(for: now)

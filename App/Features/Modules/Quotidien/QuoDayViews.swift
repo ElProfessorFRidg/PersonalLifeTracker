@@ -105,13 +105,14 @@ private struct MorningBriefContent: View {
     }
 }
 
-/// Module day_assistant (section 153).
-struct DayAssistantView: View {
+/// Module day_assistant (section 153) : ce qui sort de l'ordinaire ce jour-là, dans la journée du Planning.
+struct UnusualDaySection: View {
     /// Écart minimal en minutes avant de signaler : 60 faible, 30 normal, 15 fort.
-    @AppStorage(DayAssistantView.thresholdKey) private var threshold: Int = 30
-    @AppStorage(DayAssistantView.normalKey) private var normalRaw: String = ""
+    @AppStorage(UnusualDaySection.thresholdKey) private var threshold: Int = 30
+    @AppStorage(UnusualDaySection.normalKey) private var normalRaw: String = ""
     @AppStorage(PlannedWorkDismissals.key) private var dismissedData: Data = Data()
-    @State private var dayOffset: Int = 0
+    let facts: AppFacts
+    let day: Date
 
     static let thresholdKey: String = "plt.day_assistant.threshold"
     static let normalKey: String = "plt.day_assistant.normal"
@@ -121,43 +122,11 @@ struct DayAssistantView: View {
     }
 
     var body: some View {
-        FactsReader { facts in
-            content(facts)
-        }
-        .toolSettings { sensitivityCard }
-    }
-
-    private func content(_ facts: AppFacts) -> some View {
         let cal: Calendar = Calendar.current
-        let now: Date = Date()
-        let day: Date = cal.date(byAdding: .day, value: dayOffset, to: now) ?? now
         let answered: [String: PlannedWorkDismissals.Entry] = PlannedWorkDismissals.decode(dismissedData)
-        let odd: [QuoDayFact] = QuoDayStory.unusual(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), thresholdMinutes: threshold, now: now, calendar: cal)
-            .filter { !DayAssistantView.accepted(normalRaw).contains($0.id) && !DayAssistantView.isAnswered($0, answered) }
-        let rows: [QuoDayRow] = QuoDayStory.agenda(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), now: now, calendar: cal)
-        let title: String = DonneesText.capitalized(DonneesText.nearDay(day, now: now, calendar: cal))
-        return PLTHeroScreen(title: "Assistant du jour") {
-            DOPeriodNav(title: title, previousLabel: "Jour précédent", nextLabel: "Jour suivant",
-                        canGoForward: dayOffset < 0, move: { dayOffset += $0 })
-            // La liste dessous dit déjà la journée : ici, seulement ce qui mérite un regard.
-            if odd.isEmpty {
-                ToolHeadline(rows.isEmpty ? "Rien de noté" : "Rien d'inhabituel")
-            } else {
-                PLTHeroFigure("\(odd.count)", suffix: odd.count > 1 ? "choses à regarder" : "chose à regarder")
-            }
-        } content: {
-            ForEach(odd) { fact in
-                factCard(fact, day: day)
-            }
-            if rows.isEmpty && odd.isEmpty { BLAddSessionButton() }
-            if !rows.isEmpty {
-                PLTListGroup {
-                    ForEach(rows) { (row: QuoDayRow) in
-                        QuoDayRowView(row: row, isLast: row.id == rows.last?.id)
-                    }
-                }
-            }
-        }
+        let odd: [QuoDayFact] = QuoDayStory.unusual(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), thresholdMinutes: threshold, now: Date(), calendar: cal)
+            .filter { !UnusualDaySection.accepted(normalRaw).contains($0.id) && !UnusualDaySection.isAnswered($0, answered) }
+        ForEach(odd) { (fact: QuoDayFact) in factCard(fact) }
     }
 
     /// Déjà répondu « J'y étais pas » sur l'Accueil ou au planning.
@@ -166,7 +135,7 @@ struct DayAssistantView: View {
         return answered[PlannedWorkDismissals.id(shift: missed.shiftID, start: missed.hours.start, end: missed.hours.end)] != nil
     }
 
-    private func factCard(_ fact: QuoDayFact, day: Date) -> some View {
+    private func factCard(_ fact: QuoDayFact) -> some View {
         PLTCard {
             Text(fact.title)
                 .font(.headline)
@@ -193,19 +162,6 @@ struct DayAssistantView: View {
         var kept: [String] = normalRaw.split(separator: "\n").map { String($0) }
         kept.append(id)
         normalRaw = Array(kept.suffix(200)).joined(separator: "\n")
-    }
-
-    private var sensitivityCard: some View {
-        PLTCard {
-            Text("Je signale à partir de")
-                .font(.headline)
-            Picker("Sensibilité", selection: $threshold) {
-                Text("15 min").tag(15)
-                Text("30 min").tag(30)
-                Text("1 h").tag(60)
-            }
-            .pickerStyle(.segmented)
-        }
     }
 }
 
@@ -255,38 +211,6 @@ private struct QuoMissedAnswers: View {
 
     private func log(_ shift: PlannedShift) {
         if !PlanningActions.logSession(shift, interval: missed.hours, context: context, undo: undoCenter) { isEditing = true }
-    }
-}
-
-/// Un moment de la journée. Une session notée ouvre son détail.
-private struct QuoDayRowView: View {
-    @Query private var sessions: [WorkSession]
-    let row: QuoDayRow
-    let isLast: Bool
-
-    init(row: QuoDayRow, isLast: Bool) {
-        self.row = row
-        self.isLast = isLast
-        let id: UUID = row.sessionID ?? row.id
-        _sessions = Query(filter: #Predicate<WorkSession> { $0.uid == id })
-    }
-
-    var body: some View {
-        if let session = sessions.first {
-            NavigationLink {
-                SessionDetailView(session: session)
-            } label: {
-                line(showsChevron: true)
-            }
-            .buttonStyle(.pltTap)
-        } else {
-            line(showsChevron: false)
-        }
-    }
-
-    private func line(showsChevron: Bool) -> some View {
-        PLTRow(symbol: row.activity.symbolName, tone: row.activity.tone, title: row.place ?? row.activity.title, subtitle: row.status,
-               value: row.hours, showsChevron: showsChevron, showsSeparator: !isLast)
     }
 }
 

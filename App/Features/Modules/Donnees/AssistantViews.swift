@@ -135,6 +135,7 @@ struct AskView: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.palette) private var palette
+    @Environment(\.pltOpenedPart) private var openedPart
     @State private var question: String = ""
     @FocusState private var isTyping: Bool
     @State private var exchanges: [Exchange] = []
@@ -165,7 +166,7 @@ struct AskView: View {
                 ToolHeadline("Quelle question ?")
             }
         } content: {
-            if let last = exchanges.first, let answer = last.answer {
+            if let last = exchanges.first, let answer = last.answer, ToolMerges.host(of: answer.moduleID ?? "") != "ask_assistant" {
                 AskFollowUp(question: last.question, answer: answer)
                     .id(last.id)
                     .transition(.move(edge: .top).combined(with: .opacity))
@@ -240,6 +241,9 @@ struct AskView: View {
     }
 
     private func suggestions(_ facts: AppFacts) -> some View {
+        if exchanges.isEmpty && openedPart == "voice_corrections" {
+            return DOSuggestions(items: VoiceRules.examples) { ask($0, facts: facts) }
+        }
         // Pas comprise : ce qui y ressemble, avant tout le reste.
         let isLost: Bool = exchanges.first?.answer.map { !$0.understood } ?? false
         let follow: String? = isLost ? nil : exchanges.first.flatMap { AskChain.next($0.question) }
@@ -270,117 +274,5 @@ struct AskView: View {
             AskView.store.save(history)
         }
         if let answer = answer { UIAccessibility.post(notification: .announcement, argument: answer.text) }
-    }
-}
-
-/// Écran `voice_corrections` : dicter une correction au clavier, la relire, l'accepter.
-struct VoiceCorrectionsView: View {
-    @Environment(\.modelContext) private var context
-    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @State private var phrase: String = ""
-    @State private var result: VoiceResult? = nil
-    @State private var message: String? = nil
-    @State private var failed: Bool = false
-    @FocusState private var isFocused: Bool
-
-    var body: some View {
-        FactsReader { facts in
-            content(facts)
-        }
-        .onAppear { isFocused = true }
-    }
-
-    private func content(_ facts: AppFacts) -> some View {
-        PLTHeroScreen(title: "Corriger à la voix") {
-            heroContent
-        } content: {
-            if let message = message {
-                if failed { PLTBanner(kind: .error, title: message) } else { ToolNote(message) }
-            }
-            choices
-            if !isWaitingForChoice { examples(facts) }
-        } bar: {
-            actions(facts)
-        }
-    }
-
-    /// Une proposition attend un oui ou un non : elle remplace la saisie en haut et le bouton en bas.
-    private var isWaitingForChoice: Bool {
-        switch result {
-        case .some(.change), .some(.choose): return true
-        case .some(.failure), .none: return false
-        }
-    }
-
-    @ViewBuilder
-    private var heroContent: some View {
-        switch result {
-        case .some(.change(let change)):
-            ToolHeadline(change.summary)
-        case .some(.choose(let title, _)):
-            ToolHeadline(title)
-        case .some(.failure), .none:
-            PLTTextField("J'ai fini à 21 h 30 hier", text: $phrase, axis: .vertical)
-                .lineLimit(1...4)
-                .textFieldStyle(.plt)
-                .focused($isFocused)
-        }
-    }
-
-    @ViewBuilder
-    private var choices: some View {
-        switch result {
-        case .some(.failure(let text)):
-            PLTBanner(kind: .warning, title: "Pas encore", message: text)
-        case .some(.choose(_, let changes)):
-            ForEach(changes) { (change: VoiceChange) in
-                Button(change.summary) { apply(change) }
-                    .buttonStyle(.pltSecondary)
-            }
-        case .some(.change), .none:
-            EmptyView()
-        }
-    }
-
-    @ViewBuilder
-    private func actions(_ facts: AppFacts) -> some View {
-        switch result {
-        case .some(.change(let change)):
-            Button("Oui, c'est ça") { apply(change) }
-                .buttonStyle(.pltPrimary)
-            Button("Non") { result = nil }
-                .buttonStyle(.pltSecondary)
-        case .some(.choose):
-            Button("Aucun des deux") { result = nil }
-                .buttonStyle(.pltSecondary)
-        case .some(.failure), .none:
-            Button("Vérifier") { read(facts) }
-                .buttonStyle(.pltPrimary)
-                .disabled(phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
-    }
-
-    private func examples(_ facts: AppFacts) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            PLTSectionHeader(title: "Exemples")
-            DOSuggestions(items: VoiceRules.examples) { (text: String) in
-                phrase = text
-                read(facts)
-            }
-        }
-    }
-
-    private func read(_ facts: AppFacts) {
-        message = nil
-        isFocused = false
-        result = VoiceRules.parse(SpokenNumbers.digits(phrase), facts: facts, now: Date(), calendar: Calendar.current)
-    }
-
-    private func apply(_ change: VoiceChange) {
-        result = nil
-        let outcome: VoiceApply.Outcome = VoiceApply.run(change, context: context, undo: undoCenter)
-        failed = outcome.failed
-        message = outcome.text
-        if !outcome.failed { phrase = "" }
     }
 }

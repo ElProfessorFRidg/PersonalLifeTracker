@@ -29,7 +29,7 @@ enum EcoleModules: ModuleGroup {
     @MainActor
     static func screen(for id: String) -> AnyView? {
         switch id {
-        case "school_calendar": return AnyView(CalendrierScolaireView())
+        case "school_calendar": return AnyView(HolidaysView())
         case "exam_mode", "exam_budget": return AnyView(ExamModeView())
         case "study_slots": return AnyView(CreneauxRevisionView())
         case "short_night": return AnyView(NuitCourteView())

@@ -16,7 +16,6 @@ enum BilansModules: ModuleGroup {
         "return_recap",
         "holiday_outlook",
         "day_replay",
-        "search",
         "place_memos"
     ]
 
@@ -31,10 +30,9 @@ enum BilansModules: ModuleGroup {
         case "self_compare": return AnyView(BLSelfCompareView())
         case "trophees": return AnyView(BLTropheesView())
         case "resolutions": return AnyView(ResolutionsView())
-        case "weekend_preview": return AnyView(BLWeekendView())
-        case "holiday_outlook": return AnyView(BLHolidayView())
+        case "weekend_preview": return AnyView(PlanningJourView(day: BilansStats.nextRestDay(raw: UserDefaults.standard.string(forKey: "plt.weekend_preview.days") ?? "67", now: Date(), calendar: Calendar.current)))
+        case "holiday_outlook": return AnyView(HolidaysView(page: .feasts))
         case "day_replay": return AnyView(BLReplayView())
-        case "search": return AnyView(BLSearchView())
         case "place_memos": return AnyView(BLMemosView())
         default: return nil
         }

@@ -12,7 +12,7 @@ final class ShownListsTests: XCTestCase {
         let few: [NewsItem] = (0..<9).map { NewsItem(id: "\($0)", title: "x") }
         XCTAssertTrue(NewsEdition(title: "Longue", items: few).themes.isEmpty)
         let many: [NewsItem] = (0..<30).map { NewsItem(id: "\($0)", title: "x", moduleID: $0 % 2 == 0 ? "pay" : nil) }
-        XCTAssertEqual(NewsEdition(title: "Énorme", items: many).themes.map { $0.name }, ["Paie", NewsTheme.everywhere])
+        XCTAssertEqual(NewsEdition(title: "Énorme", items: many).themes.map { $0.name }, ["Argent", NewsTheme.everywhere])
     }
 
     /// 25 min de courses de 15:49 à 16:14 : l'arrondi donne zéro, l'écran dit 25 min. Le taf garde son arrondi.

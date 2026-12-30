@@ -259,7 +259,7 @@ struct EchAvailabilityView: View {
         let computed: [[EchAvailability]] = EchAvailabilityReader.statuses(facts: facts, offset: offset, active: modules.enabledIDs, now: Date(), calendar: calendar)
         let statuses: [[EchAvailability]] = grid(computed, days: days)
         let free: Int = statuses.flatMap { $0 }.filter { $0 == .free }.count
-        return PLTHeroScreen(title: "Mes disponibilités") {
+        return PLTHeroScreen(title: "Mes dispos") {
             HorWeekPicker(offset: $offset)
             PLTHeroFigure("\(free)", suffix: free > 1 ? "moments libres" : "moment libre")
         } content: {

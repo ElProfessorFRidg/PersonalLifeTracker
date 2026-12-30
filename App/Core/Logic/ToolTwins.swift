@@ -5,9 +5,7 @@ import Foundation
 enum ToolTwins {
     /// La fonction cachée, puis celles qui la remplacent quand l'une est allumée.
     static let table: [String: [String]] = [
-        "multi_site": ["multi_employer"],
-        "search": ["ask_assistant"],
-        "schedule_archive": ["planning_diff"]
+        "multi_site": ["multi_employer"]
     ]
 
     static func visible(_ ids: Set<String>) -> Set<String> {

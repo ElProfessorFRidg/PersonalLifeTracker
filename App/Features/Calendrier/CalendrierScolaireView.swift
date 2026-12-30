@@ -9,8 +9,8 @@ enum CalendrierFormat {
     }
 }
 
-/// Écran du calendrier scolaire (section 30) : jours fériés calculés, vacances par zone, pauses perso.
-struct CalendrierScolaireView: View {
+/// Onglet Vacances (section 30) : vacances par zone et pauses à toi. Les fériés restent sur le ruban de l'année.
+struct CalendrierScolaireView<Top: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.palette) private var palette
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
@@ -21,6 +21,10 @@ struct CalendrierScolaireView: View {
     @State private var year: Int = Calendar.current.component(.year, from: Date())
     @State private var editing: SchoolBreak? = nil
     @State private var loaded: Bool = false
+    private let top: Top
+
+    /// `top` : le choix de la page, au-dessus du chiffre.
+    init(@ViewBuilder top: () -> Top) { self.top = top() }
 
     private var store: SchoolCalendarStore { return SchoolCalendarStore() }
     private var calendar: Calendar { return Calendar.current }
@@ -41,6 +45,7 @@ struct CalendrierScolaireView: View {
         let now: Date = Date()
         let data: SchoolCalendarData = store.bundledData()
         return PLTHeroScreen(title: "Vacances et fériés") {
+            top
             hero(now: now)
         } content: {
             zoneSection
@@ -49,7 +54,6 @@ struct CalendrierScolaireView: View {
             }
             YearRibbonView(ribbon: ribbon(now: now))
             breaksSection(data: data)
-            if !holidays.isEmpty { holidaysSection }
         }
         .onAppear { loadIfNeeded() }
         .sheet(item: $editing) { (draft: SchoolBreak) in
@@ -102,11 +106,6 @@ struct CalendrierScolaireView: View {
     /// La réponse en grand : les vacances en cours, sinon le nombre de jours avant les prochaines.
     @ViewBuilder
     private func hero(now: Date) -> some View {
-        if let name = SchoolCalendarRules.holiday(on: now, calendar: calendar)?.name {
-            Text("Férié aujourd'hui : \(name)")
-                .font(.headline)
-                .foregroundStyle(palette.heroOn)
-        }
         if let current = SchoolCalendarRules.breakCovering(now, in: allBreaks, zone: zone, calendar: calendar),
            let end = SchoolCalendarRules.parseDay(current.endDay, calendar: calendar) {
             Text(current.name)
@@ -223,28 +222,6 @@ struct CalendrierScolaireView: View {
             PLTRow(symbol: "sun.max", tone: .accent, title: item.name,
                    subtitle: "\(DonneesText.capitalized(range)), \(zoneText)\(status)",
                    showsSeparator: showsSeparator)
-        }
-    }
-
-    private var holidays: [PublicHoliday] {
-        let today: Date = calendar.startOfDay(for: Date())
-        return SchoolCalendarRules.publicHolidays(year: year, calendar: calendar).filter { !isThisYear || $0.day >= today }
-    }
-
-    private var holidaysSection: some View {
-        let list: [PublicHoliday] = holidays
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Jours fériés")
-            PLTListGroup {
-                ForEach(Array(list.enumerated()), id: \.element.id) { (index: Int, h: PublicHoliday) in
-                    PLTRow(symbol: "flag", tone: .neutral, title: h.name,
-                           value: CalendrierFormat.shortDay(h.day, calendar: calendar),
-                           showsSeparator: index < list.count - 1)
-                }
-            }
-            if list.contains(where: { $0.name.contains("Pentecôte") }) {
-                DOMention(text: "Le lundi de Pentecôte peut être travaillé selon ton contrat.")
-            }
         }
     }
 

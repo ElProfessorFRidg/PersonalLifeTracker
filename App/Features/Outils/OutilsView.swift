@@ -14,6 +14,8 @@ struct OutilsView: View {
     @AppStorage(PinnedTools.key) private var pinnedRaw: String = PinnedTools.defaultRaw
     @AppStorage(RecentTools.key) private var recentRaw: String = ""
     @State private var query: String
+    @State private var isTyping: Bool = false
+    @AppStorage("plt.search.recent") private var searchesRaw: String = ""
     @State private var isEditing: Bool = false
     @State private var openThemes: Set<String> = []
     @State private var visit: Int = 0
@@ -54,11 +56,13 @@ struct OutilsView: View {
         PLTHeroScreen(title: "Outils", isRoot: true, tone: board.running?.tone ?? .neutral) {
             titleLine
             ToolSearchField(placeholder: typeSize.isAccessibilitySize ? "Chercher" : "Outil, session, horaire",
-                            examples: typeSize.isAccessibilitySize ? [] : examples(facts, isStudent: isStudent(board, facts)), query: $query, call: searchCall)
+                            examples: typeSize.isAccessibilitySize ? [] : examples(facts, isStudent: isStudent(board, facts)), query: $query, call: searchCall, onTyping: { isTyping = $0 })
+                .onSubmit { remember() }
         } content: {
             if isSearching {
                 OutilsSearchResults(query: query, facts: facts, board: board, index: searchIndex(facts), hold: hold, ask: { query = $0 })
             } else {
+                if isTyping { searches }
                 if !isEditing { SmartStrip(spot: .home) }
                 favorites(board, isNew: facts.sessions.isEmpty && facts.shifts.isEmpty,
                           isStudent: isStudent(board, facts))
@@ -75,7 +79,7 @@ struct OutilsView: View {
             NavigationLink {
                 PLTLazyScreen { ReglagesView() }
             } label: {
-                PLTHeroIcon(systemName: "slider.horizontal.3")
+                PLTHeroIcon(systemName: "gearshape")
             }
             .buttonStyle(.pltTap)
             .accessibilityLabel("Réglages")
@@ -84,7 +88,31 @@ struct OutilsView: View {
 
     /// Une fonction coupée sort de la recherche, la recherche dans les données aussi.
     private func searchIndex(_ facts: AppFacts) -> BLSearchIndex {
-        return modules.isActive("search") ? cache.index(facts: facts) : BLSearchIndex()
+        return cache.index(facts: facts)
+    }
+
+    private var searchList: [String] { return searchesRaw.split(separator: "\n").map(String.init) }
+
+    private func remember() {
+        let clean: String = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if clean.isEmpty { return }
+        searchesRaw = Array(([clean] + searchList.filter { $0 != clean }).prefix(6)).joined(separator: "\n")
+    }
+
+    /// Tes dernières recherches et questions, dès que la barre s'ouvre.
+    @ViewBuilder
+    private var searches: some View {
+        let list: [String] = searchList
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                PLTSectionHeader(title: "Récentes", actionTitle: "Effacer") { searchesRaw = "" }
+                PLTListGroup {
+                    ForEach(list, id: \.self) { (text: String) in
+                        PLTRow(symbol: "clock", title: text, showsSeparator: text != list.last) { query = text }
+                    }
+                }
+            }
+        }
     }
 
     // MARK: Favoris
@@ -274,19 +302,17 @@ struct OutilsView: View {
 
     @ViewBuilder
     private func sections(_ board: OutilsBoard) -> some View {
-        ForEach(ModuleCatalog.sections.indices, id: \.self) { (index: Int) in
-            let groups: [ModuleCatalog.Group] = board.groups.filter { ModuleCatalog.sections[index].themes.contains($0.theme) }
-            if !groups.isEmpty {
-                VStack(alignment: .leading, spacing: 12) {
-                    PLTSectionHeader(title: ModuleCatalog.sections[index].title)
-                    PLTListGroup {
-                        ForEach(groups) { (group: ModuleCatalog.Group) in
-                            themeHeader(group, isLast: group.id == groups.last?.id && !openThemes.contains(group.theme))
-                            if openThemes.contains(group.theme) {
-                                ForEach(group.modules) { (module: ModuleDefinition) in
-                                    toolRow(module, value: board.values[module.id],
-                                            isLast: group.id == groups.last?.id && module.id == group.modules.last?.id)
-                                }
+        let groups: [ModuleCatalog.Group] = board.groups
+        if !groups.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                PLTSectionHeader(title: "Par sujet")
+                PLTListGroup {
+                    ForEach(groups) { (group: ModuleCatalog.Group) in
+                        themeHeader(group, isLast: group.id == groups.last?.id && !openThemes.contains(group.theme))
+                        if openThemes.contains(group.theme) {
+                            ForEach(group.modules) { (module: ModuleDefinition) in
+                                toolRow(module, value: board.values[module.id],
+                                        isLast: group.id == groups.last?.id && module.id == group.modules.last?.id)
                             }
                         }
                     }
@@ -370,7 +396,7 @@ struct OutilsView: View {
             FonctionnalitesView()
         } label: {
             PLTListGroup {
-                PLTRow(symbol: "switch.2", title: "Activer ou couper",
+                PLTRow(symbol: "switch.2", title: "Fonctions",
                        value: asleep == 0 ? nil : DonneesText.plural(asleep, "coupée", "coupées"),
                        showsChevron: true, showsSeparator: false)
             }
@@ -410,7 +436,7 @@ private struct OutilsSearchResults: View {
                                               now: Date(), calendar: Calendar.current)
         let reply: AskAnswer? = wish == nil && told == nil ? answer : nil
         let wantsData: Bool = query.trimmingCharacters(in: .whitespaces).count >= 2
-        let noted: [BLSearchItem] = wantsData && modules.isActive("search") ? notes(0) { BLSearchIndex(NotedSearchReader.items(settings: settings)) }.search(query, limit: 8) : []
+        let noted: [BLSearchItem] = wantsData ? notes(0) { BLSearchIndex(NotedSearchReader.items(settings: settings)) }.search(query, limit: 8) : []
         let found: [BLSearchItem] = noted + (wantsData ? index.search(query, limit: 20 - noted.count) : [])
         let secret: SecretWords.Reply? = SecretWords.reply(to: query)
         // « Bana » en rayon : le code tout de suite.
@@ -422,6 +448,12 @@ private struct OutilsSearchResults: View {
             replyCard(reply)
             // Le message, la page ou l'écran qui règle la question, avant la liste des fonctions.
             if reply.message != nil || reply.page != nil || reply.moduleID != nil { AskFollowUp(question: query, answer: reply) }
+            PLTListGroup {
+                NavigationLink { AskView(asked: query) } label: {
+                    PLTRow(symbol: ModuleIcons.symbol(for: "ask_assistant"), title: "Poser une autre question", showsChevron: true, showsSeparator: false)
+                }
+                .buttonStyle(.pltRow)
+            }
         }
         if let till = till {
             NavigationLink { TillCodesView() } label: { TillDisplay(title: till.name, digits: till.code) }
@@ -452,7 +484,7 @@ private struct OutilsSearchResults: View {
 
     /// « Je bosse quand ? » tapé dans la recherche a sa réponse, sans ouvrir l'outil.
     private var answer: AskAnswer? {
-        guard modules.isActive("ask_assistant"), AskContext.isQuestion(query) else { return nil }
+        guard AskContext.isQuestion(query) else { return nil }
         let reply: AskAnswer = AskSource.answer(query, facts: facts, settings: settings)
         return reply.understood ? reply : nil
     }

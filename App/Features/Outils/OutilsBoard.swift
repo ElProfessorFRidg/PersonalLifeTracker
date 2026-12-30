@@ -110,8 +110,6 @@ final class OutilsCache {
             return OutilsValues.nextWeekLoad(facts: facts, now: now, calendar: calendar)
         case "leave":
             return OutilsValues.nextLeave(facts: facts, now: now, calendar: calendar)
-        case "holiday_outlook":
-            return OutilsValues.nextHoliday(now: now, calendar: calendar)
         case "until_payday":
             let key: String = ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey
             return OutilsValues.untilPayday(NotedActions.untilPayday(facts: facts, now: now, calendar: calendar), rule: ArgentPayDateData.load().rules[key],
@@ -161,6 +159,8 @@ final class OutilsCache {
             return OutilsValues.wake(alarms.first(where: { $0.isOn })?.date, now: now, calendar: calendar)
         case "school_calendar":
             let school: SchoolCalendarStore = SchoolCalendarStore()
+            // Sans zone choisie, le prochain férié.
+            if school.zone == nil { return OutilsValues.nextHoliday(now: now, calendar: calendar) }
             return OutilsValues.schoolBreak(school.allBreaks(), zone: school.zone, now: now, calendar: calendar)
         case "shift_swaps":
             return OutilsValues.swaps(EchStores.swaps.load(defaultValue: []))
@@ -168,7 +168,7 @@ final class OutilsCache {
             return OutilsValues.extraTime(CTExtraTimeView.store.load(defaultValue: []), now: now, calendar: calendar)
         case "tips":
             return OutilsValues.tips(TipsData.load().tips, now: now, calendar: calendar, money: money)
-        case "schedule_rotation":
+        case "pattern_detection":
             return OutilsValues.rotation(facts: facts, saved: HorStores.rotation.load(defaultValue: HorRotation(anchor: now, weeks: [])), now: now, calendar: calendar)
         case "travel_cost":
             return OutilsValues.travel(ArgentTravelData.load(), facts: facts, now: now, calendar: calendar, money: money)

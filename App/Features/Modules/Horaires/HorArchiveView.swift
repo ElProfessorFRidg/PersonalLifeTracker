@@ -7,6 +7,16 @@ struct HorArchiveView: View {
     @State private var chosenOffset: Int? = nil
     @State private var picked: [Date] = []
 
+    /// `week` : la première des deux semaines, choisie dans le Planning.
+    init(week: Date? = nil) {
+        guard let week = week else { return }
+        let calendar: Calendar = Calendar.current
+        let monday: Date = PlanningRules.weekStart(for: week, calendar: calendar)
+        _picked = State(initialValue: [monday])
+        _chosenOffset = State(initialValue: calendar.dateComponents([.month], from: FactPeriods.month(Date(), calendar: calendar).start,
+                                                                    to: FactPeriods.month(monday, calendar: calendar).start).month)
+    }
+
     var body: some View {
         FactsReader { facts in
             content(facts.confirmedOnly)
@@ -42,7 +52,7 @@ struct HorArchiveView: View {
         let month: DateInterval = FactPeriods.month(Date(), calendar: calendar, offset: monthOffset)
         let weeks: [Date] = mondays(month).filter { $0 < current && !isEmpty($0, facts: facts) }
         let total: Int = facts.minutes(in: month, activity: .work, now: Date(), calendar: calendar)
-        return PLTHeroScreen(title: "Anciens plannings") {
+        return PLTHeroScreen(title: "Comparer deux semaines") {
             DOPeriodNav(title: DonneesText.capitalized(monthTitle(month.start)), previousLabel: "Mois précédent", nextLabel: "Mois suivant",
                         canGoForward: monthOffset < 0, move: { (step: Int) in
                 chosenOffset = monthOffset + step

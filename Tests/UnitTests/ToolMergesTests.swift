@@ -25,7 +25,9 @@ final class ToolMergesTests: XCTestCase {
         }
         XCTAssertTrue(ModuleCatalog.ranked(query: "nfc").contains { $0.id == "backup_signals" })
         XCTAssertTrue(ModuleCatalog.ranked(query: "icloud").contains { $0.id == "folder_backup" })
-        XCTAssertEqual(ModuleCatalog.ranked(query: "Revue de la semaine").first?.id, "weekly_review")
+        for (id, names) in ToolMerges.formerNames {
+            for name in names { XCTAssertEqual(ModuleCatalog.ranked(query: name).first?.id, id, name) }
+        }
         XCTAssertTrue(ToolDoors.words(for: ModuleRegistry.definition(for: "folder_backup")!).contains("icloud"))
     }
 

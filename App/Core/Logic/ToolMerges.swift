@@ -33,17 +33,41 @@ enum ToolMerges {
         "place_calibration": "reliability_center",
         "heatmap": "recaps",
         "constraint_counters": "recaps",
-        "weekly_balance": "recaps"
+        "weekly_balance": "recaps",
+        "schedule_archive": "recaps",
+        "age_rules": "rest_alert",
+        "holiday_outlook": "school_calendar",
+        "schedule_rotation": "pattern_detection",
+        "weekend_preview": "smart_notifications",
+        "day_assistant": "weekly_review",
+        "search": "ask_assistant",
+        "voice_corrections": "ask_assistant"
     ]
 
     /// Les noms d'avant, toujours compris par la recherche.
-    static let formerNames: [String: [String]] = ["weekly_review": ["Revue de la semaine"]]
+    static let formerNames: [String: [String]] = [
+        "weekly_review": ["Revue de la semaine"],
+        "shift_swaps": ["Échanges de créneaux"],
+        "last_minute_offer": ["Créneau de dernière minute"],
+        "employment": ["Employeurs et contrats"],
+        "leave": ["Congés payés"],
+        "rest_alert": ["Alerte de repos"],
+        "pattern_detection": ["Habitudes de planning"],
+        "school_calendar": ["Vacances scolaires"],
+        "payslip_check": ["Vérifier ma fiche de paie"],
+        "savings": ["Objectifs d'épargne"],
+        "notes": ["Notes de journée"],
+        "recaps": ["Bilans et récaps"],
+        "wake_alarm": ["Réveil automatique"],
+        "live_activity_widgets": ["Widgets et écran verrouillé"]
+    ]
 
     /// Elles agissent toutes seules (une copie par jour, un rappel par mois, une question) : elles gardent leur choix, posé dans l'écran qui les contient.
-    static let options: Set<String> = ["undo_safety", "send_hours_reminder", "tamper_log", "missing_hours", "now_card", "place_discovery", "place_calibration"]
+    static let options: Set<String> = ["undo_safety", "send_hours_reminder", "tamper_log", "missing_hours", "now_card", "place_discovery", "place_calibration",
+                                       "holiday_outlook", "weekend_preview", "day_assistant"]
 
-    /// Ce sont des réglages : toujours là, rangés dans Réglages, sans interrupteur dans Fonctions. Leur propre choix suffit.
-    static let settings: Set<String> = ["smart_notifications", "privacy_shield", "live_activity_widgets", "folder_backup", "reliability_center"]
+    /// Toujours là, sans interrupteur dans Fonctions : les réglages, où leur propre choix suffit, et la barre d'Outils, qui cherche et répond.
+    static let settings: Set<String> = ["smart_notifications", "privacy_shield", "live_activity_widgets", "folder_backup", "reliability_center", "ask_assistant"]
 
     /// Ce qui revient allumé après avoir été coupé, sans remettre un vieux réglage oublié.
     static let revivable: [String] = settings.sorted() + ["biometric_lock", "pay_date", "pay_period"]

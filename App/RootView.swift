@@ -153,12 +153,23 @@ struct MainTabView: View {
             .sheet(isPresented: $entry.showsImport, onDismiss: { selection = .planning }) {
                 SharedPlanningSheet(pages: entry.pages, sheets: entry.sheets, text: entry.text)
             }
-            .sheet(item: $entry.openedModule) { (module: OpenedModule) in
+            .onChange(of: entry.openedModule?.id, initial: true) { (_: String?, id: String?) in
+                // Un vieux raccourci « Recherche » ouvre la barre d'Outils.
+                if id != "search" { return }
+                entry.openedModule = nil
+                selection = .outils
+                searchCall += 1
+            }
+            .sheet(item: openedModule) { (module: OpenedModule) in
                 OpenedModuleSheet(moduleID: module.id)
             }
             .onReceive(NotificationCenter.default.publisher(for: PendingCorrectionStore.changed)) { _ in
                 showPendingCorrection()
             }
+    }
+
+    private var openedModule: Binding<OpenedModule?> {
+        return Binding<OpenedModule?>(get: { entry.openedModule?.id == "search" ? nil : entry.openedModule }, set: { entry.openedModule = $0 })
     }
 
     /// Appui long sur l'icône. Le résultat se voit sur l'Accueil.

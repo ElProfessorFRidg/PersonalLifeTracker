@@ -177,7 +177,10 @@ struct ToolSearchField: View {
     @Binding var query: String
     /// Change : le clavier s'ouvre.
     var call: Int = 0
+    var onTyping: (Bool) -> Void = { _ in }
     @FocusState private var isTyping: Bool
+    /// Le dernier appel déjà suivi : la barre peut apparaître après lui.
+    @State private var answered: Int = 0
     /// 0 : le texte habituel.
     @State private var turn: Int = 0
 
@@ -192,7 +195,9 @@ struct ToolSearchField: View {
                 .accessibilityLabel(placeholder)
                 .overlay(alignment: .leading) { if isRolling && query.isEmpty { rolling } }
                 .focused($isTyping)
-                .onChange(of: call) { (_: Int, _: Int) in isTyping = true }
+                .onChange(of: call) { (_: Int, _: Int) in answer() }
+                .onAppear { answer() }
+                .onChange(of: isTyping) { (_: Bool, now: Bool) in onTyping(now) }
                 .foregroundStyle(palette.textPrimary)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -222,6 +227,12 @@ struct ToolSearchField: View {
                 turn = (turn + 1) % (examples.count + 1)
             }
         }
+    }
+
+    private func answer() {
+        if call == answered { return }
+        answered = call
+        isTyping = true
     }
 
     private var rolling: some View {

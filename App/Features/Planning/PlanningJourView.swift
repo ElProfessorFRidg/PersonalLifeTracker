@@ -63,6 +63,7 @@ private struct PlanningDayScreen: View {
             hero
         } content: {
             if done > 0 || planned > 0 || !sessionsToday.isEmpty { ribbons }
+            if modules.isActive("day_assistant") && day <= data.now { UnusualDaySection(facts: facts, day: day).id("day_assistant") }
             personal
             PlanningDayCard(day: day, data: data, shifts: shifts, sessions: sessions,
                             actions: PlanningDayActions.standard(route: $route, day: day, hasSwaps: modules.isActive("shift_swaps"),
