@@ -1,0 +1,34 @@
+name: Lecture d'un planning
+# Ce que Vision lit vraiment sur une capture de planning (noms inventés). Lancé quand Tests/Lecture/PASSAGE change, ou à la main.
+# Résultats sur la branche ci-lecture.
+on:
+  push:
+    paths: ['Tests/Lecture/PASSAGE']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: lecture-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lecture:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Read the picture
+        run: |
+          mkdir -p /tmp/lecture
+          swiftc -O Tests/Lecture/lecture.swift -o /tmp/lire
+          /tmp/lire Tests/Lecture/planning-capture.png /tmp/lecture | tee /tmp/lecture/resume.txt
+      - name: Publish results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/lecture
+          git init -q && git checkout -q -b ci-lecture
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Lecture pour ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-lecture
