@@ -1,0 +1,31 @@
+App/Core/Services/ScheduleOCR.swift:50:88: warning: conditional downcast from '[VNRecognizedTextObservation]?' to '[VNRecognizedTextObservation]' does nothing
+48 |                     let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+49 |                     try handler.perform([request])
+50 |                     let observations: [VNRecognizedTextObservation] = (request.results as? [VNRecognizedTextObservation]) ?? []
+   |                                                                                        `- warning: conditional downcast from '[VNRecognizedTextObservation]?' to '[VNRecognizedTextObservation]' does nothing
+51 |                     var lines: [OCRTextLine] = []
+52 |                     for observation in observations {
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+
+== capture-barres.jpg 1179x2556, feuille 1158x821, 173 textes, 2.9 s puis 5.1 s
+lignes : ["Damien PERRIN", "Yvan LORET", "Théo BASTIN", "Wilfried LENOIR", "Sofia NADAL.", "Gaspard MERLEVEDE...", "Clément LOU CORBI.", "Lina PRADEL"], la tienne : 7, ["La photo indique « Non publiée ». Vérifie que les horaires sont définitifs."]
+  8 semaines justes sur 8
+
+== capture-fond-blanc.jpg 1179x2556, feuille 1179x814, 173 textes, 3.0 s puis 3.8 s
+lignes : ["Damien PERRIN", "Yvan LORET", "Théo BASTIN", "Wilfried LENOIR", "Sofia NADAL", "Gaspard MERLEVEDE.", "Clément LOU CORBI...", "Lina PRADEL"], la tienne : 7, ["La photo indique « Non publiée ». Vérifie que les horaires sont définitifs."]
+  8 semaines justes sur 8
+
+== capture-petit-ecran.jpg 828x1792, feuille 808x576, 148 textes, 1.4 s puis 8.1 s
+lignes : ["Damien", "Yvan", "InCO", "Wilfried", "Soßia", "Gaspard MERLEVEDE..", "Clément", "Lina", "n(o hiHi"], la tienne : 7, ["La photo indique « Non publiée ». Vérifie que les horaires sont définitifs.", "Du texte hors des colonnes a été ignoré."]
+  0 à vérifier : 05 14:00-18:00, 06 06:00-16:00, 07 06:00-14:00, 08 14:00-22:00, 09 05:00-14:00
+  5 à vérifier : 04 07:00-14:00, 05 14:00-22:00, 07 09:00-14:00, 08 07:00-14:00
+  7 à vérifier : 10 02:00-24:00
+  5 semaines justes sur 8
+
+== capture.jpg 1179x2556, feuille 1158x821, 173 textes, 1.6 s puis 4.7 s
+lignes : ["Damien PERRIN", "Yvan LORET", "Théo BASTIN", "Wilfried LENOIR", "Sofia NADAL.", "Gaspard MERLEVEDE…", "Clément LOU CORBI.", "Lina PRADEL"], la tienne : 7, ["La photo indique « Non publiée ». Vérifie que les horaires sont définitifs."]
+  8 semaines justes sur 8
+
+== photo-penchee.jpg 4032x3024, feuille 4032x3024, 174 textes, 2.4 s puis 4.2 s
+lignes : ["Damien PERRIN", "Yvan LORET", "Théo BASTIN", "Wilfried LENOIR", "Sofia NADAL", "Gaspard MERLEVEDE...", "Clément LOU CORBI...", "Lina PRADEL"], la tienne : 7, ["La photo indique « Non publiée ». Vérifie que les horaires sont définitifs."]
+  8 semaines justes sur 8
