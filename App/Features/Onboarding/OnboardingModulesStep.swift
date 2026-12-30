@@ -10,39 +10,6 @@ struct OnboardingModulesStep: View {
     /// « Je choisis » ouvre la liste, même si la sélection correspond à un préréglage.
     @State private var showsList: Bool = false
 
-    /// Libellés courts du prototype (le registre garde les titres complets).
-    private static let shortTitles: [String: String] = [
-        "employment": "Employeurs et contrats",
-        "pay": "Salaire et paie",
-        "contract_hours": "Heures du contrat",
-        "leave": "Congés",
-        "multi_employer": "Plusieurs employeurs",
-        "school_calendar": "Calendrier scolaire",
-        "exam_mode": "Mode examens",
-        "study_slots": "Créneaux de révision",
-        "planning_ocr": "Planning par photo",
-        "notes": "Notes de journée",
-        "recaps": "Bilans du mois et de l'année",
-        "weekly_review": "Sessions à confirmer",
-        "travel_departure": "Trajet et Pars maintenant"
-    ]
-
-    private static let symbols: [String: String] = [
-        "employment": "briefcase",
-        "pay": "eurosign",
-        "contract_hours": "clock",
-        "leave": "calendar",
-        "multi_employer": "person.2",
-        "school_calendar": "book",
-        "exam_mode": "star",
-        "study_slots": "list.bullet",
-        "planning_ocr": "camera",
-        "notes": "pencil",
-        "recaps": "chart.bar",
-        "weekly_review": "arrow.triangle.2.circlepath",
-        "travel_departure": "arrow.triangle.turn.up.right.diamond"
-    ]
-
     private static let planningIDs: [String] = ["planning_ocr"]
     private static let dailyIDs: [String] = ["notes", "recaps", "weekly_review",
                                              "travel_departure"]
@@ -114,8 +81,8 @@ struct OnboardingModulesStep: View {
     }
 
     private func moduleRow(_ def: ModuleDefinition, isLast: Bool) -> some View {
-        let name: String = OnboardingModulesStep.shortTitles[def.id] ?? def.title
-        let symbol: String = OnboardingModulesStep.symbols[def.id] ?? "square"
+        let name: String = ModuleIcons.shortTitle(for: def)
+        let symbol: String = ModuleIcons.symbol(for: def.id)
         return Toggle(isOn: moduleBinding(def.id)) {
             HStack(spacing: Theme.Spacing.m) {
                 Image(systemName: symbol)
@@ -161,7 +128,7 @@ struct OnboardingModulesStep: View {
     }
 
     private func names(_ ids: Set<String>) -> String {
-        let list: [String] = ids.sorted().map { OnboardingModulesStep.shortTitles[$0] ?? (ModuleRegistry.definition(for: $0)?.title ?? $0) }
+        let list: [String] = ids.sorted().compactMap { ModuleRegistry.definition(for: $0) }.map { ModuleIcons.shortTitle(for: $0) }
         return list.joined(separator: ", ")
     }
 

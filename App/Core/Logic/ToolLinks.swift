@@ -1,107 +1,35 @@
 import Foundation
 
-/// Où aller après une fonction : celles qui continuent la même idée, la plus utile d'abord.
+/// Où aller après une fonction : celle qui continue vraiment la même idée, une seule. Suivre ces liens ne ramène jamais au départ.
 enum ToolLinks {
-    static let limit: Int = 3
-
     /// Vide : l'écran propose déjà la suite, ou il n'y en a pas.
-    static func after(_ id: String) -> [String] { return Array((table[ToolMerges.host(of: id)] ?? []).prefix(limit)) }
+    static func after(_ id: String) -> [String] { return table[ToolMerges.host(of: id)].map { [$0] } ?? [] }
 
-    static let table: [String: [String]] = [
+    static let table: [String: String] = [
         // Argent
-        "premium_planner": ["pay", "simulator", "school_calendar"],
-        "live_earnings": ["price_tag", "true_hourly_rate", "pay"],
-        "true_hourly_rate": ["travel_cost", "expenses", "simulator"],
-        "savings": ["price_tag", "subscriptions", "pay"],
-        "price_tag": ["savings", "true_hourly_rate", "simulator"],
-        "share_summary": ["proof_pack", "work_messages"],
-        "payslip_check": ["proof_pack", "glossary"],
-        "leaving_job": ["job_hunt", "experience_log", "proof_pack"],
-        "until_payday": ["subscriptions", "savings", "debts"],
-        "subscriptions": ["until_payday", "price_tag", "savings"],
-        "debts": ["until_payday", "expenses", "savings"],
-        "tips": ["true_hourly_rate", "savings", "expenses"],
-        "expenses": ["travel_cost", "pay", "true_hourly_rate"],
-        "travel_cost": ["expenses", "true_hourly_rate", "travel_departure"],
-        "tax_threshold": ["pay", "payslip_check", "glossary"],
-        "simulator": ["pay", "premium_planner", "tax_threshold"],
-        // Planning
-        "blocked_periods": ["availability_planner", "study_slots", "leave"],
-        "weekly_review": ["day_replay", "recaps", "backup_signals"],
-        "pattern_detection": ["end_of_day_countdown", "regularity"],
-        "planning_diff": ["notice_check", "shift_swaps"],
-        "notice_check": ["planning_diff", "contract_journal", "glossary"],
-        "load_forecast": ["rest_alert"],
-        "replacements": ["shift_swaps", "last_minute_offer", "extra_time"],
-        "shift_swaps": ["replacements", "team_swaps", "work_contacts"],
-        "team_swaps": ["shift_swaps", "work_contacts", "planning_diff"],
-        "plan_proposals": ["availability_planner", "load_forecast"],
-        "availability_planner": ["blocked_periods", "meet_up", "study_slots"],
-        "meet_up": ["availability_planner", "blocked_periods"],
-        "last_minute_offer": ["premium_planner", "rest_alert", "replacements"],
-        "calendar_constraints": ["availability_planner", "blocked_periods", "study_slots"],
-        // Contrat
-        "multi_employer": ["rest_alert", "tax_threshold", "multi_site"],
-        "contract_journal": ["proof_pack", "notice_check", "interview_prep"],
-        "contract_check": ["glossary", "job_perks", "contract_journal"],
-        "job_perks": ["contract_check", "travel_cost", "work_messages"],
-        "internship_log": ["experience_log", "school_timetable", "proof_pack"],
-        "interview_prep": ["job_hunt", "job_duel", "experience_log"],
-        "job_hunt": ["experience_log", "interview_prep", "job_duel"],
-        "job_duel": ["job_hunt", "contract_check", "true_hourly_rate"],
-        "experience_log": ["job_hunt", "interview_prep", "internship_log"],
-        "work_contacts": ["work_messages", "shift_swaps", "till_codes"],
-        "till_codes": ["place_memos", "work_contacts", "contract_journal"],
-        "work_messages": ["travel_departure", "work_contacts", "last_minute_offer"],
-        "extra_time": ["payslip_check", "contract_journal", "end_of_day_countdown"],
-        "multi_site": ["travel_cost", "travel_departure", "multi_employer"],
-        "rest_alert": ["load_forecast", "short_night"],
-        "glossary": ["contract_check", "payslip_check", "ask_assistant"],
-        "proof_pack": ["contract_journal", "payslip_check"],
-        // Bilans
-        "regularity": ["pattern_detection", "self_compare", "recaps"],
-        "self_compare": ["recaps"],
-        "trophees": ["recaps", "resolutions"],
-        "resolutions": ["recaps", "trophees"],
-        "day_replay": ["recaps", "travel_departure", "notes"],
-        // Au quotidien
-        "notes": ["place_memos", "rough_day"],
-        "place_memos": ["work_contacts", "departure_checklist", "notes"],
-        "morning_brief": ["wake_alarm", "travel_departure"],
-        "smart_notifications": ["morning_brief", "end_of_day_countdown", "badge_reminder"],
-        "rough_day": ["notes", "rest_alert"],
-        "focus": ["study_slots", "exam_mode", "breaks"],
-        "end_of_day_countdown": ["going_home", "live_earnings"],
-        "departure_checklist": ["travel_departure", "place_memos", "badge_reminder"],
-        "badge_reminder": ["extra_time", "backup_signals", "departure_checklist"],
-        "going_home": ["travel_departure", "end_of_day_countdown"],
-        "vacation_mode": ["vacation_prep", "leave"],
-        "vacation_prep": ["vacation_mode", "big_day"],
-        "travel_departure": ["wake_alarm", "departure_checklist"],
-        "shopping_list": ["wallet_cards", "place_memos", "expenses"],
-        "appointments": ["big_day", "todos", "meet_up"],
-        "wallet_cards": ["shopping_list", "expenses", "place_memos"],
-        "todos": ["appointments", "shopping_list", "place_memos"],
-        "driving_licence": ["savings", "appointments", "big_day"],
-        "big_day": ["appointments", "savings", "vacation_prep"],
-        "wake_alarm": ["travel_departure", "short_night", "morning_brief"],
-        "short_night": ["wake_alarm", "rest_alert"],
-        "breaks": ["rest_alert", "focus", "extra_time"],
-        "ask_assistant": ["glossary"],
-        // Cours
-        "school_calendar": ["leave", "exam_mode"],
-        "exam_mode": ["bac_grade", "flashcards"],
-        "study_slots": ["focus", "exam_mode"],
-        "bac_grade": ["grades", "exam_mode", "parcoursup"],
-        "grades": ["bac_grade", "homework", "flashcards"],
-        "homework": ["flashcards", "study_slots", "focus"],
-        "flashcards": ["homework", "exam_mode", "focus"],
-        "parcoursup": ["bac_grade", "exam_mode", "school_calendar"],
-        "class_work_tradeoff": ["school_timetable", "shift_swaps", "availability_planner"],
-        // Données
-        "break_in": ["day_replay"],
-        "folder_backup": ["privacy_shield"],
-        "privacy_shield": ["folder_backup"],
-        "backup_signals": ["badge_reminder", "weekly_review"]
+        "live_earnings": "price_tag", "price_tag": "savings", "savings": "subscriptions", "subscriptions": "until_payday", "debts": "until_payday",
+        "tips": "true_hourly_rate", "true_hourly_rate": "travel_cost", "travel_cost": "expenses", "premium_planner": "simulator",
+        "tax_threshold": "pay", "extra_time": "payslip_check", "payslip_check": "proof_pack", "share_summary": "proof_pack",
+        "glossary": "ask_assistant",
+        // Taf
+        "proof_pack": "contract_journal", "notice_check": "contract_journal", "weekly_review": "day_replay", "multi_employer": "multi_site",
+        "multi_site": "travel_cost", "leaving_job": "job_hunt", "internship_log": "experience_log", "experience_log": "job_hunt",
+        "job_hunt": "interview_prep", "interview_prep": "job_duel", "job_duel": "contract_check", "contract_check": "job_perks",
+        "replacements": "shift_swaps", "shift_swaps": "team_swaps", "team_swaps": "work_contacts", "work_contacts": "work_messages",
+        "work_messages": "travel_departure", "last_minute_offer": "premium_planner", "breaks": "rest_alert", "badge_reminder": "backup_signals",
+        // Planning et congés
+        "planning_diff": "notice_check", "pattern_detection": "plan_proposals", "load_forecast": "rest_alert",
+        "blocked_periods": "availability_planner", "calendar_constraints": "availability_planner", "availability_planner": "meet_up",
+        "school_calendar": "leave", "vacation_prep": "vacation_mode", "vacation_mode": "leave",
+        // Études
+        "class_work_tradeoff": "shift_swaps", "homework": "study_slots", "study_slots": "focus", "flashcards": "exam_mode", "exam_mode": "bac_grade",
+        "bac_grade": "grades", "parcoursup": "bac_grade",
+        // Trajets et réveil
+        "departure_checklist": "travel_departure", "travel_departure": "wake_alarm", "morning_brief": "wake_alarm", "wake_alarm": "short_night",
+        "short_night": "rest_alert", "end_of_day_countdown": "going_home",
+        // Quotidien
+        "day_replay": "recaps", "regularity": "self_compare", "self_compare": "recaps", "trophees": "resolutions", "resolutions": "recaps",
+        "rough_day": "notes", "notes": "place_memos", "todos": "appointments", "driving_licence": "appointments", "appointments": "big_day",
+        "shopping_list": "wallet_cards", "break_in": "backup_signals"
     ]
 }

@@ -12,6 +12,7 @@
   - Une seule page pour la détection, dans Réglages : Centre de fiabilité, avec la session ratée, le score, le diagnostic et ce que l'app apprend de tes lieux.
   - Statistiques a un onglet Année : total, récaps, bilan à partager, ta ville, la carte des jours, dimanches et nuits. La semaine montre ton temps libre, le mois son bilan. Équilibre, Carte de l'année et Compteurs de contraintes n'ont plus leur page à part.
   - Outils se range par sujet : Argent, Taf, Planning et congés, Études, Trajets et réveil, Quotidien. Chaque fonction a un seul nom et une icône à elle. L'engrenage ouvre toujours les Réglages, les curseurs jamais.
+  - « Et aussi » propose une seule suite, et ne tourne plus en rond.
   - Une seule barre de recherche dans Outils : elle trouve tes écrans et tes données, répond à tes questions et corrige une session (« J'ai fini à 21 h 30 hier »). Tes dernières recherches reviennent en la touchant.
   - Repos et limites : jours d'affilée, repos courts et durées maximales à ton âge, sur un écran.
   - Vacances et fériés : un écran, deux onglets. Sans cours, il ouvre sur les fériés. Le rappel d'avant férié s'y règle.

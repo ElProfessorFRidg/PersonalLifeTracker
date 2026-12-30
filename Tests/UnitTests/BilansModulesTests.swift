@@ -96,6 +96,8 @@ final class BilansModulesTests: XCTestCase {
         let block = BilansStats.nextBlock(selected: [6, 7], from: day(16, 10), calendar: cal)
         XCTAssertEqual(block, [day(21, 0), day(22, 0)])
         XCTAssertEqual(BilansStats.nextBlock(selected: [], from: day(16, 10), calendar: cal), [])
+        XCTAssertEqual(BilansStats.nextRestDay(raw: "67", now: day(16, 10), calendar: cal), block.first)
+        XCTAssertEqual(BilansStats.nextRestDay(raw: "", now: day(16, 10), calendar: cal), cal.startOfDay(for: day(16, 10)))
     }
 
     func testBalanceCountsOnlyFinishedDays() {

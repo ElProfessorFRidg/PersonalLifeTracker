@@ -12,7 +12,7 @@ final class ToolMergesTests: XCTestCase {
             XCTAssertNil(ToolLinks.table[part], part)
         }
         for option in ToolMerges.options { XCTAssertTrue(ToolMerges.isPart(option), option) }
-        for (id, next) in ToolLinks.table { XCTAssertTrue(next.allSatisfy { !ToolMerges.isPart($0) }, id) }
+        for (id, next) in ToolLinks.table { XCTAssertFalse(ToolMerges.isPart(next), id) }
         for spot in ToolSpot.allCases { XCTAssertTrue(spot.toolIDs.allSatisfy { !ToolMerges.isPart($0) }) }
         XCTAssertTrue(ModuleRegistry.recommendedIDs.allSatisfy { !ToolMerges.isPart($0) })
     }
