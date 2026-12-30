@@ -5,12 +5,6 @@ import Foundation
 enum ToolTwins {
     /// La fonction cachée, puis celles qui la remplacent quand l'une est allumée.
     static let table: [String: [String]] = [
-        "planning_text": ["planning_ocr"],
-        "battery_recovery": ["reliability_center", "clock_check"],
-        "clock_check": ["reliability_center"],
-        "data_trust": ["reliability_center"],
-        "share_import": ["planning_ocr"],
-        "delay_log": ["work_messages"],
         "multi_site": ["multi_employer"],
         "search": ["ask_assistant"],
         "schedule_archive": ["planning_diff"]

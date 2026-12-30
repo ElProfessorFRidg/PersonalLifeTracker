@@ -113,10 +113,6 @@ enum ContratDocs {
         return out == "+" ? "" : out
     }
 
-    static func lateMessage(arrival: Date, calendar: Calendar) -> String {
-        return "Je vais arriver vers \(Formatting.clock(arrival, calendar: calendar)), pardon pour l'attente."
-    }
-
     /// À qui écrire pour un retard : le responsable d'abord, sinon le premier contact avec un numéro.
     static func managerToWarn(_ contacts: [CTContact]) -> CTContact? {
         let reachable: [CTContact] = contacts.filter { !dialable($0.phone).isEmpty }

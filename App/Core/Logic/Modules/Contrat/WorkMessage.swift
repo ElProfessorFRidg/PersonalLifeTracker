@@ -94,6 +94,8 @@ struct WorkMessageFacts: Equatable {
     var hasAccident: Bool = false
     var lastWork: Date? = nil
     var isWorking: Bool = false
+    /// Pourquoi tu es en retard, si tu l'as dit.
+    var cause: String = ""
     /// Prénom du responsable, et le tien pour signer.
     var boss: String = ""
     var me: String = ""
@@ -166,7 +168,7 @@ enum WorkMessage {
 
     private static func tu(_ kind: WorkMessageKind, facts: WorkMessageFacts, delay: Int, day: Date, now: Date, calendar: Calendar) -> String {
         switch kind {
-        case .late: return "Je vais avoir \(delay) min de retard\(arrival(facts, delay: delay, now: now, calendar: calendar, formal: false)). Pardon pour l'attente !"
+        case .late: return "Je vais avoir \(delay) min de retard\(QuoDelayRules.because(facts.cause))\(arrival(facts, delay: delay, now: now, calendar: calendar, formal: false)). Pardon pour l'attente !"
         case .sick: return "Je suis malade, je ne vais pas pouvoir venir\(slot(facts, now: now, calendar: calendar)). Je t'envoie le justificatif dès que je l'ai."
         case .dayOff: return "Est-ce que je pourrais ne pas travailler \(theDay(day, calendar: calendar)) ? Je peux échanger ou rattraper un autre jour. Merci !"
         case .leave: return "Est-ce que je pourrais avoir mes congés\(off(facts, calendar: calendar)) ? Dis-moi si ça te va. Merci !"
@@ -187,7 +189,7 @@ enum WorkMessage {
 
     private static func vous(_ kind: WorkMessageKind, facts: WorkMessageFacts, delay: Int, day: Date, now: Date, calendar: Calendar) -> String {
         switch kind {
-        case .late: return "Je vais avoir environ \(delay) min de retard\(arrival(facts, delay: delay, now: now, calendar: calendar, formal: true)). Veuillez m'excuser."
+        case .late: return "Je vais avoir environ \(delay) min de retard\(QuoDelayRules.because(facts.cause))\(arrival(facts, delay: delay, now: now, calendar: calendar, formal: true)). Veuillez m'excuser."
         case .sick: return "Je suis malade et je ne pourrai pas venir\(slot(facts, now: now, calendar: calendar)). Je vous envoie le justificatif dès que je l'ai."
         case .dayOff: return "Serait-il possible de ne pas travailler \(theDay(day, calendar: calendar)) ? Je peux échanger ou rattraper un autre jour. Merci d'avance."
         case .leave: return "Je souhaiterais prendre mes congés payés\(off(facts, calendar: calendar)). Pourriez-vous me confirmer que c'est possible ? Merci d'avance."
@@ -239,7 +241,7 @@ enum WorkMessage {
     /// Déjà en retard : l'arrivée part de maintenant. Sinon : de l'heure du créneau.
     private static func arrival(_ facts: WorkMessageFacts, delay: Int, now: Date, calendar: Calendar, formal: Bool) -> String {
         guard let shift = facts.shift, shift.start.timeIntervalSince(now) < 12 * 3_600 else { return "" }
-        let time: String = Formatting.clock(max(shift.start, now).addingTimeInterval(Double(delay) * 60), calendar: calendar)
+        let time: String = Formatting.clock(QuoDelayRules.arrival(start: shift.start, delay: delay, now: now), calendar: calendar)
         return formal ? " et j'arriverai vers \(time)" : ", j'arrive vers \(time)"
     }
 

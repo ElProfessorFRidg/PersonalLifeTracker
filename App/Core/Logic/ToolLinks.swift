@@ -27,7 +27,7 @@ enum ToolLinks {
         "simulator": ["pay", "premium_planner", "tax_threshold"],
         // Planning
         "blocked_periods": ["availability_planner", "study_slots", "leave"],
-        "weekly_review": ["data_trust", "day_replay", "recaps"],
+        "weekly_review": ["day_replay", "recaps", "backup_signals"],
         "pattern_detection": ["schedule_rotation", "end_of_day_countdown", "regularity"],
         "schedule_archive": ["planning_diff", "pattern_detection", "notice_check"],
         "schedule_rotation": ["pattern_detection", "plan_proposals", "load_forecast"],
@@ -36,13 +36,12 @@ enum ToolLinks {
         "load_forecast": ["rest_alert", "weekly_balance"],
         "replacements": ["shift_swaps", "last_minute_offer", "extra_time"],
         "shift_swaps": ["replacements", "team_swaps", "work_contacts"],
-        "team_swaps": ["shift_swaps", "work_contacts", "share_import"],
+        "team_swaps": ["shift_swaps", "work_contacts", "planning_diff"],
         "plan_proposals": ["availability_planner", "schedule_rotation", "load_forecast"],
         "availability_planner": ["blocked_periods", "meet_up", "study_slots"],
         "meet_up": ["availability_planner", "blocked_periods", "weekend_preview"],
         "last_minute_offer": ["premium_planner", "rest_alert", "replacements"],
         "calendar_constraints": ["availability_planner", "blocked_periods", "study_slots"],
-        "share_import": ["planning_diff", "team_swaps", "schedule_archive"],
         // Contrat
         "multi_employer": ["rest_alert", "tax_threshold", "multi_site"],
         "contract_journal": ["proof_pack", "notice_check", "interview_prep"],
@@ -55,7 +54,7 @@ enum ToolLinks {
         "experience_log": ["job_hunt", "interview_prep", "internship_log"],
         "work_contacts": ["work_messages", "shift_swaps", "till_codes"],
         "till_codes": ["place_memos", "work_contacts", "contract_journal"],
-        "work_messages": ["delay_log", "work_contacts", "last_minute_offer"],
+        "work_messages": ["travel_departure", "work_contacts", "last_minute_offer"],
         "extra_time": ["payslip_check", "contract_journal", "end_of_day_countdown"],
         "multi_site": ["travel_cost", "travel_departure", "multi_employer"],
         "rest_alert": ["load_forecast", "short_night", "constraint_counters"],
@@ -87,7 +86,6 @@ enum ToolLinks {
         "departure_checklist": ["travel_departure", "place_memos", "badge_reminder"],
         "badge_reminder": ["extra_time", "backup_signals", "departure_checklist"],
         "going_home": ["travel_departure", "end_of_day_countdown"],
-        "delay_log": ["travel_departure", "work_messages", "wake_alarm"],
         "vacation_mode": ["vacation_prep", "leave"],
         "vacation_prep": ["vacation_mode", "big_day"],
         "travel_departure": ["wake_alarm", "departure_checklist"],
@@ -101,7 +99,7 @@ enum ToolLinks {
         "short_night": ["wake_alarm", "rest_alert", "weekly_balance"],
         "breaks": ["rest_alert", "focus", "extra_time"],
         "ask_assistant": ["voice_corrections", "search", "glossary"],
-        "voice_corrections": ["ask_assistant", "data_trust", "notes"],
+        "voice_corrections": ["ask_assistant", "notes"],
         // Cours
         "school_calendar": ["holiday_outlook", "leave", "exam_mode"],
         "exam_mode": ["bac_grade", "flashcards"],
@@ -113,10 +111,9 @@ enum ToolLinks {
         "parcoursup": ["bac_grade", "exam_mode", "school_calendar"],
         "class_work_tradeoff": ["school_timetable", "shift_swaps", "availability_planner"],
         // Données
-        "break_in": ["data_trust", "day_replay", "voice_corrections"],
-        "data_trust": ["day_replay", "voice_corrections", "backup_signals"],
+        "break_in": ["day_replay", "voice_corrections"],
         "folder_backup": ["privacy_shield"],
         "privacy_shield": ["folder_backup"],
-        "backup_signals": ["badge_reminder", "data_trust"]
+        "backup_signals": ["badge_reminder", "weekly_review"]
     ]
 }

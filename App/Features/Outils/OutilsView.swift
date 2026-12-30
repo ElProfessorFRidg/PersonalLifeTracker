@@ -403,7 +403,7 @@ private struct OutilsSearchResults: View {
         let ranked: [ModuleDefinition] = hits.isEmpty ? [AskTopics.closest(query)].compactMap { $0 } : hits
         let tools: [ModuleDefinition] = ranked.filter { ids.contains($0.id) || ToolMerges.settings.contains($0.id) }
         let inactive: [ModuleDefinition] = Array(ranked.filter { off.contains($0.id) }.prefix(5))
-        let pages: [AppPage] = Array(AppPage.search(OutilsSearch.essential(query)).prefix(3))
+        let pages: [AppPage] = Array(AppPage.search(OutilsSearch.essential(query)).filter { (page: AppPage) -> Bool in !tools.contains { $0.id == page.toolID } }.prefix(3))
         // « J'ai fini à 21 h 30 hier » : la correction d'abord, elle attend un oui.
         let told: VoiceResult? = AskReading.correction(query, facts: facts, now: Date(), calendar: Calendar.current)
         let wish: QuickWish? = told != nil ? nil : QuickWish.read(query, categories: ArgentExpensesData.load().categories, subjects: board.subjects + NotedActions.gradeSubjects(), facts: facts, noted: hold.things(for: query), isRunning: facts.running != nil,

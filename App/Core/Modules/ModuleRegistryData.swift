@@ -4,7 +4,7 @@ import Foundation
 
 extension ModuleRegistry {
     static let group1: [ModuleDefinition] = [
-        ModuleDefinition(id: "planning_ocr", title: "Planning en photo", summary: "Importe tes horaires à partir d’une photo de ton planning.", step: 7, defaultOn: true, requires: [], isAvailable: true),
+        ModuleDefinition(id: "planning_ocr", title: "Importer un planning", summary: "Une photo, un message, un fichier ou ton calendrier : tes horaires sont lus.", step: 7, defaultOn: true, requires: [], isAvailable: true),
         ModuleDefinition(id: "place_discovery", title: "Découverte des lieux", summary: "Repère les endroits où tu passes souvent et te propose de les ajouter.", step: 10, defaultOn: true, requires: [], isAvailable: true),
         ModuleDefinition(id: "employment", title: "Employeurs et contrats", summary: "Garde tes employeurs, tes contrats et leurs dates de fin.", step: 5, defaultOn: true, requires: [], isAvailable: true),
         ModuleDefinition(id: "pay", title: "Paie", summary: "Ta paie estimée, ce qu'il te reste à la fin du mois, ton jour de clôture.", step: 5, defaultOn: true, requires: ["employment"], isAvailable: true),
@@ -20,7 +20,7 @@ extension ModuleRegistry {
         ModuleDefinition(id: "schedule_archive", title: "Anciens plannings", summary: "Retrouve et compare tes semaines passées.", step: 10, defaultOn: true, requires: ["planning_ocr"], isAvailable: true),
         ModuleDefinition(id: "now_card", title: "Carte Maintenant", summary: "La question à confirmer, en haut de l'Accueil.", step: 10, defaultOn: true, requires: [], isAvailable: true),
         ModuleDefinition(id: "smart_notifications", title: "Notifications", summary: "Choisis lesquelles tu reçois, et quand elles se taisent.", step: 10, defaultOn: true, requires: [], isAvailable: true),
-        ModuleDefinition(id: "data_trust", title: "Fiabilité des données", summary: "Un score par semaine, par jour et par lieu, avec ce qu'il reste à vérifier.", step: 10, defaultOn: true, requires: [], isAvailable: true),
+        ModuleDefinition(id: "data_trust", title: "Score de tes données", summary: "Un score par semaine, par jour et par lieu, avec ce qu'il reste à vérifier.", step: 10, defaultOn: true, requires: [], isAvailable: true),
         ModuleDefinition(id: "undo_safety", title: "Annuler et instantanés", summary: "Annuler partout, avec des instantanés quotidiens de tes données.", step: 2, defaultOn: true, requires: [], isAvailable: true),
     ]
 
@@ -72,7 +72,7 @@ extension ModuleRegistry {
         ModuleDefinition(id: "morning_brief", title: "Brief du matin", summary: "Tes créneaux du jour dans une notification le matin.", step: 10, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "schedule_rotation", title: "Semaines A et B", summary: "Préremplit tes semaines A et B.", step: 10, defaultOn: false, requires: ["planning_ocr"], isAvailable: true),
         ModuleDefinition(id: "rest_alert", title: "Alerte de repos", summary: "Te prévient des séries de jours et des repos courts.", step: 11, defaultOn: false, requires: ["employment"], isAvailable: true),
-        ModuleDefinition(id: "share_import", title: "Importer un planning", summary: "Importe un planning collé ou depuis un fichier.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "share_import", title: "Planning reçu", summary: "Importe un planning collé ou depuis un fichier.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "payslip_check", title: "Vérifier ma fiche de paie", summary: "Compare ta fiche de paie avec tes heures, ligne par ligne.", step: 11, defaultOn: false, requires: ["pay"], isAvailable: true),
         ModuleDefinition(id: "interview_prep", title: "Préparer un entretien", summary: "Des faits tirés de tes données avant un entretien.", step: 11, defaultOn: false, requires: ["employment", "pay"], isAvailable: true),
         ModuleDefinition(id: "availability_planner", title: "Mes dispos", summary: "Prépare le message de tes disponibilités.", step: 11, defaultOn: false, requires: [], isAvailable: true),

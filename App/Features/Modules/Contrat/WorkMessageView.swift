@@ -12,7 +12,6 @@ private struct SickLeaveRoute: Identifiable {
 struct WorkMessageView: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
-    @Environment(ModuleStore.self) private var modules
     @Environment(\.openURL) private var openURL
     /// Les retards déjà notés, relus avec l'écran.
     @State private var delays: [QuoDelay] = []
@@ -22,7 +21,10 @@ struct WorkMessageView: View {
     @AppStorage(FirstName.key) private var firstName: String = ""
     @AppStorage(FirstName.planningKey) private var planningNames: String = ""
     @State private var kind: WorkMessageKind?
-    @State private var delay: Int
+    /// Nil : le retard probable d'après ton trajet, sinon dix minutes.
+    @State private var delay: Int?
+    @State private var cause: String = ""
+    @Environment(\.pltOpenedPart) private var openedPart
     @State private var showsAll: Bool = false
     /// Le sujet déjà choisi en arrivant.
     private let arrived: WorkMessageKind?
@@ -43,7 +45,7 @@ struct WorkMessageView: View {
 
     /// Nil : le sujet le plus probable maintenant.
     /// `travel` : le trajet en cours de saisie, pas encore enregistré.
-    init(kind: WorkMessageKind? = nil, travel: ArgentTravelData? = nil, leave: DateInterval? = nil, delay: Int = 10, said text: String? = nil) {
+    init(kind: WorkMessageKind? = nil, travel: ArgentTravelData? = nil, leave: DateInterval? = nil, delay: Int? = nil, said text: String? = nil) {
         let calendar: Calendar = Calendar.current
         let found: WorkMessageSaid = text.map { WorkMessageSaid.read($0, now: Date(), calendar: calendar) } ?? WorkMessageSaid()
         let dates: DateInterval? = leave ?? found.leave
@@ -70,6 +72,8 @@ struct WorkMessageView: View {
         }
         .sheet(item: $sick) { (route: SickLeaveRoute) in CongesEditSheet(entry: route.entry, defaultDay: Date(), kind: route.kind) }
         .onAppear {
+            // « Retards » ouvre directement ce sujet.
+            if openedPart == "delay_log" && kind == nil { kind = .late }
             if given == nil { travel = ArgentTravelData.load() }
             delays = QuoStores.delays.load(defaultValue: [])
             contacts = CTContactsView.store.load(defaultValue: []).filter { !ContratDocs.dialable($0.phone).isEmpty }
@@ -107,24 +111,35 @@ struct WorkMessageView: View {
             (known.averageMinutes, known.contractMinutes) = (raise.averageMinutes, raise.contractMinutes)
             special.insert(.raiseHours)
         }
-        let written: String = WorkMessage.text(shown, facts: known, formal: isFormal, delay: delay, day: day, now: now, calendar: calendar)
+        known.cause = cause
+        let late: Int = delay ?? QuoDelayRules.proposed(facts: facts, now: now)
+        let here: Date? = shown == .late ? QuoDelayRules.arrived(facts: facts, now: now) : nil
+        let written: String = WorkMessage.text(shown, facts: known, formal: isFormal, delay: late, day: day, now: now, calendar: calendar)
         return PLTHeroScreen(title: "Message au taf") {
             kinds(likely: likely, shown: shown, special: special)
         } content: {
-            options(shown, facts: facts, known: known)
-            bubble(written, kind: shown)
-            Picker("Ton du message", selection: $isFormal) {
-                Text("Vous").tag(true)
-                Text("Tu").tag(false)
+            if let here = here {
+                arrivedCard(here, shift: QuoDelayRules.shift(facts: facts, now: now))
+            } else {
+                options(shown, facts: facts, known: known, late: late)
+                bubble(written, kind: shown)
+                Picker("Ton du message", selection: $isFormal) {
+                    Text("Vous").tag(true)
+                    Text("Tu").tag(false)
+                }
+                .pickerStyle(.segmented)
+                if contacts.count > 1 { people }
             }
-            .pickerStyle(.segmented)
-            if contacts.count > 1 { people }
+            if shown == .late { DelaysSection(delays: $delays) }
         } bar: {
-            send(typed ?? written) { if shown == .late { noteDelay(known.shift, now: now) } }
+            if here == nil {
+                send(typed ?? written) { if shown == .late { noteDelay(known.shift, late: late, now: now) } }
+            }
         }
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: isFormal) { typed = nil }
         .onChange(of: delay) { typed = nil }
+        .onChange(of: cause) { typed = nil }
         .onChange(of: day) { typed = nil }
         .sensoryFeedback(.selection, trigger: shown)
     }
@@ -147,19 +162,20 @@ struct WorkMessageView: View {
     }
 
     @ViewBuilder
-    private func options(_ shown: WorkMessageKind, facts: AppFacts, known: WorkMessageFacts) -> some View {
+    private func options(_ shown: WorkMessageKind, facts: AppFacts, known: WorkMessageFacts, late: Int) -> some View {
         switch shown {
         case .late:
             DOFlowLayout {
-                ForEach(Set([5, 10, 15, 20, 30, 45, delay]).sorted(), id: \.self) { (minutes: Int) in
-                    DOPill(title: "\(minutes) min", isOn: delay == minutes) { delay = minutes }
+                ForEach(QuoDelayRules.choices(usual: late), id: \.self) { (minutes: Int) in
+                    DOPill(title: DonneesText.glued(Formatting.duration(minutes: minutes)), isOn: late == minutes) { delay = minutes }
                 }
             }
-            if modules.isActive("delay_log"), let shift = known.shift {
+            causes
+            if let shift = known.shift {
                 let isNoted: Bool = QuoDelayRules.isNoted(shift, in: delays)
                 PLTListGroup {
                     PLTRow(symbol: isNoted ? "checkmark" : "clock.badge.exclamationmark", title: isNoted ? "Retard noté" : "Noter ce retard", showsSeparator: false) {
-                        noteDelay(shift, now: Date())
+                        noteDelay(shift, late: late, now: Date())
                     }
                 }
             }
@@ -200,14 +216,42 @@ struct WorkMessageView: View {
         }
     }
 
-    /// Le retard annoncé va aussi dans « Retards », une fois par créneau.
-    private func noteDelay(_ shift: ShiftFact?, now: Date) {
-        guard modules.isActive("delay_log"), let shift = shift else { return }
-        let arrival: Date = max(shift.start, now).addingTimeInterval(Double(delay) * 60)
-        withAnimation(.snappy) {
-            delays = QuoDelayRules.noting(QuoDelay(date: now, expectedArrival: arrival, shiftStart: shift.start), in: QuoStores.delays.load(defaultValue: []))
+    private var causes: some View {
+        DOFlowLayout {
+            ForEach(QuoDelayRules.causes, id: \.self) { (one: String) in
+                DOPill(title: one, isOn: cause == one) { cause = cause == one ? "" : one }
+            }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Cause")
+    }
+
+    /// Le retard annoncé reste noté, une fois par créneau.
+    private func noteDelay(_ shift: ShiftFact?, late: Int, now: Date) {
+        guard let shift = shift else { return }
+        note(QuoDelay(date: now, cause: cause, expectedArrival: QuoDelayRules.arrival(start: shift.start, delay: late, now: now), shiftStart: shift.start))
+    }
+
+    private func note(_ delay: QuoDelay) {
+        withAnimation(.snappy) { delays = QuoDelayRules.noting(delay, in: QuoStores.delays.load(defaultValue: [])) }
         QuoStores.delays.save(delays)
+    }
+
+    /// Tu y es déjà : plus personne à prévenir, l'heure est connue. À l'heure, rien à noter non plus.
+    @ViewBuilder
+    private func arrivedCard(_ here: Date, shift: ShiftFact?) -> some View {
+        let isLate: Bool = shift.map { here.timeIntervalSince($0.start) >= 60 } ?? false
+        let isNoted: Bool = shift.map { QuoDelayRules.isNoted($0, in: delays) } ?? false
+        if isLate { causes }
+        PLTListGroup {
+            PLTRow(symbol: "mappin.and.ellipse", title: "Arrivé à \(Formatting.clock(here, calendar: Calendar.current))",
+                   value: QuoDelayRules.lateText(arrival: here, shiftStart: shift?.start), showsSeparator: isLate)
+            if isLate {
+                PLTRow(symbol: isNoted ? "checkmark" : "clock.badge.exclamationmark", title: isNoted ? "Retard noté" : "Noter ce retard", showsSeparator: false) {
+                    note(QuoDelay(date: Date(), cause: cause, expectedArrival: here, shiftStart: shift?.start))
+                }
+            }
+        }
     }
 
     /// La réponse est oui : le planning et les congés le savent, sans aller le noter ailleurs.

@@ -163,7 +163,7 @@ struct ReglagesView: View {
             if modules.isActive("employment") {
                 toolLink(symbol: "briefcase", title: "Emploi") { EmploiView() }
             }
-            toolLink(symbol: "stethoscope", title: "Diagnostic de la détection", isLast: true) { DiagnosticView() }
+            settingLink("reliability_center", symbol: "stethoscope", title: "Centre de fiabilité", isLast: true)
         }
     }
 

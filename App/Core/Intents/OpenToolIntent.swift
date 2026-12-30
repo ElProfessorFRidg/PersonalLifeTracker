@@ -90,13 +90,9 @@ struct TellWorkIntent: AppIntent {
 }
 
 extension WorkMessageAsk {
-    /// Ouvre l'écran sur ce message. « Retards » connaît ton trajet et note l'heure : le retard passe par lui.
+    /// Ouvre l'écran sur ce message.
     @MainActor
     static func open(_ kind: WorkMessageKind) {
-        if kind == .late {
-            AppEntry.shared.openedModule = OpenedModule(id: "delay_log")
-            return
-        }
         save(kind.rawValue)
         AppEntry.shared.openedModule = OpenedModule(id: "work_messages")
     }

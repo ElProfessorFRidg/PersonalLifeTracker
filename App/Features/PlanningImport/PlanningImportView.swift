@@ -196,7 +196,7 @@ struct PlanningImportView: View {
                 if hasMessage {
                     Button("Lire les horaires") { readMessage() }
                     .buttonStyle(.pltPrimary)
-                    .disabled(message.count > 12_000)
+                    .disabled(message.count > 12_000 && !message.contains("BEGIN:VCALENDAR"))
                 } else {
                     photoPicker("Choisir une photo").buttonStyle(.pltPrimary)
                 }
@@ -227,7 +227,24 @@ struct PlanningImportView: View {
         return !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// Un calendrier ou une liste collés comme un message : ils se lisent ligne par ligne, avec le choix taf ou cours.
+    private var isPastedFile: Bool {
+        if message.contains("BEGIN:VCALENDAR") { return true }
+        let calendar: Calendar = PlanningSupport.calendar
+        let names: [String] = PlanningImportModel.parseNames(profileNames)
+        let rows: Int = EchCSVReader.read(message, calendar: calendar, names: names).events.count
+        if rows == 0 { return false }
+        let sentence: PlanningMessageParser.Result = PlanningMessageParser.read(message, week: messageWeek, calendar: calendar, guessesWeek: !hasPickedWeek, names: names,
+                                                                                known: PlanningImportModel.knownHours(in: context, planned: knownShifts))
+        return rows > sentence.entries.reduce(0) { $0 + $1.ranges.count }
+    }
+
     private func readMessage(isTyped: Bool = false) {
+        if isPastedFile {
+            fileText = message
+            showsFileText = true
+            return
+        }
         acceptedSkippedLines = false
         model.readMessage(String(message.prefix(12_000)), week: messageWeek, guessesWeek: !hasPickedWeek,
                           names: PlanningImportModel.parseNames(profileNames),
@@ -353,7 +370,7 @@ struct PlanningImportView: View {
                             .accessibilityHidden(true)
                     }
                 }
-            if message.count > 12_000 {
+            if message.count > 12_000 && !message.contains("BEGIN:VCALENDAR") {
                 Text("Colle une seule semaine par import.")
                     .font(.footnote)
                     .foregroundStyle(palette.danger)

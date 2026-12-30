@@ -275,6 +275,12 @@ final class QuotidienModulesTests: XCTestCase {
         facts.sessions = [study(nov(12, 8, 0), nov(12, 12, 0)), work(nov(12, 12, 22), nov(12, 18, 0)),
                           study(nov(13, 8, 0), nov(13, 12, 0)), work(nov(13, 12, 22), nov(13, 18, 0))]
         XCTAssertEqual(QuoDelayRules.usualMinutes(facts: facts, now: nov16(17, 50)), 25)
+        XCTAssertEqual(QuoDelayRules.likelyLate(facts: facts, now: nov16(17, 50)), 15)
+        XCTAssertNil(QuoDelayRules.likelyLate(facts: facts, now: nov16(17, 30)), "à l'heure")
+        XCTAssertEqual(QuoDelayRules.proposed(facts: facts, now: nov16(17, 50)), 15)
+        facts.sessions = []
+        XCTAssertEqual(QuoDelayRules.proposed(facts: facts, now: nov16(17, 50)), 10)
+        XCTAssertEqual(QuoDelayRules.proposed(facts: facts, now: nov16(18, 5)), 15, "cinq minutes déjà passées")
     }
 
     /// Déjà sur place : l'heure d'arrivée est connue, plus rien à prévoir.
@@ -298,9 +304,15 @@ final class QuotidienModulesTests: XCTestCase {
     }
 
     func testDelayMessage() {
-        XCTAssertEqual(QuoDelayRules.message(cause: "Trafic", arrival: nov16(8, 20), calendar: utc),
-                       "Bonjour, je vais avoir du retard à cause du trafic. J'arrive vers 08:20.")
-        XCTAssertEqual(QuoDelayRules.message(cause: "", arrival: nil, calendar: utc), "Bonjour, je vais avoir du retard.")
+        var known: WorkMessageFacts = WorkMessageFacts(shift: ShiftFact(start: nov16(8, 0), end: nov16(12, 0)), month: nov16(0, 0))
+        known.cause = "Trafic"
+        func late(_ now: Date) -> String {
+            return WorkMessage.text(.late, facts: known, formal: true, delay: 20, day: now, now: now, calendar: utc)
+        }
+        XCTAssertEqual(late(nov16(7, 50)), "Bonjour,\nJe vais avoir environ 20 min de retard à cause du trafic et j'arriverai vers 08:20. Veuillez m'excuser.")
+        // Déjà cinq minutes après le début : vingt minutes de retard, c'est toujours 8 h 20.
+        XCTAssertTrue(late(nov16(8, 5)).contains("08:20"))
+        XCTAssertTrue(late(nov16(8, 30)).contains("08:50"))
     }
 
     // MARK: Vacances

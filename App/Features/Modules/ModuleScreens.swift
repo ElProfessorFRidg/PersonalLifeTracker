@@ -15,7 +15,7 @@ enum ModuleScreens {
     @MainActor
     static func screen(for id: String) -> AnyView? {
         switch id {
-        case "planning_ocr", "planning_text": return AnyView(PlanningImportView(week: Date()))
+        case "planning_ocr": return AnyView(PlanningImportView(week: Date()))
         case "employment": return AnyView(EmploiView())
         case "pay": return AnyView(PaieView())
         case "contract_hours": return AnyView(ContratHeuresView())

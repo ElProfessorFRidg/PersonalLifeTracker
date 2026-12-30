@@ -40,7 +40,6 @@ struct DiagnosticView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var context
     @Environment(GeofenceService.self) private var geofence
-    @Environment(ModuleStore.self) private var modules
 
     @Query(sort: \DetectionEvent.date, order: .reverse) private var events: [DetectionEvent]
     @Query private var places: [Place]
@@ -60,9 +59,7 @@ struct DiagnosticView: View {
             summaryHero
         }, content: {
             checksSection
-            if modules.isActive("detection_help") {
-                DepannageEntryRow()
-            }
+            DepannageEntryRow()
             journalSection
         })
         .onAppear { capabilities.refresh() }

@@ -19,10 +19,10 @@ final class WorkMessageTests: XCTestCase {
 
     func testLateSaysWhenYouArrive() {
         let shift: ShiftFact = ShiftFact(start: at(17, 14), end: at(17, 19))
-        // Avant l'heure : le retard part du créneau. Après : de maintenant.
+        // Le retard part du créneau, commencé ou pas : dix minutes de retard, c'est 14 h 10.
         XCTAssertEqual(text(.late, known([shift], now: at(17, 13, 40)), now: at(17, 13, 40)),
                        "Salut Karim,\nJe vais avoir 10 min de retard, j'arrive vers 14:10. Pardon pour l'attente !")
-        XCTAssertTrue(text(.late, known([shift], now: at(17, 14, 5)), formal: true, now: at(17, 14, 5)).contains("j'arriverai vers 14:15"))
+        XCTAssertTrue(text(.late, known([shift], now: at(17, 14, 5)), formal: true, now: at(17, 14, 5)).contains("j'arriverai vers 14:10"))
         XCTAssertEqual(known([shift], now: at(17, 13, 40)).likely(now: at(17, 13, 40), calendar: cal), .late)
     }
 

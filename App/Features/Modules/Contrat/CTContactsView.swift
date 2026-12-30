@@ -7,7 +7,6 @@ struct CTContactsView: View {
     @State private var phone: String = ""
     @State private var role: String = "Responsable"
     @State private var employerID: UUID? = nil
-    @State private var delay: Int = 10
     @State private var toDelete: CTContact? = nil
     @State private var editedID: UUID? = nil
     @State private var isPicking: Bool = false
@@ -32,7 +31,7 @@ struct CTContactsView: View {
                 }
             }
             if !contacts.isEmpty {
-                lateCard
+                lateRow
             }
         }
         .scrollDismissesKeyboard(.interactively)
@@ -86,29 +85,13 @@ struct CTContactsView: View {
         }
     }
 
-    private var lateCard: some View {
-        PLTCard {
-            Text("J'arrive dans").font(.headline)
-            DOFlowLayout {
-                ForEach(QuoDelayRules.choices(usual: nil), id: \.self) { (minutes: Int) in
-                    DOPill(title: DonneesText.glued(Formatting.duration(minutes: minutes)), isOn: delay == minutes) { delay = minutes }
-                }
+    private var lateRow: some View {
+        PLTListGroup {
+            NavigationLink { WorkMessageView(kind: .late) } label: {
+                PLTRow(symbol: "figure.run", title: "Je suis en retard", showsChevron: true, showsSeparator: false)
             }
-            ForEach(contacts) { c in
-                if let url = ContratDocs.messageURL(phone: c.phone, text: lateText()) {
-                    Link("Prévenir \(c.name)", destination: url)
-                        .buttonStyle(.pltText)
-                }
-            }
-            ShareLink(item: lateText()) {
-                Label("Partager le message", systemImage: "square.and.arrow.up")
-            }
+            .buttonStyle(.pltRow)
         }
-    }
-
-    private func lateText() -> String {
-        let arrival: Date = Date().addingTimeInterval(TimeInterval(delay * 60))
-        return ContratDocs.lateMessage(arrival: arrival, calendar: Calendar.current)
     }
 
     /// Collègues déjà notés ailleurs dans l'app, sans contact pour l'instant.

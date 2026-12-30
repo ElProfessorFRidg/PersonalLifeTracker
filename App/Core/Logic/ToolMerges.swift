@@ -21,17 +21,26 @@ enum ToolMerges {
         "month_forecast": "pay",
         "pay_period": "pay",
         "pay_date": "until_payday",
-        "biometric_lock": "privacy_shield"
+        "biometric_lock": "privacy_shield",
+        "delay_log": "work_messages",
+        "planning_text": "planning_ocr",
+        "share_import": "planning_ocr",
+        "data_trust": "reliability_center",
+        "detection_help": "reliability_center",
+        "clock_check": "reliability_center",
+        "battery_recovery": "reliability_center",
+        "place_discovery": "reliability_center",
+        "place_calibration": "reliability_center"
     ]
 
     /// Les noms d'avant, toujours compris par la recherche.
     static let formerNames: [String: [String]] = ["weekly_review": ["Revue de la semaine"]]
 
     /// Elles agissent toutes seules (une copie par jour, un rappel par mois, une question) : elles gardent leur choix, posé dans l'écran qui les contient.
-    static let options: Set<String> = ["undo_safety", "send_hours_reminder", "tamper_log", "missing_hours", "now_card"]
+    static let options: Set<String> = ["undo_safety", "send_hours_reminder", "tamper_log", "missing_hours", "now_card", "place_discovery", "place_calibration"]
 
     /// Ce sont des réglages : toujours là, rangés dans Réglages, sans interrupteur dans Fonctions. Leur propre choix suffit.
-    static let settings: Set<String> = ["smart_notifications", "privacy_shield", "live_activity_widgets", "folder_backup"]
+    static let settings: Set<String> = ["smart_notifications", "privacy_shield", "live_activity_widgets", "folder_backup", "reliability_center"]
 
     /// Ce qui revient allumé après avoir été coupé, sans remettre un vieux réglage oublié.
     static let revivable: [String] = settings.sorted() + ["biometric_lock", "pay_date", "pay_period"]

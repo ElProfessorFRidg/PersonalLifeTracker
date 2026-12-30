@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Coller, ouvrir ou photographier un planning, vérifier, ajouter.
+/// La suite de « Importer un planning » pour un calendrier ou une liste : vérifier, choisir taf ou cours, ajouter.
 struct EchShareImportView: View {
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
@@ -18,35 +18,19 @@ struct EchShareImportView: View {
     /// Dernier texte lu, relu si la semaine change.
     @State private var source: String? = nil
     @State private var activity: ActivityType = .work
-    @State private var sheets: [SpreadsheetSheet] = []
-    @State private var showsSheets: Bool = false
-    /// Fichier reçu d'une autre app, lu à l'ouverture.
-    private let received: String?
-
-    init(received: String? = nil) {
-        self.received = received
-    }
+    /// Le texte du fichier ou du message, lu à l'ouverture.
+    let received: String
 
     var body: some View {
-        PLTHeroScreen(title: "Importer un planning reçu") {
+        PLTHeroScreen(title: "Importer un planning") {
             if events.isEmpty {
-                ToolHeadline(status ?? "Rien à importer pour l'instant")
+                ToolHeadline(status ?? "Rien à importer")
             } else {
                 PLTHeroFigure("\(events.count)", suffix: events.count > 1 ? "créneaux à vérifier" : "créneau à vérifier")
                 if let status = status { PLTHeroCaption(status) }
             }
         } content: {
             PLTCard {
-                EchPasteBar(onSheets: { (found: [SpreadsheetSheet]) in
-                    sheets = found
-                    showsSheets = true
-                }) { text in
-                    if let text = text {
-                        load(text)
-                    } else {
-                        status = "Fichier illisible ou trop gros."
-                    }
-                }
                 PLTDateRow("Semaine", date: $week)
                     .frame(minHeight: 44)
             }
@@ -68,22 +52,14 @@ struct EchShareImportView: View {
                 PlanningReplacementsList(changes: changes, keptOld: $keptOld)
             }
         } bar: {
-            if events.isEmpty {
-                NavigationLink {
-                    PlanningImportView(week: week)
-                } label: {
-                    Label("Lire une photo", systemImage: "camera")
-                }
-                .buttonStyle(.pltPrimary)
-            } else {
+            if !events.isEmpty {
                 Button("Ajouter \(DonneesText.plural(events.count, "créneau", "créneaux"))\(activity == .work ? " de taf" : " de cours")") { apply() }
                     .buttonStyle(.pltPrimary)
             }
         }
         .onAppear {
-            if let text = received, source == nil { load(text) }
+            if source == nil && status == nil { load(received) }
         }
-        .navigationDestination(isPresented: $showsSheets) { PlanningImportView(week: week, sheets: sheets) }
     }
 
     /// Taf seulement : les cours ont leur propre emploi du temps.

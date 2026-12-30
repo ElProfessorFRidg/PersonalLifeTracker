@@ -184,8 +184,6 @@ final class OutilsCache {
             return OutilsValues.trophees(keptTrophees(SlowKey(facts, now: now, every: 900, calendar: calendar)) {
                 Trophees.all(facts: facts, now: now, calendar: calendar)
             })
-        case "data_trust":
-            return OutilsValues.trust(facts: facts, now: now, calendar: calendar)
         default:
             return nil
         }

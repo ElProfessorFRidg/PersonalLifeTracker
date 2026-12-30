@@ -10,7 +10,6 @@ enum EchangesModules: ModuleGroup {
         "availability_planner",
         "last_minute_offer",
         "calendar_constraints",
-        "share_import",
         "meet_up"
     ]
 
@@ -24,7 +23,6 @@ enum EchangesModules: ModuleGroup {
         case "availability_planner": return AnyView(EchAvailabilityView())
         case "last_minute_offer": return AnyView(EchOfferView())
         case "calendar_constraints": return AnyView(EchCalendarView())
-        case "share_import": return AnyView(EchShareImportView())
         case "meet_up": return AnyView(MeetUpView())
         default: return nil
         }

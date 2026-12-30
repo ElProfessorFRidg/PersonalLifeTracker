@@ -123,7 +123,7 @@ enum ModuleIcons {
         "vacation_prep": ("suitcase.fill", "Départ en vacances"),
         "travel_calibration": ("road.lanes", "Temps de trajet"),
         "wake_alarm": ("alarm.fill", "Réveil"),
-        "data_trust": ("checkmark.shield.fill", "Fiabilité"),
+        "data_trust": ("checkmark.shield.fill", "Score de tes données"),
         "reliability_center": ("cross.case.fill", "Centre de fiabilité"),
         "break_in": ("leaf.fill", "Rodage"),
         "folder_backup": ("folder.fill", "Sauvegarde"),

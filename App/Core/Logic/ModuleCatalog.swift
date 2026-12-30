@@ -149,7 +149,7 @@ enum ModuleCatalog {
 
     /// La recherche en mots, chacun découpé : repliée une fois, pas pour chaque fonction.
     private static func typed(_ query: String) -> [[String]] {
-        return normalize(query).split(whereSeparator: { $0 == " " || $0 == "\n" || $0 == "\t" }).map { SearchWords.split(String($0)) }
+        return normalize(query).split(whereSeparator: { $0 == " " || $0 == "\n" || $0 == "\t" }).map { SearchWords.split(String($0)) }.filter { !$0.isEmpty }
     }
 
     private static func matches(_ module: ModuleDefinition, typed words: [[String]], typo: Bool) -> Bool {

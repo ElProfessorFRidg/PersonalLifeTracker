@@ -183,7 +183,6 @@ final class DuringShiftTests: XCTestCase {
         XCTAssertEqual(delays.count, 3, "sans créneau, on ne sait pas si c'est le même")
         let answer: AskAnswer = AskRules.answer("j'ai été en retard combien de fois ?", facts: AppFacts(), now: day, calendar: cal, kept: AskKeptData(delays: delays), money: { "\($0)" })
         XCTAssertEqual(answer.text, "3 retards notés ce mois-ci.")
-        XCTAssertEqual(QuoDelayRules.message(cause: "Panne", arrival: nil, formal: false, calendar: cal), "Salut, je vais être en retard à cause d'une panne.")
     }
 
     /// « Dur » dans une note de journée vaut une journée difficile marquée, sans compter deux fois.

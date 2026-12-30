@@ -156,16 +156,33 @@ enum QuoDelayRules {
     /// Déjà noté pour ce créneau.
     static func isNoted(_ shift: ShiftFact, in delays: [QuoDelay]) -> Bool { return delays.contains { $0.shiftStart == shift.start } }
 
-    static func message(cause: String, arrival: Date?, formal: Bool = true, calendar: Calendar) -> String {
-        var text: String = formal ? "Bonjour, je vais avoir du retard" : "Salut, je vais être en retard"
+    static func because(_ cause: String) -> String {
         switch cause {
-        case "Transport": text += " à cause des transports"
-        case "Trafic": text += " à cause du trafic"
-        case "Panne": text += " à cause d'une panne"
-        default: break
+        case "Transport": return " à cause des transports"
+        case "Trafic": return " à cause du trafic"
+        case "Panne": return " à cause d'une panne"
+        default: return ""
         }
-        text += "."
-        if let arrival = arrival { text += " J'arrive vers \(Formatting.clock(arrival, calendar: calendar))." }
-        return text
+    }
+
+    /// L'heure d'arrivée annoncée : le retard part du début du créneau, ou de maintenant si cette heure est déjà passée.
+    static func arrival(start: Date, delay: Int, now: Date) -> Date {
+        let late: TimeInterval = Double(delay) * 60
+        let planned: Date = start.addingTimeInterval(late)
+        return planned > now ? planned : now.addingTimeInterval(late)
+    }
+
+    /// Le retard proposé : ton trajet s'il est connu, sinon dix minutes à partir de maintenant.
+    static func proposed(facts: AppFacts, now: Date) -> Int {
+        if let known = likelyLate(facts: facts, now: now) { return known }
+        let elapsed: Double = shift(facts: facts, now: now).map { max(0, now.timeIntervalSince($0.start) / 60) } ?? 0
+        return min(180, (Int(elapsed.rounded(.up)) + 14) / 5 * 5)
+    }
+
+    /// Le retard probable si tu pars maintenant, aux cinq minutes du dessus. nil si ton trajet n'est pas connu ou si tu seras à l'heure.
+    static func likelyLate(facts: AppFacts, now: Date) -> Int? {
+        guard let start = shift(facts: facts, now: now)?.start, let travel = usualMinutes(facts: facts, now: now) else { return nil }
+        let minutes: Int = Int((now.addingTimeInterval(Double(travel) * 60).timeIntervalSince(start) / 60).rounded(.up))
+        return minutes <= 0 ? nil : min(180, (minutes + 4) / 5 * 5)
     }
 }

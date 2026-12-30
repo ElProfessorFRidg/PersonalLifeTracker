@@ -55,7 +55,7 @@ struct DataTrustView: View {
         let showsMonth: Bool = chosen ?? (self.report(facts, in: week) == nil && self.report(facts, in: month) != nil)
         let interval: DateInterval = showsMonth ? month : week
         let report: TrustReport? = self.report(facts, in: interval)
-        return PLTHeroScreen(title: "Fiabilité") {
+        return PLTHeroScreen(title: "Score de tes données") {
             Picker("Période", selection: Binding<Bool>(get: { showsMonth }, set: { chosen = $0 })) {
                 Text("Cette semaine").tag(false)
                 Text("Ce mois-ci").tag(true)

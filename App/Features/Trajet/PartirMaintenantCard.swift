@@ -74,6 +74,10 @@ private struct PartirMaintenantContent: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(ModuleStore.self) private var modules
 
+    /// Le même message, et le même ton, que dans Message au taf.
+    @AppStorage("plt.work_messages.formal") private var isFormal: Bool = true
+    @AppStorage(FirstName.key) private var firstName: String = ""
+    @AppStorage(FirstName.planningKey) private var planningNames: String = ""
     let facts: AppFacts
     let shifts: [TravelShift]
     let shift: TravelShift
@@ -206,16 +210,18 @@ private struct PartirMaintenantContent: View {
                     refreshButton
                 }
             }
-            if late > 0 && leaveNow && shift.activity == .work { warnButton(arrival: arrival) }
+            if late > 0 && leaveNow && shift.activity == .work { warnButton(late: late) }
         }
         .accessibilityElement(children: .contain)
     }
 
     /// Message de retard prêt à envoyer : à ton responsable s'il est dans les contacts du taf, sinon à qui tu veux.
     @ViewBuilder
-    private func warnButton(arrival: Date) -> some View {
-        let text: String = ContratDocs.lateMessage(arrival: arrival, calendar: calendar)
+    private func warnButton(late: Int) -> some View {
         let person: CTContact? = ContratDocs.managerToWarn(CTContactsView.store.load(defaultValue: []))
+        let text: String = WorkMessage.text(.late, facts: WorkMessageFacts.make(facts: facts, boss: person?.name.split(separator: " ").first.map { String($0) } ?? "",
+                                                                                me: FirstName.shown(typed: firstName, planning: planningNames) ?? "", now: Date(), calendar: calendar),
+                                            formal: isFormal, delay: late, day: Date(), now: Date(), calendar: calendar)
         if let person, let url = ContratDocs.messageURL(phone: person.phone, text: text) {
             Link(destination: url) { Label("Prévenir \(person.name)", systemImage: "message.fill") }
         } else {

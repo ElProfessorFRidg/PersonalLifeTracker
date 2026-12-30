@@ -51,9 +51,11 @@ enum News {
     /// La plus récente d'abord. À compléter à chaque bêta : `scripts/check_progress.py` compare avec le CHANGELOG.
     static let editions: [NewsEdition] = [
         NewsEdition(title: "30 décembre", items: [
-            NewsItem(id: "fewer_twins", title: "16 écrans de moins, rien de perdu", symbol: "square.stack.3d.up.fill", moduleID: "folder_backup"),
+            NewsItem(id: "fewer_twins", title: "26 fonctions rangées dans une autre", symbol: "square.stack.3d.up.fill", moduleID: "folder_backup"),
             NewsItem(id: "one_sessions", title: "Un seul endroit pour confirmer tes heures : Sessions", symbol: "checklist", moduleID: "weekly_review"),
             NewsItem(id: "pay_whole", title: "Paie : ce qu'il te reste, clôture et virement", symbol: "eurosign.circle.fill", moduleID: "pay"),
+            NewsItem(id: "one_late", title: "Un seul message de retard, déjà écrit", symbol: "figure.run", moduleID: "work_messages"),
+            NewsItem(id: "one_import", title: "Un seul endroit pour importer un planning", symbol: "square.and.arrow.down.fill", moduleID: "planning_ocr"),
             NewsItem(id: "settings_home", title: "Réglages : notifications, verrouillage et widgets", symbol: "gearshape.fill", moduleID: "smart_notifications"),
             NewsItem(id: "likely_end", title: "Fin de journée dit vers quelle heure tu finiras", symbol: "hourglass", moduleID: "end_of_day_countdown"),
             NewsItem(id: "slip_months", title: "Fiche de paie : l'écart de chaque mois, dessous", symbol: "doc.text.magnifyingglass", moduleID: "payslip_check"),

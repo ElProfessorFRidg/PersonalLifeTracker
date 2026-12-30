@@ -155,8 +155,6 @@ private struct PlanningScreen: View {
     private var importButton: some View {
         if modules.isActive("planning_ocr") {
             icon("camera.fill", label: "Importer un planning") { showsImport = true }
-        } else if modules.isActive("planning_text") {
-            icon("text.badge.plus", label: "Ajouter par texte") { showsImport = true }
         }
     }
 

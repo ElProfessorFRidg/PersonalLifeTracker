@@ -12,7 +12,6 @@ enum QuotidienModules: ModuleGroup {
         "departure_checklist",
         "badge_reminder",
         "going_home",
-        "delay_log",
         "vacation_mode",
         "vacation_prep",
         "travel_calibration",
@@ -38,7 +37,6 @@ enum QuotidienModules: ModuleGroup {
         case "departure_checklist": return AnyView(DepartureChecklistView())
         case "badge_reminder": return AnyView(BadgeReminderView())
         case "going_home": return AnyView(GoingHomeView())
-        case "delay_log": return AnyView(DelayLogView())
         case "vacation_mode": return AnyView(VacationModeView())
         case "vacation_prep": return AnyView(VacationPrepView())
         case "wake_alarm": return AnyView(WakeAlarmView())

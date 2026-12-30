@@ -114,7 +114,32 @@ struct ReliabilityCenterView: View {
                 }
             }
             links(i)
+            learning
         }
+    }
+
+    /// Ce que l'app apprend toute seule de tes passages.
+    private var learning: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PLTSectionHeader(title: "Tes lieux")
+            PLTCard {
+                Toggle("Proposer les endroits où je vais souvent", isOn: choice("place_discovery"))
+                    .frame(minHeight: 44)
+                Toggle("Ajuster la taille de mes lieux", isOn: choice("place_calibration"))
+                    .frame(minHeight: 44)
+            }
+            if modules.isActive("place_discovery") {
+                DOMention(text: "Plans reçoit la position des arrêts pour trouver leur adresse.")
+            }
+        }
+        .id("place_discovery")
+    }
+
+    private func choice(_ id: String) -> Binding<Bool> {
+        return Binding<Bool>(get: { modules.isActive(id) }, set: { (on: Bool) in
+            modules.setEnabled(id, on)
+            if on { ModulePermissions.ask(for: id) }
+        })
     }
 
     @ViewBuilder
@@ -150,13 +175,9 @@ struct ReliabilityCenterView: View {
         return VStack(alignment: .leading, spacing: 12) {
             PLTSectionHeader(title: "Voir en détail")
             PLTListGroup {
+                link(DepannageView(session: nil), symbol: "wrench.and.screwdriver", title: "Une session a été ratée ?", detail: nil, isLast: false)
+                link(DataTrustView(), symbol: "checkmark.shield", title: "Score de tes données", detail: i.weekScore.map { "Cette semaine : \($0) %" } ?? "Rien cette semaine", isLast: false)
                 link(DiagnosticView(), symbol: "stethoscope", title: "Diagnostic de la détection", detail: nil, isLast: false)
-                if modules.isActive("detection_help") {
-                    link(DepannageView(session: nil), symbol: "wrench.and.screwdriver", title: "Une session a été ratée ?", detail: nil, isLast: false)
-                }
-                if modules.isActive("data_trust") {
-                    link(DataTrustView(), symbol: "checkmark.shield", title: "Score de tes données", detail: i.weekScore.map { "Cette semaine : \($0) %" } ?? "Rien cette semaine", isLast: false)
-                }
                 link(FolderBackupView(), symbol: "folder", title: "Sauvegarde", detail: FolderBackupService.isAutomatic ? backup : nil, isLast: true)
             }
         }
