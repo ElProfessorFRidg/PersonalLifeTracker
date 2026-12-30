@@ -12,7 +12,6 @@ enum ToolTwins {
         "share_import": ["planning_ocr"],
         "delay_log": ["work_messages"],
         "multi_site": ["multi_employer"],
-        "biometric_lock": ["privacy_shield"],
         "search": ["ask_assistant"],
         "schedule_archive": ["planning_diff"]
     ]

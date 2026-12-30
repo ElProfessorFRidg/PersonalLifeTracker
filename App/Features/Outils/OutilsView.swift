@@ -401,7 +401,7 @@ private struct OutilsSearchResults: View {
         let hits: [ModuleDefinition] = ModuleCatalog.ranked(query: OutilsSearch.essential(query))
         // Une phrase dont un seul mot parle d'une fonction la trouve quand même.
         let ranked: [ModuleDefinition] = hits.isEmpty ? [AskTopics.closest(query)].compactMap { $0 } : hits
-        let tools: [ModuleDefinition] = ranked.filter { ids.contains($0.id) }
+        let tools: [ModuleDefinition] = ranked.filter { ids.contains($0.id) || ToolMerges.settings.contains($0.id) }
         let inactive: [ModuleDefinition] = Array(ranked.filter { off.contains($0.id) }.prefix(5))
         let pages: [AppPage] = Array(AppPage.search(OutilsSearch.essential(query)).prefix(3))
         // « J'ai fini à 21 h 30 hier » : la correction d'abord, elle attend un oui.

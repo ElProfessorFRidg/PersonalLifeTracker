@@ -103,7 +103,7 @@ final class DetectionNotifier: NSObject, UNUserNotificationCenterDelegate {
         }
         let verdict: DetectionNotificationRules.Verdict = DetectionNotificationRules.verdict(
             now: now, calendar: calendar,
-            preferences: NotificationPreferencesStore(defaults: defaults).effective(), kind: kind,
+            preferences: NotificationPreferencesStore(defaults: defaults).load(), kind: kind,
             isOnVacation: VacationPauseStore(defaults: defaults).isPaused(now: now))
         switch verdict {
         case .mutedType:

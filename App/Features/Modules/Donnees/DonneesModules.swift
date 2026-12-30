@@ -8,7 +8,6 @@ enum DonneesModules: ModuleGroup {
         "break_in",
         "folder_backup",
         "privacy_shield",
-        "biometric_lock",
         "icloud",
         "tamper_log",
         "proof_pack",
@@ -28,7 +27,6 @@ enum DonneesModules: ModuleGroup {
         case "break_in": return AnyView(BreakInView())
         case "folder_backup", "icloud", "undo_safety": return AnyView(FolderBackupView())
         case "privacy_shield": return AnyView(PrivacyShieldView())
-        case "biometric_lock": return AnyView(BiometricLockView())
         case "proof_pack", "tamper_log": return AnyView(ProofPackView())
         case "backup_signals": return AnyView(SignalsGuideView())
         case "nfc": return AnyView(SignalsGuideView(isTag: true))
@@ -40,7 +38,7 @@ enum DonneesModules: ModuleGroup {
     }
 
     static func nudges(facts: AppFacts, active: Set<String>, now: Date, calendar: Calendar) -> [ModuleNudge] {
-        let backup: BackupNudgeState = BackupNudgeState(hasFolder: FolderBackupService.hasFolder, lastSuccess: FolderBackupService.lastSuccess)
+        let backup: BackupNudgeState = BackupNudgeState(hasFolder: FolderBackupService.hasFolder, lastSuccess: FolderBackupService.isAutomatic ? FolderBackupService.lastSuccess : nil)
         return DonneesNudges.all(facts: facts, active: active, backup: backup, now: now, calendar: calendar)
     }
 }

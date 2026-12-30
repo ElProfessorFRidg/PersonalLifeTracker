@@ -41,7 +41,7 @@ struct ToolQuery: EntityStringQuery {
     @MainActor
     static func open(_ defaults: UserDefaults = UserDefaults.standard) -> [ModuleDefinition] {
         let active: Set<String> = SmartPicksReader.active(defaults)
-        return ModuleCatalog.optionalModules().filter { active.contains($0.id) && ModuleScreens.hasScreen($0.id) }
+        return ModuleCatalog.everyModule().filter { active.contains($0.id) && ModuleScreens.hasScreen($0.id) }
     }
 }
 

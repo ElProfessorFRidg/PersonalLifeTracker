@@ -24,9 +24,12 @@ final class ModuleStore {
         for id in carried.turnedOn { ModuleStore.quieten(id, in: defaults) }
         self.enabledIDs = ToolMerges.settled(carried.ids)
         // Une partie coupée qui revient avec sa fonction ne remet pas un vieux réglage oublié.
-        if !merged.contains("pay_period"), !carried.ids.contains("pay_period"), enabledIDs.contains("pay_period") { ModuleStore.quieten("pay_period", in: defaults) }
         // Seulement après une mise à jour : une écriture à chaque création redessine sans fin les écrans qui lisent un réglage.
-        if defaults.array(forKey: ModuleStore.defaultsKey) != nil { save() }
+        guard defaults.array(forKey: ModuleStore.defaultsKey) != nil else { return }
+        for id in ToolMerges.revivable where !merged.contains(id) && !carried.ids.contains(id) && enabledIDs.contains(id) {
+            ModuleStore.quieten(id, in: defaults)
+        }
+        save()
     }
 
     /// Ce qui est activé d'après les réglages enregistrés, nouveautés comprises. Lecture seule.
@@ -40,6 +43,18 @@ final class ModuleStore {
         case "pay_period":
             let store: JSONFileStore<ArgentPeriodData> = ArgentStore.file("pay_period")
             if ArgentPeriodData.load() != ArgentPeriodData() { store.save(ArgentPeriodData()) }
+        case "pay_date":
+            let store: JSONFileStore<ArgentPayDateData> = ArgentStore.file("pay_date")
+            var data: ArgentPayDateData = ArgentPayDateData.load()
+            if data.reminder {
+                data.reminder = false
+                store.save(data)
+            }
+        case "biometric_lock": defaults.set(false, forKey: "plt.biometric_lock.on")
+        case "privacy_shield": for key in ["switcher", "capture"] { defaults.set(false, forKey: "plt.privacy_shield." + key) }
+        case "smart_notifications": NotificationPreferencesStore(defaults: defaults).save(.standard)
+        case "live_activity_widgets": defaults.set(false, forKey: "plt.live_activity_widgets.liveActivity")
+        case "folder_backup": defaults.set(false, forKey: "plt.folder_backup.auto")
         default: break
         }
     }
@@ -139,7 +154,7 @@ final class ModuleStore {
     private func save() {
         let enabled: [String] = enabledIDs.sorted()
         let known: [String] = ModuleRegistry.all.map { $0.id }.sorted()
-        let parts: [String] = ToolMerges.hosts.keys.sorted()
+        let parts: [String] = ToolMerges.settledIDs
         if defaults.stringArray(forKey: ModuleStore.mergedKey) != parts { defaults.set(parts, forKey: ModuleStore.mergedKey) }
         if defaults.stringArray(forKey: ModuleStore.defaultsKey) != enabled { defaults.set(enabled, forKey: ModuleStore.defaultsKey) }
         if defaults.stringArray(forKey: ModuleStore.seenKey) != known { defaults.set(known, forKey: ModuleStore.seenKey) }

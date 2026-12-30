@@ -266,14 +266,14 @@ final class OnboardingFlowTests: XCTestCase {
         let registry = [def("core", defaultOn: true, mandatory: true),
                         def("a", defaultOn: false),
                         def("b", defaultOn: true, requires: ["a"])]
-        XCTAssertEqual(OnboardingFlow.presetIDs(.complet, registry: registry), ["core", "a", "b"])
+        XCTAssertEqual(OnboardingFlow.presetIDs(.complet, registry: registry), ToolMerges.settled(["core", "a", "b"]))
     }
 
     func testChoixIsRegistryDefaults() {
         let registry = [def("core", defaultOn: true, mandatory: true),
                         def("a", defaultOn: false),
                         def("b", defaultOn: true)]
-        XCTAssertEqual(OnboardingFlow.presetIDs(.choix, registry: registry), ["core", "b"])
+        XCTAssertEqual(OnboardingFlow.presetIDs(.choix, registry: registry), ToolMerges.settled(["core", "b"]))
     }
 
     func testEssentielDropsOfferedModulesAndTheirDependents() {
@@ -283,7 +283,7 @@ final class OnboardingFlowTests: XCTestCase {
                         def("reporting", defaultOn: true, requires: ["employment"]),
                         def("undo_safety", defaultOn: true),
                         def("exam_mode", defaultOn: false)]
-        XCTAssertEqual(OnboardingFlow.presetIDs(.essentiel, registry: registry), ["core", "undo_safety"])
+        XCTAssertEqual(OnboardingFlow.presetIDs(.essentiel, registry: registry), ToolMerges.settled(["core", "undo_safety"]))
     }
 
     func testEssentielOnRealRegistryKeepsCoreAndDropsFinanceAndPhotos() {
@@ -328,8 +328,8 @@ final class OnboardingFlowTests: XCTestCase {
     }
 
     func testOfferedModulesAreUnique() {
-        XCTAssertEqual(OnboardingFlow.offeredModuleIDs.count, 14)
-        XCTAssertEqual(Set(OnboardingFlow.offeredModuleIDs).count, 14)
+        XCTAssertEqual(OnboardingFlow.offeredModuleIDs.count, 13)
+        XCTAssertEqual(Set(OnboardingFlow.offeredModuleIDs).count, 13)
     }
 
     // MARK: Récap

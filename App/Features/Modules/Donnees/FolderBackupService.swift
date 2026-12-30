@@ -23,6 +23,10 @@ enum FolderBackupService {
     static let lastSuccessKey: String = "plt.folder_backup.lastSuccess"
     static let lastErrorKey: String = "plt.folder_backup.lastError"
 
+    static let automaticKey: String = "plt.folder_backup.auto"
+
+    static var isAutomatic: Bool { return (UserDefaults.standard.object(forKey: automaticKey) as? Bool) ?? true }
+
     static var hasFolder: Bool { return UserDefaults.standard.data(forKey: bookmarkKey) != nil }
 
     static var lastSuccess: Date? {
@@ -37,6 +41,7 @@ enum FolderBackupService {
         let defaults: UserDefaults = UserDefaults.standard
         defaults.set(data, forKey: bookmarkKey)
         defaults.set(folder.lastPathComponent, forKey: folderNameKey)
+        defaults.set(true, forKey: automaticKey)
         defaults.removeObject(forKey: lastSuccessKey)
         defaults.removeObject(forKey: lastErrorKey)
     }
@@ -181,11 +186,11 @@ final class BackgroundTaskBox {
 /// Travail discret au passage en arrière-plan : sauvegarde du jour et scellé. Appelé par SecurityOverlay avec la vraie base.
 @MainActor
 enum DonneesBackground {
-    static func run(context: ModelContext, backupOn: Bool, sealOn: Bool) {
+    static func run(context: ModelContext, sealOn: Bool) {
         if sealOn { TamperLogStore.seal(context: context) }
         let now: Date = Date()
         let calendar: Calendar = Calendar.current
-        guard backupOn, FolderBackupService.hasFolder,
+        guard FolderBackupService.isAutomatic, FolderBackupService.hasFolder,
               FolderBackupRules.isDue(last: FolderBackupService.lastSuccess, now: now, calendar: calendar),
               let document = try? UndoSnapshots.fullDocument(context: context, now: now), !document.isEmpty,
               let data = try? DataExport.encode(document) else { return }

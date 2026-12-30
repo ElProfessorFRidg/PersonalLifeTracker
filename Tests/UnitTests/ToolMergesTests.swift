@@ -31,13 +31,13 @@ final class ToolMergesTests: XCTestCase {
 
     func testAPartFollowsItsHost() {
         let on: Set<String> = ToolMerges.settled(["core", "exam_mode"])
-        XCTAssertEqual(on, ["core", "exam_mode", "exam_budget"])
-        XCTAssertEqual(ToolMerges.settled(["core", "exam_budget"]), ["core"])
+        XCTAssertTrue(on.contains("exam_budget"))
+        XCTAssertFalse(ToolMerges.settled(["core", "exam_budget"]).contains("exam_budget"))
         // Il lui faut aussi un contrat : pas de contrat, pas de comparaison.
         XCTAssertFalse(ToolMerges.settled(["core", "payslip_check"]).contains("pay_reconciliation"))
         XCTAssertTrue(ToolMerges.settled(["core", "payslip_check", "pay", "contract_hours"]).contains("pay_reconciliation"))
         // Une copie par jour garde son propre choix.
-        XCTAssertEqual(ToolMerges.settled(["core", "undo_safety"]), ["core", "undo_safety"])
+        XCTAssertTrue(ToolMerges.settled(["core", "undo_safety"]).contains("undo_safety"))
         XCTAssertFalse(ToolMerges.settled(["core", "folder_backup"]).contains("undo_safety"))
     }
 
@@ -110,6 +110,33 @@ final class ModuleStoreMergeTests: XCTestCase {
         file.save(ArgentPeriodData(closingDays: ["a": 20], reminder: true))
         _ = ModuleStore(defaults: fresh("plt.test.merge.closing2", enabled: ["employment", "pay", "pay_period"]))
         XCTAssertEqual(ArgentPeriodData.load().closingDays["a"], 20)
+    }
+
+    /// Un réglage qui était coupé reste sans effet, mais n'a plus d'interrupteur en double.
+    func testSettingsAreAlwaysThereAndKeepWhatYouChose() {
+        let off: UserDefaults = fresh("plt.test.merge.settings", enabled: ["employment"])
+        off.set(true, forKey: "plt.biometric_lock.on")
+        var quiet: NotificationPreferences = .standard
+        quiet.quietHoursOn = false
+        NotificationPreferencesStore(defaults: off).save(quiet)
+        let store: ModuleStore = ModuleStore(defaults: off)
+        for id in ToolMerges.settings { XCTAssertTrue(store.isActive(id), id) }
+        XCTAssertFalse(off.bool(forKey: "plt.biometric_lock.on"))
+        XCTAssertEqual(off.object(forKey: "plt.privacy_shield.switcher") as? Bool, false)
+        XCTAssertEqual(off.object(forKey: "plt.folder_backup.auto") as? Bool, false)
+        XCTAssertEqual(NotificationPreferencesStore(defaults: off).load(), .standard)
+        // Une seule fois : ce que tu choisis après reste.
+        off.set(true, forKey: "plt.biometric_lock.on")
+        ModuleStore(defaults: off).setEnabled("privacy_shield", false)
+        XCTAssertTrue(ModuleStore(defaults: off).isActive("privacy_shield"))
+        XCTAssertTrue(off.bool(forKey: "plt.biometric_lock.on"))
+    }
+
+    func testSettingsLeaveTheSwitchesButNotTheSearch() {
+        let switches: Set<String> = Set(ModuleCatalog.optionalModules().map { $0.id })
+        XCTAssertTrue(switches.isDisjoint(with: ToolMerges.settings))
+        XCTAssertEqual(ModuleCatalog.ranked(query: "Face ID").first?.id, "privacy_shield")
+        XCTAssertEqual(ModuleCatalog.ranked(query: "sauvegarde").first?.id, "folder_backup")
     }
 
     func testAlreadyOnKeepsItsReminders() {

@@ -159,6 +159,12 @@ struct NotificationsCard: View {
                        value: statusText,
                        showsChevron: true,
                        action: { repair() })
+                NavigationLink {
+                    PLTLazyScreen { ModuleScreenHost(moduleID: "smart_notifications") }
+                } label: {
+                    PLTRow(symbol: "slider.horizontal.3", title: "Lesquelles et quand", showsChevron: true)
+                }
+                .buttonStyle(.pltRow)
                 PLTRow(symbol: "bell.badge",
                        title: "Tester une notification",
                        subtitle: result,

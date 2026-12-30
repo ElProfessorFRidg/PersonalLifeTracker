@@ -77,7 +77,7 @@ enum NotificationCoordinator {
     /// À appeler après la reprogrammation des modules : à l'Accueil, au passage en arrière-plan et après un réglage.
     static func sweep(calendar: Calendar = Calendar.current, defaults: UserDefaults = UserDefaults.standard) async {
         let center: UNUserNotificationCenter = UNUserNotificationCenter.current()
-        let removed: [String] = toRemove(await pendingReminders(center), preferences: NotificationPreferencesStore(defaults: defaults).effective(),
+        let removed: [String] = toRemove(await pendingReminders(center), preferences: NotificationPreferencesStore(defaults: defaults).load(),
                                          pause: VacationPauseStore(defaults: defaults).activePause(), calendar: calendar)
         center.removePendingNotificationRequests(withIdentifiers: removed)
         await hush(center, except: Set(removed), calendar: calendar)

@@ -109,7 +109,7 @@ extension ModuleRegistry {
     ]
 
     static let group6: [ModuleDefinition] = [
-        ModuleDefinition(id: "privacy_shield", title: "Confidentialité et démo", summary: "Cache l'app quand tu en sors et la montre avec des données inventées.", step: 10, defaultOn: true, requires: [], isAvailable: true),
+        ModuleDefinition(id: "privacy_shield", title: "Confidentialité", summary: "Verrouille l'app, la cache quand tu en sors, et la montre avec des données inventées.", step: 10, defaultOn: true, requires: [], isAvailable: true),
         ModuleDefinition(id: "ask_assistant", title: "Demande-moi", summary: "Pose une question sur tes heures, je calcule la réponse.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "break_in", title: "Rodage", summary: "Au début, quelques questions rapides pour mieux te suivre.", step: 10, defaultOn: true, requires: [], isAvailable: true),
         ModuleDefinition(id: "clock_check", title: "Horloge du téléphone", summary: "Vérifie que l'horloge de ton téléphone est cohérente.", step: 3, defaultOn: true, requires: [], isAvailable: true),

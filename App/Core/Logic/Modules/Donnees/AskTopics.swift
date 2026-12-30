@@ -319,7 +319,7 @@ struct AskTopics {
         let words: [String] = DonneesText.words(question).filter { $0.count >= 4 && !hollow.contains($0) }
         if words.isEmpty { return nil }
         var best: (module: ModuleDefinition, count: Int)? = nil
-        for module in ModuleCatalog.optionalModules() where module.isAvailable {
+        for module in ModuleCatalog.everyModule() where module.isAvailable {
             let known: [String] = ToolDoors.words(for: module)
             let count: Int = words.filter { SearchWords.finds(parts: [$0], in: known) }.count
             if count > (best?.count ?? 0) { best = (module, count) }

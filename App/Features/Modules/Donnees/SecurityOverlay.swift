@@ -179,13 +179,11 @@ struct SecurityOverlay: ViewModifier {
     @State private var guardian: SecurityGuard = SecurityGuard()
 
     private var lockOn: Bool {
-        return modules.isActive("biometric_lock") && UserDefaults.standard.bool(forKey: SecurityKeys.lockOn)
+        return UserDefaults.standard.bool(forKey: SecurityKeys.lockOn)
     }
 
-    private var shieldOn: Bool { return modules.isActive("privacy_shield") }
-
     private var masksCapture: Bool {
-        return guardian.isCaptured && shieldOn && !guardian.showsDuringCapture && SecurityKeys.isOnByDefault(SecurityKeys.hideOnCapture)
+        return guardian.isCaptured && !guardian.showsDuringCapture && SecurityKeys.isOnByDefault(SecurityKeys.hideOnCapture)
     }
 
     func body(content: Content) -> some View {
@@ -200,9 +198,9 @@ struct SecurityOverlay: ViewModifier {
         .onChange(of: scenePhase, initial: true) { (_: ScenePhase, phase: ScenePhase) in
             guardian.refreshCapture()
             guardian.phaseChanged(phase, lockOn: lockOn, delay: UserDefaults.standard.integer(forKey: SecurityKeys.lockDelay),
-                                  shieldOn: shieldOn && SecurityKeys.isOnByDefault(SecurityKeys.hideInSwitcher), palette: palette)
+                                  shieldOn: SecurityKeys.isOnByDefault(SecurityKeys.hideInSwitcher), palette: palette)
             if phase == .background {
-                DonneesBackground.run(context: context, backupOn: modules.isActive("folder_backup"), sealOn: modules.isActive("tamper_log"))
+                DonneesBackground.run(context: context, sealOn: modules.isActive("tamper_log"))
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { (_: Notification) in

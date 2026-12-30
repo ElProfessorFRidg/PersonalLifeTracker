@@ -116,8 +116,7 @@ enum ToolLinks {
         "break_in": ["data_trust", "day_replay", "voice_corrections"],
         "data_trust": ["day_replay", "voice_corrections", "backup_signals"],
         "folder_backup": ["privacy_shield"],
-        "privacy_shield": ["biometric_lock", "folder_backup"],
-        "biometric_lock": ["privacy_shield", "folder_backup"],
+        "privacy_shield": ["folder_backup"],
         "backup_signals": ["badge_reminder", "data_trust"]
     ]
 }

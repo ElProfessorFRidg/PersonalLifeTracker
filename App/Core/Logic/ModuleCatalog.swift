@@ -169,7 +169,7 @@ enum ModuleCatalog {
     static func ranked(query: String, registry: [ModuleDefinition] = ModuleRegistry.all) -> [ModuleDefinition] {
         let wanted: String = normalize(query).trimmingCharacters(in: .whitespacesAndNewlines)
         if wanted.isEmpty { return [] }
-        let found: [ModuleDefinition] = self.found(wanted, in: optionalModules(registry: registry))
+        let found: [ModuleDefinition] = self.found(wanted, in: everyModule(registry: registry))
         let typed: [[String]] = self.typed(wanted)
         func rank(_ module: ModuleDefinition) -> Int {
             let known: Words = words(module)
@@ -189,9 +189,14 @@ enum ModuleCatalog {
         return (0...5).flatMap { (level: Int) -> [ModuleDefinition] in levels.filter { $0.level == level }.map { $0.module } }
     }
 
-    /// Modules optionnels (le noyau est affiché à part), sans ceux qui sont une partie d'un autre.
-    static func optionalModules(registry: [ModuleDefinition] = ModuleRegistry.all) -> [ModuleDefinition] {
+    /// Tout ce qui s'ouvre : les fonctions et les réglages, sans celles qui sont une partie d'une autre.
+    static func everyModule(registry: [ModuleDefinition] = ModuleRegistry.all) -> [ModuleDefinition] {
         return registry.filter { !$0.isMandatory && !ToolMerges.isPart($0.id) }
+    }
+
+    /// Les fonctions à allumer ou couper. Les réglages ont leur place dans Réglages.
+    static func optionalModules(registry: [ModuleDefinition] = ModuleRegistry.all) -> [ModuleDefinition] {
+        return everyModule(registry: registry).filter { !ToolMerges.settings.contains($0.id) }
     }
 
     /// Groupes par thème, dans l'ordre de `themeOrder`, sans groupe vide. Chaque module optionnel
@@ -229,7 +234,7 @@ enum ModuleCatalog {
             ? ModuleRules.missingRequirements(for: id, enabled: enabled, registry: registry)
             : ModuleRules.activeDependents(of: id, enabled: enabled, registry: registry)
         if ids.isEmpty { return nil }
-        let others: [ModuleDefinition] = registry.filter { ids.contains($0.id) && !$0.isMandatory && !ToolMerges.isPart($0.id) }
+        let others: [ModuleDefinition] = registry.filter { ids.contains($0.id) && !$0.isMandatory && !ToolMerges.isPart($0.id) && !ToolMerges.settings.contains($0.id) }
         if others.isEmpty { return nil }
         return ModuleChangeRequest(moduleID: id, turnOn: turnOn, others: others)
     }

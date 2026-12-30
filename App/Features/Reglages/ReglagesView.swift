@@ -30,6 +30,7 @@ struct ReglagesView: View {
     @State private var showResetConfirm: Bool = false
     @State private var export: ExportFile? = nil
     @State private var dataError: String? = nil
+    @AppStorage(SecurityKeys.lockOn) private var isLocked: Bool = false
 
     var body: some View {
         PLTHeroScreen(title: "Réglages", hero: {
@@ -38,6 +39,7 @@ struct ReglagesView: View {
             toolsSection
             detectionSection
             NotificationsCard(onChange: { capabilities.refresh() })
+            privacySection
             appearanceSection
             preferencesSection
             dataSection
@@ -176,6 +178,24 @@ struct ReglagesView: View {
         .accessibilityLabel(title)
     }
 
+    // MARK: Confidentialité
+
+    private var privacySection: some View {
+        PLTListGroup {
+            settingLink("privacy_shield", symbol: "eye.slash.fill", title: "Confidentialité et verrouillage", value: isLocked ? "Verrouillée" : nil)
+            settingLink("live_activity_widgets", symbol: "rectangle.stack.fill", title: "Widgets et écran verrouillé", isLast: true)
+        }
+    }
+
+    private func settingLink(_ id: String, symbol: String, title: String, value: String? = nil, isLast: Bool = false) -> some View {
+        NavigationLink {
+            PLTLazyScreen { ModuleScreenHost(moduleID: id) }
+        } label: {
+            PLTRow(symbol: symbol, title: title, value: value, showsChevron: true, showsSeparator: !isLast)
+        }
+        .buttonStyle(.pltRow)
+    }
+
     // MARK: Apparence
 
     private var themeBinding: Binding<ThemeChoice> {
@@ -312,12 +332,7 @@ struct ReglagesView: View {
                        title: "Tout exporter",
                        subtitle: exportSummary,
                        action: { shareExport() })
-                NavigationLink {
-                    FolderBackupView()
-                } label: {
-                    PLTRow(symbol: "square.and.arrow.down", title: "Sauvegarde et import", showsChevron: true)
-                }
-                .buttonStyle(.pltRow)
+                settingLink("folder_backup", symbol: "externaldrive.fill", title: "Sauvegarde et import")
                 PLTRow(symbol: "arrow.counterclockwise",
                        title: "Réinitialiser les réglages",
                        showsChevron: true,

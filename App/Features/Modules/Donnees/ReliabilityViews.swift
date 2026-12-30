@@ -90,7 +90,7 @@ struct ReliabilityCenterView: View {
         i.placeCount = facts.places.count
         i.toReview = toReview(facts).count
         i.weekScore = DataTrustRules.period(FactPeriods.week(now, calendar: calendar), facts: facts, now: now, calendar: calendar)?.score
-        i.backupActive = modules.isActive("folder_backup")
+        i.backupActive = FolderBackupService.isAutomatic
         i.sessionCount = facts.sessions.count
         if lastBackup > 0 {
             i.backupAgeDays = SnapshotPlan.ageInDays(of: Date(timeIntervalSince1970: lastBackup), now: now, calendar: calendar)
@@ -157,7 +157,7 @@ struct ReliabilityCenterView: View {
                 if modules.isActive("data_trust") {
                     link(DataTrustView(), symbol: "checkmark.shield", title: "Score de tes données", detail: i.weekScore.map { "Cette semaine : \($0) %" } ?? "Rien cette semaine", isLast: false)
                 }
-                link(FolderBackupView(), symbol: "folder", title: "Sauvegarde", detail: modules.isActive("folder_backup") ? backup : nil, isLast: true)
+                link(FolderBackupView(), symbol: "folder", title: "Sauvegarde", detail: FolderBackupService.isAutomatic ? backup : nil, isLast: true)
             }
         }
     }

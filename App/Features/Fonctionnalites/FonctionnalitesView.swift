@@ -32,7 +32,9 @@ struct FonctionnalitesView: View {
             PLTHeroFigure("\(counts.active)", suffix: "actives sur \(counts.total)")
             ToolSearchField(placeholder: "Chercher une fonctionnalité", query: $query)
         } content: {
-            if groups.isEmpty {
+            let known: [ModuleDefinition] = ModuleCatalog.ranked(query: query).filter { ToolMerges.settings.contains($0.id) }
+            if !known.isEmpty { settingsSection(known) }
+            if groups.isEmpty && known.isEmpty {
                 PLTCard {
                     PLTEmptyState(symbol: "magnifyingglass",
                                   title: "Aucun résultat",
@@ -55,6 +57,21 @@ struct FonctionnalitesView: View {
             }
             .presentationDetents([.medium, .large])
             .presentationCornerRadius(Theme.Radius.sheet)
+        }
+    }
+
+    private func settingsSection(_ known: [ModuleDefinition]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PLTSectionHeader(title: "Dans Réglages")
+            PLTListGroup {
+                ForEach(known) { (module: ModuleDefinition) in
+                    NavigationLink { ModuleScreenHost(moduleID: module.id) } label: {
+                        PLTRow(symbol: ModuleIcons.symbol(for: module.id), title: ModuleIcons.shortTitle(for: module), showsChevron: true,
+                               showsSeparator: module.id != known.last?.id)
+                    }
+                    .buttonStyle(.pltRow)
+                }
+            }
         }
     }
 

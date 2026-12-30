@@ -69,7 +69,7 @@ struct SendHoursReminderScheduler {
     /// Remplace les rappels programmés. `enabled` faux (module coupé) ou notifications refusées : tout est annulé.
     func reschedule(enabled: Bool, now: Date = Date(), calendar: Calendar = Calendar.current) async {
         cancelAll()
-        if !enabled { return }
+        if !enabled || !NotificationPreferencesStore().load().allows("send_hours_reminder") { return }
         let allowed: Bool = await isAuthorized()
         if !allowed { return }
         let next: [Date] = SendHoursReminderRules.upcomingFireDates(after: now, count: SendHoursReminderScheduler.slotCount, settings: settings, calendar: calendar)

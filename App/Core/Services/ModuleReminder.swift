@@ -61,7 +61,7 @@ enum ModuleReminderScheduler {
         guard ModuleFlag.isEnabled(moduleID) else { return }
         let settings: UNNotificationSettings = await center.notificationSettings()
         guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
-        let wanted: [ModuleReminder] = usable(reminders, now: now, calendar: calendar, preferences: NotificationPreferencesStore().effective(),
+        let wanted: [ModuleReminder] = usable(reminders, now: now, calendar: calendar, preferences: NotificationPreferencesStore().load(),
                                               isAwake: NotificationCoordinator.whileAwake.contains(moduleID))
         if wanted.isEmpty { return }
         // Même clé : l'ancien est remplacé, il ne prend pas de place en plus.

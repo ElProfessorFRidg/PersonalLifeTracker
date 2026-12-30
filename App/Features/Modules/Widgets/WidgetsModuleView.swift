@@ -23,10 +23,6 @@ struct WidgetsModuleView: View {
         PLTHeroScreen(title: "Widgets et écran verrouillé") {
             ToolHeadline(headline)
         } content: {
-            if !isOn {
-                PLTBanner(kind: .info, title: "Fonction éteinte", message: "Les widgets restent vides.", actionTitle: "L'activer",
-                          action: { modules.setEnabled(LiveActivityService.moduleID, true) })
-            }
             stateSection
             previewSection
             howToSection
@@ -49,10 +45,7 @@ struct WidgetsModuleView: View {
         .onChange(of: showPlace) { (_: Bool, _: Bool) in service?.sync() }
     }
 
-    private var isOn: Bool { return modules.isActive(LiveActivityService.moduleID) }
-
     private var headline: String {
-        if !isOn { return "Désactivé" }
         if !isAuthorized || !widgetsWork { return "À régler" }
         return service?.isShown == true ? "Affiché en ce moment" : "Prêt"
     }
@@ -87,7 +80,7 @@ struct WidgetsModuleView: View {
 
     private var canRelaunch: Bool {
         guard let service = service else { return false }
-        return liveActivityOn && service.hasRunningSession && !service.isShown && isOn
+        return liveActivityOn && service.hasRunningSession && !service.isShown
     }
 
     private var liveStatus: String {

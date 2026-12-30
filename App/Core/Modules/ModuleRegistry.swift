@@ -62,13 +62,6 @@ enum ModuleRegistry {
         "weekly_balance", "self_compare", "regularity", "heatmap", "share_summary", "day_replay"
     ]
 
-    /// Modules cochés par défaut (noyau compris).
-    static var defaultEnabledIDs: Set<String> {
-        var ids: Set<String> = []
-        for m in all where m.defaultOn || m.isMandatory { ids.insert(m.id) }
-        return ToolMerges.settled(ids)
-    }
-
     static func modules(step: Int) -> [ModuleDefinition] {
         return all.filter { $0.step == step }
     }

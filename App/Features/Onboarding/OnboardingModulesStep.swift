@@ -24,7 +24,6 @@ struct OnboardingModulesStep: View {
         "notes": "Notes de journée",
         "recaps": "Bilans du mois et de l'année",
         "weekly_review": "Sessions à confirmer",
-        "live_activity_widgets": "Écran verrouillé et widgets",
         "travel_departure": "Trajet et Pars maintenant"
     ]
 
@@ -41,13 +40,12 @@ struct OnboardingModulesStep: View {
         "notes": "pencil",
         "recaps": "chart.bar",
         "weekly_review": "arrow.triangle.2.circlepath",
-        "live_activity_widgets": "square.grid.2x2",
         "travel_departure": "arrow.triangle.turn.up.right.diamond"
     ]
 
     private static let planningIDs: [String] = ["planning_ocr"]
     private static let dailyIDs: [String] = ["notes", "recaps", "weekly_review",
-                                             "live_activity_widgets", "travel_departure"]
+                                             "travel_departure"]
 
     private var currentPreset: OnboardingPreset {
         return showsList ? .choix : OnboardingFlow.detectPreset(enabled: modules.enabledIDs)

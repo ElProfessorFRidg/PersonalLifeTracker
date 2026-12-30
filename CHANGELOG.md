@@ -7,6 +7,8 @@
   - Sessions est le seul endroit où confirmer tes heures : tout d'un coup, semaine par semaine ou mois par mois, avec les créneaux prévus qui n'ont pas de session. Revue de la semaine, Carte Maintenant et Heures manquantes y sont réunies, et leurs deux questions se coupent en bas de la liste à confirmer. L'Accueil garde sa question.
   - Statistiques a toujours une ligne « Sessions ».
   - Une session pas encore confirmée n'entre plus dans le total du mois affiché dans Sessions, comme partout ailleurs.
+  - Réglages contient enfin ses réglages : quelles notifications et quand, confidentialité et verrouillage, widgets, sauvegarde. Un seul interrupteur chacun, plus de « tes heures sont masquées » avec « le masquage est coupé » dessous. Ils quittent Outils, et la recherche les trouve toujours.
+  - Le rappel d'envoi des heures se coupe aussi dans Notifications.
   - Paie devient la page de l'argent du mois : « Ce qu'il te reste » (tous tes jobs, moins frais, abonnements et ce que tu mets de côté), ton jour de clôture et ton virement. Fin de mois, Période de paie et Date de paie n'ont plus d'écran à elles.
   - Jusqu'à la paie montre les paies reçues, ce que tu attends et le rappel de vérifier le virement.
   - Session en cours : toucher « Net estimé » ouvre tes gains en direct.

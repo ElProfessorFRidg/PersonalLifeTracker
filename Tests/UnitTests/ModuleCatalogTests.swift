@@ -25,8 +25,8 @@ final class ModuleCatalogTests: XCTestCase {
         let groups = ModuleCatalog.groups()
         var seen: [String: Int] = [:]
         for g in groups { for m in g.modules { seen[m.id, default: 0] += 1 } }
-        let optionalIDs = ModuleRegistry.all.filter { !$0.isMandatory && !ToolMerges.isPart($0.id) }.map { $0.id }
-        XCTAssertEqual(optionalIDs.count, 134 - ToolMerges.hosts.count)
+        let optionalIDs = ModuleRegistry.all.filter { !$0.isMandatory && !ToolMerges.isPart($0.id) && !ToolMerges.settings.contains($0.id) }.map { $0.id }
+        XCTAssertEqual(optionalIDs.count, 134 - ToolMerges.hosts.count - ToolMerges.settings.count)
         XCTAssertEqual(seen.count, optionalIDs.count)
         for id in optionalIDs { XCTAssertEqual(seen[id], 1, "module \(id)") }
         XCTAssertNil(seen["core"])
@@ -159,7 +159,7 @@ final class ModuleCatalogTests: XCTestCase {
     }
 
     func testCountsOnRealRegistryTotal() {
-        XCTAssertEqual(ModuleCatalog.counts(enabled: ModuleRegistry.defaultEnabledIDs).total, 134 - ToolMerges.hosts.count)
+        XCTAssertEqual(ModuleCatalog.counts(enabled: ModuleRegistry.defaultEnabledIDs).total, 134 - ToolMerges.hosts.count - ToolMerges.settings.count)
     }
 
     // MARK: confirmations de dépendances

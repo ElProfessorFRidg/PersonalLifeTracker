@@ -141,7 +141,7 @@ struct MainTabView: View {
             }
             .onChange(of: scenePhase) { (_: ScenePhase, phase: ScenePhase) in
                 if phase == .active { return }
-                let open: [ModuleDefinition] = ModuleCatalog.optionalModules().filter { modules.isActive($0.id) && ModuleScreens.hasScreen($0.id) }
+                let open: [ModuleDefinition] = ModuleCatalog.everyModule().filter { modules.isActive($0.id) && ModuleScreens.hasScreen($0.id) }
                 AppEntry.refreshShortcuts(isRunning: !running.isEmpty, active: Set(open.map { $0.id }))
                 ToolSpotlight.refresh(active: open)
                 ToolSpotlight.refresh(cards: WalletCardsData.load().cards)

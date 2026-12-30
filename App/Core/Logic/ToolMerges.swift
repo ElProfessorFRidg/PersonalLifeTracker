@@ -20,7 +20,8 @@ enum ToolMerges {
         "now_card": "weekly_review",
         "month_forecast": "pay",
         "pay_period": "pay",
-        "pay_date": "until_payday"
+        "pay_date": "until_payday",
+        "biometric_lock": "privacy_shield"
     ]
 
     /// Les noms d'avant, toujours compris par la recherche.
@@ -28,6 +29,15 @@ enum ToolMerges {
 
     /// Elles agissent toutes seules (une copie par jour, un rappel par mois, une question) : elles gardent leur choix, posé dans l'écran qui les contient.
     static let options: Set<String> = ["undo_safety", "send_hours_reminder", "tamper_log", "missing_hours", "now_card"]
+
+    /// Ce sont des réglages : toujours là, rangés dans Réglages, sans interrupteur dans Fonctions. Leur propre choix suffit.
+    static let settings: Set<String> = ["smart_notifications", "privacy_shield", "live_activity_widgets", "folder_backup"]
+
+    /// Ce qui revient allumé après avoir été coupé, sans remettre un vieux réglage oublié.
+    static let revivable: [String] = settings.sorted() + ["biometric_lock", "pay_date", "pay_period"]
+
+    /// Ce que la fusion a déjà traité une fois.
+    static let settledIDs: [String] = Array(Set(hosts.keys).union(settings)).sorted()
 
     static func isPart(_ id: String) -> Bool { return hosts[id] != nil }
 
@@ -47,6 +57,7 @@ enum ToolMerges {
 
     /// Une partie est allumée quand sa fonction l'est, et que ce dont elle a besoin aussi.
     static func settled(_ ids: Set<String>) -> Set<String> {
+        let ids: Set<String> = ids.union(settings)
         var result: Set<String> = ids
         for (part, host) in hosts where !options.contains(part) {
             let needs: [String] = ModuleRegistry.definition(for: part)?.requires ?? []
@@ -70,5 +81,15 @@ enum ToolMerges {
     static func words(of host: String) -> (titles: [String], summaries: [String], keywords: [String]) {
         let modules: [ModuleDefinition] = parts(of: host).compactMap { ModuleRegistry.definition(for: $0) }
         return (titles: modules.map { $0.title } + (formerNames[host] ?? []), summaries: modules.map { $0.summary }, keywords: modules.map { ModuleKeywords.words(for: $0.id) })
+    }
+}
+
+/// Ici et pas dans ModuleRegistry.swift : la cible des tests d'écran compile ce fichier seul.
+extension ModuleRegistry {
+    /// Modules cochés par défaut (noyau compris).
+    static var defaultEnabledIDs: Set<String> {
+        var ids: Set<String> = []
+        for m in all where m.defaultOn || m.isMandatory { ids.insert(m.id) }
+        return ToolMerges.settled(ids)
     }
 }

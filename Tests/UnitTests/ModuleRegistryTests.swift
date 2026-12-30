@@ -162,7 +162,8 @@ final class ModuleRegistryTests: XCTestCase {
         // Installation déjà passée par la version qui mémorise les modules connus : rien n'est « nouveau ».
         iso.defaults.set(ModuleRegistry.all.map { $0.id }, forKey: ModuleStore.seenKey)
         let store = ModuleStore(defaults: iso.defaults)
-        XCTAssertEqual(store.enabledIDs, ["core", "notes"])
+        XCTAssertEqual(store.enabledIDs, ToolMerges.settled(["core", "notes"]))
+        XCTAssertFalse(store.isEnabled("module_disparu"))
     }
 
     func testIsActiveRequiresAvailability() {

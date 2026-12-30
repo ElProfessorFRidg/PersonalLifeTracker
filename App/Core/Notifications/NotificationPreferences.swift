@@ -38,16 +38,10 @@ struct NotificationPreferencesStore {
         self.defaults = defaults
     }
 
-    /// Réglages enregistrés, que le module soit actif ou non (pour l'écran).
     func load() -> NotificationPreferences {
         guard let data = defaults.data(forKey: NotificationPreferencesStore.key),
               let value = try? JSONRepair.read(NotificationPreferences.self, from: data, defaultValue: .standard) else { return .standard }
         return value
-    }
-
-    /// Réglages à appliquer : ceux par défaut si le module smart_notifications est coupé.
-    func effective() -> NotificationPreferences {
-        return ModuleFlag.isEnabled("smart_notifications", defaults: defaults) ? load() : .standard
     }
 
     func save(_ value: NotificationPreferences) {

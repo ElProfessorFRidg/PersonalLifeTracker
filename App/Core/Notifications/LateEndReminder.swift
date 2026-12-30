@@ -72,7 +72,7 @@ enum LateEndReminder {
         let usual: Date? = expected.flatMap { $0.isPlanned ? nil : $0.date }
         guard let question = LateEndRules.question(start: session.start, activity: session.activity, shifts: facts.shifts, usual: usual,
                                                    stillThere: stillThere(session.id), now: now, calendar: calendar,
-                                                   preferences: NotificationPreferencesStore().effective()) else { return }
+                                                   preferences: NotificationPreferencesStore().load()) else { return }
         var info: [String: String] = [uidKey: session.id.uuidString]
         if let end = question.end { info[endKey] = "\(end.timeIntervalSince1970)" }
         let reminder: ModuleReminder = ModuleReminder(key: key, date: question.date, title: LateEndRules.title(session.activity),

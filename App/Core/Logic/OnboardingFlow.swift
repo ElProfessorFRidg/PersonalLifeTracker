@@ -172,7 +172,7 @@ enum OnboardingFlow {
     /// Modules proposés à l'étape 2 (ceux du prototype), dans l'ordre d'affichage, par groupe.
     static let workModuleIDs: [String] = ["employment", "pay", "contract_hours", "leave", "multi_employer"]
     static let studyModuleIDs: [String] = ["school_calendar", "exam_mode", "study_slots"]
-    static let dayModuleIDs: [String] = ["planning_ocr", "notes", "recaps", "weekly_review", "live_activity_widgets", "travel_departure"]
+    static let dayModuleIDs: [String] = ["planning_ocr", "notes", "recaps", "weekly_review", "travel_departure"]
 
     static var offeredModuleIDs: [String] {
         return workModuleIDs + studyModuleIDs + dayModuleIDs
