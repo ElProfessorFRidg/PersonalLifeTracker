@@ -1,9 +1,12 @@
 import SwiftUI
-import SwiftData
 
-struct BLHeatmapView: View {
+/// Ta ville, du mois ou de l'année, et la carte de chaque jour.
+struct YearMapSection: View {
     @Environment(\.palette) private var palette
-    @State private var range: Int = 0
+    let facts: AppFacts
+    /// L'année affichée, comptée depuis celle-ci : 0, -1, etc.
+    let year: Int
+    @State private var isSchoolYear: Bool = false
     @State private var mode: Int = 0
     /// Le jour lu sous la ville : aujourd'hui en arrivant.
     @State private var selected: Date? = Calendar.current.startOfDay(for: Date())
@@ -13,8 +16,6 @@ struct BLHeatmapView: View {
     @State private var replay: Date? = nil
     /// Vrai : les douze quartiers de l'année.
     @State private var isYear: Bool = false
-    @State private var year: Int = 0
-    @State private var hasOpened: Bool = false
     @State private var keptYear: Memo<YearKey, [CityDistrict]> = Memo()
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.pltReduceAnimations) private var reducesAnimations
@@ -23,32 +24,17 @@ struct BLHeatmapView: View {
     private let gap: CGFloat = 3
     private let monthHeight: CGFloat = 14
 
-    var body: some View {
-        FactsReader { (facts: AppFacts) in
-            page(facts).onAppear {
-                if hasOpened { return }
-                hasOpened = true
-                // Début janvier : les douze derniers mois, et la ville de l'année finie.
-                guard BilansStats.opening(isYear: true, facts: facts, now: Date(), calendar: Calendar.current) < 0 else { return }
-                range = 2
-                year = -1
-            }
-        }
-    }
+    private var hasStudy: Bool { return facts.sessions.contains { $0.activity == .education } }
 
     private var interval: DateInterval {
         let calendar: Calendar = Calendar.current
         let now: Date = Date()
-        if range == 0 { return FactPeriods.year(now, calendar: calendar) }
-        let end: Date = FactPeriods.day(now, calendar: calendar).end
-        if range == 2 {
-            return DateInterval(start: calendar.date(byAdding: .year, value: -1, to: end) ?? now, end: end)
-        }
-        let year: Int = calendar.component(.year, from: now)
-        let startYear: Int = calendar.component(.month, from: now) >= 9 ? year : year - 1
-        let start: Date = calendar.date(from: DateComponents(year: startYear, month: 9, day: 1)) ?? now
-        let stop: Date = calendar.date(byAdding: .year, value: 1, to: start) ?? end
-        return DateInterval(start: start, end: stop)
+        let shown: DateInterval = FactPeriods.year(now, calendar: calendar, offset: year)
+        if !isSchoolYear { return shown }
+        let number: Int = calendar.component(.year, from: shown.start)
+        let startYear: Int = calendar.component(.month, from: now) >= 9 ? number : number - 1
+        let start: Date = calendar.date(from: DateComponents(year: startYear, month: 9, day: 1)) ?? shown.start
+        return DateInterval(start: start, end: calendar.date(byAdding: .year, value: 1, to: start) ?? shown.end)
     }
 
     private func minutes(_ c: BLCell) -> Int {
@@ -63,17 +49,11 @@ struct BLHeatmapView: View {
         return c.work >= c.study ? palette.chartWork : palette.chartStudy
     }
 
-    @ViewBuilder
-    private func page(_ facts: AppFacts) -> some View {
+    var body: some View {
         let cells: [Date: BLCell] = BilansStats.cells(facts: facts, in: interval, now: Date(), calendar: Calendar.current)
-        let total: Int = cells.values.reduce(0) { $0 + minutes($1) }
-        let count: Int = cells.values.filter { minutes($0) > 0 }.count
-        FonctionPage(title: "Carte de l'année", hero: {
-            ReponseHero(label: "Total", value: total == 0 ? "Aucune session" : Formatting.duration(minutes: total),
-                        note: total == 0 ? nil : bestText(cells, count: count))
-            activityPicker
-        }, content: {
-            if total == 0 { BLAddSessionButton() }
+        VStack(alignment: .leading, spacing: 12) {
+            PLTSectionHeader(title: "Ta ville")
+            if hasStudy { activityPicker }
             PLTCard {
                 Picker("Ta ville", selection: $isYear) {
                     Text("Mois").tag(false)
@@ -82,11 +62,19 @@ struct BLHeatmapView: View {
                 .pickerStyle(.segmented)
                 if isYear { yearCity(facts) } else { monthCity(facts) }
             }
+            PLTSectionHeader(title: "Carte de l'année").padding(.top, Theme.Spacing.s)
             mapCard(cells, leaves: facts.leaves)
-        })
+        }
+        .onAppear { if month == 0 && year != 0 { follow(year) } }
+        .onChange(of: year) { (_: Int, new: Int) in follow(new) }
         .sheet(item: $shot) { (one: CityShot) in
             PLTShareSheet(url: one.url).presentationDetents([.medium, .large])
         }
+    }
+
+    /// Une année passée s'ouvre sur son mois de décembre, celle-ci sur le mois en cours.
+    private func follow(_ year: Int) {
+        go(to: year == 0 ? 0 : 12 * (year + 1) - Calendar.current.component(.month, from: Date()))
     }
 
     // MARK: La ville de l'année
@@ -106,12 +94,10 @@ struct BLHeatmapView: View {
         let districts: [CityDistrict] = keptYear(YearKey(facts: SlowKey(facts, now: now, every: 60, calendar: calendar), mode: mode, year: year)) {
             CityMonth.districts(facts: filtered(facts), year: shown, now: now, calendar: calendar)
         }
-        DOPeriodNav(title: title, previousLabel: "Année d'avant", nextLabel: "Année d'après", canGoForward: year < 0) { (delta: Int) in year = min(0, year + delta) }
         CityYearView(districts: districts) { (month: Date) in
             show(month)
         }
         .id(year)
-        .pltPeriodSwipe(canGoForward: year < 0) { (delta: Int) in year = min(0, year + delta) }
         if districts.contains(where: { $0.work + $0.study > 0 }) {
             Button { shot = CityPoster.file(CityYearPoster(title: title, districts: districts), title: title).map { CityShot(url: $0) } } label: {
                 Label("Envoyer", systemImage: "square.and.arrow.up")
@@ -186,10 +172,9 @@ struct BLHeatmapView: View {
     }
 
     private var periodPicker: some View {
-        Picker("Période", selection: $range) {
-            Text("Année").tag(0)
-            Text("Scolaire").tag(1)
-            Text("12 mois").tag(2)
+        Picker("Période", selection: $isSchoolYear) {
+            Text("Année").tag(false)
+            Text("Scolaire").tag(true)
         }
         .pickerStyle(.segmented)
     }
@@ -207,20 +192,13 @@ struct BLHeatmapView: View {
         let days: [Date] = FactPeriods.days(in: interval, calendar: Calendar.current)
         let leading: Int = BilansStats.weekdayIndex(interval.start, calendar: Calendar.current) - 1
         return PLTCard {
-            periodPicker
+            if hasStudy { periodPicker }
             HStack(alignment: .top, spacing: Theme.Spacing.s) {
                 weekdayLabels
                 scroller(days: days, leading: leading, cells: cells, leaves: leaves)
             }
             legend
         }
-    }
-
-    private func bestText(_ cells: [Date: BLCell], count: Int) -> String {
-        let days: String = DonneesText.plural(count, "jour", "jours")
-        guard let best = cells.max(by: { minutes($0.value) < minutes($1.value) }) else { return days }
-        let name: String = Formatting.dayTitle(best.key, calendar: Calendar.current)
-        return "\(days). Meilleur : \(name), \(Formatting.duration(minutes: minutes(best.value)))"
     }
 
     private var weekdayLabels: some View {
@@ -249,7 +227,7 @@ struct BLHeatmapView: View {
                 }
             }
             .onAppear { proxy.scrollTo(column, anchor: .trailing) }
-            .onChange(of: range) { _, _ in
+            .onChange(of: interval) { _, _ in
                 DispatchQueue.main.async { proxy.scrollTo(column, anchor: .trailing) }
             }
         }

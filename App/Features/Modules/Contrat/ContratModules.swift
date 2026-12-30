@@ -15,7 +15,6 @@ enum ContratModules: ModuleGroup {
         "multi_site",
         "rest_alert",
         "age_rules",
-        "constraint_counters",
         "leaving_job",
         "work_messages",
         "till_codes",
@@ -40,7 +39,6 @@ enum ContratModules: ModuleGroup {
         case "multi_site": return AnyView(CTMultiSiteView())
         case "rest_alert": return AnyView(CTRestView())
         case "age_rules": return AnyView(CTAgeView())
-        case "constraint_counters": return AnyView(CTCountersView())
         case "job_perks": return AnyView(JobPerksView())
         case "leaving_job": return AnyView(LeavingJobView())
         default: return nil

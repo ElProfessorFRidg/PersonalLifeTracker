@@ -6,12 +6,13 @@ enum BilansModules: ModuleGroup {
         "recaps",
         "share_summary",
         "regularity",
-        "heatmap",
         "self_compare",
         "trophees",
         "resolutions",
         "weekend_preview",
         "weekly_balance",
+        "heatmap",
+        "constraint_counters",
         "return_recap",
         "holiday_outlook",
         "day_replay",
@@ -23,15 +24,14 @@ enum BilansModules: ModuleGroup {
     @MainActor
     static func screen(for id: String) -> AnyView? {
         switch id {
-        case "recaps": return AnyView(BLRecapsView())
+        case "recaps", "heatmap", "constraint_counters": return AnyView(StatsView(isRoot: false, opening: .year))
+        case "weekly_balance": return AnyView(StatsView(isRoot: false))
         case "share_summary": return AnyView(BLShareHoursView())
         case "regularity": return AnyView(BLRegularityView())
-        case "heatmap": return AnyView(BLHeatmapView())
         case "self_compare": return AnyView(BLSelfCompareView())
         case "trophees": return AnyView(BLTropheesView())
         case "resolutions": return AnyView(ResolutionsView())
         case "weekend_preview": return AnyView(BLWeekendView())
-        case "weekly_balance": return AnyView(BLBalanceView())
         case "holiday_outlook": return AnyView(BLHolidayView())
         case "day_replay": return AnyView(BLReplayView())
         case "search": return AnyView(BLSearchView())

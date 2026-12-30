@@ -30,7 +30,10 @@ enum ToolMerges {
         "clock_check": "reliability_center",
         "battery_recovery": "reliability_center",
         "place_discovery": "reliability_center",
-        "place_calibration": "reliability_center"
+        "place_calibration": "reliability_center",
+        "heatmap": "recaps",
+        "constraint_counters": "recaps",
+        "weekly_balance": "recaps"
     ]
 
     /// Les noms d'avant, toujours compris par la recherche.
@@ -76,11 +79,12 @@ enum ToolMerges {
     }
 
     /// Au moment de la fusion : une partie dont tu te servais allume la fonction qui la contient, une seule fois.
-    /// Sauf si cette fonction est allumée d'origine : coupée, c'est toi qui l'as voulu.
+    /// Sauf si les deux sont allumées d'origine : la fonction coupée, c'est toi qui l'as voulu.
     static func carried(_ ids: Set<String>, done: Set<String>) -> (ids: Set<String>, turnedOn: Set<String>) {
         var result: Set<String> = ids
         for part in hosts.keys.sorted() where ids.contains(part) && !done.contains(part) {
-            guard let host = hosts[part], !result.contains(host), let module = ModuleRegistry.definition(for: host), !module.defaultOn else { continue }
+            guard let host = hosts[part], !result.contains(host), let module = ModuleRegistry.definition(for: host),
+                  !module.defaultOn || ModuleRegistry.definition(for: part)?.defaultOn == false else { continue }
             result = ModuleRules.enabling(host, in: result)
         }
         return (ids: result, turnedOn: Set(hosts.values).intersection(result.subtracting(ids)))

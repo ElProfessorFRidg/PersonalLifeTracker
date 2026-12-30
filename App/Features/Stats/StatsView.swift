@@ -1,10 +1,11 @@
 import SwiftUI
 import SwiftData
 
-/// Les trois pages de Stats.
+/// Les pages de Stats.
 enum StatsSection: String, CaseIterable, Identifiable {
     case week
     case month
+    case year
     case pay
 
     var id: String { return rawValue }
@@ -13,6 +14,7 @@ enum StatsSection: String, CaseIterable, Identifiable {
         switch self {
         case .week: return "Semaine"
         case .month: return "Mois"
+        case .year: return "Année"
         case .pay: return "Paie"
         }
     }
@@ -45,7 +47,7 @@ struct StatsView: View {
     @AppStorage(PayPreferences.Key.netRatio) private var netRatio: Double = PayPreferences.defaultNetRatio
     @AppStorage(PayPreferences.Key.hideAmounts) private var hideAmounts: Bool = false
 
-    @State private var chosen: StatsSection = .week
+    @State private var chosen: StatsSection
     /// 0 = la période en cours, -1 = la précédente, etc.
     @State private var offset: Int = 0
     /// Activité du graphique, quand il y a du taf et des cours.
@@ -55,11 +57,21 @@ struct StatsView: View {
     /// La paie du mois affiché, refaite seulement quand quelque chose change.
     @State private var payMemo: Memo<StatsPayKey, PaieMois?> = Memo()
 
+    private let isRoot: Bool
+
+    /// `isRoot` faux : ouvert depuis Outils ou un widget, avec sa barre et son retour.
+    init(isRoot: Bool = true, opening: StatsSection = .week) {
+        self.isRoot = isRoot
+        _chosen = State(initialValue: opening)
+    }
+
     private var calendar: Calendar { return Calendar.current }
 
     var body: some View {
         if section == .pay {
-            PaiePage(isRoot: true, tone: tone) { header([]) }
+            PaiePage(isRoot: isRoot, tone: tone) { header([]) }
+        } else if section == .year {
+            YearPage(isRoot: isRoot, tone: tone) { header([]) }
         } else {
             // Une session en cours fait avancer les heures : la page suit, minute par minute.
             TimelineView(.periodic(from: Date(), by: 60)) { timeline in
@@ -74,10 +86,16 @@ struct StatsView: View {
 
     // MARK: Données
 
-    /// Paie éteinte entre-temps : retour au mois.
-    private var section: StatsSection {
-        return chosen == .pay && !modules.isActive("pay") ? .month : chosen
+    private func isShown(_ page: StatsSection) -> Bool {
+        switch page {
+        case .week, .month: return true
+        case .year: return modules.isActive("recaps")
+        case .pay: return modules.isActive("pay")
+        }
     }
+
+    /// Paie ou bilans éteints entre-temps : retour au mois.
+    private var section: StatsSection { return isShown(chosen) ? chosen : .month }
 
     private var period: StatsPeriod { return section.period }
 
@@ -169,7 +187,7 @@ struct StatsView: View {
         let monthStart: Date = PaieView.firstOfMonth(r.start < now && now < r.end ? now : r.start)
         let mois: PaieMois? = payMemo(StatsPayKey(facts: facts, month: monthStart, netRatio: netRatio, revision: DataRevision.shared.current,
                                                   minute: Int(now.timeIntervalSinceReferenceDate / 60))) { pay(monthStart, now: now) }
-        return PLTHeroScreen(title: "Statistiques", isRoot: true, tone: tone, hero: {
+        return PLTHeroScreen(title: "Statistiques", isRoot: isRoot, tone: tone, hero: {
             header(confirmed)
             periodNav
             Group {
@@ -191,16 +209,33 @@ struct StatsView: View {
             if offset == 0 { SmartStrip(spot: .stats) }
             if let mois = mois, mois.hasPay { payCard(mois) }
             if !r.isEmpty { details(r, before: before, now: now, inputs: confirmed, facts: facts) }
+            if modules.isActive("recaps") && !r.isEmpty {
+                if section == .week {
+                    FreeTimeSection(facts: facts, offset: offset).id("weekly_balance")
+                } else {
+                    monthReport(r, facts: facts)
+                }
+            }
             notes(r, facts: facts)
             basePicker
             if !r.isEmpty { ToolGroup(spot: section == .week ? .weekStats : .monthStats) }
         })
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if !isRoot { pageIcons(confirmed) }
+            }
+        }
     }
 
     /// Le récap plein écran de la période affichée.
     private func recap(_ facts: AppFacts) -> some View {
         let interval: DateInterval = period == .week ? FactPeriods.week(reference, calendar: calendar) : FactPeriods.month(reference, calendar: calendar)
         return RetroEntry(kind: period == .week ? .week : .month, interval: interval, facts: facts)
+    }
+
+    private func monthReport(_ r: StatsResult, facts: AppFacts) -> some View {
+        BilanSection(interval: DateInterval(start: r.start, end: r.end), previous: FactPeriods.month(r.start, calendar: calendar, offset: -1), title: periodTitle,
+                     isFinished: offset < 0, facts: facts.confirmed)
     }
 
     private var emptyPeriod: some View {
@@ -212,11 +247,13 @@ struct StatsView: View {
 
     private func header(_ inputs: [DaySessionInput]) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            PLTRootHeader(title: "Statistiques") {
-                headerIcons(inputs)
+            if isRoot {
+                PLTRootHeader(title: "Statistiques") {
+                    headerIcons(inputs)
+                }
             }
             Picker("Page", selection: sectionBinding) {
-                ForEach(StatsSection.allCases.filter { $0 != .pay || modules.isActive("pay") }) { (s: StatsSection) in
+                ForEach(StatsSection.allCases.filter { isShown($0) }) { (s: StatsSection) in
                     Text(s.title).tag(s)
                 }
             }
@@ -226,7 +263,19 @@ struct StatsView: View {
 
     @ViewBuilder
     private func headerIcons(_ inputs: [DaySessionInput]) -> some View {
-        if modules.isActive("pay") && section != .week {
+        pageIcons(inputs)
+        NavigationLink {
+            PLTLazyScreen { ReglagesView() }
+        } label: {
+            PLTHeroIcon(systemName: "gearshape")
+        }
+        .buttonStyle(.pltTap)
+        .accessibilityLabel("Réglages")
+    }
+
+    @ViewBuilder
+    private func pageIcons(_ inputs: [DaySessionInput]) -> some View {
+        if modules.isActive("pay") && (section == .month || section == .pay) {
             Button {
                 hideAmounts.toggle()
                 revealed = false
@@ -236,20 +285,13 @@ struct StatsView: View {
             .buttonStyle(.pltTap)
             .accessibilityLabel(hideAmounts ? "Afficher les montants" : "Masquer les montants")
         }
-        if modules.isActive("share_summary") && section != .pay {
+        if modules.isActive("share_summary") && (section == .week || section == .month) {
             ShareLink(item: shareText(inputs)) {
                 PLTHeroIcon(systemName: "square.and.arrow.up")
             }
             .buttonStyle(.pltTap)
             .accessibilityLabel("Partager mes heures")
         }
-        NavigationLink {
-            PLTLazyScreen { ReglagesView() }
-        } label: {
-            PLTHeroIcon(systemName: "gearshape")
-        }
-        .buttonStyle(.pltTap)
-        .accessibilityLabel("Réglages")
     }
 
     private var sectionBinding: Binding<StatsSection> {

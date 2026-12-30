@@ -1,15 +1,18 @@
 import SwiftUI
 import Charts
 
-struct BLBalanceView: View {
+/// Ce que la semaine affichée laisse de temps libre, jours finis seulement.
+struct FreeTimeSection: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.palette) private var palette
     @AppStorage("plt.weekly_balance.sleepFrom") private var sleepFrom: Int = 23
     @AppStorage("plt.weekly_balance.sleepTo") private var sleepTo: Int = 7
-    /// Nil : cette semaine, ou la dernière tant que rien n'est fini.
-    @State private var chosen: Int? = nil
+    @State private var showsOptions: Bool = false
     /// Jour touché sur le graphique, nil sinon.
     @State private var touched: String? = nil
+    let facts: AppFacts
+    /// 0 : cette semaine.
+    let offset: Int
 
     private struct Bar: Identifiable {
         let id: String
@@ -19,15 +22,21 @@ struct BLBalanceView: View {
     }
 
     var body: some View {
-        FactsReader { (facts: AppFacts) in
-            page(facts)
-        }
-    }
-
-    private var options: some View {
-        PLTCard {
-            PLTStepperRow("Coucher", valueText: "\(sleepFrom) h", value: $sleepFrom, in: 0...23, wraps: true)
-            PLTStepperRow("Lever", valueText: "\(sleepTo) h", value: $sleepTo, in: 0...23, wraps: true)
+        let current: [BilansStats.DayBalance] = days(facts, offset: offset)
+        if !current.isEmpty {
+            let free: Int = current.reduce(0) { $0 + $1.free }
+            VStack(alignment: .leading, spacing: 12) {
+                PLTSectionHeader(title: "Temps libre", actionTitle: "Sommeil", action: { showsOptions = true })
+                chart(current, free: free, gap: difference(facts, offset: offset, free: free, count: current.count))
+            }
+            .sheet(isPresented: $showsOptions) {
+                ToolSheet("Sommeil") {
+                    PLTCard {
+                        PLTStepperRow("Coucher", valueText: "\(sleepFrom) h", value: $sleepFrom, in: 0...23, wraps: true)
+                        PLTStepperRow("Lever", valueText: "\(sleepTo) h", value: $sleepTo, in: 0...23, wraps: true)
+                    }
+                }
+            }
         }
     }
 
@@ -35,29 +44,6 @@ struct BLBalanceView: View {
         let week: DateInterval = FactPeriods.week(Date(), calendar: Calendar.current, offset: offset)
         let sleep: Int = BilansStats.sleepMinutes(fromHour: sleepFrom, toHour: sleepTo)
         return BilansStats.balance(facts: facts, week: week, sleep: sleep, now: Date(), calendar: Calendar.current)
-    }
-
-    @ViewBuilder
-    private func page(_ facts: AppFacts) -> some View {
-        let offset: Int = chosen ?? (days(facts, offset: 0).isEmpty ? -1 : 0)
-        let current: [BilansStats.DayBalance] = days(facts, offset: offset)
-        let free: Int = current.reduce(0) { $0 + $1.free }
-        FonctionPage(title: "Équilibre de la semaine", hero: {
-            ReponseHero(label: current.isEmpty ? "Temps libre estimé" : "Temps libre estimé, \(DonneesText.plural(current.count, "jour", "jours"))",
-                        value: current.isEmpty ? "Aucun jour terminé" : "≈ " + Formatting.duration(minutes: free),
-                        note: current.isEmpty ? nil : difference(facts, offset: offset, free: free, count: current.count))
-            Picker("Semaine", selection: Binding<Int>(get: { offset }, set: { chosen = $0 })) {
-                Text("Cette semaine").tag(0)
-                Text("La dernière").tag(-1)
-            }
-            .pickerStyle(.segmented)
-        }, content: {
-            if !current.isEmpty {
-                chart(current)
-            }
-        }, settings: {
-            options
-        })
     }
 
     private func difference(_ facts: AppFacts, offset: Int, free: Int, count: Int) -> String? {
@@ -94,12 +80,14 @@ struct BLBalanceView: View {
         return result
     }
 
-    private func chart(_ list: [BilansStats.DayBalance]) -> some View {
+    private func chart(_ list: [BilansStats.DayBalance], free: Int, gap: String?) -> some View {
         let names: [String] = (1...7).map { dayName($0) }
         let kinds: [String] = ["Taf", "Cours", "Courses", "Trajets", "Libre"]
         let colors: [Color] = [palette.chartWork, palette.chartStudy, palette.chartErrand, palette.textTertiary, palette.fill]
         let shown: BilansStats.DayBalance? = list.first(where: { name(of: $0) == touched })
         return PLTCard {
+            GrandChiffre("≈ " + Formatting.duration(minutes: free), size: 34)
+            if let gap = gap { Text(gap).font(.subheadline).foregroundStyle(palette.textSecondary) }
             // La place reste prise : le graphique ne bouge pas quand on le touche.
             Text(shown.map { detail($0) } ?? " ")
                 .font(.subheadline.monospacedDigit())

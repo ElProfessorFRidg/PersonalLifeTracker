@@ -47,8 +47,9 @@ final class ToolMergesTests: XCTestCase {
         XCTAssertEqual(first.turnedOn, ["end_of_day_countdown"])
         XCTAssertTrue(ToolMerges.carried(["core", "end_prediction"], done: ["end_prediction"]).turnedOn.isEmpty)
         XCTAssertTrue(ToolMerges.carried(["core", "end_prediction", "end_of_day_countdown"], done: []).turnedOn.isEmpty)
-        // Allumée d'origine : si elle est coupée, c'est voulu.
-        XCTAssertFalse(ToolMerges.carried(["core", "icloud", "undo_safety"], done: []).ids.contains("folder_backup"))
+        // Les deux allumées d'origine : la grande coupée, c'est voulu. Une partie allumée exprès, elle, garde son écran.
+        XCTAssertFalse(ToolMerges.carried(["core", "now_card", "missing_hours"], done: []).ids.contains("weekly_review"))
+        XCTAssertTrue(ToolMerges.carried(["core", "heatmap"], done: []).ids.contains("recaps"))
     }
 
     func testSwitchesAndLists() {
