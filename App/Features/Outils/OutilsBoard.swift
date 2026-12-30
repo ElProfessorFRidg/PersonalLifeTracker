@@ -94,7 +94,10 @@ final class OutilsCache {
             return OutilsValues.contractHours(facts: facts, now: now, calendar: calendar)
         case "pay":
             let jobs = ArgentJob.every(facts: facts, during: FactPeriods.month(now, calendar: calendar), now: now, calendar: calendar).map { (job: $0, config: ArgentConfig.load(facts: facts, job: $0)) }
-            return OutilsValues.pay(facts: facts, jobs: jobs, closings: PayMonth.closings(isActive: active.contains("pay_period")), now: now, calendar: calendar, money: money)
+            let closings: [String: Int] = PayMonth.closings(isActive: active.contains("pay_period"))
+            // Pas encore de taux : au moins les heures qui restent ce mois.
+            return OutilsValues.pay(facts: facts, jobs: jobs, closings: closings, now: now, calendar: calendar, money: money)
+                ?? OutilsValues.monthEnd(facts: facts, closings: closings, now: now, calendar: calendar)
         case "school_timetable":
             let school: SchoolCalendarStore = SchoolCalendarStore()
             return OutilsValues.nextClass(classes, now: now, calendar: calendar)
@@ -109,9 +112,6 @@ final class OutilsCache {
             return OutilsValues.nextLeave(facts: facts, now: now, calendar: calendar)
         case "holiday_outlook":
             return OutilsValues.nextHoliday(now: now, calendar: calendar)
-        case "pay_date":
-            let key: String = ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey
-            return OutilsValues.payDay(rule: ArgentPayDateData.load().rules[key], now: now, calendar: calendar)
         case "until_payday":
             let key: String = ArgentJob.from(facts: facts, now: now, calendar: calendar).employerKey
             return OutilsValues.untilPayday(NotedActions.untilPayday(facts: facts, now: now, calendar: calendar), rule: ArgentPayDateData.load().rules[key],
@@ -120,8 +120,6 @@ final class OutilsCache {
             return OutilsValues.contractEnd(facts: facts, now: now, calendar: calendar)
         case "weekly_review":
             return OutilsValues.toConfirm(facts: facts)
-        case "month_forecast":
-            return OutilsValues.monthEnd(facts: facts, closings: PayMonth.closings(isActive: active.contains("pay_period")), now: now, calendar: calendar)
         case "premium_planner":
             return OutilsValues.workedHoliday(facts: facts, now: now, calendar: calendar)
         case "exam_mode":

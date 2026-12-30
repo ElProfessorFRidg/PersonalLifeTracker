@@ -99,6 +99,19 @@ final class ModuleStoreMergeTests: XCTestCase {
         XCTAssertNil(VacationPauseStore(defaults: d).load())
     }
 
+    /// Une clôture oubliée dans une fonction coupée ne change pas la paie en revenant avec elle.
+    func testAnOldClosingDayDoesNotComeBack() {
+        let file: JSONFileStore<ArgentPeriodData> = ArgentStore.file("pay_period")
+        let before: ArgentPeriodData = ArgentPeriodData.load()
+        defer { file.save(before) }
+        file.save(ArgentPeriodData(closingDays: ["a": 20], reminder: true))
+        XCTAssertTrue(ModuleStore(defaults: fresh("plt.test.merge.closing", enabled: ["employment", "pay"])).isActive("pay_period"))
+        XCTAssertEqual(ArgentPeriodData.load(), ArgentPeriodData())
+        file.save(ArgentPeriodData(closingDays: ["a": 20], reminder: true))
+        _ = ModuleStore(defaults: fresh("plt.test.merge.closing2", enabled: ["employment", "pay", "pay_period"]))
+        XCTAssertEqual(ArgentPeriodData.load().closingDays["a"], 20)
+    }
+
     func testAlreadyOnKeepsItsReminders() {
         let d: UserDefaults = fresh("plt.test.merge.keep", enabled: ["end_prediction", "end_of_day_countdown"])
         d.set("30", forKey: "plt.end_of_day_countdown.thresholds")

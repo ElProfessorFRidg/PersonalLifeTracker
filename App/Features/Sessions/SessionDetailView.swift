@@ -406,7 +406,14 @@ struct SessionDetailView: View {
     /// Le net, puis ce qu'il contient en plus du taux normal. Une majoration inconnue se dit, et s'ouvre là où elle se règle.
     @ViewBuilder
     private func netRows(_ net: SessionNet) -> some View {
-        PLTRow(title: "Net estimé", value: moneyText(net.cents))
+        if session.endDate == nil && session.isConfirmed {
+            NavigationLink { ModuleScreenHost(moduleID: "live_earnings").modifier(ToolOpening(id: "live_earnings")) } label: {
+                PLTRow(title: "Net estimé", value: moneyText(net.cents), showsChevron: true)
+            }
+            .buttonStyle(.pltRow)
+        } else {
+            PLTRow(title: "Net estimé", value: moneyText(net.cents))
+        }
         if let extras = net.extras {
             ForEach(extras) { (extra: SessionPayExtra) in
                 PLTRow(title: "Dont " + extra.reason.title.lowercased() + (extra.percent.map { " " + PaieRuleText.signedPercent($0) } ?? ""),

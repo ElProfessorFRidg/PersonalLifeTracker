@@ -4,17 +4,13 @@ import SwiftUI
 enum PaieModules: ModuleGroup {
     static let ids: [String] = [
         "simulator",
-        "month_forecast",
         "premium_planner",
         "live_earnings",
         "true_hourly_rate",
-        "pay_date",
         "price_tag",
         "job_duel",
         "savings",
-        "pay_period",
         "payslip_check",
-        "pay_reconciliation",
         "expenses",
         "travel_cost",
         "tax_threshold",
@@ -29,16 +25,13 @@ enum PaieModules: ModuleGroup {
     static func screen(for id: String) -> AnyView? {
         switch id {
         case "simulator": return AnyView(ArgentSimulatorView())
-        case "month_forecast": return AnyView(ArgentForecastView())
         case "premium_planner": return AnyView(ArgentPremiumPlannerView())
         case "live_earnings": return AnyView(ArgentLiveView())
         case "true_hourly_rate": return AnyView(ArgentTrueRateView())
-        case "pay_date": return AnyView(ArgentPayDateView())
         case "price_tag": return AnyView(ArgentPriceView())
         case "job_duel": return AnyView(JobDuelView())
         case "savings": return AnyView(ArgentSavingsView())
-        case "pay_period": return AnyView(ArgentPayPeriodView())
-        case "payslip_check", "pay_reconciliation": return AnyView(ArgentPayslipView())
+        case "payslip_check": return AnyView(ArgentPayslipView())
         case "expenses": return AnyView(ArgentExpensesView())
         case "travel_cost": return AnyView(ArgentTravelView())
         case "tax_threshold": return AnyView(ArgentTaxView())

@@ -9,6 +9,13 @@ struct ArgentContext {
     let now: Date
     let calendar: Calendar
 
+    static func make(_ facts: AppFacts) -> ArgentContext {
+        let now: Date = Date()
+        let calendar: Calendar = Calendar.current
+        let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
+        return ArgentContext(facts: facts, job: job, config: ArgentConfig.load(facts: facts, job: job), now: now, calendar: calendar)
+    }
+
     var base: CalculationBase { return facts.base }
 
     /// Jour de clôture : celui du module pay_period s'il est actif, sinon le mois civil.
@@ -70,7 +77,7 @@ struct ArgentScreen<Content: View>: View {
 
     @ViewBuilder
     private func inner(_ facts: AppFacts) -> some View {
-        let context: ArgentContext = makeContext(facts)
+        let context: ArgentContext = ArgentContext.make(facts)
         if (needsRate || needsContract) && context.job.contract == nil {
             PLTScreen(title: title) {
                 ArgentSetupCard(contract: nil, payslip: payslip)
@@ -82,13 +89,6 @@ struct ArgentScreen<Content: View>: View {
         } else {
             content(context)
         }
-    }
-
-    private func makeContext(_ facts: AppFacts) -> ArgentContext {
-        let now: Date = Date()
-        let calendar: Calendar = Calendar.current
-        let job: ArgentJob = ArgentJob.from(facts: facts, now: now, calendar: calendar)
-        return ArgentContext(facts: facts, job: job, config: ArgentConfig.load(facts: facts, job: job), now: now, calendar: calendar)
     }
 }
 

@@ -23,6 +23,8 @@ final class ModuleStore {
         let carried = ToolMerges.carried(ModuleStore.rawIDs(in: defaults), done: merged)
         for id in carried.turnedOn { ModuleStore.quieten(id, in: defaults) }
         self.enabledIDs = ToolMerges.settled(carried.ids)
+        // Une partie coupée qui revient avec sa fonction ne remet pas un vieux réglage oublié.
+        if !merged.contains("pay_period"), !carried.ids.contains("pay_period"), enabledIDs.contains("pay_period") { ModuleStore.quieten("pay_period", in: defaults) }
         // Seulement après une mise à jour : une écriture à chaque création redessine sans fin les écrans qui lisent un réglage.
         if defaults.array(forKey: ModuleStore.defaultsKey) != nil { save() }
     }
@@ -35,6 +37,9 @@ final class ModuleStore {
         switch id {
         case "end_of_day_countdown": defaults.set("", forKey: "plt.end_of_day_countdown.thresholds")
         case "vacation_mode": VacationPauseStore(defaults: defaults).save(nil)
+        case "pay_period":
+            let store: JSONFileStore<ArgentPeriodData> = ArgentStore.file("pay_period")
+            if ArgentPeriodData.load() != ArgentPeriodData() { store.save(ArgentPeriodData()) }
         default: break
         }
     }

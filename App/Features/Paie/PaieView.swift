@@ -85,6 +85,7 @@ struct PaiePage<Top: View>: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @Environment(\.modelContext) private var context
+    @Environment(\.pltOpenedPart) private var openedPart
     @Query(sort: \Contract.startDate, order: .reverse) private var contracts: [Contract]
     @Query(sort: \PayRate.effectiveDate) private var payRates: [PayRate]
 
@@ -100,6 +101,7 @@ struct PaiePage<Top: View>: View {
     @State private var monthRate: PaieMonthRateRequest? = nil
     @State private var showCalc: Bool = false
     @State private var showFirstContract: Bool = false
+    @State private var showClosing: Bool = false
     /// Semaine de la première session à revoir.
     @State private var reviewWeek: Date? = nil
     @State private var revealed: Bool = false
@@ -113,6 +115,7 @@ struct PaiePage<Top: View>: View {
     @State private var closings: ArgentPeriodData = ArgentPeriodData.load()
     /// Les montants vraiment reçus, relus au retour d'une fiche.
     @State private var received: [String: Int] = ArgentPayDateData.load().received
+    @State private var payRules: [String: ArgentPayDayRule] = ArgentPayDateData.load().rules
 
     private let isRoot: Bool
     private let tone: PLTTone
@@ -170,7 +173,19 @@ struct PaiePage<Top: View>: View {
     /// Jour de clôture de cet employeur, 0 pour le mois entier.
     private func closing(_ contract: Contract?) -> Int {
         guard modules.isActive("pay_period") else { return 0 }
-        return closings.closingDay(contract?.employer?.uid.uuidString ?? "none")
+        return closings.closingDay(PaiePage.employerKey(contract))
+    }
+
+    private static func employerKey(_ contract: Contract?) -> String { return contract?.employer?.uid.uuidString ?? "none" }
+
+    /// La clôture vient peut-être d'être réglée : le mois ouvert n'est plus forcément le bon.
+    private func reloadClosings() {
+        let known: ArgentPeriodData = closings
+        closings = ArgentPeriodData.load()
+        if !hasOpened || known != closings {
+            hasOpened = true
+            monthStart = PaieMois.opening(closingDay: closing(selectedContract), context: context, calendar: calendar)
+        }
     }
 
     /// Nil : du 1er au dernier jour.
@@ -184,14 +199,11 @@ struct PaiePage<Top: View>: View {
     var body: some View {
         page
             .onAppear {
-                let known: ArgentPeriodData = closings
-                closings = ArgentPeriodData.load()
-                received = ArgentPayDateData.load().received
-                // La période vient d'être réglée : le mois ouvert n'est plus forcément le bon.
-                if !hasOpened || known != closings {
-                    hasOpened = true
-                    monthStart = PaieMois.opening(closingDay: closing(selectedContract), context: context, calendar: calendar)
-                }
+                if openedPart == "pay_period" && !hasOpened && selectedContract != nil { showClosing = true }
+                reloadClosings()
+                let payDates: ArgentPayDateData = ArgentPayDateData.load()
+                received = payDates.received
+                payRules = payDates.rules
                 basis = ArgentPayBasisData.load()
                 PaieTauxActions.followInternship(context: context)
             }
@@ -219,6 +231,9 @@ struct PaiePage<Top: View>: View {
             .sheet(isPresented: $showCalc) {
                 calcSheet
             }
+            .sheet(isPresented: $showClosing, onDismiss: { reloadClosings() }) {
+                PayClosingSheet(employerKey: PaiePage.employerKey(selectedContract))
+            }
             .sheet(isPresented: $showFirstContract) {
                 PremierContratSheet(employer: nil)
             }
@@ -232,7 +247,7 @@ struct PaiePage<Top: View>: View {
     private var page: some View {
         if modules.isActive("pay"), let contract = selectedContract, hasRate(contract) {
             // Une session, un créneau ou un congé qui change refait le mois.
-            FactsReader { (facts: AppFacts) in estimate(compute(contract), jobs: jobs(facts)) }
+            FactsReader { (facts: AppFacts) in estimate(compute(contract), jobs: jobs(facts), facts: facts) }
         } else {
             PLTHeroScreen(title: "Paie", isRoot: isRoot, tone: tone, hero: { top }, content: { missing })
         }
@@ -280,7 +295,7 @@ struct PaiePage<Top: View>: View {
 
     // MARK: Estimation
 
-    private func estimate(_ mois: PaieMois, jobs: [PaieMois]) -> some View {
+    private func estimate(_ mois: PaieMois, jobs: [PaieMois], facts: AppFacts) -> some View {
         let r: PayMonthResult = mois.detail.month
         let key: String = "\(r.year)-\(r.month)-\(r.grossCents)-\(r.netCents)-\(r.retainedSeconds)-\(r.exactSeconds)-\(r.sessionCount)-\(r.doubtSessionCount)-\(mois.grossCents)-\(mois.netCents)-\(settings.currencyCode)-\(settings.calculationBase.rawValue)"
         return PLTHeroScreen(title: "Paie", isRoot: isRoot, tone: tone, hero: {
@@ -300,6 +315,7 @@ struct PaiePage<Top: View>: View {
             flagsSection(r, contract: mois.contract)
             PaieOpenRates(days: r.days.filter { $0.retainedSeconds > 0 }.map { $0.day }, pack: mois.context.pack, rules: mois.context.rules, onChange: { ratesVersion += 1 })
             minimumRateSection(r, mois.context)
+            if isCurrentMonth { LeftToSpendSection(facts: facts).id("month_forecast") }
             if isCurrentMonth { OwedMoneyCard(isMasked: hideAmounts && !revealed) }
             SmartStrip(spot: .pay, saidModules: isCurrentMonth ? saidByOwed : [])
             conventionSection(mois.contract, mois.context)
@@ -602,6 +618,17 @@ struct PaiePage<Top: View>: View {
                     PLTRow(symbol: "chart.line.uptrend.xyaxis", tone: .accent, title: "Historique des taux", showsChevron: true)
                 }
                 .buttonStyle(.pltRow)
+                PLTRow(symbol: "calendar.badge.plus", tone: .accent, title: "Clôture", value: closing(contract) == 0 ? "Fin du mois" : "Le \(closing(contract))",
+                       showsChevron: true, action: { showClosing = true })
+                // Le virement se règle pour ton job du moment.
+                if contract.uid == PaieMois.defaultContract(contracts, today: Date())?.uid {
+                    NavigationLink {
+                        ModuleScreenHost(moduleID: "until_payday").modifier(ToolOpening(id: "until_payday"))
+                    } label: {
+                        PLTRow(symbol: "calendar.badge.clock", tone: .accent, title: "Virement", value: payDayText(contract), showsChevron: true)
+                    }
+                    .buttonStyle(.pltRow)
+                }
                 NavigationLink {
                     PaieReleveView(contract: contract, closingDay: closing(contract))
                 } label: {
@@ -611,6 +638,11 @@ struct PaiePage<Top: View>: View {
                 .buttonStyle(.pltRow)
             }
         }
+    }
+
+    private func payDayText(_ contract: Contract) -> String {
+        guard let rule = payRules[PaiePage.employerKey(contract)] else { return "À régler" }
+        return rule.day == 0 ? "Dernier du mois" : "Le \(rule.day)"
     }
 
     private func premiumsValue(_ ctx: PaieRulesContext) -> String {

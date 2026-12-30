@@ -17,7 +17,10 @@ enum ToolMerges {
         "end_prediction": "end_of_day_countdown",
         "low_period_alert": "load_forecast",
         "missing_hours": "weekly_review",
-        "now_card": "weekly_review"
+        "now_card": "weekly_review",
+        "month_forecast": "pay",
+        "pay_period": "pay",
+        "pay_date": "until_payday"
     ]
 
     /// Les noms d'avant, toujours compris par la recherche.

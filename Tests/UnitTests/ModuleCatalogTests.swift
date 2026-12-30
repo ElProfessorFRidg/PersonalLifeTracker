@@ -63,8 +63,8 @@ final class ModuleCatalogTests: XCTestCase {
     func testGroupsKeepThemeOrderAndRegistryOrderAndSkipEmpty() {
         let groups = ModuleCatalog.groups(registry: mini)
         XCTAssertEqual(groups.map { $0.theme }, ["Paie", "Contrat", "Congés", "Autres"])
-        let two: [ModuleDefinition] = [mod("pay_date", "B"), mod("pay", "A")]
-        XCTAssertEqual(ModuleCatalog.groups(registry: two).first?.modules.map { $0.id }, ["pay_date", "pay"])
+        let two: [ModuleDefinition] = [mod("tips", "B"), mod("pay", "A")]
+        XCTAssertEqual(ModuleCatalog.groups(registry: two).first?.modules.map { $0.id }, ["tips", "pay"])
     }
 
     func testSectionsCoverEveryThemeOnce() {

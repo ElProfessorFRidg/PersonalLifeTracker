@@ -57,7 +57,7 @@ enum ModuleRegistry {
 
     /// Fonctions utiles, sans notification ni effet sur les heures ou la paie, en plus des valeurs par défaut (spec/MODULES.md).
     static let recommendedIDs: [String] = [
-        "live_earnings", "true_hourly_rate", "simulator", "pay_date", "premium_planner", "month_forecast", "payslip_check",
+        "live_earnings", "true_hourly_rate", "simulator", "until_payday", "premium_planner", "payslip_check",
         "expenses", "leave", "shift_swaps", "planning_text", "planning_diff", "availability_planner", "study_slots",
         "weekly_balance", "self_compare", "regularity", "heatmap", "share_summary", "day_replay"
     ]

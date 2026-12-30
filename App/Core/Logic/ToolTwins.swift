@@ -11,7 +11,6 @@ enum ToolTwins {
         "data_trust": ["reliability_center"],
         "share_import": ["planning_ocr"],
         "delay_log": ["work_messages"],
-        "pay_date": ["until_payday"],
         "multi_site": ["multi_employer"],
         "biometric_lock": ["privacy_shield"],
         "search": ["ask_assistant"],

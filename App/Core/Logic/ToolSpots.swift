@@ -32,7 +32,7 @@ enum ToolSpot: CaseIterable {
         case .pastDay: return ["day_replay"]
         case .workPlace: return ["place_memos", "work_contacts", "badge_reminder", "departure_checklist"]
         case .classPlace: return ["place_memos", "departure_checklist"]
-        case .pay: return ["payslip_check", "pay_date", "month_forecast", "price_tag"]
+        case .pay: return ["payslip_check", "until_payday", "premium_planner", "simulator"]
         case .weekStats: return ["self_compare", "regularity"]
         case .monthStats: return ["trophees", "heatmap", "self_compare", "regularity"]
         case .runningWork: return ["end_of_day_countdown", "going_home"]
@@ -48,6 +48,6 @@ enum ToolSpots {
     static let switched: Set<String> = [
         "morning_brief", "end_of_day_countdown", "departure_checklist", "badge_reminder", "vacation_prep", "travel_departure", "short_night",
         "weekend_preview", "holiday_outlook", "wake_alarm", "rest_alert", "exam_mode", "vacation_mode", "breaks",
-        "pay_period", "multi_employer", "biometric_lock", "backup_signals", "parcoursup", "job_hunt", "big_day", "homework", "driving_licence", "appointments", "todos", "subscriptions"
+        "multi_employer", "biometric_lock", "backup_signals", "parcoursup", "job_hunt", "big_day", "homework", "driving_licence", "appointments", "todos", "subscriptions"
     ]
 }

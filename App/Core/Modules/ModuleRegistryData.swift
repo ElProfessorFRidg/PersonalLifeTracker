@@ -7,7 +7,7 @@ extension ModuleRegistry {
         ModuleDefinition(id: "planning_ocr", title: "Planning en photo", summary: "Importe tes horaires à partir d’une photo de ton planning.", step: 7, defaultOn: true, requires: [], isAvailable: true),
         ModuleDefinition(id: "place_discovery", title: "Découverte des lieux", summary: "Repère les endroits où tu passes souvent et te propose de les ajouter.", step: 10, defaultOn: true, requires: [], isAvailable: true),
         ModuleDefinition(id: "employment", title: "Employeurs et contrats", summary: "Garde tes employeurs, tes contrats et leurs dates de fin.", step: 5, defaultOn: true, requires: [], isAvailable: true),
-        ModuleDefinition(id: "pay", title: "Paie", summary: "Estime ta paie à partir de tes heures, sans rien envoyer nulle part.", step: 5, defaultOn: true, requires: ["employment"], isAvailable: true),
+        ModuleDefinition(id: "pay", title: "Paie", summary: "Ta paie estimée, ce qu'il te reste à la fin du mois, ton jour de clôture.", step: 5, defaultOn: true, requires: ["employment"], isAvailable: true),
         ModuleDefinition(id: "school_calendar", title: "Vacances scolaires", summary: "Vacances scolaires et jours fériés dans tes semaines.", step: 9, defaultOn: true, requires: [], isAvailable: true),
         ModuleDefinition(id: "notes", title: "Notes de journée", summary: "Une petite note par journée, quand tu veux.", step: 9, defaultOn: true, requires: [], isAvailable: true),
         ModuleDefinition(id: "search", title: "Recherche", summary: "Retrouve une session, un lieu ou une note en quelques lettres.", step: 10, defaultOn: true, requires: [], isAvailable: true),
@@ -154,7 +154,7 @@ extension ModuleRegistry {
         ModuleDefinition(id: "debts", title: "Qui doit quoi", summary: "« Paul me doit 15 € » : la balance, le message pour relancer, et c'est rangé une fois rendu.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "wallet_cards", title: "Mes cartes", summary: "Tes cartes de fidélité scannées une fois, la bonne prête quand tu entres au magasin.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "subscriptions", title: "Mes abonnements", summary: "« Spotify 5,99 par mois » : le total en heures de taf, et un rappel avant qu'un essai devienne payant.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "until_payday", title: "Jusqu'à la paie", summary: "Ton solde, moins ce qui part tout seul : combien tu peux dépenser par jour avant le prochain virement.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "until_payday", title: "Jusqu'à la paie", summary: "Combien tu peux dépenser par jour avant le prochain virement, et tes paies reçues.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "till_codes", title: "Codes de caisse", summary: "Le code de chaque produit, retrouvé d'un mot. Et un pavé pour les apprendre.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "resolutions", title: "Mes résolutions", summary: "Moins de dimanches, un week-end libre, du sport : l'app compte toute seule avec tes vraies heures.", step: 11, defaultOn: false, requires: [], isAvailable: true)
     ]

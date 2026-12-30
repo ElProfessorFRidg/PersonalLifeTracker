@@ -1,16 +1,19 @@
 import SwiftUI
 
-// Modules month_forecast, premium_planner et live_earnings.
+// Modules month_forecast (dans Paie), premium_planner et live_earnings.
 
-struct ArgentForecastView: View {
+/// Module month_forecast, dans Paie : ce qu'il te reste à la fin du mois, tous tes jobs réunis, moins ce qui part.
+struct LeftToSpendSection: View {
+    let facts: AppFacts
+
     var body: some View {
-        ArgentScreen(title: "Fin de mois") { (ctx: ArgentContext) in
-            ArgentForecastBody(ctx: ctx)
-        }
+        let ctx: ArgentContext = ArgentContext.make(facts)
+        if ctx.job.hasRate { LeftToSpendBody(ctx: ctx) }
     }
 }
 
-private struct ArgentForecastBody: View {
+private struct LeftToSpendBody: View {
+    @Environment(\.pltOpenedPart) private var openedPart
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
@@ -19,6 +22,7 @@ private struct ArgentForecastBody: View {
     @AppStorage("plt.month_forecast.extraPeriod") private var extraPeriod: String = ""
     let ctx: ArgentContext
     @State private var extraText: String = ""
+    @State private var isOpen: Bool = false
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
 
@@ -57,18 +61,23 @@ private struct ArgentForecastBody: View {
         let forecast: ArgentForecast = others.reduce(own) { $0 + $1 }
         let low: String = money.text(forecast.lowCents)
         let high: String = money.text(forecast.highCents)
-        FonctionPage(title: "Fin de mois", hero: {
-            ReponseHero(label: "Reste estimé, " + ArgentPeriod.rangeText(period, calendar: ctx.calendar),
-                        value: money.about(forecast.likelyCents), note: "Entre \(low) et \(high)")
-        }, content: {
-            if others.isEmpty, let curve = EarningsCurve.make(forecast, job: ctx.job, config: ctx.config, base: ctx.base, interval: period, now: ctx.now, calendar: ctx.calendar) {
-                EarningsCurveView(curve: curve, labels: (shortDay(period.start), "Aujourd'hui", shortDay(period.end.addingTimeInterval(-3600))))
+        // Un seul job et rien de retiré : le montant est déjà en haut de la page.
+        let isKnown: Bool = others.isEmpty && expenses + savings + monthly + extraCents == 0
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Ce qu'il te reste", actionTitle: isOpen ? "Masquer" : "Détail", action: { withAnimation(.snappy) { isOpen.toggle() } })
+            PLTListGroup {
+                PLTRow(symbol: "chart.line.uptrend.xyaxis", title: others.isEmpty ? "Fin du mois" : "Fin du mois, tous tes jobs",
+                       subtitle: forecast.lowCents == forecast.highCents ? nil : "Entre \(low) et \(high)",
+                       value: isKnown ? nil : money.about(forecast.likelyCents), showsSeparator: false)
             }
-            details(forecast, expenses: expenses, savings: savings, monthly: monthly)
-            received(period)
-            extraCard
-            ArgentNote("Estimation avant impôt.")
-        })
+            if isOpen {
+                details(forecast, expenses: expenses, savings: savings, monthly: monthly)
+                received(period)
+                extraCard
+                ArgentNote("Estimation avant impôt.")
+            }
+        }
+        .onAppear { if openedPart == "month_forecast" { isOpen = true } }
     }
 
     /// Ton autre job, ou celui que t'as quitté ce mois-ci : son argent compte aussi. Les dépenses ne se retirent qu'une fois.
@@ -79,10 +88,6 @@ private struct ArgentForecastBody: View {
                 ArgentForecast.compute(job: job, config: ArgentConfig.load(facts: ctx.facts, job: job), base: ctx.base, interval: period, deductionsCents: 0,
                                        now: ctx.now, calendar: ctx.calendar)
             }
-    }
-
-    private func shortDay(_ date: Date) -> String {
-        return DonneesText.ordinal(Formatting.formatter("d MMMM", calendar: ctx.calendar).string(from: date))
     }
 
     private var extraCard: some View {

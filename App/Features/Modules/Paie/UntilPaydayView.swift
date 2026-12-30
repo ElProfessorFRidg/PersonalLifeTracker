@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Module until_payday : ton solde, moins ce qui part tout seul, partagé jusqu'au prochain virement.
+/// Module until_payday : ton solde, moins ce qui part tout seul, partagé jusqu'au prochain virement. Et les virements reçus (pay_date).
 struct UntilPaydayView: View {
     var body: some View {
         ArgentScreen(title: "Jusqu'à la paie", needsRate: false) { (ctx: ArgentContext) in UntilPaydayBody(ctx: ctx) }
@@ -36,6 +36,7 @@ private struct UntilPaydayBody: View {
                     leaving(plan)
                     toGiveBack
                 }
+                if ctx.job.hasRate { receivedCard(rule).id("pay_date") }
             }, settings: {
                 keepCard
                 payDayCard(rule)
@@ -75,13 +76,72 @@ private struct UntilPaydayBody: View {
                 next.monthOffset = value
                 saveRule(next)
             }))
+            Text("Si ça tombe un week-end ou un férié").font(.subheadline)
+            Picker("Si ça tombe un week-end ou un férié", selection: Binding<ArgentPayShift>(get: { rule.shift }, set: { (value: ArgentPayShift) in
+                var next: ArgentPayDayRule = rule
+                next.shift = value
+                saveRule(next)
+            })) {
+                Text("Avant").tag(ArgentPayShift.previous)
+                Text("Le jour même").tag(ArgentPayShift.none)
+                Text("Après").tag(ArgentPayShift.next)
+            }
+            .pickerStyle(.segmented)
+            ReminderToggle("Me rappeler de vérifier le virement", isOn: Binding<Bool>(get: { payDates.reminder }, set: { (on: Bool) in
+                payDates.reminder = on
+                savePayDates()
+            }), onGranted: { savePayDates() })
         }
     }
 
     private func saveRule(_ rule: ArgentPayDayRule) {
         payDates.rules[ctx.job.employerKey] = rule
+        savePayDates()
+    }
+
+    private func savePayDates() {
         let store: JSONFileStore<ArgentPayDateData> = ArgentStore.file("pay_date")
         store.save(payDates)
+        var reminders: [ModuleReminder] = []
+        if payDates.reminder, let rule = rule {
+            let first = ArgentPayDay.next(after: ctx.now, rule: rule, calendar: ctx.calendar)
+            for i in 0..<3 {
+                let month: Date = ArgentPeriod.addMonths(i, to: first.closingMonth, calendar: ctx.calendar)
+                let day: Date = ArgentPayDay.date(closingMonth: month, rule: rule, calendar: ctx.calendar)
+                let at: Date = ctx.calendar.date(bySettingHour: 18, minute: 0, second: 0, of: day) ?? day
+                reminders.append(ModuleReminder(key: "pay\(i)", date: at, title: "Vérifie ton virement",
+                                                body: "Ta paie est attendue aujourd'hui."))
+            }
+        }
+        Task { await ModuleReminderScheduler.replace(moduleID: "pay_date", with: reminders) }
+    }
+
+    // MARK: Les virements
+
+    private func estimate(closingMonth: Date) -> ArgentEstimate {
+        return ctx.pay(ArgentPeriod.interval(closingMonth: closingMonth, closingDay: ctx.closingDay(periodActive: modules.isActive("pay_period")), calendar: ctx.calendar))
+    }
+
+    private func receivedCard(_ rule: ArgentPayDayRule) -> some View {
+        let next = ArgentPayDay.next(after: ctx.now, rule: rule, calendar: ctx.calendar)
+        // Dernier virement déjà passé.
+        let last: Date = next.date <= ctx.calendar.startOfDay(for: ctx.now) ? next.closingMonth : ArgentPeriod.addMonths(-1, to: next.closingMonth, calendar: ctx.calendar)
+        let months: [PaidMonth] = PaidMonths.list(received: payDates.received, employerKey: ctx.job.employerKey, last: last, calendar: ctx.calendar) { (month: Date) -> Int in
+            estimate(closingMonth: month).netCents
+        }
+        let year: Int = ctx.calendar.component(.year, from: ctx.now)
+        let total: Int = PaidMonths.yearTotal(received: payDates.received, employerKey: ctx.job.employerKey, year: year)
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Paies reçues", value: total > 0 ? "\(money.text(total)) en \(String(year))" : nil)
+            PLTListGroup {
+                PLTRow(title: "Prochaine, \(ArgentPeriod.monthTitle(next.closingMonth, calendar: ctx.calendar))",
+                       value: money.about(estimate(closingMonth: next.closingMonth).netCents), showsSeparator: false)
+            }
+            PaidMonthsCard(months: months, calendar: ctx.calendar, money: money) { (key: String, cents: Int) in
+                withAnimation(.snappy) { payDates.received[key] = cents }
+                savePayDates()
+            }
+        }
     }
 
     // MARK: La réponse
