@@ -23,7 +23,7 @@ enum ScheduleSlotReader {
     static func read(_ lines: [OCRTextLine], options: ScheduleParseOptions) -> ScheduleParseResult? {
         let calendar: Calendar = options.calendar
         let height: Double = ScheduleTextParser.median(lines.map { $0.height })
-        let tolerance: Double = max(0.008, height * 0.6)
+        let tolerance: Double = ScheduleTextParser.rowTolerance(height, share: 0.6)
         let headers: [OCRTextLine] = lines.filter { ScheduleTextParser.parseDayHeader($0.text) != nil }
         guard let header = ScheduleTextParser.clusterRows(headers, tolerance: tolerance).max(by: { $0.lines.count < $1.lines.count }),
               header.lines.count >= 2, let found = columns(header.lines, lines: lines, options: options), let first = found.columns.first else { return nil }

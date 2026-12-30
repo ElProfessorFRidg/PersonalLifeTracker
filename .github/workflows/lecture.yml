@@ -1,5 +1,5 @@
 name: Lecture d'un planning
-# Ce que Vision lit vraiment sur une capture de planning (noms inventés). Lancé quand Tests/Lecture/PASSAGE change, ou à la main.
+# Le vrai code de l'app lit des captures d'un planning d'équipe (noms inventés) avec Vision, et chaque heure est vérifiée. Lancé quand Tests/Lecture/PASSAGE change, ou à la main.
 # Résultats sur la branche ci-lecture.
 on:
   push:
@@ -19,9 +19,13 @@ jobs:
         uses: actions/checkout@v4
       - name: Read the picture
         run: |
+          set -o pipefail
           mkdir -p /tmp/lecture
-          swiftc -O Tests/Lecture/lecture.swift -o /tmp/lire
-          /tmp/lire Tests/Lecture/planning-capture.png /tmp/lecture | tee /tmp/lecture/resume.txt
+          L=App/Core/Logic
+          swiftc -O -o /tmp/lire Tests/Lecture/outil/main.swift App/Core/Services/ScheduleOCR.swift App/Core/Services/PlanningPhotoReader.swift \
+            $L/ScheduleReader.swift $L/ScheduleTextParser.swift $L/ScheduleSlotReader.swift $L/SchedulePage.swift $L/ScheduleReading.swift \
+            $L/ShiftCodes.swift 2>&1 | tee /tmp/lecture/resume.txt
+          /tmp/lire Tests/Lecture 2>&1 | tee -a /tmp/lecture/resume.txt
       - name: Publish results
         if: always()
         env:

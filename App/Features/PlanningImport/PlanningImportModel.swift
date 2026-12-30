@@ -155,14 +155,16 @@ final class PlanningImportModel {
                 self?.failReading()
                 return
             }
+            guard let options = self?.orientationOptions else { return }
             do {
-                let found = try await ScheduleOCR.recognizeLines(in: cgImage) { value in
+                let page: PlanningPhotoReader.Page = try await PlanningPhotoReader.page(cgImage, options: options) { value in
                     Task { @MainActor in
                         self?.progress = value
                     }
                 }
                 if Task.isCancelled { return }
                 guard let self else { return }
+                let found: [OCRTextLine] = page.lines
                 self.isTimetable = TimetablePhotoReader.looksLikeTimetable(found)
                 let slip: PayslipReading = PayslipReader.read(found)
                 if slip.isPayslip { self.payslip = slip }
@@ -172,35 +174,42 @@ final class PlanningImportModel {
                 let initial = ScheduleReader.read(lines: found, options: self.orientationOptions)
                 // Capture d'app ou semaine d'une seule personne, déjà à l'endroit.
                 let isOwnSchedule: Bool = initial.rowNames == [""] && initial.shifts.count >= 2
-                if triesOtherOrientations && !isOwnSchedule && !self.isTimetable && !isPaper && (initial.rowNames.count < 2 || (cgImage.height > cgImage.width && initial.shifts.isEmpty)) {
+                if triesOtherOrientations && !isOwnSchedule && !self.isTimetable && !isPaper && (initial.rowNames.count < 2 || (page.image.height > page.image.width && initial.shifts.isEmpty)) {
                     let orientations: [UIImage.Orientation] = [.left, .right]
-                    var bestLines = found
-                    var bestImage = image
+                    var bestPage: PlanningPhotoReader.Page = page
                     var best = initial
                     for orientation in orientations {
                         if Task.isCancelled { return }
                         let rotated = UIImage(cgImage: cgImage, scale: 1, orientation: orientation)
                         guard let upright = ScheduleOCR.normalizedImage(rotated),
-                              let candidateLines = try? await ScheduleOCR.recognizeLines(in: upright) else { continue }
-                        let candidate = ScheduleReader.read(lines: candidateLines, options: self.orientationOptions)
+                              let turned = try? await PlanningPhotoReader.page(upright, options: options) else { continue }
+                        let candidate = ScheduleReader.read(lines: turned.lines, options: options)
                         if self.orientationRank(candidate) > self.orientationRank(best) {
                             best = candidate
-                            bestLines = candidateLines
-                            bestImage = UIImage(cgImage: upright)
+                            bestPage = turned
                         }
                         if best.shifts.count >= 2, best.unreadable.isEmpty { break }
                     }
                     if Task.isCancelled { return }
-                    self.image = bestImage
-                    self.finishReading(bestLines)
-                } else {
+                    await self.finish(bestPage, options: options)
+                } else if isPaper || self.isTimetable {
                     self.finishReading(found)
+                } else {
+                    await self.finish(page, options: options)
                 }
             } catch {
                 if Task.isCancelled { return }
                 self?.failReading()
             }
         }
+    }
+
+    /// La feuille recadrée remplace la photo : c'est elle qu'on relit à côté des heures.
+    private func finish(_ page: PlanningPhotoReader.Page, options: ScheduleParseOptions) async {
+        let checked: PlanningPhotoReader.Page = await PlanningPhotoReader.checked(page, options: options)
+        if Task.isCancelled { return }
+        image = UIImage(cgImage: checked.image)
+        finishReading(checked.lines)
     }
 
     private var orientationOptions: ScheduleParseOptions {

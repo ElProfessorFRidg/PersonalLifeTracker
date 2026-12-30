@@ -1,11 +1,14 @@
 import Foundation
-import UIKit
 import Vision
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Lecture de texte d'une photo de planning, entièrement sur l'appareil (Vision). Rien ne part sur le réseau.
 /// La qualité de lecture ne peut se juger que sur un vrai iPhone avec de vrais plannings.
 enum ScheduleOCR {
 
+#if canImport(UIKit)
     /// Image redessinée à l'endroit (orientation appliquée) et réduite si elle est très grande.
     static func normalizedImage(_ image: UIImage, maxSide: CGFloat = 3200) -> CGImage? {
         let size = image.size
@@ -23,6 +26,7 @@ enum ScheduleOCR {
         }
         return rendered.cgImage
     }
+#endif
 
     /// Lignes de texte reconnues, avec leur position (origine en haut à gauche, 0 à 1).
     static func recognizeLines(in cgImage: CGImage, progress: ((Double) -> Void)? = nil) async throws -> [OCRTextLine] {

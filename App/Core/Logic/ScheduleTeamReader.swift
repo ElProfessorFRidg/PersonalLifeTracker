@@ -35,7 +35,7 @@ enum ScheduleTeamReader {
             if weeks.isEmpty { continue }
             let isShared: Bool = short.filter { $0.caseInsensitiveCompare(short[index]) == .orderedSame }.count > 1
             result.append(Mate(name: isShared ? tidy(rowNames[index]) : short[index], slots: slots, weeks: weeks.sorted(),
-                               isComplete: read.unreadable.isEmpty && slots.count == read.shifts.count,
+                               isComplete: read.unreadable.isEmpty && slots.count == read.shifts.count && read.matchesTotal != false,
                                unread: read.unreadable.map { $0.day } + read.shifts.filter { $0.level == .low }.map { $0.day }))
         }
         return result

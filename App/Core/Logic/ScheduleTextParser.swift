@@ -164,6 +164,8 @@ struct ScheduleParseResult: Equatable {
     var datesGuessed: Bool = false
     var warnings: [String] = []
     var averageConfidence: Double = 0
+    /// Les heures lues font le total imprimé à côté du nom. Nil : pas de total, ou un jour d'école ou de congé qui compte aussi.
+    var matchesTotal: Bool? = nil
 
     static func failed(_ failure: ScheduleParseFailure) -> ScheduleParseResult {
         var result = ScheduleParseResult()
@@ -200,6 +202,7 @@ struct ScheduleParseOptions {
 }
 
 enum ScheduleTextParser {
+    private static let blurredReason: String = "La lecture de cette case est peu nette."
     static let strayTextWarning: String = "Du texte hors des colonnes a été ignoré."
 
     // MARK: - Texte
@@ -376,6 +379,13 @@ enum ScheduleTextParser {
     private static let schoolWords: Set<String> = ["ecole", "cours", "cfa", "formation"]
     private static let fillerWords: Set<String> = ["paye", "payes", "jour", "de", "du", "le", "en", "h", "sans", "solde", "annuel", "mise", "a"]
 
+    /// « Hepos », « Renos », « Repo » : « Repos » lu sur un texte minuscule, à une lettre près.
+    private static func isBlurredRest(_ word: String) -> Bool {
+        let others: Set<String> = ["repas", "depos", "depot"]
+        if word == "repo" { return true }
+        return word.count == 5 && !others.contains(word) && editDistance(word, "repos") == 1
+    }
+
     private static func isDayOffWord(_ word: String) -> Bool {
         return restWords.contains(word) || leaveWords.contains(word) || schoolWords.contains(word)
     }
@@ -418,6 +428,7 @@ enum ScheduleTextParser {
         }
         if let pair = pairedTimes(in: trimmed) { return .shifts([pair]) }
         if words.isEmpty { return .unreadable }
+        if words.count == 1 && isBlurredRest(words[0]) { return .rest(.rest) }
         let allKnown = words.allSatisfy { isDayOffWord($0) || fillerWords.contains($0) }
         if allKnown && hasRestWord {
             if words.contains(where: { schoolWords.contains($0) }) { return .rest(.school) }
@@ -789,6 +800,12 @@ enum ScheduleTextParser {
         return (sorted[mid - 1] + sorted[mid]) / 2
     }
 
+    /// Écart de hauteur permis sur une même rangée : une part de la hauteur du texte, avec un plancher pour les photos un peu penchées.
+    /// Sur un texte minuscule (tableau perdu dans une capture d'écran), ce plancher mélangerait des rangées voisines.
+    static func rowTolerance(_ height: Double, share: Double, floor: Double = 0.008) -> Double {
+        return max(min(floor, height * max(0.75, share)), height * share)
+    }
+
     static func clusterRows(_ lines: [OCRTextLine], tolerance: Double) -> [RowCluster] {
         let sorted = lines.sorted { $0.midY < $1.midY }
         var clusters: [RowCluster] = []
@@ -1046,7 +1063,7 @@ enum ScheduleTextParser {
         if lines.isEmpty { return nil }
         var tolerance = 0.03
         if !isTransposed {
-            tolerance = min(0.03, max(0.008, 0.6 * median(lines.map { $0.height })))
+            tolerance = min(0.03, rowTolerance(median(lines.map { $0.height }), share: 0.6))
         }
         let clusters = clusterRows(lines, tolerance: tolerance)
 
@@ -1520,7 +1537,7 @@ enum ScheduleTextParser {
                             reasons.append("Le texte est entre deux colonnes.")
                         }
                         if ocrConfidence < 0.8 {
-                            reasons.append("La lecture de cette case est peu nette.")
+                            reasons.append(blurredReason)
                         }
                         result.shifts.append(ParsedShift(day: day,
                                                          startMinutes: range.startMinutes,
@@ -1538,6 +1555,15 @@ enum ScheduleTextParser {
         }
         if let total = row.totalMinutes, !result.restDays.contains(where: { $0.kind != .rest }) {
             let read: Int = result.shifts.map { $0.endMinutes - $0.startMinutes }.reduce(0, +)
+            result.matchesTotal = read == total
+            if read == total && total > 0 {
+                // Le total imprimé confirme ces heures : une image floue ne les rend plus douteuses.
+                result.shifts = result.shifts.map { (shift: ParsedShift) -> ParsedShift in
+                    guard shift.reason == nil || shift.reason == blurredReason else { return shift }
+                    return ParsedShift(day: shift.day, startMinutes: shift.startMinutes, endMinutes: shift.endMinutes,
+                                       confidence: max(shift.confidence, 0.9), reason: nil, rawText: shift.rawText, crossesMidnight: shift.crossesMidnight)
+                }
+            }
             if read != total {
                 result.warnings.append("La feuille indique \(hoursText(total)), j'ai lu \(hoursText(read)).")
                 // Le compte ne tombe pas juste : aucun créneau de la ligne n'est donné pour sûr.

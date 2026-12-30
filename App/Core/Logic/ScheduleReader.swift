@@ -71,6 +71,7 @@ enum ScheduleReader {
             merged.emptyCellCount += result.emptyCellCount
             merged.averageConfidence += result.averageConfidence / Double(results.count)
             merged.highlight = merged.highlight ?? result.highlight
+            if let matches = result.matchesTotal { merged.matchesTotal = matches && merged.matchesTotal != false }
             for shift in result.shifts where !merged.shifts.contains(shift) { merged.shifts.append(shift) }
             for rest in result.restDays where !merged.restDays.contains(rest) { merged.restDays.append(rest) }
             merged.unreadable.append(contentsOf: result.unreadable)
@@ -94,7 +95,7 @@ enum ScheduleReader {
     private static func splitTables(_ lines: [OCRTextLine]) -> [[OCRTextLine]] {
         let height: Double = ScheduleTextParser.median(lines.map { $0.height })
         let headers: [OCRTextLine] = lines.filter { ScheduleTextParser.parseDayHeader($0.text) != nil }
-        let clusters: [ScheduleTextParser.RowCluster] = ScheduleTextParser.clusterRows(headers, tolerance: max(0.008, height))
+        let clusters: [ScheduleTextParser.RowCluster] = ScheduleTextParser.clusterRows(headers, tolerance: ScheduleTextParser.rowTolerance(height, share: 1))
         let tops: [Double] = clusters.filter { cluster in
             let days: Set<Int> = Set(cluster.lines.compactMap { ScheduleTextParser.parseDayHeader($0.text)?.weekdays.first })
             return days.count >= 3
@@ -119,11 +120,19 @@ enum ScheduleLineCleaner {
     static func clean(_ lines: [OCRTextLine]) -> [OCRTextLine] {
         var result: [OCRTextLine] = []
         for line in lines {
-            let text: String = repairTimes(line.text.trimmingCharacters(in: .whitespacesAndNewlines))
+            let text: String = repairTimes(latin(line.text).trimmingCharacters(in: .whitespacesAndNewlines))
             if text.isEmpty { continue }
             result.append(contentsOf: split(replacing(line, text: text)))
         }
         return joinDayNumbers(result)
+    }
+
+    /// Sur un texte minuscule, la lecture mélange des lettres cyrilliques qui ont la même forme : « Кероs ».
+    private static func latin(_ text: String) -> String {
+        if !text.unicodeScalars.contains(where: { (0x400...0x4FF).contains($0.value) }) { return text }
+        let twins: [Character: Character] = ["А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O", "Р": "P", "С": "C", "Т": "T", "У": "Y", "Х": "X",
+                                             "а": "a", "е": "e", "к": "k", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x"]
+        return String(text.map { twins[$0] ?? $0 })
     }
 
     private static func replacing(_ line: OCRTextLine, text: String) -> OCRTextLine {
@@ -145,7 +154,7 @@ enum ScheduleLineCleaner {
     /// seulement quand le texte entier devient alors une plage valide.
     static func repairTimes(_ text: String) -> String {
         let digit = "[0-9OoQlI|SB]"
-        let pattern = "(?<![\\p{L}0-9:/.])(\(digit){1,2})\\s?([:;.,hH]?)\\s?(\(digit){2})\\s*([-\u{2013}\u{2014}~_=>\u{2192}/\u{E0}]*)\\s*(\(digit){1,2})\\s?([:;.,hH]?)\\s?(\(digit){2})(?![\\p{L}0-9:/.])"
+        let pattern = "(?<![\\p{L}0-9:/.])(\(digit){1,2})\\s?([:;.,hH-]?)\\s?(\(digit){2})\\s*([-\u{2013}\u{2014}~_=>\u{2192}/\u{E0}]*)\\s*(\(digit){1,2})\\s?([:;.,hH-]?)\\s?(\(digit){2})(?![\\p{L}0-9:/.])"
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
         var output: String = text
         let found = regex.matches(in: text, range: NSRange(text.startIndex..., in: text))
@@ -157,6 +166,8 @@ enum ScheduleLineCleaner {
             let secondMark: String = group(match, 6, in: text) ?? ""
             let dash: String = group(match, 4, in: text) ?? ""
             if h1 > 24 || h2 > 24 || m1 > 59 || m2 > 59 { continue }
+            // "14:00-22-00" ou "14-00-22:00" : un deux-points lu comme un tiret. Sans l'autre, ce pourrait être une date.
+            if (secondMark == "-" && firstMark != ":") || (firstMark == "-" && secondMark != ":") { continue }
             // "5h00 -13h00" est un total et son solde. Écrit avec des h, le texte se lit déjà sans réparation.
             let isHourStyle: Bool = firstMark.lowercased() == "h" && secondMark.lowercased() == "h"
             let isPlainDash: Bool = dash.allSatisfy { "-\u{2013}\u{2014}".contains($0) }
@@ -399,14 +410,14 @@ enum ScheduleMonthReader {
         let near: Date = calendar.startOfDay(for: options.referenceDate)
         let height: Double = ScheduleTextParser.median(lines.map { $0.height })
         let numbered: [OCRTextLine] = lines.filter { ScheduleLineCleaner.dayNumber($0.text) != nil }
-        let rows: [ScheduleTextParser.RowCluster] = ScheduleTextParser.clusterRows(numbered, tolerance: max(0.006, height * 0.7)).filter { $0.lines.count >= 3 }
+        let rows: [ScheduleTextParser.RowCluster] = ScheduleTextParser.clusterRows(numbered, tolerance: ScheduleTextParser.rowTolerance(height, share: 0.7, floor: 0.006)).filter { $0.lines.count >= 3 }
         guard rows.count >= 3, let firstRow = rows.first else { return nil }
 
         // En-tête des jours, juste au-dessus de la première rangée.
         let headers: [OCRTextLine] = lines.filter {
             $0.midY < firstRow.meanY && ScheduleTextParser.parseDayHeader($0.text) != nil
         }
-        guard let header = ScheduleTextParser.clusterRows(headers, tolerance: max(0.006, height * 0.7))
+        guard let header = ScheduleTextParser.clusterRows(headers, tolerance: ScheduleTextParser.rowTolerance(height, share: 0.7, floor: 0.006))
             .filter({ $0.lines.count >= 5 }).last else { return nil }
         let columns: [Double] = header.lines.map { $0.midX }.sorted()
         guard columns.count == 7, let firstText = header.lines.min(by: { $0.midX < $1.midX })?.text,
