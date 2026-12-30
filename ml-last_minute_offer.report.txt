@@ -1,0 +1,1 @@
+ml-last_minute_offer-dark.png : 780x2200 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
