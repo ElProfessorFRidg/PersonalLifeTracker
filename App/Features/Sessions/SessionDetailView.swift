@@ -20,6 +20,14 @@ struct SessionByID: View {
     }
 }
 
+/// Ce que l'écran d'une session dit de sa paie.
+private struct SessionNet {
+    let cents: Int
+    let extras: [SessionPayExtra]?
+    let missing: [SessionPayExtra.Reason]
+    let employer: Employer?
+}
+
 /// Écran `session` : la durée comptée en grand, puis de quoi la corriger. Poussé dans une NavigationStack existante.
 /// Aucun arrondi n'est jamais écrit dans startDate ou endDate : le choix va dans chosenStart et chosenEnd.
 struct SessionDetailView: View {
@@ -29,6 +37,7 @@ struct SessionDetailView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Query(sort: \Place.name) private var places: [Place]
+    @Query private var employers: [Employer]
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidesMoney: Bool = false
 
     let session: WorkSession
@@ -349,7 +358,7 @@ struct SessionDetailView: View {
     // MARK: Détails
 
     private func detailSection(facts: AppFacts, now: Date) -> some View {
-        let net: String? = netText(facts: facts, now: now)
+        let net: SessionNet? = net(facts: facts, now: now)
         let week: String? = weekText(facts: facts, now: now)
         let exact: String? = exactDuration(now: now)
         let usual: String? = usualText(now: now)
@@ -357,7 +366,7 @@ struct SessionDetailView: View {
             PLTSectionHeader(title: "Détails")
             PLTListGroup {
                 // Ce qui se lit d'abord, ce qui se règle ensuite.
-                if let money = net { PLTRow(title: "Net estimé", value: money) }
+                if let net = net { netRows(net) }
                 if let total = week { PLTRow(title: "Cette semaine", value: total) }
                 if let exact = exact { PLTRow(title: "Durée exacte", value: exact) }
                 if let usual = usual { PLTRow(title: "D'habitude ici", value: usual) }
@@ -394,15 +403,49 @@ struct SessionDetailView: View {
         return PlaceHistory.usualSeconds(items, besides: session.uid).map { Formatting.duration(seconds: $0) }
     }
 
-    private func netText(facts: AppFacts, now: Date) -> String? {
+    /// Le net, puis ce qu'il contient en plus du taux normal. Une majoration inconnue se dit, et s'ouvre là où elle se règle.
+    @ViewBuilder
+    private func netRows(_ net: SessionNet) -> some View {
+        PLTRow(title: "Net estimé", value: moneyText(net.cents))
+        if let extras = net.extras {
+            ForEach(extras) { (extra: SessionPayExtra) in
+                PLTRow(title: "Dont " + extra.reason.title.lowercased() + (extra.percent.map { " " + PaieRuleText.signedPercent($0) } ?? ""),
+                       value: moneyText(extra.netCents))
+            }
+            ForEach(net.missing, id: \.self) { (reason: SessionPayExtra.Reason) in
+                if let employer = net.employer {
+                    NavigationLink { PaieConventionView(employer: employer) } label: {
+                        PLTRow(title: "Majoration " + reason.title.lowercased(), value: "À renseigner", showsChevron: true, isValuePlaceholder: true)
+                    }
+                    .buttonStyle(.pltRow)
+                } else {
+                    PLTRow(title: "Majoration " + reason.title.lowercased(), value: "À renseigner", isValuePlaceholder: true)
+                }
+            }
+            if extras.isEmpty && net.missing.isEmpty { PLTRow(title: "Majorations", value: "Aucune") }
+        }
+    }
+
+    private func moneyText(_ cents: Int) -> String {
+        return hidesMoney ? "••••" : "≈ \(settings.formatMoney(PayMath.units(fromCents: cents)))"
+    }
+
+    private func net(facts: AppFacts, now: Date) -> SessionNet? {
         guard modules.isActive("pay"), session.activity == .work else { return nil }
         let job: ArgentJob = ArgentJob.at(session.place?.uid, on: session.startDate, facts: facts, now: now, calendar: calendar)
         guard job.hasRate else { return nil }
-        let cents: Int? = SessionPayRules.netCents(sessionID: session.uid, chosenStart: session.chosenStart, chosenEnd: session.chosenEnd,
-                                                   job: job, config: ArgentConfig.load(facts: facts, job: job),
-                                                   base: base, now: now, calendar: calendar)
-        guard let known = cents else { return nil }
-        return hidesMoney ? "••••" : "≈ \(settings.formatMoney(PayMath.units(fromCents: known)))"
+        let config: ArgentConfig = ArgentConfig.load(facts: facts, job: job)
+        guard let cents = SessionPayRules.netCents(sessionID: session.uid, chosenStart: session.chosenStart, chosenEnd: session.chosenEnd,
+                                                   job: job, config: config, base: base, now: now, calendar: calendar) else { return nil }
+        let extras: [SessionPayExtra]? = SessionPayRules.extras(sessionID: session.uid, chosenStart: session.chosenStart, chosenEnd: session.chosenEnd,
+                                                                job: job, config: config, base: base, now: now, calendar: calendar)
+        let missing: [SessionPayExtra.Reason] = session.endDate.map { (end: Date) -> [SessionPayExtra.Reason] in
+            // Les heures retenues : arrivé à 5 h 54 et compté à 6 h, ce n'est pas la nuit.
+            let from: Date = base == .fullHours ? SessionDurations.resolvedBound(exact: session.startDate, chosen: session.chosenStart, calendar: calendar) ?? session.startDate : session.startDate
+            let to: Date = base == .fullHours ? SessionDurations.resolvedBound(exact: end, chosen: session.chosenEnd, calendar: calendar) ?? end : end
+            return SessionPayRules.missing(start: from, end: to, rules: config.rules, calendar: calendar)
+        } ?? []
+        return SessionNet(cents: cents, extras: extras, missing: missing, employer: employers.first { $0.uid == job.contract?.employerID })
     }
 
     /// Seulement pendant le taf : où en est la semaine face au contrat.

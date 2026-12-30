@@ -88,15 +88,125 @@ enum SessionPayRules {
         guard let end = session.end else {
             return ArgentLive.gain(job: job, config: config, base: base, now: now, calendar: calendar)?.netCents
         }
-        let weekStart: Date = PayRules.weekStart(of: session.start, calendar: calendar)
-        let interval: DateInterval = DateInterval(start: weekStart, end: ArgentPeriod.addDays(14, to: weekStart, calendar: calendar))
-        let others: [PaySessionInput] = job.sessions.filter { $0.id != sessionID && $0.start < interval.end && ($0.end ?? now) > weekStart }
-        let counted: PaySessionInput = PaySessionInput(id: sessionID, start: session.start, end: end, chosenStart: chosenStart,
-                                                       chosenEnd: chosenEnd, isConfirmed: true, unpaid: session.unpaid)
-        let without: ArgentEstimate = ArgentEstimate.compute(sessions: others, rates: job.rates, config: config, base: base,
-                                                             interval: interval, periodicPremiums: false, now: now, calendar: calendar)
-        let with: ArgentEstimate = ArgentEstimate.compute(sessions: others + [counted], rates: job.rates, config: config, base: base,
-                                                          interval: interval, periodicPremiums: false, now: now, calendar: calendar)
+        let weeks: Weeks = Weeks(session, end: end, chosenStart: chosenStart, chosenEnd: chosenEnd, job: job, now: now, calendar: calendar)
+        let (without, with) = weeks.estimates(job: job, config: config, base: base, now: now, calendar: calendar)
         return with.netCents - without.netCents
     }
+
+    /// Ce que ce net contient en plus du taux normal, une ligne par raison. Vide : rien ne s'ajoute. Nil sans taux, ou tant que ça tourne.
+    static func extras(sessionID: UUID, chosenStart: Date?, chosenEnd: Date?, job: ArgentJob, config: ArgentConfig,
+                       base: CalculationBase, now: Date, calendar: Calendar) -> [SessionPayExtra]? {
+        guard job.hasRate, let session = job.sessions.first(where: { $0.id == sessionID }), let end = session.end else { return nil }
+        let weeks: Weeks = Weeks(session, end: end, chosenStart: chosenStart, chosenEnd: chosenEnd, job: job, now: now, calendar: calendar)
+        func lines(_ sessions: [PaySessionInput]) -> [PayRuleLine] {
+            let kept: [PayInterval] = PayRules.retainedIntervals(sessions: sessions, base: base, now: now, calendar: calendar,
+                                                                 window: (start: weeks.interval.start, end: weeks.interval.end))
+            return PayRules.compute(intervals: kept, periodStart: weeks.interval.start, periodEnd: weeks.interval.end, rules: config.rules,
+                                    rateOnDay: { PayCalculator.rate(on: $0, rates: job.rates, calendar: calendar) }, calendar: calendar).lines
+        }
+        // Les heures en plus se comptent sur la semaine : la différence avec et sans cette session, comme pour le net.
+        var cents: [SessionPayExtra.Reason: Int] = [:]
+        var seconds: [SessionPayExtra.Reason: [Decimal: Int]] = [:]
+        for (list, sign) in [(lines(weeks.others + [weeks.counted]), 1), (lines(weeks.others), -1)] {
+            for line in list {
+                let reason: SessionPayExtra.Reason = SessionPayRules.reason(line, rules: config.rules)
+                cents[reason, default: 0] += sign * line.majorationCents
+                seconds[reason, default: [:]][line.percent, default: 0] += sign * line.seconds
+            }
+        }
+        var result: [SessionPayExtra] = []
+        if cents.values.contains(where: { $0 < 0 }) {
+            // Une raison en a remplacé une autre : seul le total reste juste.
+            let total: Int = cents.values.reduce(0, +)
+            if total > 0 { result.append(SessionPayExtra(reason: .several, percent: nil, netCents: config.net(total))) }
+        } else {
+            for reason in SessionPayExtra.Reason.allCases {
+                guard let gross = cents[reason], gross > 0 else { continue }
+                let percents: [Decimal] = (seconds[reason] ?? [:]).filter { $0.value > 0 }.map { $0.key }
+                result.append(SessionPayExtra(reason: reason, percent: percents.count == 1 ? percents.first : nil, netCents: config.net(gross)))
+            }
+        }
+        let (without, with) = weeks.estimates(job: job, config: config, base: base, now: now, calendar: calendar)
+        let premiums: Int = config.net(with.premiumGrossCents - without.premiumGrossCents) + with.premiumNetCents - without.premiumNetCents
+        if premiums > 0 { result.append(SessionPayExtra(reason: .premium, percent: nil, netCents: premiums)) }
+        return result
+    }
+
+    /// Nuit, dimanche ou férié touchés par ces heures alors que la règle n'est pas connue : rien n'est compté pour eux.
+    static func missing(start: Date, end: Date, rules: ConventionRules, calendar: Calendar) -> [SessionPayExtra.Reason] {
+        // Un repère : la nuit de 21 h à 6 h, comme dans « Demande-moi », et tous les fériés.
+        let probe: ConventionRules = ConventionRules(night: PackNightRule(startMinute: 1260, endMinute: 360, percent: 0, source: ""))
+        let parts: [PaySegment] = PayRules.segments(of: PayInterval(start: start, end: end), rules: probe, calendar: calendar)
+        var found: [SessionPayExtra.Reason] = []
+        if rules.publicHoliday == nil, parts.contains(where: { (part: PaySegment) -> Bool in
+            let c: DateComponents = calendar.dateComponents([.year, .month, .day], from: part.day)
+            return FrenchHolidays.isHoliday(year: c.year ?? 0, month: c.month ?? 0, day: c.day ?? 0, scope: PackHolidayRule.scopeAll, calendar: calendar)
+        }) { found.append(.holiday) }
+        if rules.sunday == nil, parts.contains(where: { calendar.component(.weekday, from: $0.day) == 1 }) { found.append(.sunday) }
+        if rules.night == nil, parts.contains(where: { $0.category == .night }) { found.append(.night) }
+        return found
+    }
+
+    /// Un dimanche en heures sup payé au taux des heures sup est une heure sup : c'est elle qui donne le montant.
+    private static func reason(_ line: PayRuleLine, rules: ConventionRules) -> SessionPayExtra.Reason {
+        var isOvertime: Bool = line.category == .normal
+        if let band = line.band, rules.cumulationMode == .highest, let over = line.overtime ?? rules.overtime, band < over.bands.count {
+            isOvertime = isOvertime || PayRules.percentDecimal(over.bands[band].percent) >= line.percent
+        }
+        if isOvertime { return .overtime }
+        switch line.category {
+        case .holiday: return .holiday
+        case .sunday: return .sunday
+        case .night, .normal: return .night
+        }
+    }
+
+    /// La semaine de la session et la suivante, avec et sans elle.
+    private struct Weeks {
+        let interval: DateInterval
+        let others: [PaySessionInput]
+        let counted: PaySessionInput
+
+        init(_ session: PaySessionInput, end: Date, chosenStart: Date?, chosenEnd: Date?, job: ArgentJob, now: Date, calendar: Calendar) {
+            let weekStart: Date = PayRules.weekStart(of: session.start, calendar: calendar)
+            let interval: DateInterval = DateInterval(start: weekStart, end: ArgentPeriod.addDays(14, to: weekStart, calendar: calendar))
+            self.interval = interval
+            others = job.sessions.filter { $0.id != session.id && $0.start < interval.end && ($0.end ?? now) > weekStart }
+            counted = PaySessionInput(id: session.id, start: session.start, end: end, chosenStart: chosenStart, chosenEnd: chosenEnd,
+                                      isConfirmed: true, unpaid: session.unpaid)
+        }
+
+        func estimates(job: ArgentJob, config: ArgentConfig, base: CalculationBase, now: Date, calendar: Calendar) -> (without: ArgentEstimate, with: ArgentEstimate) {
+            func estimate(_ sessions: [PaySessionInput]) -> ArgentEstimate {
+                return ArgentEstimate.compute(sessions: sessions, rates: job.rates, config: config, base: base, interval: interval,
+                                              periodicPremiums: false, now: now, calendar: calendar)
+            }
+            return (without: estimate(others), with: estimate(others + [counted]))
+        }
+    }
+}
+
+/// Une part du net d'une session : « Dimanche +25 % », 19,77 €.
+struct SessionPayExtra: Equatable, Identifiable {
+    enum Reason: String, CaseIterable {
+        case holiday, sunday, night, overtime, several, premium
+
+        var title: String {
+            switch self {
+            case .holiday: return "Jour férié"
+            case .sunday: return "Dimanche"
+            case .night: return "Nuit"
+            case .overtime: return "Heures en plus"
+            case .several: return "Majorations"
+            case .premium: return "Primes"
+            }
+        }
+    }
+
+    let reason: Reason
+    /// Nil quand plusieurs taux se suivent.
+    let percent: Decimal?
+    let netCents: Int
+
+    var id: String { return reason.rawValue }
 }

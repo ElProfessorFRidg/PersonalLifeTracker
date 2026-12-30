@@ -79,6 +79,56 @@ final class SessionChoiceRulesTests: XCTestCase {
         XCTAssertNil(net(id, job))
     }
 
+    // MARK: Ce que le net contient en plus
+
+    /// 6 h à 14 h un dimanche payé 25 % de plus au SMIC : 98,83 € dont 19,77 € de dimanche.
+    func testTheNetSaysWhatItContains() {
+        let sunday: Date = nov16(0, 0).addingTimeInterval(-86_400)
+        func at(_ day: Date, _ hour: Double) -> Date { return day.addingTimeInterval(hour * 3600) }
+        let id: UUID = UUID()
+        var job: ArgentJob = ArgentJob()
+        job.rates = [PayRateEntry(effectiveDate: at(sunday, -240), hourlyGross: Decimal(1251) / 100)]
+        job.sessions = [PaySessionInput(id: id, start: at(sunday, 6), end: at(sunday, 14))]
+        var config: ArgentConfig = ArgentConfig()
+        config.rules.sunday = PackPercentRule(percent: 25, source: "")
+        func net() -> Int? {
+            return SessionPayRules.netCents(sessionID: id, chosenStart: nil, chosenEnd: nil, job: job, config: config, base: .fullHours, now: nov17(20, 0), calendar: cal)
+        }
+        func extras() -> [SessionPayExtra]? {
+            return SessionPayRules.extras(sessionID: id, chosenStart: nil, chosenEnd: nil, job: job, config: config, base: .fullHours, now: nov17(20, 0), calendar: cal)
+        }
+        XCTAssertEqual(net(), 9883)
+        XCTAssertEqual(extras(), [SessionPayExtra(reason: .sunday, percent: 25, netCents: 1977)])
+
+        // Sans règle du dimanche : rien n'est ajouté, et ça se dit.
+        config.rules.sunday = nil
+        XCTAssertEqual(extras(), [])
+        XCTAssertEqual(SessionPayRules.missing(start: at(sunday, 6), end: at(sunday, 14), rules: config.rules, calendar: cal), [.sunday])
+
+        // Le même montant quand la semaine était déjà pleine : ce sont les heures en plus.
+        config.rules.overtime = PackOvertimeRule(weeklyThresholdMinutes: 600, bands: [PackOvertimeBand(overMinutes: nil, percent: 25)], source: "")
+        job.sessions.append(PaySessionInput(start: at(sunday, -48 + 8), end: at(sunday, -48 + 18)))
+        XCTAssertEqual(net(), 9883)
+        XCTAssertEqual(extras(), [SessionPayExtra(reason: .overtime, percent: 25, netCents: 1977)])
+
+        // Dimanche à 10 % et heure en plus à 25 % : c'est la plus haute qui donne le montant.
+        config.rules.sunday = PackPercentRule(percent: 10, source: "")
+        XCTAssertEqual(extras()?.map { $0.reason }, [.overtime])
+        job.rates = []
+        XCTAssertNil(extras())
+    }
+
+    func testNightIsOnlyMissingWhenYouWorkedAtNight() {
+        let rules: ConventionRules = ConventionRules()
+        XCTAssertEqual(SessionPayRules.missing(start: nov16(6, 0), end: nov16(14, 0), rules: rules, calendar: cal), [])
+        XCTAssertEqual(SessionPayRules.missing(start: nov16(14, 0), end: nov16(22, 0), rules: rules, calendar: cal), [.night])
+        let known: ConventionRules = ConventionRules(night: PackNightRule(startMinute: 1260, endMinute: 360, percent: 0, source: ""))
+        XCTAssertEqual(SessionPayRules.missing(start: nov16(14, 0), end: nov16(22, 0), rules: known, calendar: cal), [])
+        // Le 11 novembre.
+        XCTAssertEqual(SessionPayRules.missing(start: nov16(9, 0).addingTimeInterval(-5 * 86_400), end: nov16(12, 0).addingTimeInterval(-5 * 86_400),
+                                               rules: rules, calendar: cal), [.holiday])
+    }
+
     // MARK: Heures du planning
 
     private func planned(_ from: Date, _ to: Date) -> ShiftFact { return ShiftFact(start: from, end: to) }
