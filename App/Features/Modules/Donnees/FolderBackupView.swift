@@ -52,15 +52,16 @@ struct FolderBackupView: View {
             }
             if hasFolder { filesSection }
             folderSection
+            SnapshotsSection().id("undo_safety")
             DOMention(text: "Fichier non chiffré",
-                      detail: "Lieux, heures, contrats, notes et réglages y sont lisibles. Une copie par jour, quand tu quittes l'app. Les \(FolderBackupRules.keepRecent) dernières sont gardées, puis une par mois.")
+                      detail: "Pas de synchro iCloud : dans iCloud Drive, iOS envoie le fichier de son côté. Lieux, heures, contrats, notes et réglages y sont lisibles. Une copie par jour, quand tu quittes l'app. Les \(FolderBackupRules.keepRecent) dernières sont gardées, puis une par mois.")
         } bar: {
             if hasFolder {
                 Button(isBusy ? "En cours..." : "Sauvegarder maintenant") { saveNow() }
                     .buttonStyle(.pltPrimary)
                     .disabled(isBusy)
             } else {
-                Button("Choisir un dossier") { open(.folder) }
+                Button("Choisir un dossier iCloud Drive") { open(.folder) }
                     .buttonStyle(.pltPrimary)
             }
         }
@@ -104,10 +105,10 @@ struct FolderBackupView: View {
     private var filesSection: some View {
         if !files.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                PLTSectionHeader(title: "Restaurer")
+                PLTSectionHeader(title: "Dans ton dossier")
                 PLTListGroup {
                     ForEach(files) { (file: FolderBackupFile) in
-                        PLTRow(symbol: "doc.text", title: InstantanesView.dateText(file.date), showsChevron: true,
+                        PLTRow(symbol: "doc.text", title: SnapshotsSection.dateText(file.date), showsChevron: true,
                                showsSeparator: file.id != files.last?.id, action: { load(file) })
                     }
                 }
@@ -199,7 +200,7 @@ struct FolderBackupView: View {
     private func load(_ file: FolderBackupFile) {
         errorMessage = nil
         doneMessage = nil
-        read(title: "Sauvegarde du \(InstantanesView.dateText(file.date))") { () throws -> Data in try FolderBackupService.read(file) }
+        read(title: "Sauvegarde du \(SnapshotsSection.dateText(file.date))") { () throws -> Data in try FolderBackupService.read(file) }
     }
 
     private func read(title: String, _ source: @escaping @Sendable () throws -> Data) {
@@ -273,40 +274,5 @@ private struct BackupPreviewSheet: View {
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
         }
-    }
-}
-
-/// Écran `icloud` : pourquoi pas de synchro iCloud, et ce qui marche à la place.
-struct ICloudView: View {
-    @Environment(ModuleStore.self) private var modules
-    @AppStorage(FolderBackupService.folderNameKey) private var folderName: String = ""
-    @AppStorage(FolderBackupService.lastSuccessKey) private var lastSuccess: Double = 0
-
-    var body: some View {
-        PLTHeroScreen(title: "iCloud") {
-            PaperFolder(isSafe: !folderName.isEmpty && lastSuccess > 0)
-            ToolHeadline(status)
-        } content: {
-            PLTListGroup {
-                NavigationLink {
-                    FolderBackupView()
-                } label: {
-                    PLTRow(symbol: "folder.fill", title: folderName.isEmpty ? "Choisir un dossier iCloud Drive" : "Gérer la sauvegarde",
-                           value: folderName.isEmpty ? nil : folderName, showsChevron: true, showsSeparator: false)
-                }
-                .buttonStyle(.pltRow)
-            }
-            if !modules.isActive("folder_backup") {
-                PLTBanner(kind: .warning, title: "La copie automatique est coupée",
-                          actionTitle: "L'activer", action: { modules.setEnabled("folder_backup", true) })
-            }
-            DOMention(text: "Pas de synchro : une copie par jour", detail: "iOS envoie le fichier dans ton iCloud Drive : je ne vois pas quand il arrive.")
-        }
-    }
-
-    private var status: String {
-        if folderName.isEmpty { return "Pas encore de copie" }
-        if lastSuccess <= 0 { return "Dossier choisi, première copie à venir" }
-        return "Dernière copie : \(FolderBackupRules.age(Date(timeIntervalSince1970: lastSuccess), now: Date(), calendar: Calendar.current))"
     }
 }

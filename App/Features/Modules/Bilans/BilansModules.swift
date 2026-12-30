@@ -32,7 +32,6 @@ enum BilansModules: ModuleGroup {
         case "resolutions": return AnyView(ResolutionsView())
         case "weekend_preview": return AnyView(BLWeekendView())
         case "weekly_balance": return AnyView(BLBalanceView())
-        case "return_recap": return AnyView(BLReturnView())
         case "holiday_outlook": return AnyView(BLHolidayView())
         case "day_replay": return AnyView(BLReplayView())
         case "search": return AnyView(BLSearchView())

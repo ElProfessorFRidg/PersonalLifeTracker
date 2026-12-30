@@ -84,7 +84,7 @@ struct BLSearchView: View {
     }
 
     private func modules() -> [BLSearchItem] {
-        return ModuleRegistry.all.filter { !$0.isMandatory && moduleStore.isActive($0.id) }.map { (m: ModuleDefinition) -> BLSearchItem in
+        return ModuleCatalog.optionalModules().filter { moduleStore.isActive($0.id) }.map { (m: ModuleDefinition) -> BLSearchItem in
             return BLSearchItem(id: "m-\(m.id)", kind: .module(m.id), title: m.title, subtitle: m.summary, extra: "outil")
         }
     }

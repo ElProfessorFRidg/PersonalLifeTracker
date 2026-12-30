@@ -117,6 +117,8 @@ enum ModuleCatalog {
         let foldedTitle: String
         let keywords: [String]
         let all: [String]
+        /// Les noms des fonctions qu'elle contient maintenant.
+        let formerTitles: [String]
         /// Titre et mots associés, sans leur « s » final.
         let exact: Set<String>
 
@@ -124,8 +126,10 @@ enum ModuleCatalog {
             title = module.title
             summary = module.summary
             foldedTitle = ModuleCatalog.normalize(module.title)
-            keywords = SearchWords.split(ModuleKeywords.words(for: module.id))
-            all = SearchWords.split("\(module.title) \(module.summary)") + keywords
+            let inside = ToolMerges.words(of: module.id)
+            formerTitles = inside.titles.map { ModuleCatalog.normalize($0) }
+            keywords = SearchWords.split(([ModuleKeywords.words(for: module.id)] + inside.titles + inside.keywords).joined(separator: " "))
+            all = SearchWords.split("\(module.title) \(module.summary) " + inside.summaries.joined(separator: " ")) + keywords
             exact = Set((SearchWords.split(module.title) + keywords).map { ModuleCatalog.plain($0) })
         }
     }
@@ -170,6 +174,8 @@ enum ModuleCatalog {
         func rank(_ module: ModuleDefinition) -> Int {
             let known: Words = words(module)
             let title: String = known.foldedTitle
+            // Le nom d'une fonction devenue une partie de celle-ci vaut un titre.
+            if known.formerTitles.contains(where: { $0 == wanted }) { return 0 }
             if title.hasPrefix(wanted), title.dropFirst(wanted.count).first?.isLetter != true { return 0 }
             // Le mot entier d'abord : « cours » n'est pas « courses », « caf » n'est pas « café ».
             if typed.allSatisfy({ (parts: [String]) -> Bool in parts.allSatisfy { known.exact.contains(plain($0)) } }) { return 1 }
@@ -183,9 +189,9 @@ enum ModuleCatalog {
         return (0...5).flatMap { (level: Int) -> [ModuleDefinition] in levels.filter { $0.level == level }.map { $0.module } }
     }
 
-    /// Modules optionnels (le noyau est affiché à part).
+    /// Modules optionnels (le noyau est affiché à part), sans ceux qui sont une partie d'un autre.
     static func optionalModules(registry: [ModuleDefinition] = ModuleRegistry.all) -> [ModuleDefinition] {
-        return registry.filter { !$0.isMandatory }
+        return registry.filter { !$0.isMandatory && !ToolMerges.isPart($0.id) }
     }
 
     /// Groupes par thème, dans l'ordre de `themeOrder`, sans groupe vide. Chaque module optionnel
@@ -223,7 +229,7 @@ enum ModuleCatalog {
             ? ModuleRules.missingRequirements(for: id, enabled: enabled, registry: registry)
             : ModuleRules.activeDependents(of: id, enabled: enabled, registry: registry)
         if ids.isEmpty { return nil }
-        let others: [ModuleDefinition] = registry.filter { ids.contains($0.id) && !$0.isMandatory }
+        let others: [ModuleDefinition] = registry.filter { ids.contains($0.id) && !$0.isMandatory && !ToolMerges.isPart($0.id) }
         if others.isEmpty { return nil }
         return ModuleChangeRequest(moduleID: id, turnOn: turnOn, others: others)
     }

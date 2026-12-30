@@ -30,8 +30,9 @@ enum ToolDoors {
 
     /// Les mots qui trouvent une fonction dans la recherche de l'iPhone.
     static func words(for module: ModuleDefinition) -> [String] {
-        let own: [String] = SearchWords.split(module.title).filter { $0.count > 2 }
-        let more: [String] = (ModuleKeywords.byID[module.id] ?? "").split(separator: " ").map { String($0) }
+        let inside = ToolMerges.words(of: module.id)
+        let own: [String] = SearchWords.split(([module.title] + inside.titles).joined(separator: " ")).filter { $0.count > 2 }
+        let more: [String] = ([ModuleKeywords.words(for: module.id)] + inside.keywords).joined(separator: " ").split(separator: " ").map { String($0) }
         var seen: Set<String> = []
         return (own + more).filter { seen.insert($0).inserted }
     }

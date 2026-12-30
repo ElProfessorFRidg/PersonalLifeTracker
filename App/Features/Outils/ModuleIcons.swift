@@ -126,7 +126,7 @@ enum ModuleIcons {
         "data_trust": ("checkmark.shield.fill", "Fiabilité"),
         "reliability_center": ("cross.case.fill", "Centre de fiabilité"),
         "break_in": ("leaf.fill", "Rodage"),
-        "folder_backup": ("folder.fill", "Sauvegarde auto"),
+        "folder_backup": ("folder.fill", "Sauvegarde"),
         "privacy_shield": ("eye.slash.fill", "Confidentialité"),
         "biometric_lock": ("faceid", "Verrouillage"),
         "icloud": ("icloud.fill", "iCloud"),

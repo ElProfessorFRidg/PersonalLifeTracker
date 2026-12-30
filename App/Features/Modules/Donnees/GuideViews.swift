@@ -76,13 +76,14 @@ private struct GuideStep: Identifiable {
     let text: String
 }
 
-/// Écrans `nfc` et `backup_signals` : créer l'automatisation dans Raccourcis, pas à pas.
+/// Écran `backup_signals`, tag NFC compris : créer l'automatisation dans Raccourcis, pas à pas.
 struct SignalsGuideView: View {
     private enum Signal: String, CaseIterable, Identifiable {
         case wifi
         case carplay
         case charger
         case bluetooth
+        case tag
 
         var id: String { return rawValue }
 
@@ -92,6 +93,7 @@ struct SignalsGuideView: View {
             case .carplay: return "CarPlay"
             case .charger: return "Chargeur"
             case .bluetooth: return "Bluetooth"
+            case .tag: return "Tag NFC"
             }
         }
 
@@ -102,6 +104,7 @@ struct SignalsGuideView: View {
             case .carplay: return "Choisis « CarPlay », et coche la déconnexion : tu viens de te garer."
             case .charger: return "Choisis « Chargeur », et coche le branchement. Utile seulement si tu ne charges ton téléphone qu'au taf."
             case .bluetooth: return "Choisis « Bluetooth », puis un appareil qui reste au taf."
+            case .tag: return "Choisis « NFC », touche « Scanner », approche le tag et donne-lui un nom."
             }
         }
 
@@ -111,26 +114,25 @@ struct SignalsGuideView: View {
             case .carplay: return "Refais pareil en cochant la connexion à CarPlay, avec l'action « Signal de départ »."
             case .charger: return "Refais pareil en cochant le débranchement, avec l'action « Signal de départ »."
             case .bluetooth: return "Refais pareil avec la déconnexion si iOS la propose, avec l'action « Signal de départ ». Sinon, laisse le GPS noter ton départ."
+            case .tag: return "Colle le tag à l'entrée ou dans ton casier : un passage pour l'arrivée, le suivant pour le départ."
             }
         }
     }
 
-    let isNFC: Bool
     @Environment(\.palette) private var palette
     @Environment(\.openURL) private var openURL
-    @State private var signal: Signal = .wifi
+    @State private var signal: Signal
 
-    init(isNFC: Bool) {
-        self.isNFC = isNFC
+    init(isTag: Bool = false) {
+        _signal = State(initialValue: isTag ? .tag : .wifi)
     }
 
     var body: some View {
-        PLTHeroScreen(title: isNFC ? "Tag NFC" : "Signaux de secours") {
-            if !isNFC {
-                Picker("Signal", selection: $signal) {
-                    ForEach(Signal.allCases) { (s: Signal) in Text(s.title).tag(s) }
+        PLTHeroScreen(title: "Signaux de secours") {
+            DOFlowLayout {
+                ForEach(Signal.allCases) { (s: Signal) in
+                    DOPill(title: s.title, isOn: s == signal) { withAnimation(.snappy) { signal = s } }
                 }
-                .pickerStyle(.segmented)
             }
             PLTHeroFigure("\(steps.count)", suffix: "étapes dans Raccourcis")
         } content: {
@@ -147,14 +149,9 @@ struct SignalsGuideView: View {
     private var steps: [GuideStep] {
         let first: String = "Dans Raccourcis, ouvre « Automatisation » et touche +."
         let run: String = "Choisis « Exécuter immédiatement » pour ne rien avoir à confirmer."
-        let texts: [String]
-        if isNFC {
-            texts = [first, "Choisis « NFC », touche « Scanner », approche le tag et donne-lui un nom.", run,
-                     "Cherche « Life Tracker » et prends l'action « Pointer (arrivée ou départ) ».",
-                     "Colle le tag à l'entrée ou dans ton casier : un passage pour l'arrivée, le suivant pour le départ."]
-        } else {
-            texts = [first, signal.arrival, run, "Cherche « Life Tracker » et prends l'action « Signal d'arrivée ». Écris « \(signal.title) » dans le nom du signal.", signal.departure]
-        }
+        let action: String = signal == .tag ? "Cherche « Life Tracker » et prends l'action « Pointer (arrivée ou départ) »."
+            : "Cherche « Life Tracker » et prends l'action « Signal d'arrivée ». Écris « \(signal.title) » dans le nom du signal."
+        let texts: [String] = [first, signal.arrival, run, action, signal.departure]
         return texts.enumerated().map { GuideStep(id: $0.offset + 1, text: $0.element) }
     }
 

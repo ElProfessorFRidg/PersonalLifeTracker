@@ -10,7 +10,6 @@ enum AppPage: String, CaseIterable, Identifiable {
     case shareWeek
     case places
     case diagnostic
-    case snapshots
     case backup
 
     var id: String { return rawValue }
@@ -30,7 +29,6 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .shareWeek: return "Partager la semaine"
         case .places: return "Lieux"
         case .diagnostic: return "Diagnostic de la détection"
-        case .snapshots: return "Instantanés"
         case .backup: return "Sauvegarde et import"
         }
     }
@@ -45,7 +43,6 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .shareWeek: return "square.and.arrow.up"
         case .places: return "mappin"
         case .diagnostic: return "stethoscope"
-        case .snapshots: return "clock.arrow.circlepath"
         case .backup: return "square.and.arrow.down"
         }
     }
@@ -60,8 +57,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .shareWeek: return "envoyer planning horaires affiche image famille amis"
         case .places: return "adresse domicile maison travail ecole lycee carte rayon zone ajouter"
         case .diagnostic: return "bug probleme marche pas gps localisation batterie"
-        case .snapshots: return "restaurer annuler retour erreur"
-        case .backup: return "backup restaurer telephone transfert importer dossier fichiers excel csv"
+        case .backup: return "instantanes instantane annuler retour erreur backup restaurer telephone transfert importer dossier fichiers excel csv"
         }
     }
 

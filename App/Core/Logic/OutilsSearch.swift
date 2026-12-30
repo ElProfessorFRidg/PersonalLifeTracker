@@ -15,18 +15,40 @@ enum OutilsSearch {
     }
 }
 
+/// Favoris de l'onglet Outils, gardés sur le téléphone.
+enum PinnedTools {
+    static let key: String = "plt.tools.pinned"
+    /// Favoris de départ, tant que l'utilisateur n'a rien changé.
+    static let defaultRaw: String = "pay,contract_hours,school_timetable,availability_planner"
+
+    static func decode(_ raw: String) -> [String] {
+        return ToolMerges.hosts(of: raw.split(separator: ",").map { String($0) })
+    }
+
+    /// Ajoute en fin de liste ou retire. Pur.
+    static func toggled(_ id: String, in raw: String) -> String {
+        var ids: [String] = decode(raw)
+        if let index = ids.firstIndex(of: id) {
+            ids.remove(at: index)
+        } else {
+            ids.append(id)
+        }
+        return ids.joined(separator: ",")
+    }
+}
+
 /// Dernières fonctions ouvertes, la plus récente d'abord, gardées sur le téléphone.
 enum RecentTools {
     static let key: String = "plt.tools.recent"
     static let limit: Int = 8
 
     static func decode(_ raw: String) -> [String] {
-        return raw.split(separator: ",").map { String($0) }
+        return ToolMerges.hosts(of: raw.split(separator: ",").map { String($0) })
     }
 
     /// `id` passe en tête, sans doublon. Pur.
     static func added(_ id: String, to raw: String) -> String {
-        let ids: [String] = [id] + decode(raw).filter { $0 != id }
+        let ids: [String] = ToolMerges.hosts(of: [id] + decode(raw))
         return ids.prefix(limit).joined(separator: ",")
     }
 

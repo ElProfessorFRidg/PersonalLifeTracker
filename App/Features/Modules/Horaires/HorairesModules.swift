@@ -23,9 +23,7 @@ enum HorairesModules: ModuleGroup {
         case "schedule_rotation": return AnyView(HorRotationView())
         case "planning_diff": return AnyView(HorDiffView())
         case "notice_check": return AnyView(HorNoticeView())
-        case "end_prediction": return AnyView(HorEndView())
         case "load_forecast": return AnyView(HorLoadView())
-        case "low_period_alert": return AnyView(HorLowView())
         default: return nil
         }
     }

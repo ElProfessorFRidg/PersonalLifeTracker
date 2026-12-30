@@ -47,7 +47,7 @@ enum ToolSpots {
     /// Fonctions qui sonnent, coupent le suivi ou changent un calcul : un interrupteur, jamais d'activation parce qu'on a ouvert l'écran.
     static let switched: Set<String> = [
         "morning_brief", "end_of_day_countdown", "departure_checklist", "badge_reminder", "vacation_prep", "travel_departure", "short_night",
-        "weekend_preview", "holiday_outlook", "wake_alarm", "send_hours_reminder", "rest_alert", "exam_mode", "vacation_mode", "breaks",
-        "pay_period", "multi_employer", "biometric_lock", "nfc", "backup_signals", "tamper_log", "parcoursup", "job_hunt", "big_day", "homework", "driving_licence", "appointments", "todos", "subscriptions"
+        "weekend_preview", "holiday_outlook", "wake_alarm", "rest_alert", "exam_mode", "vacation_mode", "breaks",
+        "pay_period", "multi_employer", "biometric_lock", "backup_signals", "parcoursup", "job_hunt", "big_day", "homework", "driving_licence", "appointments", "todos", "subscriptions"
     ]
 }

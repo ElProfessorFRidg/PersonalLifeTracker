@@ -92,6 +92,7 @@ private struct BLShareHoursPage: View {
                         Button { copy(typed ?? ready.text) } label: { Label("Copier", systemImage: "doc.on.doc") }
                     }
             }
+            SendHoursReminderCard().id("send_hours_reminder")
         } bar: {
             send(typed ?? ready.text).disabled(ready.isEmpty)
         }

@@ -30,14 +30,13 @@ enum EcoleModules: ModuleGroup {
     static func screen(for id: String) -> AnyView? {
         switch id {
         case "school_calendar": return AnyView(CalendrierScolaireView())
-        case "exam_mode": return AnyView(ExamModeView())
+        case "exam_mode", "exam_budget": return AnyView(ExamModeView())
         case "study_slots": return AnyView(CreneauxRevisionView())
         case "short_night": return AnyView(NuitCourteView())
         case "notes": return AnyView(NotesView())
         case "breaks": return AnyView(PausesView())
         case "travel_departure": return AnyView(TrajetView())
         case "school_timetable": return AnyView(SchoolTimetableView())
-        case "exam_budget": return AnyView(ExamBudgetView())
         case "class_work_tradeoff": return AnyView(ClassWorkView())
         case "bac_grade": return AnyView(BacGradeView())
         case "parcoursup": return AnyView(ParcoursupView())

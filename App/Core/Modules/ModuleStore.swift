@@ -9,6 +9,9 @@ final class ModuleStore {
     /// Identifiants du registre connus lors de la dernière sauvegarde : sert à repérer les modules arrivés depuis (mise à jour de l'app).
     static let seenKey: String = "plt.modules.seen"
 
+    /// Fonctions déjà reprises par celle qui les contient.
+    static let mergedKey: String = "plt.modules.merged"
+
     @ObservationIgnored private let defaults: UserDefaults
 
     /// Identifiants activés par l'utilisateur (noyau toujours inclus). Passe par `setEnabled` pour respecter les dépendances.
@@ -16,13 +19,27 @@ final class ModuleStore {
 
     init(defaults: UserDefaults = UserDefaults.standard) {
         self.defaults = defaults
-        self.enabledIDs = ModuleStore.storedIDs(in: defaults)
+        let merged: Set<String> = Set(defaults.stringArray(forKey: ModuleStore.mergedKey) ?? [])
+        let carried = ToolMerges.carried(ModuleStore.rawIDs(in: defaults), done: merged)
+        for id in carried.turnedOn { ModuleStore.quieten(id, in: defaults) }
+        self.enabledIDs = ToolMerges.settled(carried.ids)
         // Seulement après une mise à jour : une écriture à chaque création redessine sans fin les écrans qui lisent un réglage.
         if defaults.array(forKey: ModuleStore.defaultsKey) != nil { save() }
     }
 
     /// Ce qui est activé d'après les réglages enregistrés, nouveautés comprises. Lecture seule.
-    private static func storedIDs(in defaults: UserDefaults) -> Set<String> {
+    private static func storedIDs(in defaults: UserDefaults) -> Set<String> { return ToolMerges.settled(rawIDs(in: defaults)) }
+
+    /// Une fonction allumée parce qu'elle en contient une autre ne se met pas à sonner ni à couper le suivi.
+    private static func quieten(_ id: String, in defaults: UserDefaults) {
+        switch id {
+        case "end_of_day_countdown": defaults.set("", forKey: "plt.end_of_day_countdown.thresholds")
+        case "vacation_mode": VacationPauseStore(defaults: defaults).save(nil)
+        default: break
+        }
+    }
+
+    private static func rawIDs(in defaults: UserDefaults) -> Set<String> {
         guard let stored = defaults.array(forKey: ModuleStore.defaultsKey) as? [String] else { return ModuleRegistry.defaultEnabledIDs }
         let known = Set(ModuleRegistry.all.map { $0.id })
         let seen: Set<String>? = (defaults.array(forKey: ModuleStore.seenKey) as? [String]).map { Set($0) }
@@ -71,7 +88,8 @@ final class ModuleStore {
 
     /// Active ou désactive un module en appliquant les dépendances (active les exigences, désactive les dépendants).
     /// Le noyau ne change jamais. Pour prévenir l'utilisateur avant, utilise ModuleRules.missingRequirements / activeDependents.
-    func setEnabled(_ id: String, _ on: Bool) {
+    func setEnabled(_ asked: String, _ on: Bool) {
+        let id: String = ToolMerges.switched(asked)
         let next: Set<String> = on
             ? ModuleRules.enabling(id, in: enabledIDs)
             : ModuleRules.disabling(id, in: enabledIDs)
@@ -108,7 +126,7 @@ final class ModuleStore {
     }
 
     private func apply(_ ids: Set<String>) {
-        enabledIDs = ids.union(ModuleRegistry.mandatoryIDs)
+        enabledIDs = ToolMerges.settled(ids.union(ModuleRegistry.mandatoryIDs))
         save()
     }
 
@@ -116,6 +134,8 @@ final class ModuleStore {
     private func save() {
         let enabled: [String] = enabledIDs.sorted()
         let known: [String] = ModuleRegistry.all.map { $0.id }.sorted()
+        let parts: [String] = ToolMerges.hosts.keys.sorted()
+        if defaults.stringArray(forKey: ModuleStore.mergedKey) != parts { defaults.set(parts, forKey: ModuleStore.mergedKey) }
         if defaults.stringArray(forKey: ModuleStore.defaultsKey) != enabled { defaults.set(enabled, forKey: ModuleStore.defaultsKey) }
         if defaults.stringArray(forKey: ModuleStore.seenKey) != known { defaults.set(known, forKey: ModuleStore.seenKey) }
     }

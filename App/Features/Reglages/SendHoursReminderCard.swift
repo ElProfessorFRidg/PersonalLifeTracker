@@ -1,12 +1,9 @@
 import SwiftUI
 
-/// Réglage du rappel mensuel d'envoi des heures (affiché dans Réglages quand le module send_hours_reminder est actif).
+/// Rappel mensuel d'envoi des heures, dans Partager mes heures.
 struct SendHoursReminderCard: View {
     @Environment(\.palette) private var palette
-
-    /// Dans l'écran de la fonction, le titre et la prochaine date sont déjà en tête.
-    var isCompact: Bool = false
-    var onChange: () -> Void = {}
+    @Environment(ModuleStore.self) private var modules
 
     @State private var current: SendHoursReminderSettings = SendHoursReminderScheduler().settings
 
@@ -47,54 +44,50 @@ struct SendHoursReminderCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            if !isCompact { PLTSectionHeader(title: "Rappel d'envoi des heures") }
-            NotificationAccessBanner(title: "Le rappel ne sonnera pas", onGranted: { reschedule() })
+            if isOn { NotificationAccessBanner(title: "Le rappel ne sonnera pas", onGranted: { reschedule() }) }
             PLTCard {
-                PLTPickerRow("Jour", selection: dayBinding) {
-                    Text("Dernier jour du mois").tag(0)
-                    ForEach(dayChoices, id: \.self) { (day: Int) in
-                        Text(day == 1 ? "Le 1er" : "Le \(day)").tag(day)
-                    }
-                }
-                DatePicker("Heure", selection: timeBinding, displayedComponents: [.hourAndMinute])
+                Toggle("Me le rappeler chaque mois", isOn: Binding<Bool>(get: { isOn }, set: { turn($0) }))
                     .frame(minHeight: 44)
-                if !isCompact {
-                    Text(nextText)
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(palette.textSecondary)
-                        .frame(minHeight: 44, alignment: .leading)
-                }
+                if isOn { choices }
             }
         }
-        .task { await SendHoursReminderScheduler().reschedule(enabled: true) }
+        .task { if isOn { await SendHoursReminderScheduler().reschedule(enabled: true) } }
+    }
+
+    private var isOn: Bool { return modules.isActive("send_hours_reminder") }
+
+    private func turn(_ on: Bool) {
+        withAnimation(.snappy) { modules.setEnabled("send_hours_reminder", on) }
+        guard on else { return }
+        Task {
+            // Déjà acceptées ou refusées : la fenêtre d'iOS ne s'ouvre plus, le bandeau prend le relais.
+            if await NotificationGate.status() == .notDetermined { _ = await NotificationGate.repair() }
+            reschedule()
+        }
+    }
+
+    @ViewBuilder
+    private var choices: some View {
+        PLTPickerRow("Jour", selection: dayBinding) {
+            Text("Dernier jour du mois").tag(0)
+            ForEach(dayChoices, id: \.self) { (day: Int) in
+                Text(day == 1 ? "Le 1er" : "Le \(day)").tag(day)
+            }
+        }
+        DatePicker("Heure", selection: timeBinding, displayedComponents: [.hourAndMinute])
+            .frame(minHeight: 44)
+        Text(nextText)
+            .font(.subheadline.monospacedDigit())
+            .foregroundStyle(palette.textSecondary)
+            .frame(minHeight: 44, alignment: .leading)
     }
 
     private func commit() {
         SendHoursReminderScheduler().save(current)
-        onChange()
         reschedule()
     }
 
     private func reschedule() {
         Task { await SendHoursReminderScheduler().reschedule(enabled: true) }
-    }
-}
-
-/// Écran du rappel : la prochaine date en grand, le jour et l'heure dessous.
-struct SendHoursReminderScreen: View {
-    @State private var next: Date? = SendHoursReminderScreen.nextDate()
-
-    private static func nextDate() -> Date? {
-        return SendHoursReminderRules.nextFireDate(after: Date(), settings: SendHoursReminderScheduler().settings, calendar: Calendar.current)
-    }
-
-    var body: some View {
-        FonctionPage(title: "Rappel d'envoi des heures", hero: {
-            ReponseHero(label: "Prochain rappel",
-                        value: next.map { DonneesText.ordinal(HoursSummaryText.dayLabel($0, calendar: Calendar.current)) } ?? "Aucun",
-                        note: next.map { "à " + Formatting.clock($0, calendar: Calendar.current) })
-        }, content: {
-            SendHoursReminderCard(isCompact: true, onChange: { next = SendHoursReminderScreen.nextDate() })
-        })
     }
 }

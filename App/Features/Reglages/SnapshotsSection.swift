@@ -1,12 +1,12 @@
 import SwiftUI
 import SwiftData
 
-/// Écran `instantanes` : copies locales quotidiennes de tes lieux et sessions, restauration en deux étapes.
-/// Écran poussé (pas de NavigationStack propre).
-struct InstantanesView: View {
+/// Les copies gardées sur l'iPhone, dans Sauvegarde : une par jour, restauration en deux étapes.
+struct SnapshotsSection: View {
     @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    @Environment(ModuleStore.self) private var modules
     @Query private var places: [Place]
     @Query private var sessions: [WorkSession]
 
@@ -14,19 +14,31 @@ struct InstantanesView: View {
     @State private var restoreCandidate: SnapshotInfo? = nil
     @State private var deleteCandidate: SnapshotInfo? = nil
     @State private var errorMessage: String? = nil
+    @State private var showsAll: Bool = false
 
     private let store: SnapshotStore = SnapshotStore(directory: SnapshotStore.defaultDirectory())
 
     var body: some View {
-        PLTScreen(title: "Instantanés") {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Sur cet iPhone", actionTitle: "Copier maintenant", action: { createNow() })
             if let message = errorMessage {
                 PLTBanner(kind: .error, title: "Ça n'a pas marché", message: message)
             }
-            if !snapshots.isEmpty {
-                Button("Créer un instantané") { createNow() }
-                    .buttonStyle(.pltPrimary)
+            PLTListGroup {
+                Toggle("Une copie par jour", isOn: Binding<Bool>(get: { modules.isActive("undo_safety") }, set: { modules.setEnabled("undo_safety", $0) }))
+                    .frame(minHeight: 44)
+                    .padding(.horizontal, Theme.Spacing.m)
+                    .padding(.vertical, Theme.Spacing.xs)
+                ForEach(shown) { (info: SnapshotInfo) in snapshotRow(info) }
+                if snapshots.count > shown.count {
+                    PLTRow(title: "Voir les \(snapshots.count) copies", showsSeparator: false, action: { withAnimation(.snappy) { showsAll = true } })
+                }
             }
-            listSection
+            if !snapshots.isEmpty {
+                Text("\(SnapshotsSection.sizeText(totalBytes)), gardées \(SnapshotPlan.defaultRetentionDays) jours")
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
+            }
         }
         .onAppear { reload() }
         .sheet(item: $restoreCandidate) { (info: SnapshotInfo) in
@@ -35,11 +47,11 @@ struct InstantanesView: View {
                                 currentSessions: sessions.count,
                                 onConfirm: { restore(info) })
         }
-        .confirmationDialog("Supprimer cet instantané ?",
+        .confirmationDialog("Supprimer cette copie ?",
                             isPresented: deleteDialogBinding,
                             titleVisibility: .visible,
                             presenting: deleteCandidate) { (info: SnapshotInfo) in
-            Button("Supprimer l'instantané", role: .destructive) { remove(info) }
+            Button("Supprimer la copie", role: .destructive) { remove(info) }
             Button("Annuler", role: .cancel) { }
         } message: { (info: SnapshotInfo) in
             Text("Tes lieux et tes sessions ne bougent pas.")
@@ -56,25 +68,8 @@ struct InstantanesView: View {
 
     // MARK: Contenu
 
-    @ViewBuilder
-    private var listSection: some View {
-        if snapshots.isEmpty {
-            PLTEmptyState(symbol: "clock.arrow.circlepath",
-                          title: "Pas encore d'instantané", actionTitle: "Créer un instantané") { createNow() }
-        } else {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                PLTSectionHeader(title: "Tes instantanés")
-                PLTListGroup {
-                    ForEach(snapshots) { (info: SnapshotInfo) in
-                        snapshotRow(info)
-                    }
-                }
-                Text("\(InstantanesView.sizeText(totalBytes)) sur cet iPhone, gardés \(SnapshotPlan.defaultRetentionDays) jours.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.textSecondary)
-            }
-        }
-    }
+    /// Les dernières d'abord : la liste entière prendrait tout l'écran.
+    private var shown: [SnapshotInfo] { return showsAll ? snapshots : Array(snapshots.prefix(3)) }
 
     private var totalBytes: Int {
         var total: Int = 0
@@ -83,9 +78,9 @@ struct InstantanesView: View {
     }
 
     private func snapshotRow(_ info: SnapshotInfo) -> some View {
-        let size: String = InstantanesView.sizeText(info.byteSize)
+        let size: String = SnapshotsSection.sizeText(info.byteSize)
         let content: String = SnapshotFormat.summary(places: info.placeCount, sessions: info.sessionCount)
-        return DOMenuRow(title: InstantanesView.dateText(info.createdAt), subtitle: "\(content), \(size)") {
+        return DOMenuRow(title: SnapshotsSection.dateText(info.createdAt), subtitle: "\(content), \(size)") {
             Button("Restaurer") { restoreCandidate = info }
             Button("Supprimer", role: .destructive) { deleteCandidate = info }
         }
@@ -128,8 +123,8 @@ struct InstantanesView: View {
             let before: ExportDocument = try UndoSnapshots.currentDocument(context: ctx, now: Date())
             try store.write(before)
             try UndoSnapshots.restore(target, context: ctx)
-            let label: String = InstantanesView.dateText(info.createdAt)
-            undoCenter?.register(message: "Restauration faite : instantané du \(label)") {
+            let label: String = SnapshotsSection.dateText(info.createdAt)
+            undoCenter?.register(message: "Restauration faite : copie du \(label)") {
                 try? UndoSnapshots.restore(before, context: ctx)
             }
         } catch {
@@ -190,14 +185,14 @@ private struct RestoreConfirmSheet: View {
                 Text(SnapshotFormat.summary(places: currentPlaces, sessions: currentSessions))
                     .font(.body.monospacedDigit())
                     .foregroundStyle(palette.textPrimary)
-                Text("Instantané du \(InstantanesView.dateText(info.createdAt))")
+                Text("Copie du \(SnapshotsSection.dateText(info.createdAt))")
                     .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
                 Text(SnapshotFormat.summary(places: info.placeCount, sessions: info.sessionCount))
                     .font(.body.monospacedDigit())
                     .foregroundStyle(palette.textPrimary)
             }
-            Text("L'état actuel est gardé dans un nouvel instantané.")
+            Text("L'état actuel est gardé dans une nouvelle copie.")
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
             Button("Continuer") { step = 2 }
@@ -211,7 +206,7 @@ private struct RestoreConfirmSheet: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             PLTBanner(kind: .warning,
                       title: "Tes lieux et tes sessions vont être remplacés",
-                      message: "Tu vas revenir à l'état du \(InstantanesView.dateText(info.createdAt)).")
+                      message: "Tu vas revenir à l'état du \(SnapshotsSection.dateText(info.createdAt)).")
             Button("Remplacer mes données") {
                 onConfirm()
                 dismiss()

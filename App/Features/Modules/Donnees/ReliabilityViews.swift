@@ -173,10 +173,7 @@ struct ReliabilityCenterView: View {
                 if modules.isActive("data_trust") {
                     link(DataTrustView(), symbol: "checkmark.shield", title: "Score de tes données", detail: i.weekScore.map { "Cette semaine : \($0) %" } ?? "Rien cette semaine", isLast: false)
                 }
-                if modules.isActive("folder_backup") {
-                    link(FolderBackupView(), symbol: "folder", title: "Sauvegarde dans un dossier", detail: backup, isLast: false)
-                }
-                link(InstantanesView(), symbol: "clock.arrow.circlepath", title: "Instantanés", detail: nil, isLast: true)
+                link(FolderBackupView(), symbol: "folder", title: "Sauvegarde", detail: modules.isActive("folder_backup") ? backup : nil, isLast: true)
             }
         }
     }

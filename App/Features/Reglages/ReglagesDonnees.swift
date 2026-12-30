@@ -90,7 +90,7 @@ struct SuppressionTotaleSheet: View {
             Text("Étape 1 sur 2")
                 .font(.footnote)
                 .foregroundStyle(palette.textSecondary)
-            Text("\(summary), ton planning, tes contrats, ta paie, tes congés, tes notes et les instantanés seront effacés. C'est définitif.")
+            Text("\(summary), ton planning, tes contrats, ta paie, tes congés, tes notes et les copies gardées sur cet iPhone seront effacés. C'est définitif.")
                 .font(.body)
                 .foregroundStyle(palette.textPrimary)
             Button("Continuer") { step = 2 }

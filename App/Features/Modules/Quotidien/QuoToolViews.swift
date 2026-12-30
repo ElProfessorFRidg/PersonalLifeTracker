@@ -525,54 +525,26 @@ private struct DelayLogContent: View {
     }
 }
 
-/// Module travel_calibration (section 104).
-struct TravelCalibrationView: View {
-    var body: some View {
-        FactsReader { facts in
-            TravelCalibrationContent(facts: facts)
-        }
-    }
-}
-
-private struct TravelCalibrationContent: View {
+/// Module travel_calibration (section 104), dans Pars maintenant : tes vrais temps entre deux lieux, mesurés.
+struct MeasuredTripsSection: View {
     @Environment(\.palette) private var palette
     let facts: AppFacts
     /// Estimation de Plans par trajet, en minutes. -1 : pas de réponse.
     @State private var estimates: [String: Int] = [:]
     @State private var loading: String? = nil
-    @State private var addsPlace: Bool = false
 
     var body: some View {
         let routes: [QuoRoute] = QuoTravelRules.routes(facts: facts).filter { facts.place($0.fromID) != nil && facts.place($0.toID) != nil }
-        PLTHeroScreen(title: "Temps de trajet") {
-            if let main = routes.first {
-                PLTHeroCaption(name(main))
-                PLTHeroFigure(Formatting.duration(minutes: main.median))
-                PLTHeroCaption(sample(main))
-            } else {
-                ToolHeadline("Pas encore de trajet mesuré")
-            }
-            TouchRoad(mode: TravelSettingsStore.shared.settings.mode(for: routes.first?.toID ?? UUID()))
-        } content: {
-            if facts.places.count < 2 {
-                Button("Ajouter un lieu") { addsPlace = true }
-                    .buttonStyle(.pltPrimary)
-                    .sheet(isPresented: $addsPlace) { LieuAjoutView() }
-            } else {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Tes vrais temps")
+            if routes.isEmpty {
+                ToolNote("Pas encore de trajet mesuré")
                 AddHomeButton(places: facts.places)
-            }
-            if let main = routes.first {
-                if main.minutes.count > 1 || estimates[main.id] != nil {
-                    PLTCard {
-                        dots(main)
-                        comparison(main)
-                    }
-                } else {
-                    comparison(main)
+            } else {
+                ForEach(routes) { route in
+                    routeCard(route)
                 }
-            }
-            ForEach(Array(routes.dropFirst())) { route in
-                routeCard(route)
+                TouchRoad(mode: TravelSettingsStore.shared.settings.mode(for: routes.first?.toID ?? UUID()))
             }
         }
     }

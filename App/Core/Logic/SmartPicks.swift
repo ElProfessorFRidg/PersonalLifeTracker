@@ -656,12 +656,13 @@ enum ToolHabits {
         return raw.split(separator: "\n").compactMap { (line: Substring) -> ToolVisit? in
             let parts: [Substring] = line.split(separator: "|")
             guard parts.count == 2, let time = TimeInterval(parts[1]) else { return nil }
-            return ToolVisit(id: String(parts[0]), date: Date(timeIntervalSince1970: time))
+            return ToolVisit(id: ToolMerges.host(of: String(parts[0])), date: Date(timeIntervalSince1970: time))
         }
     }
 
     /// Rouvrir la même fonction dans les cinq minutes ne compte pas deux fois.
-    static func adding(_ id: String, at now: Date, to raw: String) -> String {
+    static func adding(_ opened: String, at now: Date, to raw: String) -> String {
+        let id: String = ToolMerges.host(of: opened)
         var list: [ToolVisit] = decode(raw)
         if list.contains(where: { $0.id == id && abs(now.timeIntervalSince($0.date)) < 300 }) { return raw }
         list.append(ToolVisit(id: id, date: now))

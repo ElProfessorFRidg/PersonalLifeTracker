@@ -13,7 +13,8 @@ struct ToolRow<Screen: View>: View {
     let screen: () -> Screen
 
     init(_ id: String, title: String? = nil, value: String? = nil, isLast: Bool = false, @ViewBuilder screen: @escaping () -> Screen) {
-        self.id = id
+        // Une partie d'une autre fonction s'allume avec elle, et garde son nom ici.
+        self.id = ToolMerges.host(of: id)
         self.title = title ?? ModuleRegistry.definition(for: id).map { ModuleIcons.shortTitle(for: $0) } ?? id
         self.value = value
         self.isLast = isLast

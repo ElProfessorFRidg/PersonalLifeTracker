@@ -323,6 +323,10 @@ enum OnboardingFlow {
     /// Essentiel : les valeurs par défaut sans les modules proposés à l'étape 2, ni ceux qui en dépendent.
     /// Complet : tout le registre.
     static func presetIDs(_ preset: OnboardingPreset, registry: [ModuleDefinition] = ModuleRegistry.all) -> Set<String> {
+        return ToolMerges.settled(chosenIDs(preset, registry: registry))
+    }
+
+    private static func chosenIDs(_ preset: OnboardingPreset, registry: [ModuleDefinition]) -> Set<String> {
         var mandatory: Set<String> = []
         var defaults: Set<String> = []
         var everything: Set<String> = []
@@ -372,7 +376,7 @@ enum OnboardingFlow {
 
     /// Nombre de fonctions utilisables activées, sans le noyau.
     static func functionCount(enabled: Set<String>, registry: [ModuleDefinition] = ModuleRegistry.all) -> Int {
-        return registry.filter { $0.isAvailable && !$0.isMandatory && enabled.contains($0.id) }.count
+        return ModuleCatalog.counts(enabled: enabled, registry: registry).active
     }
 
     // MARK: Récap

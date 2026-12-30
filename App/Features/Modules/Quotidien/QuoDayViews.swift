@@ -333,7 +333,9 @@ private struct EndOfDayCountdownContent: View {
                         .frame(minHeight: 44)
                 }
             }
+            LikelyEndsSection(facts: facts).id("end_prediction")
         }
+        .toolSettings { LikelyEndsSettings() }
         .onChange(of: enabled) { (_: Set<Int>, value: Set<Int>) in
             QuoStores.setCountdownThresholds(value)
             Task { await QuotidienReminders.sync("end_of_day_countdown", facts: facts) }

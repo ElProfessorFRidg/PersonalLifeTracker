@@ -2,26 +2,54 @@ import SwiftUI
 import SwiftData
 import UIKit
 
-/// Écran `tamper_log` : est-ce que mon historique a été modifié en douce ?
+/// Module tamper_log, dans le Dossier justificatif : est-ce que mon historique a été modifié en douce ?
 @MainActor
-struct TamperLogView: View {
+struct TamperLogSection: View {
     @Environment(\.palette) private var palette
     @Environment(\.modelContext) private var context
+    @Environment(ModuleStore.self) private var modules
     @State private var log: TamperLog = TamperLog()
     @State private var check: TamperCheck = .empty
     @State private var isUnreadable: Bool = false
     @State private var typed: String = ""
 
+    private var isOn: Bool { return modules.isActive("tamper_log") }
+
     var body: some View {
-        PLTHeroScreen(title: "Journal scellé") {
-            hero
-        } content: {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            PLTSectionHeader(title: "Journal scellé")
             problem
-            if let last = log.entries.last, !isBroken { fingerprintCard(last) }
-            if !log.entries.isEmpty { compareCard }
-            limits
+            PLTListGroup {
+                Toggle("Sceller mes sessions confirmées", isOn: Binding<Bool>(get: { isOn }, set: { (on: Bool) in withAnimation(.snappy) { modules.setEnabled("tamper_log", on) } }))
+                    .frame(minHeight: 44)
+                    .padding(.horizontal, Theme.Spacing.m)
+                    .padding(.vertical, Theme.Spacing.xs)
+                if isOn { status }
+            }
+            if isOn {
+                if let last = log.entries.last, !isBroken { fingerprintCard(last) }
+                if !log.entries.isEmpty { compareCard }
+                limits
+            }
         }
         .onAppear(perform: refresh)
+        .onChange(of: isOn) { (_: Bool, _: Bool) in refresh() }
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        if !isUnreadable {
+            switch check {
+            case .empty:
+                PLTRow(title: "Aucune session confirmée à sceller", showsSeparator: false)
+            case .intact(let count):
+                PLTRow(title: count > 1 ? "Lignes intactes" : "Ligne intacte",
+                       subtitle: changes == 0 ? nil : "Dont \(DonneesText.plural(changes, "correction ou suppression", "corrections ou suppressions"))",
+                       value: "\(count)", showsSeparator: false)
+            case .broken(let line):
+                PLTRow(title: "Chaîne cassée à la ligne \(line)", showsSeparator: false)
+            }
+        }
     }
 
     private var isBroken: Bool {
@@ -31,33 +59,17 @@ struct TamperLogView: View {
     }
 
     private func refresh() {
+        if !isOn { return }
         isUnreadable = TamperLogStore.isUnreadable
         log = TamperLogStore.seal(context: context)
         check = TamperChain.verify(log)
     }
 
     @ViewBuilder
-    private var hero: some View {
-        if isUnreadable {
-            ToolHeadline("Le journal ne se lit plus")
-        } else {
-            switch check {
-            case .empty:
-                ToolHeadline("Aucune session confirmée à sceller")
-            case .intact(let count):
-                PLTHeroFigure("\(count)", suffix: count > 1 ? "lignes intactes" : "ligne intacte")
-                PLTHeroCaption(changes == 0 ? "Aucune correction" : "dont \(DonneesText.plural(changes, "correction ou suppression", "corrections ou suppressions"))")
-            case .broken(let line):
-                ToolHeadline("Chaîne cassée à la ligne \(line)")
-            }
-        }
-    }
-
-    @ViewBuilder
     private var problem: some View {
-        if isUnreadable {
+        if isOn && isUnreadable {
             PLTBanner(kind: .error, title: "Fichier abîmé ou modifié", message: "Restaure une sauvegarde pour retrouver l'ancien.")
-        } else if isBroken {
+        } else if isOn && isBroken {
             PLTBanner(kind: .error, title: "Une ligne a été modifiée hors de l'app",
                       message: "J'arrête d'en ajouter pour ne pas cacher le problème.")
         }
@@ -168,6 +180,7 @@ struct ProofPackView: View {
             }
             if r.rows.isEmpty { BLAddSessionButton(activity: .work) }
             options
+            TamperLogSection().id("tamper_log")
             DOMention(text: "Ne prouve pas que les heures sont exactes.", detail: ProofRules.disclaimer)
         } bar: {
             if let url = pdf {

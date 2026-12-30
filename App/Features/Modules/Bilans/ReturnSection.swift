@@ -1,41 +1,41 @@
 import SwiftUI
 import SwiftData
 
-struct BLReturnView: View {
+/// Module return_recap, dans Mode vacances : le point après une absence, jusqu'à « C'est lu ».
+struct ReturnSection: View {
     @AppStorage("plt.return_recap.days") private var minimumDays: Int = 7
     @AppStorage("plt.return_recap.read") private var readStamp: Double = 0
+    let facts: AppFacts
 
     var body: some View {
-        FactsReader { (facts: AppFacts) in
-            page(facts)
-        }
-    }
-
-    @ViewBuilder
-    private func page(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
         let now: Date = Date()
-        let absence: DateInterval? = BilansStats.absence(facts: facts, minimumDays: minimumDays, now: now, calendar: calendar)
-        let toConfirm: Int = NowWaitingList.waiting(facts, now: now).count
-        FonctionPage(title: "Retour de congé", hero: {
-            ReponseHero(label: absence == nil ? "À confirmer" : "Content de te revoir. À confirmer",
-                        value: toConfirm == 0 ? "Rien" : DonneesText.plural(toConfirm, "session", "sessions"),
-                        note: absence.map { "Absent à partir du \(Formatting.dayTitle($0.start, calendar: calendar))" })
-            if let a = absence, readStamp != a.end.timeIntervalSince1970 {
-                Button("C'est lu") { readStamp = a.end.timeIntervalSince1970 }
-                    .buttonStyle(.pltSecondary)
+        if let absence = BilansStats.absence(facts: facts, minimumDays: minimumDays, now: now, calendar: calendar), readStamp != absence.end.timeIntervalSince1970 {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTSectionHeader(title: "Content de te revoir", actionTitle: "C'est lu", action: { withAnimation(.smooth) { readStamp = absence.end.timeIntervalSince1970 } })
+                PLTListGroup {
+                    PLTRow(title: "Absent à partir du", value: Formatting.dayTitle(absence.start, calendar: calendar), showsSeparator: false)
+                }
+                if !NowWaitingList.waiting(facts, now: now).isEmpty { NowWaitingList() }
+                pending(facts, since: absence.start)
+                upcoming(facts)
             }
-        }, content: {
-            if toConfirm > 0 { NowWaitingList() }
-            pending(facts, since: absence?.start)
-            upcoming(facts)
-        }, settings: {
-            PLTCard {
-                PLTStepperRow("Absence d'au moins", valueText: "\(minimumDays) jours", value: $minimumDays, in: 2...30)
-            }
-        })
+        }
     }
+}
 
+/// À partir de combien de jours une absence compte.
+struct ReturnSettings: View {
+    @AppStorage("plt.return_recap.days") private var minimumDays: Int = 7
+
+    var body: some View {
+        PLTCard {
+            PLTStepperRow("Le point au retour, dès", valueText: "\(minimumDays) jours", value: $minimumDays, in: 2...30)
+        }
+    }
+}
+
+extension ReturnSection {
     @ViewBuilder
     private func upcoming(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current

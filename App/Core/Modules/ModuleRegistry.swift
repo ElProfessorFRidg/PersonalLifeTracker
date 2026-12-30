@@ -59,14 +59,14 @@ enum ModuleRegistry {
     static let recommendedIDs: [String] = [
         "live_earnings", "true_hourly_rate", "simulator", "pay_date", "premium_planner", "month_forecast", "payslip_check",
         "expenses", "leave", "shift_swaps", "planning_text", "planning_diff", "availability_planner", "study_slots",
-        "weekly_balance", "self_compare", "regularity", "heatmap", "share_summary", "end_prediction", "day_replay"
+        "weekly_balance", "self_compare", "regularity", "heatmap", "share_summary", "day_replay"
     ]
 
     /// Modules cochés par défaut (noyau compris).
     static var defaultEnabledIDs: Set<String> {
         var ids: Set<String> = []
         for m in all where m.defaultOn || m.isMandatory { ids.insert(m.id) }
-        return ids
+        return ToolMerges.settled(ids)
     }
 
     static func modules(step: Int) -> [ModuleDefinition] {

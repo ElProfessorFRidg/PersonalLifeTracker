@@ -2391,9 +2391,9 @@ final class ScreenSnapshotTests: XCTestCase {
         assertRendered(results)
     }
 
-    func test20Instantanes() {
-        let results: [ShotResult] = shoot("20-instantanes", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
-            return AnyView(InstantanesView())
+    func test20Sauvegarde() {
+        let results: [ShotResult] = shoot("20-sauvegarde", height: 1700, themes: ShotTheme.twoThemes, navigation: true) { (_: ScreenSnapshotSeedHandles) -> AnyView in
+            return AnyView(FolderBackupView())
         }
         XCTAssertEqual(results.count, 2)
         assertRendered(results)

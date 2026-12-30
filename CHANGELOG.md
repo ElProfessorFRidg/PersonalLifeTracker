@@ -3,6 +3,13 @@
 ## Unreleased
 
 ### 30 décembre
+- Moins d'écrans qui se ressemblent : onze fonctions rejoignent celle qui faisait presque la même chose. Une seule tuile, un seul interrupteur, et rien de perdu : chercher l'ancien nom ouvre le bon écran, au bon endroit.
+  - Sauvegarde contient la copie par jour sur l'iPhone et iCloud Drive.
+  - Vérifier ma fiche montre l'écart d'heures payées de chaque mois ; toucher un mois ouvre sa fiche.
+  - Mode examens dit combien tu peux encore bosser cette semaine quand les épreuves approchent (Bac en approche).
+  - Partager mes heures porte le rappel de chaque mois. Il quitte les Réglages.
+  - Dossier justificatif contient le journal scellé, Signaux de secours le tag NFC, Mode vacances le point au retour.
+  - Pars maintenant montre tes vrais temps de trajet, Fin de journée l'heure où tu finiras sûrement, Charge à venir les semaines sous ton contrat.
 - Session : sous « Net estimé », ce qu'il contient en plus du taux normal, avec le montant : dimanche, jour férié, nuit, heures en plus, primes. « Aucune » s'il n'y a rien, « À renseigner » si ta majoration n'est pas connue.
 - Planning en photo : une capture d'écran où le tableau est tout petit au milieu du noir se lit enfin en entier. L'app trouve la feuille, la recadre et la lit seule. Avant, aucun créneau ne sortait. Pareil sur fond blanc.
 - Les totaux imprimés sous les noms (« 35h00 ») servent à vérifier : si les heures lues ne font pas le compte, l'app relit la feuille de plus près et ne corrige que la ligne fausse. Si le compte est bon, rien à vérifier à la main. Les heures d'école comptent aussi.

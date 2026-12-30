@@ -40,9 +40,6 @@ struct ReglagesView: View {
             NotificationsCard(onChange: { capabilities.refresh() })
             appearanceSection
             preferencesSection
-            if modules.isActive("send_hours_reminder") {
-                SendHoursReminderCard()
-            }
             dataSection
             aboutSection
         })
@@ -145,7 +142,7 @@ struct ReglagesView: View {
         }
     }
 
-    // MARK: Fonctions, assistant, emploi, diagnostic, instantanés
+    // MARK: Fonctions, assistant, emploi, diagnostic
 
     private var toolsSection: some View {
         let counts = ModuleCatalog.counts(enabled: modules.enabledIDs)
@@ -164,8 +161,7 @@ struct ReglagesView: View {
             if modules.isActive("employment") {
                 toolLink(symbol: "briefcase", title: "Emploi") { EmploiView() }
             }
-            toolLink(symbol: "stethoscope", title: "Diagnostic de la détection") { DiagnosticView() }
-            toolLink(symbol: "clock.arrow.circlepath", title: "Instantanés", isLast: true) { InstantanesView() }
+            toolLink(symbol: "stethoscope", title: "Diagnostic de la détection", isLast: true) { DiagnosticView() }
         }
     }
 

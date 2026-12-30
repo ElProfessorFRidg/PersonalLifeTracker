@@ -190,6 +190,34 @@ extension EnvironmentValues {
     }
 }
 
+private struct PLTOpenedPartKey: EnvironmentKey {
+    static let defaultValue: String? = nil
+}
+
+extension EnvironmentValues {
+    /// La partie de l'écran demandée (« Bac en approche » dans Mode examens) : l'écran s'ouvre dessus.
+    var pltOpenedPart: String? {
+        get { return self[PLTOpenedPartKey.self] }
+        set { self[PLTOpenedPartKey.self] = newValue }
+    }
+}
+
+/// Descend jusqu'à la partie demandée, une fois l'écran posé.
+private struct PLTPartOpening: ViewModifier {
+    @Environment(\.pltOpenedPart) private var part
+    @State private var isDone: Bool = false
+    let proxy: ScrollViewProxy
+
+    func body(content: Content) -> some View {
+        content.task {
+            guard let part = part, !isDone else { return }
+            isDone = true
+            try? await Task.sleep(for: .milliseconds(350))
+            withAnimation(.smooth) { proxy.scrollTo(part, anchor: .top) }
+        }
+    }
+}
+
 /// Écran avec tête : l'ambiance de l'activité fond vers le noir, contenu en cartes, barre d'action en bas.
 /// `isRoot` pour un onglet (pas de barre de navigation, le bandeau porte le titre) ; sinon la barre prend la couleur de l'ambiance.
 struct PLTHeroScreen<Hero: View, Content: View, Bar: View>: View {
@@ -219,7 +247,13 @@ struct PLTHeroScreen<Hero: View, Content: View, Bar: View>: View {
         let base: Color = PLTHeroColors(tone: tone, palette: palette).base
         // En très grand texte, la barre du bas mangerait l'écran : elle rejoint le contenu.
         let inlineBar: Bool = typeSize.isAccessibilitySize
-        return ScrollView {
+        return ScrollViewReader { (proxy: ScrollViewProxy) in
+            page(base: base, inlineBar: inlineBar).modifier(PLTPartOpening(proxy: proxy))
+        }
+    }
+
+    private func page(base: Color, inlineBar: Bool) -> some View {
+        ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 PLTHero(tone: tone) { hero }
                 if hasBar && inlineBar {

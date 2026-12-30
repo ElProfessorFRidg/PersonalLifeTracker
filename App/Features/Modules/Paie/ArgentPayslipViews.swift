@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 import UIKit
 
-// Modules payslip_check et pay_reconciliation. Les deux lisent les mêmes fiches saisies.
+// Modules payslip_check et pay_reconciliation : la fiche d'un mois, et l'écart de chaque mois dessous.
 
 struct ArgentPayslipView: View {
     /// Fiche déjà lue ailleurs : partagée avec l'app, ou donnée à l'import de planning.
@@ -69,7 +69,11 @@ private struct ArgentPayslipBody: View {
             if !lines.isEmpty { SlipLinesView(lines: lines) }
             form
             draft
+            ArgentPaidHoursSection(ctx: ctx, data: data) { (back: Int) in withAnimation(.smooth) { offset = back } }
+                .id("pay_reconciliation")
             ArgentNote("Estimation, pas un conseil juridique. Ton entreprise peut avoir ses propres règles.")
+        }, settings: {
+            PaidHoursAlertCard()
         })
     }
 
@@ -238,33 +242,32 @@ private struct ArgentPayslipBody: View {
     }
 }
 
-struct ArgentReconciliationView: View {
+/// Quand prévenir d'un écart qui dure.
+private struct PaidHoursAlertCard: View {
+    @AppStorage("plt.pay_reconciliation.months") private var monthsNeeded: Int = 2
+    @AppStorage("plt.pay_reconciliation.hours") private var thresholdHours: Int = 1
+
     var body: some View {
-        ArgentScreen(title: "Heures payées") { (ctx: ArgentContext) in
-            ArgentReconciliationBody(ctx: ctx)
+        PLTCard {
+            PLTStepperRow("Alerte après", valueText: monthsNeeded == 1 ? "1 mois" : "\(monthsNeeded) mois de suite", value: $monthsNeeded, in: 1...6)
+            PLTStepperRow("À partir de", valueText: "\(thresholdHours) h d'écart par mois", value: $thresholdHours, in: 0...20)
         }
     }
 }
 
-private struct ArgentReconciliationBody: View {
+/// Module pay_reconciliation : heures dues et payées, mois par mois. Toucher un mois ouvre sa fiche au-dessus.
+private struct ArgentPaidHoursSection: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
     @AppStorage(PayPreferences.Key.hideAmounts) private var hidden: Bool = false
     @AppStorage("plt.pay_reconciliation.months") private var monthsNeeded: Int = 2
     @AppStorage("plt.pay_reconciliation.hours") private var thresholdHours: Int = 1
     let ctx: ArgentContext
-    @State private var data: ArgentPayslipData = ArgentPayslipData.load()
+    let data: ArgentPayslipData
+    let onPick: (Int) -> Void
 
     private var money: ArgentMoney { return ArgentMoney(settings: settings, hidden: hidden) }
     private var closingDay: Int { return ctx.closingDay(periodActive: modules.isActive("pay_period")) }
-
-    private func interval(_ back: Int) -> DateInterval {
-        return ArgentPeriod.interval(containing: ctx.now, closingDay: closingDay, offset: back, calendar: ctx.calendar)
-    }
-
-    private func key(_ month: Date) -> String {
-        return ctx.job.employerKey + "|" + ArgentPeriod.key(month, calendar: ctx.calendar)
-    }
 
     private var isMonthly: Bool {
         return ctx.isMonthly(data)
@@ -287,47 +290,24 @@ private struct ArgentReconciliationBody: View {
         let isReady: Bool = list.contains(where: { $0.gapMinutes != nil })
         let total: Int = ArgentReconciliation.totalGapMinutes(list)
         let recent: [ArgentReconciliationRow] = Array(list.reversed())
-        FonctionPage(title: "Heures payées", hero: {
-            ReponseHero(label: isMonthly ? "Écart cumulé, dû moins payé" : "Écart cumulé, fait moins payé", value: isReady ? signed(total) : "Aucun mois à comparer",
-                        note: isReady ? note(total) : nil)
-        }, content: {
-            warning(list)
-            months(recent)
-            if recent.isEmpty {
-                NavigationLink { ArgentPayslipView() } label: { Text("Saisir une fiche") }
-                    .buttonStyle(.pltSecondary)
-            }
-            dossier(list)
-            ArgentNote("Congés et lissages non comptés : un écart peut être normal.")
-        }, settings: {
-            alertCard
-        })
-        // Retour de « Vérifier ma fiche » : la fiche saisie là-bas compte ici.
-        .onAppear { data = ArgentPayslipData.load() }
-    }
-
-    @ViewBuilder
-    private func months(_ recent: [ArgentReconciliationRow]) -> some View {
         if !recent.isEmpty {
-            PLTListGroup {
-                ForEach(Array(recent.enumerated()), id: \.element.key) { (index: Int, row: ArgentReconciliationRow) in
-                    // Du plus récent au plus ancien : la première ligne est la période d'avant, -1.
-                    NavigationLink {
-                        ArgentPayslipView(startOffset: -(index + 1))
-                    } label: {
-                        PLTRow(title: DonneesText.capitalized(row.title), subtitle: hoursText(row), value: row.gapMinutes.map { signed($0) } ?? "Saisir",
-                               showsChevron: true, showsSeparator: row.key != recent.last?.key, isValuePlaceholder: row.gapMinutes == nil)
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTSectionHeader(title: "Heures payées, mois par mois")
+                warning(list)
+                PLTListGroup {
+                    if isReady {
+                        PLTRow(title: isMonthly ? "En tout, dû moins payé" : "En tout, fait moins payé", subtitle: note(total), value: signed(total))
                     }
-                    .buttonStyle(.pltRow)
+                    ForEach(Array(recent.enumerated()), id: \.element.key) { (index: Int, row: ArgentReconciliationRow) in
+                        // Du plus récent au plus ancien : la première ligne est la période d'avant, -1.
+                        PLTRow(title: DonneesText.capitalized(row.title), subtitle: hoursText(row), value: row.gapMinutes.map { signed($0) } ?? "Saisir",
+                               showsChevron: true, showsSeparator: row.key != recent.last?.key, isValuePlaceholder: row.gapMinutes == nil,
+                               action: { onPick(-(index + 1)) })
+                    }
                 }
+                dossier(list)
+                if isReady { ArgentNote("Congés et lissages non comptés : un écart peut être normal.") }
             }
-        }
-    }
-
-    private var alertCard: some View {
-        PLTCard {
-            PLTStepperRow("Alerte après", valueText: monthsNeeded == 1 ? "1 mois" : "\(monthsNeeded) mois de suite", value: $monthsNeeded, in: 1...6)
-            PLTStepperRow("À partir de", valueText: "\(thresholdHours) h d'écart par mois", value: $thresholdHours, in: 0...20)
         }
     }
 

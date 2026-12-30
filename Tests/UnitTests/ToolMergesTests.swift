@@ -1,0 +1,118 @@
+import XCTest
+@testable import PersonalLifeTracker
+
+/// Une fonction devenue une partie d'une autre : une seule tuile, un seul interrupteur, et rien de perdu.
+final class ToolMergesTests: XCTestCase {
+    func testEveryPartHasARealHost() {
+        for (part, host) in ToolMerges.hosts {
+            XCTAssertNotNil(ModuleRegistry.definition(for: part), part)
+            XCTAssertNotNil(ModuleRegistry.definition(for: host), host)
+            XCTAssertFalse(ToolMerges.isPart(host), "\(host) contient et est contenue")
+            XCTAssertNil(ToolTwins.table[part], part)
+            XCTAssertNil(ToolLinks.table[part], part)
+        }
+        for option in ToolMerges.options { XCTAssertTrue(ToolMerges.isPart(option), option) }
+        for (id, next) in ToolLinks.table { XCTAssertTrue(next.allSatisfy { !ToolMerges.isPart($0) }, id) }
+        for spot in ToolSpot.allCases { XCTAssertTrue(spot.toolIDs.allSatisfy { !ToolMerges.isPart($0) }) }
+        XCTAssertTrue(ModuleRegistry.recommendedIDs.allSatisfy { !ToolMerges.isPart($0) })
+    }
+
+    /// Le nom d'avant trouve la fonction qui la contient, en premier.
+    func testOldNamesStillFindTheirScreen() {
+        for (part, host) in ToolMerges.hosts {
+            let title: String = ModuleRegistry.definition(for: part)?.title ?? ""
+            XCTAssertEqual(ModuleCatalog.ranked(query: title).first?.id, host, title)
+        }
+        XCTAssertTrue(ModuleCatalog.ranked(query: "nfc").contains { $0.id == "backup_signals" })
+        XCTAssertTrue(ModuleCatalog.ranked(query: "icloud").contains { $0.id == "folder_backup" })
+        XCTAssertTrue(ToolDoors.words(for: ModuleRegistry.definition(for: "folder_backup")!).contains("icloud"))
+    }
+
+    func testAPartFollowsItsHost() {
+        let on: Set<String> = ToolMerges.settled(["core", "exam_mode"])
+        XCTAssertEqual(on, ["core", "exam_mode", "exam_budget"])
+        XCTAssertEqual(ToolMerges.settled(["core", "exam_budget"]), ["core"])
+        // Il lui faut aussi un contrat : pas de contrat, pas de comparaison.
+        XCTAssertFalse(ToolMerges.settled(["core", "payslip_check"]).contains("pay_reconciliation"))
+        XCTAssertTrue(ToolMerges.settled(["core", "payslip_check", "pay", "contract_hours"]).contains("pay_reconciliation"))
+        // Une copie par jour garde son propre choix.
+        XCTAssertEqual(ToolMerges.settled(["core", "undo_safety"]), ["core", "undo_safety"])
+        XCTAssertFalse(ToolMerges.settled(["core", "folder_backup"]).contains("undo_safety"))
+    }
+
+    func testAPartInUseTurnsItsHostOnOnce() {
+        let first = ToolMerges.carried(["core", "end_prediction"], done: [])
+        XCTAssertTrue(first.ids.contains("end_of_day_countdown"))
+        XCTAssertEqual(first.turnedOn, ["end_of_day_countdown"])
+        XCTAssertTrue(ToolMerges.carried(["core", "end_prediction"], done: ["end_prediction"]).turnedOn.isEmpty)
+        XCTAssertTrue(ToolMerges.carried(["core", "end_prediction", "end_of_day_countdown"], done: []).turnedOn.isEmpty)
+        // Allumée d'origine : si elle est coupée, c'est voulu.
+        XCTAssertFalse(ToolMerges.carried(["core", "icloud", "undo_safety"], done: []).ids.contains("folder_backup"))
+    }
+
+    func testSwitchesAndLists() {
+        XCTAssertEqual(ToolMerges.switched("nfc"), "backup_signals")
+        XCTAssertEqual(ToolMerges.switched("undo_safety"), "undo_safety")
+        XCTAssertEqual(ToolMerges.switched("pay"), "pay")
+        XCTAssertEqual(ToolMerges.hosts(of: ["nfc", "pay", "backup_signals", "pay"]), ["backup_signals", "pay"])
+        XCTAssertEqual(RecentTools.decode("exam_budget,exam_mode,pay"), ["exam_mode", "pay"])
+        XCTAssertEqual(PinnedTools.decode("end_prediction,pay"), ["end_of_day_countdown", "pay"])
+        XCTAssertEqual(ToolHabits.decode("nfc|100").first?.id, "backup_signals")
+    }
+
+    /// Une fonction éteinte ne compte plus deux fois, et couper la grande ne demande rien pour ses parties.
+    func testCountsAndRequestsIgnoreParts() {
+        XCTAssertFalse(ModuleCatalog.optionalModules().contains { ToolMerges.isPart($0.id) })
+        XCTAssertNil(ModuleCatalog.changeRequest(for: "exam_mode", turnOn: false, enabled: ["core", "exam_mode", "exam_budget"]))
+    }
+}
+
+/// Le passage chez quelqu'un qui avait déjà l'app.
+final class ModuleStoreMergeTests: XCTestCase {
+    private func fresh(_ name: String, enabled: [String]) -> UserDefaults {
+        let d: UserDefaults = UserDefaults(suiteName: name)!
+        d.removePersistentDomain(forName: name)
+        d.set((enabled + ["core"]).sorted(), forKey: ModuleStore.defaultsKey)
+        d.set(ModuleRegistry.all.map { $0.id }, forKey: ModuleStore.seenKey)
+        return d
+    }
+
+    /// « Heure de fin » allumée : « Fin de journée » s'allume, sans se mettre à sonner.
+    func testTheHostComesOnQuietly() {
+        let d: UserDefaults = fresh("plt.test.merge.quiet", enabled: ["end_prediction"])
+        let store: ModuleStore = ModuleStore(defaults: d)
+        XCTAssertTrue(store.isActive("end_of_day_countdown"))
+        XCTAssertTrue(store.isActive("end_prediction"))
+        XCTAssertEqual(d.string(forKey: "plt.end_of_day_countdown.thresholds"), "")
+        store.setEnabled("end_of_day_countdown", false)
+        XCTAssertFalse(store.isActive("end_prediction"))
+        XCTAssertFalse(ModuleStore(defaults: d).isActive("end_of_day_countdown"), "coupée ensuite, elle reste coupée")
+    }
+
+    /// Une vieille pause oubliée ne coupe pas le suivi.
+    func testAnOldHolidayPauseDoesNotComeBack() {
+        let d: UserDefaults = fresh("plt.test.merge.pause", enabled: ["return_recap"])
+        VacationPauseStore(defaults: d).save(VacationPause(start: Date(timeIntervalSince1970: 0), end: nil))
+        let store: ModuleStore = ModuleStore(defaults: d)
+        XCTAssertTrue(store.isActive("vacation_mode"))
+        XCTAssertNil(VacationPauseStore(defaults: d).load())
+    }
+
+    func testAlreadyOnKeepsItsReminders() {
+        let d: UserDefaults = fresh("plt.test.merge.keep", enabled: ["end_prediction", "end_of_day_countdown"])
+        d.set("30", forKey: "plt.end_of_day_countdown.thresholds")
+        XCTAssertTrue(ModuleStore(defaults: d).isActive("end_of_day_countdown"))
+        XCTAssertEqual(d.string(forKey: "plt.end_of_day_countdown.thresholds"), "30")
+    }
+
+    /// Toucher une partie bascule la fonction qui la contient, une option bascule la sienne.
+    func testSwitchingAPart() {
+        let d: UserDefaults = fresh("plt.test.merge.switch", enabled: [])
+        let store: ModuleStore = ModuleStore(defaults: d)
+        store.setEnabled("nfc", true)
+        XCTAssertTrue(store.isActive("backup_signals"))
+        store.setEnabled("tamper_log", true)
+        XCTAssertTrue(store.isActive("tamper_log"))
+        XCTAssertFalse(store.isActive("proof_pack"))
+    }
+}

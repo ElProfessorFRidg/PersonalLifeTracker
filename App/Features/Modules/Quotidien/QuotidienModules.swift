@@ -43,7 +43,6 @@ enum QuotidienModules: ModuleGroup {
         case "delay_log": return AnyView(DelayLogView())
         case "vacation_mode": return AnyView(VacationModeView())
         case "vacation_prep": return AnyView(VacationPrepView())
-        case "travel_calibration": return AnyView(TravelCalibrationView())
         case "wake_alarm": return AnyView(WakeAlarmView())
         case "big_day": return AnyView(BigDayView())
         case "shopping_list": return AnyView(GroceriesView())

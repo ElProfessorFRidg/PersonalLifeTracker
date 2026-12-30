@@ -131,6 +131,7 @@ struct VacationModeView: View {
         } content: {
             FactsReader { facts in
                 VStack(spacing: Theme.Spacing.m) {
+                    ReturnSection(facts: facts).id("return_recap")
                     if facts.running != nil {
                         PLTBanner(kind: .warning, title: "Une session tourne encore", actionTitle: "L'arrêter", action: { stop() })
                     }
@@ -159,6 +160,7 @@ struct VacationModeView: View {
         .sheet(isPresented: $showsLeave) {
             CongesEditSheet(entry: nil, defaultDay: firstDay, defaultEnd: lastDay)
         }
+        .toolSettings { ReturnSettings() }
     }
 
     /// Ton congé noté ou les vacances scolaires donnent les dates : il reste à valider.

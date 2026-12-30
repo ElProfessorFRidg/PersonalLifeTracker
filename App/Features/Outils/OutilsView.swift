@@ -1,28 +1,6 @@
 import SwiftUI
 import SwiftData
 
-/// Favoris de l'onglet Outils, gardés sur le téléphone.
-enum PinnedTools {
-    static let key: String = "plt.tools.pinned"
-    /// Favoris de départ, tant que l'utilisateur n'a rien changé.
-    static let defaultRaw: String = "pay,contract_hours,school_timetable,availability_planner"
-
-    static func decode(_ raw: String) -> [String] {
-        return raw.split(separator: ",").map { String($0) }
-    }
-
-    /// Ajoute en fin de liste ou retire. Pur.
-    static func toggled(_ id: String, in raw: String) -> String {
-        var ids: [String] = decode(raw)
-        if let index = ids.firstIndex(of: id) {
-            ids.remove(at: index)
-        } else {
-            ids.append(id)
-        }
-        return ids.joined(separator: ",")
-    }
-}
-
 /// Onglet Outils : recherche, la fonction la plus utile maintenant en grand, les favoris en tuiles, puis les thèmes repliés.
 struct OutilsView: View {
     /// Change quand il faut ouvrir le clavier de la recherche.
@@ -387,7 +365,7 @@ struct OutilsView: View {
     }
 
     private var allFeaturesLink: some View {
-        let asleep: Int = ModuleRegistry.all.filter { $0.isAvailable && !$0.isMandatory && !modules.isEnabled($0.id) }.count
+        let asleep: Int = ModuleCatalog.optionalModules().filter { $0.isAvailable && !modules.isEnabled($0.id) }.count
         return NavigationLink {
             FonctionnalitesView()
         } label: {
@@ -656,6 +634,7 @@ struct ModuleScreenHost: View {
             }
         }
         .environment(\.pltRelated, related)
+        .environment(\.pltOpenedPart, ToolMerges.isPart(moduleID) ? moduleID : nil)
         .onAppear { RecentTools.record(moduleID) }
         .userActivity(ToolSpotlight.activityType) { (activity: NSUserActivity) in ToolSpotlight.describe(activity, moduleID: moduleID) }
     }
@@ -678,7 +657,6 @@ struct AppPageScreen: View {
             }
         case .places: LieuxView()
         case .diagnostic: DiagnosticView()
-        case .snapshots: InstantanesView()
         case .backup: FolderBackupView()
         }
     }

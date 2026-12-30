@@ -1,0 +1,66 @@
+import Foundation
+
+/// Des fonctions devenues une partie d'une autre : un seul écran, un seul interrupteur. Leur nom marche toujours dans la recherche,
+/// Demande-moi, les notifications et Siri ; il ouvre l'écran qui les contient, au bon endroit.
+enum ToolMerges {
+    /// La partie, puis la fonction qui la contient.
+    static let hosts: [String: String] = [
+        "icloud": "folder_backup",
+        "undo_safety": "folder_backup",
+        "nfc": "backup_signals",
+        "exam_budget": "exam_mode",
+        "pay_reconciliation": "payslip_check",
+        "send_hours_reminder": "share_summary",
+        "tamper_log": "proof_pack",
+        "return_recap": "vacation_mode",
+        "travel_calibration": "travel_departure",
+        "end_prediction": "end_of_day_countdown",
+        "low_period_alert": "load_forecast"
+    ]
+
+    /// Elles agissent toutes seules (une copie par jour, un rappel par mois) : elles gardent leur choix, posé dans l'écran qui les contient.
+    static let options: Set<String> = ["undo_safety", "send_hours_reminder", "tamper_log"]
+
+    static func isPart(_ id: String) -> Bool { return hosts[id] != nil }
+
+    /// La fonction à montrer pour cet identifiant : elle-même, ou celle qui la contient.
+    static func host(of id: String) -> String { return hosts[id] ?? id }
+
+    /// Ce que touche l'interrupteur : une option garde le sien, une autre partie suit sa fonction.
+    static func switched(_ id: String) -> String { return options.contains(id) ? id : host(of: id) }
+
+    static func parts(of host: String) -> [String] { return hosts.filter { $0.value == host }.map { $0.key }.sorted() }
+
+    /// Les mêmes fonctions, sans leurs parties ni doublon, dans l'ordre.
+    static func hosts(of ids: [String]) -> [String] {
+        var seen: Set<String> = []
+        return ids.map { host(of: $0) }.filter { seen.insert($0).inserted }
+    }
+
+    /// Une partie est allumée quand sa fonction l'est, et que ce dont elle a besoin aussi.
+    static func settled(_ ids: Set<String>) -> Set<String> {
+        var result: Set<String> = ids
+        for (part, host) in hosts where !options.contains(part) {
+            let needs: [String] = ModuleRegistry.definition(for: part)?.requires ?? []
+            if ids.contains(host) && needs.allSatisfy({ ids.contains($0) }) { result.insert(part) } else { result.remove(part) }
+        }
+        return result
+    }
+
+    /// Au moment de la fusion : une partie dont tu te servais allume la fonction qui la contient, une seule fois.
+    /// Sauf si cette fonction est allumée d'origine : coupée, c'est toi qui l'as voulu.
+    static func carried(_ ids: Set<String>, done: Set<String>) -> (ids: Set<String>, turnedOn: Set<String>) {
+        var result: Set<String> = ids
+        for part in hosts.keys.sorted() where ids.contains(part) && !done.contains(part) {
+            guard let host = hosts[part], !result.contains(host), let module = ModuleRegistry.definition(for: host), !module.defaultOn else { continue }
+            result = ModuleRules.enabling(host, in: result)
+        }
+        return (ids: result, turnedOn: Set(hosts.values).intersection(result.subtracting(ids)))
+    }
+
+    /// Les mots des parties trouvent la fonction qui les contient.
+    static func words(of host: String) -> (titles: [String], summaries: [String], keywords: [String]) {
+        let modules: [ModuleDefinition] = parts(of: host).compactMap { ModuleRegistry.definition(for: $0) }
+        return (titles: modules.map { $0.title }, summaries: modules.map { $0.summary }, keywords: modules.map { ModuleKeywords.words(for: $0.id) })
+    }
+}

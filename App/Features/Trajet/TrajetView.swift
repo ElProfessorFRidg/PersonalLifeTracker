@@ -81,6 +81,7 @@ struct TrajetView: View {
 
             defaults
             placesSection(facts: facts, shifts: shifts)
+            if facts.places.count > 1 { MeasuredTripsSection(facts: facts).id("travel_calibration") }
         }
         .task(id: reminderKey(shifts)) {
             await TravelReminderSync.run(facts: facts, shifts: shifts, known: [:], active: ecoleActiveIDs(modules))

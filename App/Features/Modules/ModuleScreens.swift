@@ -21,8 +21,6 @@ enum ModuleScreens {
         case "contract_hours": return AnyView(ContratHeuresView())
         case "leave": return AnyView(CongesView())
         case "weekly_review", "missing_hours": return AnyView(WeeklyReviewView())
-        case "send_hours_reminder": return AnyView(SendHoursReminderScreen())
-        case "undo_safety": return AnyView(InstantanesView())
         case "detection_help": return AnyView(DepannageView(session: nil))
         case "clock_check", "battery_recovery": return AnyView(DiagnosticView())
         case "live_activity_widgets": return AnyView(WidgetsModuleView())
@@ -31,7 +29,8 @@ enum ModuleScreens {
         for group in groups {
             if let view = group.screen(for: id) { return view }
         }
-        return nil
+        // Une partie sans route à elle ouvre la fonction qui la contient.
+        return ToolMerges.isPart(id) ? screen(for: ToolMerges.host(of: id)) : nil
     }
 
     @MainActor

@@ -313,7 +313,7 @@ final class OnboardingFlowTests: XCTestCase {
     }
 
     func testFunctionCountLeavesTheCoreOut() {
-        XCTAssertEqual(OnboardingFlow.functionCount(enabled: ["core", "undo_safety", "notes", "employment"]), 3)
+        XCTAssertEqual(OnboardingFlow.functionCount(enabled: ["core", "undo_safety", "notes", "employment"]), 2)
         XCTAssertGreaterThan(OnboardingFlow.functionCount(enabled: OnboardingFlow.presetIDs(.essentiel)), 0)
     }
 

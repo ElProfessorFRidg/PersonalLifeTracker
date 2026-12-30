@@ -1,53 +1,32 @@
 import SwiftUI
 
-/// Heure de fin probable du prochain taf, d'après les fins passées.
-struct HorEndView: View {
+/// Module end_prediction, dans Fin de journée : l'heure de fin probable des prochains créneaux, d'après les fins passées.
+struct LikelyEndsSection: View {
     @AppStorage("plt.end_prediction.minimum") private var minimum: Int = HorEndRules.minimumSamples
+    let facts: AppFacts
 
     var body: some View {
-        FactsReader { facts in
-            content(facts)
-        }
-        .toolSettings {
-            PLTCard {
-                PLTStepperRow("Créneaux comparables exigés", valueText: "\(minimum)", value: $minimum, in: 3...30)
-            }
-        }
-    }
-
-    private func content(_ facts: AppFacts) -> some View {
         let samples: [HorEndSample] = HorEndRules.samples(shifts: facts.shifts, sessions: facts.sessions, now: Date(), calendar: Calendar.current)
         let upcoming: [ShiftFact] = Array(facts.withoutLeaveShifts(calendar: Calendar.current).shifts.filter { $0.activity == .work && $0.end > Date() }.prefix(5))
         let best: Int = upcoming.map { comparable($0, samples: samples).count }.max() ?? 0
-        return PLTHeroScreen(title: "Heure de fin") {
-            hero(upcoming, samples: samples, best: best)
-        } content: {
-            if upcoming.isEmpty {
-                HorImportButton()
-            } else {
-                PLTListGroup {
-                    ForEach(upcoming) { shift in
-                        row(shift, samples: samples, showsMissing: best >= minimum, isLast: shift.id == upcoming.last?.id)
+        if !upcoming.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTSectionHeader(title: "Tu finiras sûrement vers")
+                if best >= minimum {
+                    PLTListGroup {
+                        ForEach(upcoming) { shift in
+                            row(shift, samples: samples, isLast: shift.id == upcoming.last?.id)
+                        }
+                    }
+                    DOMention(text: "Estimation d'après tes fins passées")
+                } else {
+                    PLTCard {
+                        PLTSegmentBar(done: min(best, minimum), total: minimum)
+                        Text("\(best) sur \(minimum) créneaux comparables terminés")
+                            .font(.subheadline.monospacedDigit())
                     }
                 }
-                if best >= minimum { DOMention(text: "Estimation d'après tes fins passées") }
             }
-        }
-    }
-
-    /// Le premier créneau qui a une prévision, sinon où en est l'apprentissage.
-    @ViewBuilder
-    private func hero(_ upcoming: [ShiftFact], samples: [HorEndSample], best: Int) -> some View {
-        if upcoming.isEmpty {
-            ToolHeadline("Aucun créneau à venir")
-        } else if let shift = upcoming.first(where: { predicted($0, samples: samples) != nil }), let end = predicted(shift, samples: samples) {
-            PLTHeroCaption(DonneesText.capitalized(DonneesText.nearDay(shift.start, calendar: Calendar.current)))
-            PLTHeroFigure("≈ \(Formatting.clock(end, calendar: Calendar.current))")
-            PLTHeroCaption("Prévu \(Formatting.clock(shift.end, calendar: Calendar.current))")
-        } else {
-            ToolHeadline("Pas encore de prévision")
-            PLTSegmentBar(done: min(best, minimum), total: minimum)
-            PLTHeroCaption("\(best) sur \(minimum) créneaux comparables terminés")
         }
     }
 
@@ -60,12 +39,12 @@ struct HorEndView: View {
         return HorEndRules.comparable(samples, placeID: shift.placeID, plannedMinutes: shift.minutes)
     }
 
-    private func row(_ shift: ShiftFact, samples: [HorEndSample], showsMissing: Bool, isLast: Bool) -> some View {
+    private func row(_ shift: ShiftFact, samples: [HorEndSample], isLast: Bool) -> some View {
         let calendar: Calendar = Calendar.current
         let close: [HorEndSample] = comparable(shift, samples: samples)
         let planned: String = "Prévu \(Formatting.clock(shift.end, calendar: calendar))"
         guard let p = HorEndRules.predict(close, minimum: minimum) else {
-            let missing: String = showsMissing ? ", \(close.count) comparables sur \(minimum)" : ""
+            let missing: String = ", \(close.count) comparables sur \(minimum)"
             return PlanningJourLien(day: shift.start, title: DonneesText.capitalized(DonneesText.nearDay(shift.start, calendar: Calendar.current)), subtitle: planned + missing, showsSeparator: !isLast)
         }
         let end: Date = shift.end.addingTimeInterval(Double(p.deltaMinutes) * 60)
@@ -75,9 +54,21 @@ struct HorEndView: View {
     }
 }
 
+/// Combien de créneaux comparables avant de prévoir une fin.
+struct LikelyEndsSettings: View {
+    @AppStorage("plt.end_prediction.minimum") private var minimum: Int = HorEndRules.minimumSamples
+
+    var body: some View {
+        PLTCard {
+            PLTStepperRow("Créneaux comparables exigés", valueText: "\(minimum)", value: $minimum, in: 3...30)
+        }
+    }
+}
+
 /// Taf et cours prévus d'une semaine, jour par jour.
 struct HorLoadView: View {
     @AppStorage("plt.load_forecast.maxHours") private var maxHours: Int = 0
+    @AppStorage("plt.low_period_alert.weeks") private var lowCount: Int = 6
     /// Nil : la semaine prochaine, ou celle-ci tant que la prochaine n'a pas de planning.
     @State private var chosen: Int? = nil
 
@@ -88,6 +79,7 @@ struct HorLoadView: View {
         .toolSettings {
             PLTCard {
                 PLTStepperRow("Alerte au-dessus de", valueText: maxHours == 0 ? "Ma moyenne" : "\(maxHours) h", value: $maxHours, in: 0...80)
+                PLTStepperRow("Semaines creuses sur", valueText: "\(lowCount) semaines", value: $lowCount, in: 4...8)
             }
         }
     }
@@ -115,6 +107,7 @@ struct HorLoadView: View {
                 PLTCard { PLTBarChart(items: bars(load, monday: monday, shifts: facts.shifts)) }
                 days(load, monday: monday)
             }
+            LowWeeksSection(facts: all, count: lowCount).id("low_period_alert")
         }
     }
 
@@ -150,40 +143,21 @@ struct HorLoadView: View {
     }
 }
 
-/// Semaines à venir sous les heures du contrat.
-struct HorLowView: View {
+/// Module low_period_alert, dans Charge à venir : les semaines sous les heures du contrat.
+private struct LowWeeksSection: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ModuleStore.self) private var modules
-    @AppStorage("plt.low_period_alert.weeks") private var count: Int = 6
+    let facts: AppFacts
+    let count: Int
 
     var body: some View {
-        FactsReader { facts in
-            content(facts)
-        }
-        .toolSettings {
-            PLTCard {
-                PLTStepperRow("Regarder sur", valueText: "\(count) semaines", value: $count, in: 4...8)
-            }
-        }
-    }
-
-    private func content(_ facts: AppFacts) -> some View {
         let calendar: Calendar = Calendar.current
         let next: Date = PlanningRules.shiftWeek(PlanningRules.weekStart(for: Date(), calendar: calendar), by: 1, calendar: calendar)
         let weeks: [HorLowWeek] = HorLowRules.weeks(facts: facts, blocks: HorStores.activeBlocks(modules.isActive("blocked_periods")),
                                                     from: next, count: count, calendar: calendar)
-        return PLTHeroScreen(title: "Périodes creuses") {
-            hero(weeks, hasPastContract: !facts.contracts.isEmpty)
-        } content: {
-            if weeks.isEmpty {
-                NavigationLink { EmploiView() } label: { Text(facts.contracts.isEmpty ? "Ajouter mon contrat" : "Prolonger mon contrat") }
-                    .buttonStyle(.pltPrimary)
-            } else {
-                if weeks.contains(where: { $0.hasPlanning }) {
-                    PLTCard { PLTBarChart(items: bars(weeks)) }
-                } else {
-                    HorImportButton()
-                }
+        if !weeks.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTSectionHeader(title: "Face à ton contrat", value: gap(weeks))
                 PLTListGroup {
                     ForEach(weeks) { week in
                         if week.hasPlanning || week.contractEnded {
@@ -204,28 +178,9 @@ struct HorLowView: View {
     }
 
     /// Ce qui manque au total sur les semaines qui ont un planning.
-    @ViewBuilder
-    private func hero(_ weeks: [HorLowWeek], hasPastContract: Bool) -> some View {
-        let known: [HorLowWeek] = weeks.filter { $0.hasPlanning && !$0.contractEnded }
-        let missing: Int = known.reduce(0) { $0 + $1.shortfallMinutes }
-        if weeks.isEmpty {
-            ToolHeadline(hasPastContract ? "Pas de contrat à venir" : "Pas de contrat avec des heures")
-        } else if known.isEmpty {
-            ToolHeadline("Pas encore de planning")
-        } else if missing == 0 {
-            ToolHeadline("Aucun creux")
-        } else {
-            PLTHeroFigure(Formatting.duration(minutes: missing), suffix: "en moins")
-            PLTHeroCaption("sur \(DonneesText.plural(known.count, "semaine planifiée", "semaines planifiées"))")
-        }
-    }
-
-    private func bars(_ weeks: [HorLowWeek]) -> [PLTBarItem] {
-        return weeks.indices.map { (i: Int) -> PLTBarItem in
-            let week: HorLowWeek = weeks[i]
-            return PLTBarItem(id: i, label: "\(Calendar.current.component(.day, from: week.monday))", done: Double(week.plannedMinutes),
-                              summary: "\(HorText.week(week.monday)), \(Formatting.duration(minutes: week.plannedMinutes)) prévues")
-        }
+    private func gap(_ weeks: [HorLowWeek]) -> String? {
+        let missing: Int = weeks.filter { $0.hasPlanning && !$0.contractEnded }.reduce(0) { $0 + $1.shortfallMinutes }
+        return missing == 0 ? nil : "\(Formatting.duration(minutes: missing)) en moins"
     }
 
     private func shortfall(_ week: HorLowWeek) -> String? {

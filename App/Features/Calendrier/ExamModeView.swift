@@ -21,6 +21,7 @@ struct ExamModeView: View {
             } content: {
                 let days: [ExamPathDay] = path(facts: facts, now: now)
                 if !days.isEmpty { PLTCard { ExamPathView(days: days) }.id(picks) }
+                ExamBudgetSection(facts: facts, now: now).id("exam_budget-\(picks)").id("exam_budget")
                 content(now: now)
             }
         }

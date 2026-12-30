@@ -59,10 +59,10 @@ extension ModuleRegistry {
         ModuleDefinition(id: "departure_checklist", title: "Avant de partir", summary: "Ta liste à cocher avant le taf ou les cours.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "voice_corrections", title: "Corriger à la voix", summary: "Dicte « J'ai fini à 21 h 30 hier », je corrige après ton accord.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "weekly_balance", title: "Équilibre de la semaine", summary: "Ce que ta semaine laisse de temps libre.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "share_summary", title: "Partager mes heures", summary: "Tes heures de la semaine ou du mois dans un message prêt à envoyer.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "share_summary", title: "Partager mes heures", summary: "Tes heures de la semaine ou du mois, prêtes à envoyer, et le rappel de chaque mois.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "proof_pack", title: "Dossier justificatif", summary: "Un PDF de tes heures sur une période, prêt à envoyer.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "shift_swaps", title: "Échanges de créneaux", summary: "Note qui doit quel créneau à qui.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "end_of_day_countdown", title: "Fin de journée", summary: "Combien de temps il te reste avant la fin.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "end_of_day_countdown", title: "Fin de journée", summary: "Combien de temps il te reste, et à quelle heure tu finiras sûrement.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "rough_day", title: "Journée difficile", summary: "Marque une journée compliquée en un tap, pour toi seul.", step: 11, defaultOn: false, requires: [], isAvailable: true),
     ]
 
@@ -80,7 +80,7 @@ extension ModuleRegistry {
         ModuleDefinition(id: "experience_log", title: "Mon CV", summary: "Ton CV rempli avec tes vrais jobs, à envoyer en PDF.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "planning_diff", title: "Changements de planning", summary: "Montre ce qui a changé dans une semaine déjà connue.", step: 10, defaultOn: false, requires: ["planning_ocr"], isAvailable: true),
         ModuleDefinition(id: "tamper_log", title: "Journal scellé", summary: "Scelle tes heures confirmées pour repérer une modification.", step: 11, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "load_forecast", title: "Charge à venir", summary: "Repère les semaines chargées à l'avance.", step: 11, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "load_forecast", title: "Charge à venir", summary: "Repère les semaines chargées, et celles sous ton contrat.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "exam_budget", title: "Bac en approche", summary: "Combien bosser sans casser tes révisions.", step: 11, defaultOn: false, requires: ["exam_mode"], isAvailable: true),
         ModuleDefinition(id: "return_recap", title: "Retour de congé", summary: "Le point après une absence.", step: 11, defaultOn: false, requires: [], isAvailable: true),
         ModuleDefinition(id: "heatmap", title: "Carte de l'année", summary: "Une carte de chaleur de ton année.", step: 11, defaultOn: false, requires: [], isAvailable: true),
@@ -104,8 +104,8 @@ extension ModuleRegistry {
         ModuleDefinition(id: "live_earnings", title: "Gains en direct", summary: "Ce que tu as gagné depuis le début de la session.", step: 11, defaultOn: false, requires: ["pay"], isAvailable: true),
         ModuleDefinition(id: "true_hourly_rate", title: "Vrai taux horaire", summary: "Ce que rapporte une heure, trajets et frais compris.", step: 11, defaultOn: false, requires: ["pay"], isAvailable: true),
         ModuleDefinition(id: "notice_check", title: "Délai de prévenance", summary: "Vérifie si un créneau a été annoncé assez tôt.", step: 11, defaultOn: false, requires: ["planning_ocr", "employment"], isAvailable: true),
-        ModuleDefinition(id: "backup_signals", title: "Signaux de secours", summary: "Note ton arrivée avec le Wi-Fi, CarPlay, le Bluetooth ou le chargeur.", step: 10, defaultOn: false, requires: [], isAvailable: true),
-        ModuleDefinition(id: "folder_backup", title: "Sauvegarde automatique", summary: "Une copie de tes données par jour dans un dossier de ton choix, et l'import.", step: 10, defaultOn: true, requires: [], isAvailable: true),
+        ModuleDefinition(id: "backup_signals", title: "Signaux de secours", summary: "Note ton arrivée avec un tag NFC, le Wi-Fi, CarPlay, le Bluetooth ou le chargeur.", step: 10, defaultOn: false, requires: [], isAvailable: true),
+        ModuleDefinition(id: "folder_backup", title: "Sauvegarde", summary: "Une copie par jour sur ton iPhone et dans le dossier de ton choix, et l'import.", step: 10, defaultOn: true, requires: [], isAvailable: true),
     ]
 
     static let group6: [ModuleDefinition] = [
