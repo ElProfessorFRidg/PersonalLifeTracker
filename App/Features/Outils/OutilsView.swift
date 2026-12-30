@@ -86,7 +86,7 @@ struct OutilsView: View {
         }
     }
 
-    /// Une fonction coupée sort de la recherche, la recherche dans les données aussi.
+    /// Sessions, lieux et créneaux, prêts à chercher.
     private func searchIndex(_ facts: AppFacts) -> BLSearchIndex {
         return cache.index(facts: facts)
     }
