@@ -14,11 +14,27 @@ struct PlannedWorkReviewSection: View {
     @State private var editing: Suggestion?
     @State private var answering: Suggestion?
 
-    /// La semaine affichée au planning. Nil sur l'Accueil : la plus récente question des 7 derniers jours, une à la fois.
-    private let week: Date?
+    enum Span {
+        /// Sur l'Accueil : la plus récente question des 7 derniers jours, une à la fois.
+        case latest
+        /// Toutes celles des 7 derniers jours.
+        case recent
+        case week(Date)
+    }
 
-    init(week: Date? = nil) {
-        self.week = week
+    private let span: Span
+    /// Montré quand aucun créneau n'attend de réponse.
+    private let whenNone: AnyView?
+    private var week: Date? {
+        if case .week(let start) = span { return start }
+        return nil
+    }
+
+    init(span: Span = .latest, whenNone: AnyView? = nil) {
+        self.span = span
+        self.whenNone = whenNone
+        var week: Date? = nil
+        if case .week(let start) = span { week = start }
         // Seulement les jours concernés, avec de la marge : relire deux ans d'heures à chaque passage serait du temps perdu.
         let since: Date = Calendar.current.startOfDay(for: week ?? Date()).addingTimeInterval(-(week == nil ? 11 : 3) * 86_400)
         _shifts = Query(filter: #Predicate<PlannedShift> { $0.start > since }, sort: \PlannedShift.start)
@@ -53,7 +69,8 @@ struct PlannedWorkReviewSection: View {
             PlannedWorkReview.gaps(in: shift.planSlot, sessions: recorded, leaveDays: leaveDays,
                                    now: now, calendar: calendar).map { Suggestion(shift: shift, interval: $0) }
         }.filter { hidden[$0.id] == nil }
-        return week == nil ? Array(all.suffix(1)) : all
+        if case .latest = span { return Array(all.suffix(1)) }
+        return all
     }
 
     var body: some View {
@@ -67,6 +84,7 @@ struct PlannedWorkReviewSection: View {
                     }
                 }
             }
+            .id("missing_hours")
             .sheet(item: $editing) { item in
                 SessionAjoutView(plannedShift: item.shift, suggestedInterval: item.interval)
             }
@@ -79,6 +97,8 @@ struct PlannedWorkReviewSection: View {
                 }
                 Button("Annuler", role: .cancel) {}
             }
+        } else if let whenNone = whenNone {
+            whenNone
         }
     }
 

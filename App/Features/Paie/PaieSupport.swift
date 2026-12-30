@@ -70,7 +70,7 @@ enum PaieData {
         let end: Date = calendar.date(byAdding: .month, value: 1, to: monthStart) ?? monthStart
         let waiting: [WorkSession] = sessions.filter { (s: WorkSession) -> Bool in
             guard s.activity == .work, let finish = s.endDate else { return false }
-            return s.startDate < end && finish > monthStart && WeeklyReviewView.needsReview(s)
+            return s.startDate < end && finish > monthStart && SessionRules.needsAnswer(s.listItem)
         }
         return waiting.map { $0.startDate }.min()
     }

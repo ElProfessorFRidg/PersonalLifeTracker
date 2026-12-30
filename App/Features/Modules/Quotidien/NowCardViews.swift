@@ -67,63 +67,21 @@ private struct NowWhySheet: View {
     }
 }
 
-/// Toutes les sessions qui attendent une réponse. On répond sur place, toucher le titre ouvre le détail.
-struct NowWaitingList: View {
-    @Environment(AppSettings.self) private var settings
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var errorMessage: String? = nil
-    @Environment(\.modelContext) private var context
-    static let visibleCount: Int = 30
-
-    /// La plus récente d'abord.
-    static func waiting(_ facts: AppFacts, now: Date) -> [SessionFact] {
-        return facts.sessions.reversed().filter { (s: SessionFact) -> Bool in
-            DaySummary.asksConfirmation(isConfirmed: s.isConfirmed, start: s.start, now: now) || (s.end != nil && s.hasDoubt)
-        }
-    }
+/// « 3 à confirmer » : mène à Sessions, le seul endroit où répondre à toutes.
+struct SessionsWaitingRow: View {
+    let facts: AppFacts
 
     var body: some View {
-        FactsReader { (facts: AppFacts) in list(NowWaitingList.waiting(facts, now: Date())) }
-    }
-
-    @ViewBuilder
-    private func list(_ all: [SessionFact]) -> some View {
-        let shown: [WorkSession] = all.prefix(NowWaitingList.visibleCount).compactMap { SessionControls.find($0.id, in: context) }
-        if all.isEmpty {
-            CTEmpty(symbol: "checkmark.circle", title: "Rien à confirmer")
-        } else {
-            VStack(spacing: Theme.Spacing.m) {
-                if let errorMessage = errorMessage { PLTBanner(kind: .error, title: errorMessage) }
-                // La liste s'arrête à trente : le reste se confirme d'un coup dans Sessions.
-                if all.count > 2 {
-                    NavigationLink { SessionsView(filter: .toConfirm) } label: { Text("Tout confirmer") }
-                        .buttonStyle(.pltSecondary)
+        let count: Int = facts.sessions.filter { SessionRules.needsConfirmation($0.listItem) }.count
+        if count > 0 {
+            PLTListGroup {
+                NavigationLink {
+                    SessionsView(filter: .toConfirm)
+                } label: {
+                    PLTRow(symbol: "checklist", title: "Sessions", value: "\(count) à confirmer", showsChevron: true, showsSeparator: false)
                 }
-                ForEach(shown, id: \.uid) { session in
-                    SessionConfirmCard(session: session, base: settings.calculationBase, now: Date(), report: { errorMessage = $0 })
-                        .transition(.asymmetric(insertion: .opacity, removal: .scale(scale: 0.92).combined(with: .opacity)))
-                }
+                .buttonStyle(.pltRow)
             }
-            .animation(reduceMotion ? nil : .snappy, value: shown.map { $0.uid })
-        }
-    }
-}
-
-/// Écran du module now_card : la liste des questions en attente.
-struct NowCardModuleView: View {
-    var body: some View {
-        FactsReader { (facts: AppFacts) in page(NowWaitingList.waiting(facts, now: Date()).count) }
-    }
-
-    private func page(_ count: Int) -> some View {
-        PLTHeroScreen(title: "Carte Maintenant") {
-            if count == 0 {
-                ToolHeadline("Rien à confirmer")
-            } else {
-                PLTHeroFigure("\(count)", suffix: "à confirmer")
-            }
-        } content: {
-            if count > 0 { NowWaitingList() }
         }
     }
 }

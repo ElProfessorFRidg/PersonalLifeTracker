@@ -84,7 +84,7 @@ enum ModuleCatalog {
         "clock_check": "Lieux et détection", "break_in": "Lieux et détection", "heatmap": "Lieux et détection",
         "day_replay": "Lieux et détection", "backup_signals": "Lieux et détection",
         // Confort
-        "notes": "Confort", "search": "Confort", "weekly_review": "Confort", "recaps": "Confort",
+        "notes": "Confort", "search": "Confort", "weekly_review": "Paie", "recaps": "Confort",
         "live_activity_widgets": "Confort", "now_card": "Confort", "smart_notifications": "Confort",
         "focus": "Confort", "rough_day": "Confort", "morning_brief": "Confort", "voice_corrections": "Confort",
         "weekly_balance": "Confort", "share_summary": "Confort", "regularity": "Confort",

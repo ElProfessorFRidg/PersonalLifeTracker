@@ -2029,7 +2029,7 @@ final class ScreenSnapshotTests: XCTestCase {
         }
         let cards: [ShotResult] = shoot("118b-juste-passe-carte", height: 1100, themes: ShotTheme.twoThemes, navigation: true) { (handles: ScreenSnapshotSeedHandles) -> AnyView in
             addVisit(handles)
-            return AnyView(NowCardModuleView())
+            return AnyView(SessionsView(filter: .toConfirm))
         }
         XCTAssertEqual(screen.count + cards.count, 4)
         assertRendered(screen + cards)

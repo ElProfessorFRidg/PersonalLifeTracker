@@ -5,7 +5,6 @@ import Foundation
 enum ToolTwins {
     /// La fonction cachée, puis celles qui la remplacent quand l'une est allumée.
     static let table: [String: [String]] = [
-        "missing_hours": ["weekly_review"],
         "planning_text": ["planning_ocr"],
         "battery_recovery": ["reliability_center", "clock_check"],
         "clock_check": ["reliability_center"],
@@ -15,7 +14,6 @@ enum ToolTwins {
         "pay_date": ["until_payday"],
         "multi_site": ["multi_employer"],
         "biometric_lock": ["privacy_shield"],
-        "now_card": ["day_assistant"],
         "search": ["ask_assistant"],
         "schedule_archive": ["planning_diff"]
     ]

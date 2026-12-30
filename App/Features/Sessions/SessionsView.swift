@@ -43,12 +43,22 @@ enum SessionDisplay {
 struct SessionAddRequest: Identifiable {
     let id: UUID = UUID()
     var copied: WorkSession? = nil
+    /// Une semaine passée : la session s'ajoute là, pas aujourd'hui.
+    var interval: DateInterval? = nil
 }
 
 private struct SessionsKey: Equatable {
     let facts: AppFacts
     let filter: SessionFilter
-    let month: Date?
+    let span: SessionSpan
+}
+
+/// Ce que montre la page : tout, une semaine, ou un mois.
+private enum SessionSpan: Hashable {
+    case all
+    /// Le lundi.
+    case week(Date)
+    case month(Date)
 }
 
 /// Ce que montre l'écran, calculé une fois par changement.
@@ -57,11 +67,14 @@ private struct SessionsPage {
     let count: Int
     let groups: [SessionDayGroup]
     let months: [SessionMonth]
-    /// Heures finies du mois choisi, hors courses.
+    /// Heures comptées de la semaine ou du mois choisi, hors courses.
     let seconds: Int
+    /// Celles de la semaine choisie qui attendent une réponse.
+    let asked: [SessionListItem]
 }
 
-/// Écran `sessions` : historique groupé par jour. Poussé dans une NavigationStack existante.
+/// Écran `sessions` : le seul endroit où confirmer ses heures, d'un coup ou semaine par semaine, et tout l'historique par jour.
+/// Poussé dans une NavigationStack existante.
 struct SessionsView: View {
     /// Jours affichés d'abord : tout l'historique d'un coup ralentirait l'ouverture.
     private static let pageDays: Int = 30
@@ -69,11 +82,11 @@ struct SessionsView: View {
     @Environment(\.palette) private var palette
     @Environment(AppSettings.self) private var settings
     @Environment(\.modelContext) private var context
+    @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
 
     @State private var filter: SessionFilter
-    /// Nil : tous les mois.
-    @State private var month: Date? = nil
+    @State private var span: SessionSpan
     @State private var memo: Memo<SessionsKey, SessionsPage> = Memo()
     @State private var shownDays: Int = SessionsView.pageDays
     @State private var addRequest: SessionAddRequest? = nil
@@ -82,8 +95,15 @@ struct SessionsView: View {
     @State private var showConfirmAll: Bool = false
     @State private var errorMessage: String? = nil
 
-    init(filter: SessionFilter = .all) {
+    /// `week` : n'importe quel moment de la semaine à montrer.
+    init(filter: SessionFilter = .all, week: Date? = nil) {
         _filter = State(initialValue: filter)
+        let shown: SessionSpan = week.map { SessionSpan.week(PlanningRules.weekStart(for: $0, calendar: PlanningSupport.calendar)) } ?? SessionSpan.all
+        _span = State(initialValue: shown)
+    }
+
+    private static func end(ofWeek week: Date) -> Date {
+        return PlanningRules.shiftWeek(week, by: 1, calendar: PlanningSupport.calendar)
     }
 
     private func makePage(_ facts: AppFacts) -> SessionsPage {
@@ -91,19 +111,28 @@ struct SessionsView: View {
         let items: [SessionListItem] = facts.sessions.reversed().map { (s: SessionFact) -> SessionListItem in s.listItem }
         let typed: [SessionListItem] = SessionRules.filter(items, by: filter)
         let months: [SessionMonth] = SessionRules.months(typed, calendar: calendar)
-        let interval: DateInterval? = months.first(where: { $0.interval.start == month })?.interval
-        let visible: [SessionListItem] = month == nil ? typed : typed.filter { (i: SessionListItem) -> Bool in
-            interval.map { i.start >= $0.start && i.start < $0.end } ?? false
+        let visible: [SessionListItem]
+        var asked: [SessionListItem] = []
+        switch span {
+        case .all:
+            visible = typed
+        case .week(let start):
+            visible = SessionRules.items(typed, in: DateInterval(start: start, end: SessionsView.end(ofWeek: start)))
+            asked = visible.filter { SessionRules.needsAnswer($0) }
+        case .month(let start):
+            let interval: DateInterval? = months.first(where: { $0.interval.start == start })?.interval
+            visible = typed.filter { (i: SessionListItem) -> Bool in interval.map { i.start >= $0.start && i.start < $0.end } ?? false }
         }
-        let shown: Set<UUID> = month == nil ? [] : Set(visible.map { $0.id })
+        let shown: Set<UUID> = span == .all ? [] : Set(visible.map { $0.id })
         let counted: [SessionFact] = facts.sessions.filter { (s: SessionFact) -> Bool in
-            shown.contains(s.id) && !s.isRunning && (s.activity != .shopping || filter == .shopping)
+            shown.contains(s.id) && !s.isRunning && s.isConfirmed && (s.activity != .shopping || filter == .shopping)
         }
+        let listed: [SessionListItem] = visible.filter { (i: SessionListItem) -> Bool in !asked.contains(i) }
         return SessionsPage(waiting: items.filter { SessionRules.needsConfirmation($0) }, count: visible.count,
-                            groups: filter == .toConfirm ? [] : SessionRules.groupByDay(visible, calendar: calendar), months: months,
+                            groups: filter == .toConfirm ? [] : SessionRules.groupByDay(listed, calendar: calendar), months: months,
                             seconds: counted.reduce(0) { (sum: Int, s: SessionFact) -> Int in
                                 sum + s.countedSeconds(base: settings.calculationBase, now: s.start, calendar: calendar)
-                            })
+                            }, asked: asked)
     }
 
     /// Celles d'une même liste, lues ensemble.
@@ -121,30 +150,38 @@ struct SessionsView: View {
 
     private func screen(_ facts: AppFacts) -> some View {
         Group {
-            if facts.sessions.isEmpty {
+            if facts.sessions.isEmpty && span == .all {
                 PLTScreen(title: "Sessions") {
+                    PlannedWorkReviewSection(span: .recent)
                     PLTEmptyState(symbol: "clock", title: "Aucune session",
                                   actionTitle: "Ajouter une session", action: { addRequest = SessionAddRequest() })
                 }
             } else {
-                let shown: SessionsPage = memo(SessionsKey(facts: facts, filter: filter, month: month)) { makePage(facts) }
+                let shown: SessionsPage = memo(SessionsKey(facts: facts, filter: filter, span: span)) { makePage(facts) }
                 let toConfirm: [WorkSession] = filter == .toConfirm ? models(shown.waiting) : []
                 PLTHeroScreen(title: "Sessions", tone: heroTone) {
-                    HStack(alignment: .center, spacing: Theme.Spacing.s) {
-                        figure(shown)
-                        Spacer(minLength: Theme.Spacing.s)
-                        if filter != .toConfirm && (shown.months.count > 1 || month != nil) { monthMenu(shown.months) }
+                    VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                        if case .week(let week) = span { weekTitle(week) }
+                        HStack(alignment: .center, spacing: Theme.Spacing.s) {
+                            figure(shown)
+                            Spacer(minLength: Theme.Spacing.s)
+                            if filter != .toConfirm { spanMenu(shown.months, facts: facts) }
+                        }
                     }
                     .pltPeriodSwipe(canGoBack: step(-1, shown.months) != nil, canGoForward: step(1, shown.months) != nil) { (way: Int) in
-                        if let next = step(way, shown.months) { month = next }
+                        if let next = step(way, shown.months) { span = next }
                     }
-                    heroButtons(toConfirm, count: shown.waiting.count, facts: facts)
+                    if !isWeek { heroButtons(toConfirm, count: shown.waiting.count, facts: facts) }
                 } content: {
                     if let message = errorMessage {
                         PLTBanner(kind: .error, title: message)
                     }
                     if filter == .toConfirm {
+                        PlannedWorkReviewSection(span: .recent, whenNone: toConfirm.isEmpty ? AnyView(nothingLeft) : nil)
                         confirmList(toConfirm)
+                        questionSettings
+                    } else if case .week(let week) = span {
+                        weekContent(shown, week: week, facts: facts)
                     } else {
                         typeFilter
                         listContent(shown, facts: facts)
@@ -165,7 +202,7 @@ struct SessionsView: View {
             }
         }
         .sheet(item: $addRequest) { (request: SessionAddRequest) in
-            SessionAjoutView(copying: request.copied)
+            SessionAjoutView(suggestedInterval: request.interval, copying: request.copied)
         }
         .confirmationDialog("Supprimer cette session ?", isPresented: $showDeleteDialog, titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) {
@@ -244,13 +281,14 @@ struct SessionsView: View {
         }
     }
 
+    private var nothingLeft: some View {
+        PLTEmptyState(symbol: "checkmark.circle", title: "Rien à confirmer", actionTitle: "Tout afficher", action: { filter = .all })
+    }
+
     /// Chaque session avec ses réponses : un toucher la confirme, sans ouvrir son détail.
     @ViewBuilder
     private func confirmList(_ toConfirm: [WorkSession]) -> some View {
-        if toConfirm.isEmpty {
-            PLTEmptyState(symbol: "checkmark.circle", title: "Rien à confirmer",
-                          actionTitle: "Tout afficher", action: { filter = .all })
-        } else {
+        if !toConfirm.isEmpty {
             let now: Date = Date()
             LazyVStack(spacing: Theme.Spacing.m) {
                 ForEach(toConfirm, id: \.uid) { (session: WorkSession) in
@@ -261,24 +299,106 @@ struct SessionsView: View {
         }
     }
 
+    // MARK: Une semaine
+
+    private var isWeek: Bool {
+        if case .week = span { return true }
+        return false
+    }
+
+    /// Ce qui attend une réponse d'abord, le reste de la semaine dessous.
+    @ViewBuilder
+    private func weekContent(_ shown: SessionsPage, week: Date, facts: AppFacts) -> some View {
+        PlannedWorkReviewSection(span: .week(week))
+        if shown.count == 0 {
+            PLTEmptyState(symbol: "calendar", title: "Aucune session", actionTitle: "Ajouter une session",
+                          action: { addRequest = SessionAddRequest(interval: firstDay(week)) })
+        } else {
+            if !shown.asked.isEmpty { confirmList(models(shown.asked)) }
+            if !shown.groups.isEmpty { listContent(shown, facts: facts) }
+        }
+    }
+
+    private func firstDay(_ week: Date) -> DateInterval? {
+        guard SessionsView.end(ofWeek: week) <= Date(),
+              let start = PlanningSupport.calendar.date(bySettingHour: 9, minute: 0, second: 0, of: week) else { return nil }
+        return DateInterval(start: start, duration: 3 * 3600)
+    }
+
+    private func weekTitle(_ week: Date) -> some View {
+        HStack(spacing: Theme.Spacing.s) {
+            Text(DonneesText.weekTitle(week, calendar: PlanningSupport.calendar))
+                .font(.system(.title3, design: .rounded).weight(.semibold))
+                .foregroundStyle(palette.heroOn)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: Theme.Spacing.s)
+            arrow("chevron.left", label: "Semaine précédente", to: step(-1, []))
+            arrow("chevron.right", label: "Semaine suivante", to: step(1, []))
+        }
+    }
+
+    private func arrow(_ symbol: String, label: String, to next: SessionSpan?) -> some View {
+        Button {
+            if let next = next { span = next }
+        } label: {
+            PLTHeroIcon(systemName: symbol)
+        }
+        .buttonStyle(.pltTap)
+        .disabled(next == nil)
+        .opacity(next == nil ? 0.4 : 1)
+        .accessibilityLabel(label)
+    }
+
+    /// Les deux questions que l'app pose toute seule.
+    private var questionSettings: some View {
+        PLTListGroup {
+            questionToggle("Question sur l'Accueil", id: "now_card")
+            DODivider()
+            questionToggle("Créneaux prévus sans session", id: "missing_hours")
+        }
+        .id("now_card")
+    }
+
+    private func questionToggle(_ title: String, id: String) -> some View {
+        Toggle(title, isOn: Binding<Bool>(get: { modules.isActive(id) }, set: { (on: Bool) in modules.setEnabled(id, on) }))
+            .frame(minHeight: 44)
+            .padding(.horizontal, Theme.Spacing.m)
+            .padding(.vertical, Theme.Spacing.xs)
+    }
+
     // MARK: Filtres
 
     private static let segmentFilters: [SessionFilter] = [.all, .work, .education, .shopping]
 
-    /// Un mois se lit en heures, tout l'historique en sessions.
+    /// Une semaine et un mois se lisent en heures, tout l'historique en sessions.
     @ViewBuilder
     private func figure(_ shown: SessionsPage) -> some View {
-        if let month = month {
-            PLTHeroFigure(Formatting.duration(seconds: shown.seconds), suffix: "en \(monthName(month))")
-        } else {
+        switch span {
+        case .month(let start):
+            PLTHeroFigure(Formatting.duration(seconds: shown.seconds), suffix: "en \(monthName(start))")
+        case .week:
+            if shown.asked.isEmpty {
+                PLTHeroFigure(Formatting.duration(seconds: shown.seconds))
+            } else {
+                PLTHeroFigure("\(shown.asked.count)", suffix: "à confirmer")
+            }
+        case .all:
             PLTHeroFigure("\(shown.count)", suffix: shown.count > 1 ? "sessions" : "session")
         }
     }
 
-    /// Sans mois choisi, glisser vers le passé commence par le plus récent.
-    private func step(_ way: Int, _ months: [SessionMonth]) -> Date? {
-        guard let month = month else { return way < 0 ? months.first?.interval.start : nil }
-        return SessionRules.month(way, from: month, in: months)
+    /// Sans période choisie, glisser vers le passé commence par le mois le plus récent.
+    private func step(_ way: Int, _ months: [SessionMonth]) -> SessionSpan? {
+        switch span {
+        case .all:
+            guard way < 0, filter != .toConfirm, let last = months.first else { return nil }
+            return SessionSpan.month(last.interval.start)
+        case .month(let start):
+            return SessionRules.month(way, from: start, in: months).map { SessionSpan.month($0) }
+        case .week(let start):
+            if way > 0 && SessionsView.end(ofWeek: start) > Date() { return nil }
+            return .week(PlanningRules.shiftWeek(start, by: way, calendar: PlanningSupport.calendar))
+        }
     }
 
     private func monthName(_ start: Date) -> String {
@@ -287,21 +407,36 @@ struct SessionsView: View {
         return Formatting.formatter(isThisYear ? "LLLL" : "LLLL yyyy", calendar: calendar).string(from: start)
     }
 
-    private func monthMenu(_ months: [SessionMonth]) -> some View {
-        Menu {
-            Picker("Mois", selection: $month) {
-                Text("Tous les mois").tag(Date?.none)
+    private var spanName: String {
+        switch span {
+        case .all: return "Toutes les sessions"
+        case .week(let start): return DonneesText.weekTitle(start, calendar: PlanningSupport.calendar)
+        case .month(let start): return monthName(start)
+        }
+    }
+
+    private func spanMenu(_ months: [SessionMonth], facts: AppFacts) -> some View {
+        // La semaine où il reste à répondre, sinon la dernière qui a des sessions.
+        let week: SessionSpan = isWeek ? span : .week(OpeningWeek.start(facts: facts, now: Date(), calendar: PlanningSupport.calendar))
+        return Menu {
+            Picker("Période", selection: $span) {
+                Text("Toutes les sessions").tag(SessionSpan.all)
+                Text("Semaine par semaine").tag(week)
                 ForEach(months, id: \.interval.start) { (m: SessionMonth) in
-                    Text("\(DonneesText.capitalized(monthName(m.interval.start))), \(m.count)").tag(Date?.some(m.interval.start))
+                    Text("\(DonneesText.capitalized(monthName(m.interval.start))), \(m.count)").tag(SessionSpan.month(m.interval.start))
                 }
             }
         } label: {
             PLTHeroIcon(systemName: "calendar")
         }
         .buttonStyle(.pltTap)
-        .accessibilityLabel("Choisir un mois")
-        .accessibilityValue(month.map { monthName($0) } ?? "Tous les mois")
-        .onChange(of: month) { shownDays = SessionsView.pageDays }
+        .accessibilityLabel("Choisir une période")
+        .accessibilityValue(spanName)
+        .onChange(of: span) {
+            shownDays = SessionsView.pageDays
+            // Une semaine se lit en entier, sans tri par type.
+            if isWeek { filter = .all }
+        }
     }
 
     /// Le haut de l'écran prend la couleur du type filtré.
@@ -332,7 +467,7 @@ struct SessionsView: View {
         if shown.count == 0 {
             PLTEmptyState(symbol: "line.3.horizontal.decrease.circle", title: "Rien dans ce filtre", actionTitle: "Tout afficher", action: {
                 filter = .all
-                month = nil
+                span = .all
             })
         } else {
             let calendar: Calendar = Calendar.current

@@ -93,7 +93,7 @@ private struct PlanningScreen: View {
         .navigationDestination(isPresented: Binding<Bool>(
             get: { return reviewedWeek != nil },
             set: { (shown: Bool) in if !shown { reviewedWeek = nil } }
-        )) { WeeklyReviewView(week: reviewedWeek ?? data.now) }
+        )) { SessionsView(week: reviewedWeek ?? data.now) }
         // Ce que la position a vu passe en « Fait » sans attendre un tour par l'Accueil.
         .task(id: data.facts) {
             SeenShifts.settle(facts: data.facts, in: context)
@@ -439,7 +439,7 @@ private struct PlanningScreen: View {
                 Button("Partager la semaine") { route.sheet = .share(start) }
             }
             if modules.isActive("weekly_review"), start <= data.now {
-                Button("Revoir la semaine") { reviewedWeek = start }
+                Button("Sessions de la semaine") { reviewedWeek = start }
             }
             Button("Poser un congé") { route.sheet = .leave(start <= data.now && summary.week.end > data.now ? data.now : start) }
             if summary.week.end > data.now {

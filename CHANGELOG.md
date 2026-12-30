@@ -3,7 +3,10 @@
 ## Unreleased
 
 ### 30 décembre
-- Moins d'écrans qui se ressemblent : onze fonctions rejoignent celle qui faisait presque la même chose. Une seule tuile, un seul interrupteur, et rien de perdu : chercher l'ancien nom ouvre le bon écran, au bon endroit.
+- Moins d'écrans qui se ressemblent : treize fonctions rejoignent celle qui faisait presque la même chose. Une seule tuile, un seul interrupteur, et rien de perdu : chercher l'ancien nom ouvre le bon écran, au bon endroit.
+  - Sessions est le seul endroit où confirmer tes heures : tout d'un coup, semaine par semaine ou mois par mois, avec les créneaux prévus qui n'ont pas de session. Revue de la semaine, Carte Maintenant et Heures manquantes y sont réunies, et leurs deux questions se coupent en bas de la liste à confirmer. L'Accueil garde sa question.
+  - Statistiques a toujours une ligne « Sessions ».
+  - Une session pas encore confirmée n'entre plus dans le total du mois affiché dans Sessions, comme partout ailleurs.
   - Sauvegarde contient la copie par jour sur l'iPhone et iCloud Drive.
   - Vérifier ma fiche montre l'écart d'heures payées de chaque mois ; toucher un mois ouvre sa fiche.
   - Mode examens dit combien tu peux encore bosser cette semaine quand les épreuves approchent (Bac en approche).

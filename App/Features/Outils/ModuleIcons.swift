@@ -14,7 +14,7 @@ enum ModuleIcons {
         "leave": ("beach.umbrella.fill", "Congés"),
         "planning_ocr": ("camera.fill", "Importer un planning"),
         "planning_text": ("text.viewfinder", "Planning par texte"),
-        "weekly_review": ("checklist", "Revue de la semaine"),
+        "weekly_review": ("checklist", "Sessions"),
         "missing_hours": ("clock.badge.questionmark", "Heures manquantes"),
         "place_discovery": ("mappin.and.ellipse", "Découverte des lieux"),
         "send_hours_reminder": ("paperplane.fill", "Envoi des heures"),

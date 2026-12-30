@@ -327,9 +327,9 @@ final class OnboardingFlowTests: XCTestCase {
         for id in ids { XCTAssertTrue(ModuleRules.missingRequirements(for: id, enabled: ids).isEmpty, id) }
     }
 
-    func testOfferedModulesCountIsSixteenAndUnique() {
-        XCTAssertEqual(OnboardingFlow.offeredModuleIDs.count, 16)
-        XCTAssertEqual(Set(OnboardingFlow.offeredModuleIDs).count, 16)
+    func testOfferedModulesAreUnique() {
+        XCTAssertEqual(OnboardingFlow.offeredModuleIDs.count, 14)
+        XCTAssertEqual(Set(OnboardingFlow.offeredModuleIDs).count, 14)
     }
 
     // MARK: Récap

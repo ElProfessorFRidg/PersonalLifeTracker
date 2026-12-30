@@ -487,18 +487,13 @@ struct StatsView: View {
     @ViewBuilder
     private func notes(_ r: StatsResult, facts: AppFacts) -> some View {
         let waiting: Int = unconfirmedCount(r, facts: facts)
-        if waiting > 0 || r.hasProvisional {
+        let asks: Bool = waiting > 0 || r.hasProvisional
+        PLTListGroup {
             NavigationLink {
-                SessionsView(filter: .toConfirm)
+                if asks { SessionsView(filter: .toConfirm) } else if section == .week { SessionsView(week: reference) } else { SessionsView() }
             } label: {
-                PLTListGroup {
-                    if waiting > 0 {
-                        PLTRow(title: "Pas comptées", value: "\(waiting) à confirmer", showsChevron: true, showsSeparator: r.hasProvisional)
-                    }
-                    if r.hasProvisional {
-                        PLTRow(title: "Une heure reste à choisir", value: "Exacte", showsChevron: true, showsSeparator: false)
-                    }
-                }
+                PLTRow(title: "Sessions", value: waiting > 0 ? "\(waiting) à confirmer" : (r.hasProvisional ? "Une heure à choisir" : nil),
+                       showsChevron: true, showsSeparator: false)
             }
             .buttonStyle(.pltRow)
         }

@@ -180,8 +180,8 @@ struct DayAssistantView: View {
                     if let id = fact.sessionID {
                         QuoSessionLink(sessionID: id, title: "Corriger")
                     } else {
-                        NavigationLink("Revoir la semaine") {
-                            WeeklyReviewView(week: day)
+                        NavigationLink("Voir la semaine") {
+                            SessionsView(week: day)
                         }
                     }
                 }

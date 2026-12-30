@@ -25,6 +25,7 @@ final class ToolMergesTests: XCTestCase {
         }
         XCTAssertTrue(ModuleCatalog.ranked(query: "nfc").contains { $0.id == "backup_signals" })
         XCTAssertTrue(ModuleCatalog.ranked(query: "icloud").contains { $0.id == "folder_backup" })
+        XCTAssertEqual(ModuleCatalog.ranked(query: "Revue de la semaine").first?.id, "weekly_review")
         XCTAssertTrue(ToolDoors.words(for: ModuleRegistry.definition(for: "folder_backup")!).contains("icloud"))
     }
 
@@ -114,5 +115,31 @@ final class ModuleStoreMergeTests: XCTestCase {
         store.setEnabled("tamper_log", true)
         XCTAssertTrue(store.isActive("tamper_log"))
         XCTAssertFalse(store.isActive("proof_pack"))
+    }
+}
+
+/// Sessions, semaine par semaine.
+final class SessionWeekTests: XCTestCase {
+    private func item(_ start: Date, _ hours: Double?, _ activity: ActivityType = .work, isConfirmed: Bool = true, doubt: Bool = false) -> SessionListItem {
+        return SessionListItem(id: UUID(), start: start, end: hours.map { start.addingTimeInterval($0 * 3600) }, activity: activity, isConfirmed: isConfirmed, hasUnresolvedDoubt: doubt)
+    }
+
+    func testAWeekKeepsWhatTouchesIt() {
+        let cal: Calendar = TestCalendar.paris
+        let week: DateInterval = DateInterval(start: makeDate(cal, 2026, 12, 21, 0, 0), end: makeDate(cal, 2026, 12, 28, 0, 0))
+        let night: SessionListItem = item(makeDate(cal, 2026, 12, 20, 22, 0), 8)
+        let running: SessionListItem = item(makeDate(cal, 2026, 12, 27, 9, 0), nil)
+        let before: SessionListItem = item(makeDate(cal, 2026, 12, 20, 9, 0), 4)
+        let after: SessionListItem = item(makeDate(cal, 2026, 12, 28, 0, 0), 4)
+        XCTAssertEqual(SessionRules.items([night, running, before, after], in: week), [night, running])
+    }
+
+    func testWhatWaitsForAnAnswer() {
+        let day: Date = makeDate(TestCalendar.paris, 2026, 12, 21, 9, 0)
+        XCTAssertTrue(SessionRules.needsAnswer(item(day, 3, isConfirmed: false)))
+        XCTAssertTrue(SessionRules.needsAnswer(item(day, 3, doubt: true)))
+        XCTAssertTrue(SessionRules.needsAnswer(item(day, 3, .unknown)))
+        XCTAssertFalse(SessionRules.needsAnswer(item(day, 3)))
+        XCTAssertFalse(SessionRules.needsAnswer(item(day, nil, isConfirmed: false)))
     }
 }

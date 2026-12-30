@@ -214,6 +214,16 @@ enum SessionRules {
         return !item.isConfirmed || item.hasUnresolvedDoubt
     }
 
+    /// Dans une semaine, une session sans type attend aussi une réponse. Pas celle qui tourne encore.
+    static func needsAnswer(_ item: SessionListItem) -> Bool {
+        return item.end != nil && (needsConfirmation(item) || item.activity == .unknown)
+    }
+
+    /// Celles qui touchent cette période, même commencées la veille au soir.
+    static func items(_ items: [SessionListItem], in period: DateInterval) -> [SessionListItem] {
+        return items.filter { $0.start < period.end && ($0.end ?? $0.start.addingTimeInterval(1)) > period.start }
+    }
+
     static func matches(_ item: SessionListItem, filter: SessionFilter) -> Bool {
         switch filter {
         case .all: return true

@@ -31,7 +31,6 @@ enum ToolLinks {
         // Planning
         "blocked_periods": ["availability_planner", "study_slots", "leave"],
         "weekly_review": ["data_trust", "day_replay", "recaps"],
-        "missing_hours": ["data_trust", "day_replay", "recaps"],
         "pattern_detection": ["schedule_rotation", "end_of_day_countdown", "regularity"],
         "schedule_archive": ["planning_diff", "pattern_detection", "notice_check"],
         "schedule_rotation": ["pattern_detection", "plan_proposals", "load_forecast"],
@@ -82,10 +81,9 @@ enum ToolLinks {
         // Au quotidien
         "notes": ["place_memos", "rough_day", "search"],
         "place_memos": ["work_contacts", "departure_checklist", "notes"],
-        "now_card": ["morning_brief", "day_assistant", "smart_notifications"],
         "morning_brief": ["wake_alarm", "day_assistant", "travel_departure"],
         "smart_notifications": ["morning_brief", "end_of_day_countdown", "badge_reminder"],
-        "day_assistant": ["morning_brief", "ask_assistant", "now_card"],
+        "day_assistant": ["morning_brief", "ask_assistant", "weekly_review"],
         "rough_day": ["notes", "weekly_balance", "rest_alert"],
         "focus": ["study_slots", "exam_mode", "breaks"],
         "end_of_day_countdown": ["going_home", "live_earnings"],

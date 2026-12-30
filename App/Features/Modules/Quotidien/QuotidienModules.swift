@@ -3,7 +3,6 @@ import SwiftUI
 /// Au quotidien : point d'entrée unique des modules de ce groupe.
 enum QuotidienModules: ModuleGroup {
     static let ids: [String] = [
-        "now_card",
         "morning_brief",
         "smart_notifications",
         "day_assistant",
@@ -30,7 +29,6 @@ enum QuotidienModules: ModuleGroup {
     @MainActor
     static func screen(for id: String) -> AnyView? {
         switch id {
-        case "now_card": return AnyView(NowCardModuleView())
         case "morning_brief": return AnyView(MorningBriefView())
         case "smart_notifications": return AnyView(SmartNotificationsView())
         case "day_assistant": return AnyView(DayAssistantView())

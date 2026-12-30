@@ -55,6 +55,7 @@ enum ModuleKeywords {
         "price_tag": "combien cout coute achat acheter etiquette valeur argent temps",
         "savings": "economie argent objectif",
         "missing_hours": "oubli oublie manque detection",
+        "weekly_review": "revue semaine confirmer valider verifier historique pointage journal heures faites",
         "contract_hours": "quota heures sup supplementaires complementaires reste avenant ajuster augmenter 12 semaines equilibrage compteurs repos compensateur alerte",
         "employment": "patron cdd cdi boite entreprise rupture periode essai embauche contrat",
         "multi_employer": "deuxieme second autre job cumul cumuler deux jobs boulots",

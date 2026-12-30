@@ -415,7 +415,7 @@ private struct ContractHoursBody: View {
                 let count: Int = max(1, c.weeksSkippedPending)
                 PLTListGroup {
                     NavigationLink {
-                        WeeklyReviewView(week: first.weekStart)
+                        SessionsView(week: first.weekStart)
                     } label: {
                         PLTRow(symbol: "checklist", tone: .neutral, title: "Confirmer tes sessions",
                                value: DonneesText.plural(count, "semaine non comptée", "semaines non comptées"),
@@ -483,12 +483,12 @@ private struct ContractHoursBody: View {
             }
             .buttonStyle(.pltRow)
         } else if !isWaiting && (w.isUntracked || w.isLackExcused) {
-            NavigationLink { WeeklyReviewView(week: w.weekStart) } label: {
+            NavigationLink { SessionsView(week: w.weekStart) } label: {
                 PLTRow(title: title, subtitle: historyDetail(w), showsChevron: true, showsSeparator: !isLast)
             }
             .buttonStyle(.pltRow)
         } else {
-            NavigationLink { WeeklyReviewView(week: w.weekStart) } label: {
+            NavigationLink { SessionsView(week: w.weekStart) } label: {
                 PLTRow(title: title, subtitle: historyDetail(w), value: deltaText(w, waiting), showsChevron: true, showsSeparator: !isLast)
             }
             .buttonStyle(.pltRow)

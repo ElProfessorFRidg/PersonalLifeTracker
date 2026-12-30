@@ -21,11 +21,9 @@ struct OnboardingModulesStep: View {
         "exam_mode": "Mode examens",
         "study_slots": "Créneaux de révision",
         "planning_ocr": "Planning par photo",
-        "missing_hours": "Heures manquantes",
-        "now_card": "Carte Maintenant",
         "notes": "Notes de journée",
         "recaps": "Bilans du mois et de l'année",
-        "weekly_review": "Revue de la semaine",
+        "weekly_review": "Sessions à confirmer",
         "live_activity_widgets": "Écran verrouillé et widgets",
         "travel_departure": "Trajet et Pars maintenant"
     ]
@@ -40,8 +38,6 @@ struct OnboardingModulesStep: View {
         "exam_mode": "star",
         "study_slots": "list.bullet",
         "planning_ocr": "camera",
-        "missing_hours": "magnifyingglass",
-        "now_card": "bolt",
         "notes": "pencil",
         "recaps": "chart.bar",
         "weekly_review": "arrow.triangle.2.circlepath",
@@ -49,8 +45,8 @@ struct OnboardingModulesStep: View {
         "travel_departure": "arrow.triangle.turn.up.right.diamond"
     ]
 
-    private static let planningIDs: [String] = ["planning_ocr", "missing_hours"]
-    private static let dailyIDs: [String] = ["now_card", "notes", "recaps", "weekly_review",
+    private static let planningIDs: [String] = ["planning_ocr"]
+    private static let dailyIDs: [String] = ["notes", "recaps", "weekly_review",
                                              "live_activity_widgets", "travel_departure"]
 
     private var currentPreset: OnboardingPreset {

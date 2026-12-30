@@ -16,7 +16,7 @@ struct ReturnSection: View {
                 PLTListGroup {
                     PLTRow(title: "Absent à partir du", value: Formatting.dayTitle(absence.start, calendar: calendar), showsSeparator: false)
                 }
-                if !NowWaitingList.waiting(facts, now: now).isEmpty { NowWaitingList() }
+                SessionsWaitingRow(facts: facts)
                 pending(facts, since: absence.start)
                 upcoming(facts)
             }

@@ -60,7 +60,6 @@ struct ReliabilityCenterView: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.modelContext) private var context
     @AppStorage(FolderBackupService.lastSuccessKey) private var lastBackup: Double = 0
     @State private var capability: CapabilityService = CapabilityService()
     @State private var showsAddPlace: Bool = false
@@ -77,16 +76,8 @@ struct ReliabilityCenterView: View {
         }
     }
 
-    /// Les plus récentes d'abord.
     private func toReview(_ facts: AppFacts) -> [SessionFact] {
-        return facts.sessions.filter { $0.end != nil && (!$0.isConfirmed || $0.hasDoubt) }.sorted { $0.start > $1.start }
-    }
-
-    private func models(_ list: [SessionFact]) -> [WorkSession] {
-        let ids: [UUID] = list.map { $0.id }
-        let wanted: FetchDescriptor<WorkSession> = FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { ids.contains($0.uid) },
-                                                                               sortBy: [SortDescriptor(\.startDate, order: .reverse)])
-        return ids.isEmpty ? [] : ((try? context.fetch(wanted)) ?? [])
+        return facts.sessions.filter { $0.end != nil && (!$0.isConfirmed || $0.hasDoubt) }
     }
 
     private func input(_ facts: AppFacts) -> CenterInput {
@@ -110,7 +101,6 @@ struct ReliabilityCenterView: View {
     private func content(_ facts: AppFacts) -> some View {
         let i: CenterInput = input(facts)
         let actions: [CenterAction] = ReliabilityCenterRules.actions(i)
-        let waiting: [WorkSession] = models(Array(toReview(facts).prefix(3)))
         return PLTHeroScreen(title: "Centre de fiabilité") {
             ToolHeadline(ReliabilityCenterRules.status(i).title)
             CenterLightsView(lights: ReliabilityCenterRules.lights(i))
@@ -121,12 +111,6 @@ struct ReliabilityCenterView: View {
                     ForEach(actions) { (action: CenterAction) in
                         actionRow(action, isLast: action.id == actions.last?.id)
                     }
-                }
-            }
-            if !waiting.isEmpty {
-                VStack(alignment: .leading, spacing: 12) {
-                    PLTSectionHeader(title: "À vérifier")
-                    TrustReviewList(sessions: waiting)
                 }
             }
             links(i)
@@ -146,7 +130,7 @@ struct ReliabilityCenterView: View {
         case .diagnostic:
             link(DiagnosticView(), symbol: symbol, tone: tone, title: action.title, detail: action.detail, isLast: isLast)
         case .review:
-            link(DataTrustView(), symbol: symbol, tone: tone, title: action.title, detail: action.detail, isLast: isLast)
+            link(SessionsView(filter: .toConfirm), symbol: symbol, tone: tone, title: action.title, detail: action.detail, isLast: isLast)
         case .backup:
             link(FolderBackupView(), symbol: symbol, tone: tone, title: action.title, detail: action.detail, isLast: isLast)
         }

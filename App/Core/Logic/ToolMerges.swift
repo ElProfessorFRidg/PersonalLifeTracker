@@ -15,11 +15,16 @@ enum ToolMerges {
         "return_recap": "vacation_mode",
         "travel_calibration": "travel_departure",
         "end_prediction": "end_of_day_countdown",
-        "low_period_alert": "load_forecast"
+        "low_period_alert": "load_forecast",
+        "missing_hours": "weekly_review",
+        "now_card": "weekly_review"
     ]
 
-    /// Elles agissent toutes seules (une copie par jour, un rappel par mois) : elles gardent leur choix, posé dans l'écran qui les contient.
-    static let options: Set<String> = ["undo_safety", "send_hours_reminder", "tamper_log"]
+    /// Les noms d'avant, toujours compris par la recherche.
+    static let formerNames: [String: [String]] = ["weekly_review": ["Revue de la semaine"]]
+
+    /// Elles agissent toutes seules (une copie par jour, un rappel par mois, une question) : elles gardent leur choix, posé dans l'écran qui les contient.
+    static let options: Set<String> = ["undo_safety", "send_hours_reminder", "tamper_log", "missing_hours", "now_card"]
 
     static func isPart(_ id: String) -> Bool { return hosts[id] != nil }
 
@@ -61,6 +66,6 @@ enum ToolMerges {
     /// Les mots des parties trouvent la fonction qui les contient.
     static func words(of host: String) -> (titles: [String], summaries: [String], keywords: [String]) {
         let modules: [ModuleDefinition] = parts(of: host).compactMap { ModuleRegistry.definition(for: $0) }
-        return (titles: modules.map { $0.title }, summaries: modules.map { $0.summary }, keywords: modules.map { ModuleKeywords.words(for: $0.id) })
+        return (titles: modules.map { $0.title } + (formerNames[host] ?? []), summaries: modules.map { $0.summary }, keywords: modules.map { ModuleKeywords.words(for: $0.id) })
     }
 }

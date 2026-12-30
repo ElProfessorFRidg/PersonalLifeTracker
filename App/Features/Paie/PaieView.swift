@@ -224,7 +224,7 @@ struct PaiePage<Top: View>: View {
             }
             .navigationDestination(isPresented: Binding<Bool>(get: { return reviewWeek != nil },
                                                               set: { (shown: Bool) in if !shown { reviewWeek = nil } })) {
-                WeeklyReviewView(week: reviewWeek ?? monthStart)
+                SessionsView(week: reviewWeek ?? monthStart)
             }
     }
 

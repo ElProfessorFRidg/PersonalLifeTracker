@@ -17,7 +17,7 @@ struct BLAddSessionButton: View {
         return Group {
             if let latest = pending.last {
                 NavigationLink {
-                    WeeklyReviewView(week: latest.start)
+                    SessionsView(week: latest.start)
                 } label: {
                     Text("Vérifier \(DonneesText.plural(pending.count, "session", "sessions"))")
                 }
