@@ -14,6 +14,16 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.2.391",
+          "buildVersion": "391",
+          "marketingVersion": "0.2.391-beta",
+          "date": "2026-12-30T18:12:59Z",
+          "downloadURL": "https://github.com/ElProfessorFRidg/PersonalLifeTracker/releases/download/v0.2.391-beta/PersonalLifeTracker-0.2.391-beta.ipa",
+          "size": 17291026,
+          "minOSVersion": "17.0",
+          "localizedDescription": "- Planning en photo : une capture d'écran où le tableau est tout petit au milieu du noir se lit enfin en entier. L'app trouve la feuille, la recadre et la lit seule. Avant, aucun créneau ne sortait. Pareil sur fond blanc.\n- Les totaux imprimés sous les noms (« 35h00 ») servent à vérifier : si les heures lues ne font pas le compte, l'app relit la feuille de plus près et ne corrige que la ligne fausse. Si le compte est bon, rien à vérifier à la main. Les heures d'école comptent aussi.\n- Tableaux serrés : le total du collègue du dessus n'est plus pris pour le tien.\n- Petites fautes de lecture comprises : « Hepos » pour « Repos », « 14:00-22-00 » pour « 14:00-22:00 »."
+        },
+        {
           "version": "0.2.388",
           "buildVersion": "388",
           "marketingVersion": "0.2.388-beta",
