@@ -14,6 +14,16 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.2.399",
+          "buildVersion": "399",
+          "marketingVersion": "0.2.399-beta",
+          "date": "2026-12-31T13:32:07Z",
+          "downloadURL": "https://github.com/ElProfessorFRidg/PersonalLifeTracker/releases/download/v0.2.399-beta/PersonalLifeTracker-0.2.399-beta.ipa",
+          "size": 17624169,
+          "minOSVersion": "17.0",
+          "localizedDescription": "- Lieux : 136 icônes, une par activité (équitation, piscine, gare, bus, bar, cinéma, boulangerie…), avec une couleur par famille. L'app choisit d'après le nom du lieu ou ce qu'en dit Plans, et « Icône » sur la fiche du lieu te laisse en prendre une autre. La même s'affiche dans tes listes.\n- Fiche d'un lieu : le nombre de passages du mois et la liste comptent tous les passages. Avant, elle pouvait afficher « 0 passage » juste au-dessus du dernier. Chaque passage montre son arrivée et son départ.\n- Quatre écrans de moins, rien de perdu, et leur ancien nom marche toujours dans la recherche :\n  - Régularité réunit tes jours d'habitude et « Avant et maintenant ».\n  - Le brief du matin se règle dans Notifications, avec le prochain tel qu'il arrivera. Le toucher ouvre ta journée.\n  - Ton agenda perso est avec tes périodes bloquées. Tu peux arrêter de le compter sans retirer l'autorisation.\n  - Mode vacances a deux onglets : la pause, et ta liste avant de partir.\n- Journée du Planning : un taf resté sans session n'est demandé qu'une fois, « Échanger » n'apparaît que s'il y a du taf à échanger, et un jour vide ne le dit plus deux fois.\n- Repos et limites, Statistiques : un écran encore vide le dit en une ligne.\n- Une même fonction a la même icône partout.\n- Jusqu'à la paie : plus de prochaine paie annoncée à 0 €.\n- Vérifier ma fiche : toucher un mois tout en bas remonte sur sa fiche, prête à remplir. Avant, le dernier mois ne faisait rien."
+        },
+        {
           "version": "0.2.397",
           "buildVersion": "397",
           "marketingVersion": "0.2.397-beta",
