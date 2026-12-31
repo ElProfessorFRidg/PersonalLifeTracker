@@ -265,3 +265,5 @@ le bon écran par `ToolMerges`. Correction : ils quittent la liste. Le contrôle
 ## 2026-12-31 : le robot comptait encore l'ancienne liste
 `testEveryFeatureTurnsOnFromItsRow` voulait plus de 100 fonctions, il en reste 91 après les réunions. L'app allait bien, mais la suite du test
 (allumer depuis la ligne) n'a pas tourné. Quand une liste change de taille, chercher les seuils chiffrés dans `Tests/UITests` avant l'envoi.
+Le même jour, « Réglages de l'iPhone » passait pour un bouton mort dans Fin de journée : l'écran s'ouvre sur sa partie « Tu finiras sûrement vers »,
+le bouton est alors sous le titre et le robot touchait le titre. `reveal` remonte maintenant l'écran dans ce cas.

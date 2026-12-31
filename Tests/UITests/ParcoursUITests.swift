@@ -122,7 +122,9 @@ final class ParcoursUITests: XCTestCase {
             let isReady: Bool = !isAside && element.isHittable && frame.midY > 60 && frame.midY < window.height - 60
             // Une ligne glissée sous la barre du bas se dit touchable, mais c'est la barre qui prend le toucher.
             let isUnderBar: Bool = isReady && attempt < 3 && frame.midY > window.height * 0.6 && isCovered(frame, in: app)
-            if isReady && !isUnderBar { return true }
+            // Pareil en haut : un écran ouvert sur une de ses parties a déjà glissé le reste sous le titre.
+            let isUnderTitle: Bool = isReady && attempt < 3 && isBehindTitle(frame, in: app)
+            if isReady && !isUnderBar && !isUnderTitle { return true }
             if frame.midY > window.height * (isAside ? 0.85 : 0.6) {
                 app.swipeUp(velocity: .slow)
             } else if frame.midY < 120 {
@@ -167,6 +169,13 @@ final class ParcoursUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         found.append(Int(element.frame.midY))
         return found.map { String($0) }.joined(separator: " puis ") + " sur \(Int(app.windows.firstMatch.frame.height))"
+    }
+
+    /// Sous la barre de titre, sans être un de ses boutons.
+    private func isBehindTitle(_ frame: CGRect, in app: XCUIApplication) -> Bool {
+        let bar: XCUIElement = app.navigationBars.firstMatch
+        guard bar.exists, bar.frame.minY <= frame.midY, frame.midY < bar.frame.maxY else { return false }
+        return !bar.buttons.allElementsBoundByIndex.contains { abs($0.frame.midX - frame.midX) < 1 && abs($0.frame.midY - frame.midY) < 1 }
     }
 
     private func isCovered(_ frame: CGRect, in app: XCUIApplication) -> Bool {
