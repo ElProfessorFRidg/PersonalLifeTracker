@@ -1,0 +1,2 @@
+DEMANDE IOS|fonctionnalites|Mes abonnements|“Life Tracker” Would Like to Send You Notifications
+DEMANDE IOS|fonctionnalites|Réveil|Allow “Life Tracker” to schedule alarms and timers?

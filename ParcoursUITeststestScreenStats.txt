@@ -1,0 +1,2 @@
+ECRAN|stats|25 boutons
+DESACTIVE|stats|Semaine suivante
