@@ -1,0 +1,24 @@
+FICHE|Statistiques|Réglages|Réglages
+LIGNE|Statistiques|Réglages|Fonctions, 87 actives sur 87|Fonctions
+LIGNE|Statistiques|Réglages|Assistant de configuration|Assistant de configuration
+LIGNE|Statistiques|Réglages|Emploi|Emploi
+LIGNE|Statistiques|Réglages|Centre de fiabilité|Centre de fiabilité
+LIGNE|Statistiques|Réglages|Lesquelles et quand|Notifications
+LIGNE|Statistiques|Réglages|Confidentialité et verrouillage|Confidentialité
+LIGNE|Statistiques|Réglages|Widgets|Widgets
+LIGNE|Statistiques|Réglages|Icône de l'app, D'origine|Icône de l'app
+LIGNE|Statistiques|Réglages|Heures pleines ou exactes ?|Pleines ou exactes ?
+LIGNE|Statistiques|Réglages|Sauvegarde et import|Sauvegarde
+LIGNE|Statistiques|Réglages|Tout supprimer|Tout supprimer
+LIGNE|Statistiques|Réglages|Quoi de neuf, 257|Quoi de neuf
+LIGNE|Statistiques|Réglages|Licences des icônes|Licences
+FICHE|Statistiques|Ton vrai taux horaire, Trajets compris|Vrai taux horaire
+LIGNE|Statistiques|Vrai taux horaire|Réglages de Vrai taux horaire|Réglages
+LIGNE|Statistiques|Vrai taux horaire|Ajouter mon domicile|Nouveau lieu
+LIGNE|Statistiques|Vrai taux horaire|Coût du trajet|Coût du trajet
+FICHE|Statistiques|Sessions|Sessions
+LIGNE|Statistiques|Sessions|Ajouter une session|Session passée
+LIGNE|Statistiques|Sessions|Taf, Épicerie Démo, 16:57 à 21:04, 4 h|Session
+LIGNE|Statistiques|Sessions|Cours, Campus Démo, 08:58 à 12:03, 3 h|Session
+FICHE|Statistiques|Régularité|Régularité
+LIGNE|Statistiques|Régularité|Bilans|Statistiques

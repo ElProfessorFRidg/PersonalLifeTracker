@@ -1,0 +1,25 @@
+FICHE|Lieux|Campus Démo, Mar. 29, 08:58 à 12:03, 39 h|Campus Démo
+LIGNE|Lieux|Campus Démo|Détection, Fiabilité : Fiable|Score de tes données
+LIGNE|Lieux|Campus Démo|Mardi 29 décembre, 08:58 à 12:03, 3 h|Session
+LIGNE|Lieux|Campus Démo|Lundi 28 décembre, 08:58 à 12:03, 3 h|Session
+LIGNE|Lieux|Campus Démo|Jeudi 24 décembre, 08:58 à 12:03, 3 h|Session
+LIGNE|Lieux|Campus Démo|Mémos de lieu|Mémos de lieu
+LIGNE|Lieux|Campus Démo|Avant de partir|Avant de partir
+LIGNE|Lieux|Campus Démo|Renommer|Renommer le lieu
+LIGNE|Lieux|Campus Démo|Icône, Cours|Icône
+LIGNE|Lieux|Campus Démo|Déplacer|Déplacer le lieu
+LIGNE|Lieux|Campus Démo|Fusionner avec un autre lieu|Fusionner des lieux
+FICHE|Lieux|Épicerie Démo, Hier, 16:57 à 21:04, 52 h|Épicerie Démo
+LIGNE|Lieux|Épicerie Démo|Détection, Fiabilité : Fiable|Score de tes données
+LIGNE|Lieux|Épicerie Démo|Hier, 16:57 à 21:04, 4 h|Session
+LIGNE|Lieux|Épicerie Démo|Samedi 26 décembre, 16:57 à 21:04, 4 h|Session
+LIGNE|Lieux|Épicerie Démo|Vendredi 25 décembre, 16:57 à 21:04, 4 h|Session
+LIGNE|Lieux|Épicerie Démo|Mercredi 23 décembre, 16:57 à 21:04, 4 h|Session
+LIGNE|Lieux|Épicerie Démo|Mémos de lieu|Mémos de lieu
+LIGNE|Lieux|Épicerie Démo|Contacts du taf|Contacts du taf
+LIGNE|Lieux|Épicerie Démo|Badgeuse|Badgeuse
+LIGNE|Lieux|Épicerie Démo|Avant de partir|Avant de partir
+LIGNE|Lieux|Épicerie Démo|Renommer|Renommer le lieu
+LIGNE|Lieux|Épicerie Démo|Icône, Taf|Icône
+LIGNE|Lieux|Épicerie Démo|Déplacer|Déplacer le lieu
+LIGNE|Lieux|Épicerie Démo|Fusionner avec un autre lieu|Fusionner des lieux
