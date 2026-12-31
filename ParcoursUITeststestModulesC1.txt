@@ -1,0 +1,11 @@
+ECRAN|missing_hours|7 boutons
+ECRAN|tax_threshold|6 boutons
+DESACTIVE|tax_threshold|Enregistrer
+ECRAN|regularity|7 boutons
+ECRAN|morning_brief|4 boutons
+ECRAN|place_memos|1 boutons
+ECRAN|true_hourly_rate|8 boutons
+ECRAN|internship_log|8 boutons
+ECRAN|homework|6 boutons
+DESACTIVE|homework|Ajouter le devoir
+ECRAN|until_payday|36 boutons
