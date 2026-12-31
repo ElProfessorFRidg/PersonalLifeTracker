@@ -1,0 +1,61 @@
+name: Captures extrêmes
+# Chaque fonction sans aucune donnée, puis avec un an de données et des noms interminables.
+# Lancé quand Tests/UITests/PASSAGE_EXTREMES change, ou à la main. Images sur les branches ci-extremes-<partie>.
+on:
+  push:
+    paths: ['Tests/UITests/PASSAGE_EXTREMES']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: captures-extremes-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # GitHub ne donne que 5 machines macOS à la fois : les jobs de la PR les prennent d'abord.
+  attente:
+    name: Attente
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 90
+  captures:
+    name: Extrêmes ${{ matrix.part }}
+    needs: attente
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: vide, test: test23SansDonnees }
+          - { part: long, test: test24NomsInterminables }
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Select latest installed Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)/Contents/Developer"
+      - name: Generate Xcode project
+        run: brew install xcodegen && xcodegen generate
+      - name: Take the pictures
+        run: |
+          UDID=$(scripts/pick_simulator.sh)
+          xcrun simctl boot "$UDID" > /dev/null 2>&1 || true
+          mkdir -p build
+          STATUS=0
+          xcodebuild test -project PersonalLifeTracker.xcodeproj -scheme PersonalLifeTracker -destination "id=$UDID" \
+            -only-testing:UnitTests/ScreenSnapshotTests/${{ matrix.test }} \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO SWIFT_COMPILATION_MODE=wholemodule GCC_GENERATE_DEBUGGING_SYMBOLS=NO > build/xcodebuild.log 2>&1 || STATUS=$?
+          grep -E "error: |: fatal|Fatal error" build/xcodebuild.log | sort -u | head -150 || true
+          tail -20 build/xcodebuild.log | cut -c1-300
+          exit $STATUS
+      - name: Publish results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ci-extremes-${{ matrix.part }}
+        run: |
+          mkdir -p build/screens && cd build/screens
+          find . -name '*.png' -exec sips -Z 1400 {} \; >/dev/null 2>&1 || true
+          git init -q && git checkout -q -b "$BRANCH"
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Captures extrêmes pour ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"

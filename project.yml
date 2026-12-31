@@ -1,0 +1,113 @@
+name: PersonalLifeTracker
+options:
+  developmentLanguage: fr
+  bundleIdPrefix: io.github.elprofessorfridg
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.0.1"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  PersonalLifeTracker:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    dependencies:
+      - target: LifeTrackerWidgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.elprofessorfridg.personallifetracker
+        GENERATE_INFOPLIST_FILE: YES
+        # Complété par les clés ci-dessous : seuls les types de fichiers reçus (photo, PDF) ont besoin d'un vrai fichier.
+        INFOPLIST_FILE: Config/App-Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: "Life Tracker"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Les icônes au choix (AppIcon-*) sont déclarées dans l'app par Xcode, sans liste à tenir à jour.
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Pour détecter quand tu arrives au travail ou en cours."
+        INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription: "Pour détecter ton arrivée et ton départ même quand l'app est fermée."
+        INFOPLIST_KEY_UIBackgroundModes: location
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Pour reprendre tes horaires et éviter tes rendez-vous. Lecture seule, rien ne quitte ton téléphone."
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "Pour déverrouiller l'app si tu actives le verrouillage. Ton visage ne quitte jamais ton téléphone."
+        INFOPLIST_KEY_NSCameraUsageDescription: "Pour scanner ton planning papier et tes cartes. Rien ne quitte ton téléphone."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Pour garder ton bocal dans tes photos."
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Pour lire ton planning depuis une photo ou une capture d'écran. Rien ne quitte ton téléphone."
+  # Widgets et Live Activity. Versions héritées des réglages du projet, donc toujours égales à celles de l'app.
+  LifeTrackerWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Shared
+      # Fichiers purs de l'app réutilisés tels quels : ils ne doivent dépendre d'aucun autre fichier de l'app.
+      - path: App/Core/Models/Enums.swift
+      - path: App/Core/Logic/Formatting.swift
+      - path: App/Core/Design/Theme.swift
+      - path: App/Core/Design/Tones.swift
+      - path: App/Core/Logic/CoinJar.swift
+      - path: App/Core/Design/CoinJarDrawing.swift
+      - path: App/Core/Logic/FocusGarden.swift
+      - path: App/Core/Design/PlantDrawing.swift
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Life Tracker
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.elprofessorfridg.personallifetracker.widgets
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) LIFE_TRACKER_WIDGETS"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+  UnitTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/UnitTests
+      - path: spec/oracles.json
+        buildPhase: resources
+    dependencies:
+      - target: PersonalLifeTracker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.elprofessorfridg.personallifetracker.tests
+        GENERATE_INFOPLIST_FILE: YES
+  # Robot qui touche chaque bouton (scheme Parcours, workflow parcours.yml).
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/UITests
+        excludes: [PASSAGE, PASSAGE_GESTES]
+      - path: App/Core/Modules/ModuleRegistry.swift
+      - path: App/Core/Modules/ModuleRegistryData.swift
+    dependencies:
+      - target: PersonalLifeTracker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.elprofessorfridg.personallifetracker.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: PersonalLifeTracker
+schemes:
+  PersonalLifeTracker:
+    build:
+      targets:
+        PersonalLifeTracker: all
+    test:
+      targets: [UnitTests]
+  Parcours:
+    build:
+      targets:
+        PersonalLifeTracker: all
+        UITests: [test]
+    test:
+      targets: [UITests]

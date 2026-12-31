@@ -1,0 +1,383 @@
+import SwiftUI
+import SwiftData
+
+/// Ouvre le détail d'une session à partir de son identifiant.
+struct QuoSessionLink: View {
+    @Query private var sessions: [WorkSession]
+    let title: String
+
+    init(sessionID: UUID, title: String) {
+        self.title = title
+        _sessions = Query(filter: #Predicate<WorkSession> { $0.uid == sessionID })
+    }
+
+    var body: some View {
+        if let session = sessions.first {
+            NavigationLink {
+                SessionDetailView(session: session)
+            } label: {
+                Text(title)
+            }
+            .buttonStyle(.pltText)
+        }
+    }
+}
+
+/// Module day_assistant (section 153) : ce qui sort de l'ordinaire ce jour-là, dans la journée du Planning.
+struct UnusualDaySection: View {
+    /// Écart minimal en minutes avant de signaler : 60 faible, 30 normal, 15 fort.
+    @AppStorage(UnusualDaySection.thresholdKey) private var threshold: Int = 30
+    @AppStorage(UnusualDaySection.normalKey) private var normalRaw: String = ""
+    let facts: AppFacts
+    let day: Date
+
+    static let thresholdKey: String = "plt.day_assistant.threshold"
+    static let normalKey: String = "plt.day_assistant.normal"
+
+    static func accepted(_ raw: String) -> Set<String> {
+        return Set(raw.split(separator: "\n").map { String($0) })
+    }
+
+    var body: some View {
+        let cal: Calendar = Calendar.current
+        // Un taf prévu sans session a déjà ses boutons sur sa ligne, juste dessous. Un cours, non.
+        let onRow: Set<UUID> = Set(facts.shifts.filter { $0.activity == .work }.map { $0.id })
+        let odd: [QuoDayFact] = QuoDayStory.unusual(day: day, facts: facts.withTrackedClassDay(day, calendar: cal), thresholdMinutes: threshold, now: Date(), calendar: cal)
+            .filter { (fact: QuoDayFact) -> Bool in
+                if let missed = fact.missed, onRow.contains(missed.shiftID) { return false }
+                return !UnusualDaySection.accepted(normalRaw).contains(fact.id)
+            }
+        ForEach(odd) { (fact: QuoDayFact) in factCard(fact) }
+    }
+
+    /// Déjà répondu « J'y étais pas » sur l'Accueil ou au planning.
+    static func isAnswered(_ fact: QuoDayFact, _ answered: [String: PlannedWorkDismissals.Entry]) -> Bool {
+        guard let missed = fact.missed else { return false }
+        return answered[PlannedWorkDismissals.id(shift: missed.shiftID, start: missed.hours.start, end: missed.hours.end)] != nil
+    }
+
+    private func factCard(_ fact: QuoDayFact) -> some View {
+        PLTCard {
+            Text(fact.title)
+                .font(.headline)
+            Text(fact.reason)
+                .font(.subheadline)
+            HStack(spacing: Theme.Spacing.l) {
+                Button("C'est normal") { accept(fact.id) }
+                if let id = fact.sessionID {
+                    QuoSessionLink(sessionID: id, title: "Corriger")
+                } else {
+                    NavigationLink("Voir la semaine") { SessionsView(week: day) }
+                }
+            }
+        }
+    }
+
+    private func accept(_ id: String) {
+        var kept: [String] = normalRaw.split(separator: "\n").map { String($0) }
+        kept.append(id)
+        normalRaw = Array(kept.suffix(200)).joined(separator: "\n")
+    }
+}
+
+/// Module end_of_day_countdown (section 82).
+struct EndOfDayCountdownView: View {
+    @State private var enabled: Set<Int> = QuoStores.countdownThresholds()
+
+    var body: some View {
+        FactsReader { facts in
+            EndOfDayCountdownContent(facts: facts, enabled: $enabled)
+        }
+    }
+}
+
+private struct EndOfDayCountdownContent: View {
+    let facts: AppFacts
+    @Binding var enabled: Set<Int>
+    @State private var isTurned: Bool = false
+    @State private var flip: PhoneFlip = PhoneFlip()
+    @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+
+    var body: some View {
+        PLTHeroScreen(title: "Fin de journée", tone: HoursWaiting.asClocked(facts, now: Date(), calendar: Calendar.current).running?.activity.tone ?? .neutral) {
+            TimelineView(.periodic(from: Date(), by: 30)) { timeline in
+                remaining(now: timeline.date)
+            }
+        } content: {
+            if isEndUnknown, let session = facts.running {
+                DOFlowLayout {
+                    ForEach(QuoCountdownRules.endChoices(start: session.start, now: Date(), calendar: Calendar.current), id: \.self) { (end: Date) in
+                        DOPill(title: Formatting.clock(end, calendar: Calendar.current)) { plan(session, until: end) }
+                    }
+                }
+            }
+            if !enabled.isEmpty {
+                NotificationAccessBanner(isOptional: true, onGranted: { Task { await QuotidienReminders.sync("end_of_day_countdown", facts: facts) } })
+            }
+            PLTCard {
+                Text("Me prévenir")
+                    .font(.headline)
+                ForEach(QuoCountdownRules.thresholds, id: \.self) { (minutes: Int) in
+                    Toggle(minutes == 60 ? "1 h avant" : "\(minutes) min avant", isOn: binding(minutes))
+                        .frame(minHeight: 44)
+                }
+            }
+            LikelyEndsSection(facts: facts).id("end_prediction")
+        }
+        .toolSettings { LikelyEndsSettings() }
+        .onChange(of: enabled) { (_: Set<Int>, value: Set<Int>) in
+            QuoStores.setCountdownThresholds(value)
+            Task { await QuotidienReminders.sync("end_of_day_countdown", facts: facts) }
+        }
+    }
+
+    private func binding(_ minutes: Int) -> Binding<Bool> {
+        return Binding<Bool>(get: { enabled.contains(minutes) },
+                             set: { (isOn: Bool) in if isOn { enabled.insert(minutes) } else { enabled.remove(minutes) } })
+    }
+
+    /// L'heure touchée devient un créneau du planning : compte à rebours, retard et bilan s'en servent.
+    private func plan(_ session: SessionFact, until end: Date) {
+        let start: Date = min(QuoCountdownRules.shiftStart(arrival: session.start, calendar: Calendar.current), end.addingTimeInterval(-900))
+        let contracts: [Contract] = (try? context.fetch(FetchDescriptor<Contract>())) ?? []
+        let shift: PlannedShift = PlannedShift(start: start, end: end, activity: session.activity, placeUID: session.placeID,
+                                               employerUID: session.activity == .work
+                                                ? PlanningActions.employerUID(place: session.placeID, start: start, end: end, contracts: contracts) : nil)
+        PlanningActions.add([shift], message: "Fin prévue à \(Formatting.clock(end, calendar: Calendar.current))", context: context, undo: undoCenter)
+    }
+
+    private var isEndUnknown: Bool {
+        guard let session = facts.running else { return false }
+        return QuoCountdownRules.expectedEnd(for: session, facts: facts.withClassDays(calendar: Calendar.current), calendar: Calendar.current, now: Date()) == nil
+    }
+
+    /// Avec les journées de cours : sans pointer, elles ont une fin aussi.
+    private var known: AppFacts { return facts.withClassDays(from: Date(), days: 1, calendar: Calendar.current) }
+
+    @ViewBuilder
+    private func remaining(now: Date) -> some View {
+        if let session = facts.running {
+            if let end = QuoCountdownRules.expectedEnd(for: session, facts: facts.withClassDays(calendar: Calendar.current), calendar: Calendar.current, now: Date()) {
+                gauge(session, end: end, now: now)
+            } else {
+                ToolHeadline("Tu finis à quelle heure ?")
+            }
+        } else if let session = HoursWaiting.asClocked(known, now: now, calendar: Calendar.current).running,
+                  let end = QuoCountdownRules.expectedEnd(for: session, facts: known, calendar: Calendar.current, now: now) {
+            // Pas pointé, mais le créneau tourne.
+            gauge(session, end: end, now: now)
+        } else if let next = facts.nextShift(after: now) {
+            PLTHeroCaption(next.activity == .work ? "Ton prochain taf finit à" : (next.activity == .education ? "Tes prochains cours finissent à" : "Prochaine fin à"))
+            PLTHeroFigure(Formatting.clock(next.end, calendar: Calendar.current))
+            PLTHeroCaption(DonneesText.capitalized(DonneesText.nearDay(next.end, calendar: Calendar.current)))
+        } else {
+            ToolHeadline("Aucune session en cours")
+        }
+    }
+
+    /// Le temps qui reste, en chiffres et en sable. Retourné (d'un toucher, ou le téléphone la tête en bas) : le temps fait.
+    private func gauge(_ session: SessionFact, end: QuoExpectedEnd, now: Date) -> some View {
+        let left: Int = Int((end.date.timeIntervalSince(now) / 60).rounded(.up))
+        let clock: String = Formatting.clock(end.date, calendar: Calendar.current)
+        let done: Int = max(0, Int(now.timeIntervalSince(session.start) / 60))
+        let showsDone: Bool = isTurned != flip.isUpsideDown
+        return VStack(spacing: Theme.Spacing.m) {
+            VStack(spacing: Theme.Spacing.xs) {
+                if showsDone {
+                    PLTHeroCaption("Déjà fait")
+                    PLTHeroFigure(Formatting.duration(minutes: done))
+                    PLTHeroCaption("Depuis \(Formatting.clock(session.start, calendar: Calendar.current))")
+                } else {
+                    if left > 0 { PLTHeroCaption("Encore") }
+                    PLTHeroFigure(left > 0 ? Formatting.duration(minutes: left) : "Fini ?")
+                    PLTHeroCaption(end.isPlanned ? "Fin prévue \(clock)" : "D'habitude vers \(clock)")
+                }
+            }
+            .transaction { $0.animation = nil }
+            Button { isTurned.toggle() } label: {
+                PLTHourglass(start: session.start, end: end.date, tone: session.activity.tone, isTurned: showsDone, turnsOnScreen: !flip.isUpsideDown)
+                    .frame(height: 260)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.pltTap)
+            .sensoryFeedback(.impact(weight: .medium), trigger: showsDone)
+            .accessibilityLabel(showsDone ? "Voir le temps restant" : "Voir le temps fait")
+        }
+        .frame(maxWidth: .infinity)
+        .rotationEffect(.degrees(flip.isUpsideDown ? 180 : 0))
+        .onAppear { flip.listen(true) }
+        .onDisappear { flip.listen(false) }
+    }
+}
+
+/// Module departure_checklist (section 76).
+struct DepartureChecklistView: View {
+    @State private var list: QuoChecklist = QuoStores.checklist.load(defaultValue: QuoChecklist())
+    @State private var picked: ActivityType? = nil
+
+    var body: some View {
+        FactsReader { facts in
+            DepartureChecklistContent(facts: facts, list: $list, picked: $picked)
+        }
+    }
+}
+
+private struct DepartureChecklistContent: View {
+    @Environment(\.palette) private var palette
+    @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
+    let facts: AppFacts
+    @Binding var list: QuoChecklist
+    @Binding var picked: ActivityType?
+    @State private var newItem: String = ""
+    /// Le sac était vide en arrivant : les idées restent autour pendant qu'il se remplit.
+    @State private var isFilling: Bool = false
+
+    private var nextShift: ShiftFact? {
+        return facts.withoutLeaveShifts(calendar: Calendar.current).shifts.first(where: { $0.start > Date() && ($0.activity == .work || $0.activity == .education) })
+    }
+
+    /// Choix de l'utilisateur, sinon l'activité du prochain créneau.
+    private var activity: ActivityType { return picked ?? nextShift?.activity ?? .work }
+
+    /// Les coches valent pour le jour du prochain créneau de cette activité, sinon pour aujourd'hui.
+    private var day: String {
+        let next: Date = facts.nextShift(after: Date(), activity: activity)?.start ?? Date()
+        return QuoText.dayKey(next, calendar: Calendar.current)
+    }
+
+    private var selection: Binding<ActivityType> {
+        return Binding<ActivityType>(get: { activity }, set: { (a: ActivityType) in picked = a })
+    }
+
+    var body: some View {
+        let items: [String] = list.items(for: activity)
+        let checked: Int = items.filter { list.isChecked($0, day: day) }.count
+        let ideas: [String] = items.isEmpty || isFilling ? Array(missing.prefix(max(0, 5 - items.count))) : []
+        return PLTHeroScreen(title: "Avant de partir") {
+            Picker("Pour", selection: selection) {
+                Text("Taf").tag(ActivityType.work)
+                Text("Cours").tag(ActivityType.education)
+            }
+            .pickerStyle(.segmented)
+            DepartureBag(items: items, packed: Set(items.filter { list.isChecked($0, day: day) }), ideas: ideas,
+                         tint: activity == .education ? palette.study : palette.work, onToggle: { (item: String) in list.toggle(item, day: day) },
+                         onAdd: { (item: String) in add(item) })
+            if items.isEmpty {
+                ToolHeadline("Tu prends quoi ?")
+            } else if checked == items.count {
+                ToolHeadline("Tout est bon")
+            } else {
+                PLTHeroFigure("\(checked)", suffix: "/ \(items.count) prêts")
+            }
+        } content: {
+            if list.remindersOn && !items.isEmpty { NotificationAccessBanner(onGranted: { syncReminders() }) }
+            if !items.isEmpty {
+                PLTCard {
+                    ForEach(items, id: \.self) { (item: String) in
+                        itemRow(item)
+                    }
+                }
+            }
+            addCard
+        } bar: {
+            if items.isEmpty && !ideas.isEmpty {
+                Button("Mettre les \(ideas.count) dans ma liste") { list.setItems(ideas, for: activity) }
+                    .buttonStyle(.pltPrimary)
+            } else {
+                Button("Tout est bon") { list.checkAll(activity, day: day) }
+                    .buttonStyle(.pltPrimary)
+                    .disabled(items.isEmpty || checked == items.count)
+            }
+        }
+        .toolSettings("Rappel") { reminderCard }
+        .onChange(of: activity) { _, _ in isFilling = false }
+        .onChange(of: list) { (_: QuoChecklist, value: QuoChecklist) in
+            QuoStores.checklist.save(value)
+            Task { await QuotidienReminders.sync("departure_checklist", facts: facts) }
+        }
+    }
+
+    private func itemRow(_ item: String) -> some View {
+        let isOn: Bool = list.isChecked(item, day: day)
+        return HStack {
+            Button { list.toggle(item, day: day) } label: {
+                QuoCheckLabel(title: item, isOn: isOn)
+            }
+            .buttonStyle(.pltTap)
+            .accessibilityAddTraits(isOn ? .isSelected : [])
+            Button { remove(item) } label: {
+                Image(systemName: "minus.circle")
+                    .foregroundStyle(palette.textSecondary)
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.pltTap)
+            .accessibilityLabel("Retirer \(item)")
+        }
+    }
+
+    private var missing: [String] {
+        let items: [String] = list.items(for: activity)
+        return QuoChecklistRules.examples(for: activity).filter { !items.contains($0) }
+    }
+
+    private var addCard: some View {
+        let missing: [String] = self.missing
+        return PLTCard {
+            HStack {
+                PLTTextField("Ajouter un objet", text: $newItem)
+                    .textFieldStyle(.plt)
+                    .submitLabel(.done)
+                    .onSubmit { add(newItem) }
+                Button("Ajouter") { add(newItem) }
+                    .disabled(newItem.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            if !missing.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Theme.Spacing.s) {
+                        ForEach(missing, id: \.self) { (item: String) in
+                            Button { add(item) } label: {
+                                PLTChip("+ \(item)")
+                                    .frame(minHeight: 44)
+                            }
+                            .buttonStyle(.pltTap)
+                            .accessibilityLabel("Ajouter \(item)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func syncReminders() {
+        Task { await QuotidienReminders.sync("departure_checklist", facts: facts) }
+    }
+
+    private var reminderCard: some View {
+        PLTCard {
+            ReminderToggle("Me le rappeler avant mes créneaux", isOn: $list.remindersOn, onGranted: { syncReminders() })
+            if list.remindersOn {
+                PLTStepperRow("Avant le début", valueText: Formatting.duration(minutes: list.leadMinutes),
+                              value: $list.leadMinutes, in: 15...180, step: 15)
+            }
+        }
+    }
+
+    private func add(_ text: String) {
+        let clean: String = text.trimmingCharacters(in: .whitespaces)
+        newItem = ""
+        let items: [String] = list.items(for: activity)
+        if clean.isEmpty || items.contains(clean) { return }
+        if items.isEmpty { isFilling = true }
+        list.setItems(items + [clean], for: activity)
+    }
+
+    private func remove(_ item: String) {
+        let kind: ActivityType = activity
+        let before: [String] = list.items(for: kind)
+        list.setItems(before.filter { $0 != item }, for: kind)
+        undoCenter?.register(message: "\(item) retiré de la liste.") {
+            $list.undo(in: QuoStores.checklist) { $0.setItems(before, for: kind) }
+        }
+    }
+}

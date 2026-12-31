@@ -1,0 +1,1689 @@
+[
+ {
+  "idcc": "2156",
+  "champ": "rules.publicHoliday (1er mai)",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "2156",
+  "champ": "rules.overtime.weeklyThresholdMinutes",
+  "valeur": "2100 (35 h)",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020376",
+  "citation": "La durée légale de travail effectif des salariés à temps complet est fixée à trente-cinq heures par semaine."
+ },
+ {
+  "idcc": "2156",
+  "champ": "rules.overtime.bands[0]",
+  "valeur": "25 %, 8 premières heures",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "une majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires."
+ },
+ {
+  "idcc": "2156",
+  "champ": "rules.overtime.bands[1]",
+  "valeur": "50 % au-delà",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "2156",
+  "champ": "rules.complementary.firstPercent",
+  "valeur": "10 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "le taux de majoration des heures complémentaires est de 10 % pour chacune des heures complémentaires accomplies dans la limite du dixième des heures prévues au contrat de travail et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "2156",
+  "champ": "rules.complementary.beyondPercent",
+  "valeur": "25 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "le taux de majoration des heures complémentaires est de 10 % pour chacune des heures complémentaires accomplies dans la limite du dixième des heures prévues au contrat de travail et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "2156",
+  "champ": "choices: Férié travaillé (hors cadres)",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005784718",
+  "citation": "La rémunération des heures effectuées durant ces jours fériés est majorée de 100 _ %, cette majoration incluant la majoration éventuellement due pour heures supplémentaires. / Les articles 7.1 à 7.8 ci-dessus ne s'appliquent pas aux cadres"
+ },
+ {
+  "idcc": "2156",
+  "champ": "choices: Niveau V",
+  "valeur": "13,54 €/h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000049870233",
+  "citation": "V | | 2 054 €"
+ },
+ {
+  "idcc": "2156",
+  "champ": "choices: Niveau VIII",
+  "valeur": "27,80 €/h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000049870233",
+  "citation": "VIII | | 4 217 €"
+ },
+ {
+  "idcc": "2156",
+  "champ": "toFill: heures complémentaires",
+  "valeur": "jusqu'à 1/3 du contrat",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005784925",
+  "citation": "dans la limite du tiers de la durée contractuelle du travail."
+ },
+ {
+  "idcc": "2156",
+  "champ": "toFill: niveaux I à IV sous le SMIC",
+  "valeur": "grille 2024 I-IV < SMIC",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000049870233 ; https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055143987",
+  "citation": "IV |2 |1 895 € ; SMIC au 1er décembre 2026 : 1 897,35 € mensuels (12,51 € l'heure)"
+ },
+ {
+  "idcc": "675",
+  "champ": "rules.publicHoliday (1er mai)",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "675",
+  "champ": "rules.overtime.weeklyThresholdMinutes",
+  "valeur": "2100 (35 h)",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020376",
+  "citation": "La durée légale de travail effectif des salariés à temps complet est fixée à trente-cinq heures par semaine."
+ },
+ {
+  "idcc": "675",
+  "champ": "rules.overtime.bands[0]",
+  "valeur": "25 %, 8 premières heures",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "une majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires."
+ },
+ {
+  "idcc": "675",
+  "champ": "rules.overtime.bands[1]",
+  "valeur": "50 % au-delà",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "675",
+  "champ": "rules.complementary.firstPercent",
+  "valeur": "10 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000029217644",
+  "citation": "la majoration du taux horaire des heures complémentaires est fixée à 10 % pour celles n'excédant pas 1/10 de la durée du contrat de travail, puis à 25 % pour celles comprises entre 1/10 et 1/3"
+ },
+ {
+  "idcc": "675",
+  "champ": "rules.complementary.beyondPercent",
+  "valeur": "25 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000029217644",
+  "citation": "la majoration du taux horaire des heures complémentaires est fixée à 10 % pour celles n'excédant pas 1/10 de la durée du contrat de travail, puis à 25 % pour celles comprises entre 1/10 et 1/3"
+ },
+ {
+  "idcc": "675",
+  "champ": "choices: Dimanche en zone touristique ou commerciale",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000035836157",
+  "citation": "bénéficient, pour chaque dimanche travaillé, d'un doublement de la rémunération perçue au titre des heures de travail effectuées ce jour"
+ },
+ {
+  "idcc": "675",
+  "champ": "choices: Maîtrise 1",
+  "valeur": "13,06 €/h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054871910",
+  "citation": "Agents de maîtrise 1 : 1 981 €"
+ },
+ {
+  "idcc": "675",
+  "champ": "choices: Cadre 1",
+  "valeur": "15,48 €/h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054871910",
+  "citation": "Cadres 1 : 2 348 €"
+ },
+ {
+  "idcc": "675",
+  "champ": "toFill: HS férié, nuit ou dimanche",
+  "valeur": "+100 %, nuit 21 h-6 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005679760",
+  "citation": "Les heures supplémentaires effectuées un jour férié ou de nuit (21 heures à 6 heures) sont majorées de 100 % [...] Toute heure supplémentaire effectuée un dimanche ouvre droit à une majoration de 100 %."
+ },
+ {
+  "idcc": "675",
+  "champ": "toFill: heures complémentaires et complément d'heures",
+  "valeur": "1/3 ; avenant majoré d'au moins 12 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000029217644",
+  "citation": "Les compléments d'heures par avenants sont majorés au minimum de 12 %. / Le recours aux heures complémentaires est limité à 1/3 de la durée prévue dans le contrat de travail initial."
+ },
+ {
+  "idcc": "675",
+  "champ": "toFill: employés 1 à 3 sous le SMIC",
+  "valeur": "1 824 / 1 837 / 1 851 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054871910 ; https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055143987",
+  "citation": "Employés 1 : 1 824 € ; 2 : 1 837 € ; 3 : 1 851 € ; SMIC mensuel 1 897,35 €"
+ },
+ {
+  "idcc": "733",
+  "champ": "rules.publicHoliday (1er mai)",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "733",
+  "champ": "rules.overtime.weeklyThresholdMinutes",
+  "valeur": "2100 (35 h)",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020376",
+  "citation": "La durée légale de travail effectif des salariés à temps complet est fixée à trente-cinq heures par semaine."
+ },
+ {
+  "idcc": "733",
+  "champ": "rules.overtime.bands[0]",
+  "valeur": "25 %, 8 premières heures",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "une majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires."
+ },
+ {
+  "idcc": "733",
+  "champ": "rules.overtime.bands[1]",
+  "valeur": "50 % au-delà",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "733",
+  "champ": "rules.complementary.firstPercent",
+  "valeur": "10 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "le taux de majoration des heures complémentaires est de 10 % pour chacune des heures complémentaires accomplies dans la limite du dixième des heures prévues au contrat de travail et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "733",
+  "champ": "rules.complementary.beyondPercent",
+  "valeur": "25 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "le taux de majoration des heures complémentaires est de 10 % pour chacune des heures complémentaires accomplies dans la limite du dixième des heures prévues au contrat de travail et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "733",
+  "champ": "choices: Catégorie 5",
+  "valeur": "13,40 €/h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054454086",
+  "citation": "Catégorie 5 : 2033 (barème pour 151,67 heures mensuelles)"
+ },
+ {
+  "idcc": "733",
+  "champ": "choices: Catégorie 9",
+  "valeur": "28,36 €/h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054454086",
+  "citation": "Catégorie 9 : 4302 (barème pour 151,67 heures mensuelles)"
+ },
+ {
+  "idcc": "733",
+  "champ": "toFill: catégories 1 à 3 sous le SMIC",
+  "valeur": "1 828 / 1 838 / 1 869 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054454086 ; https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055143987",
+  "citation": "Catégorie 1 : 1 828 ; Catégorie 2 : 1 838 ; Catégorie 3 : 1 869 ; SMIC mensuel 1 897,35 €"
+ },
+ {
+  "idcc": "1760",
+  "champ": "rules.publicHoliday (1er mai)",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "1760",
+  "champ": "rules.overtime.weeklyThresholdMinutes",
+  "valeur": "2100 (35 h)",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020376",
+  "citation": "La durée légale de travail effectif des salariés à temps complet est fixée à trente-cinq heures par semaine."
+ },
+ {
+  "idcc": "1760",
+  "champ": "rules.overtime.bands[0]",
+  "valeur": "25 %, 8 premières heures",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "une majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires."
+ },
+ {
+  "idcc": "1760",
+  "champ": "rules.overtime.bands[1]",
+  "valeur": "50 % au-delà",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "1760",
+  "champ": "rules.complementary.firstPercent",
+  "valeur": "10 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "le taux de majoration des heures complémentaires est de 10 % pour chacune des heures complémentaires accomplies dans la limite du dixième des heures prévues au contrat de travail et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "1760",
+  "champ": "rules.complementary.beyondPercent",
+  "valeur": "25 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "le taux de majoration des heures complémentaires est de 10 % pour chacune des heures complémentaires accomplies dans la limite du dixième des heures prévues au contrat de travail et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "1760",
+  "champ": "rules.sunday",
+  "valeur": "50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000047045996",
+  "citation": "Les heures effectuées le dimanche bénéficient d'une majoration de 50 % du taux horaire de base du salarié concerné."
+ },
+ {
+  "idcc": "1760",
+  "champ": "choices: Nuit (hors surveillance de nuit)",
+  "valeur": "50 %, 22 h-6 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000047045994",
+  "citation": "Sauf pour les salariés affectés à la surveillance nocturne, les heures effectuées entre 22 heures et 6 heures du matin subissent une majoration de 50 %."
+ },
+ {
+  "idcc": "1760",
+  "champ": "choices: Niveau 4, échelon 1",
+  "valeur": "12,92 €/h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054801832",
+  "citation": "4 | 1 : 1 960"
+ },
+ {
+  "idcc": "1760",
+  "champ": "choices: Niveau 4, échelon 2",
+  "valeur": "13,05 €/h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054801832",
+  "citation": "4 | 2 : 1 980"
+ },
+ {
+  "idcc": "1760",
+  "champ": "toFill: férié travaillé (7 jours)",
+  "valeur": "repos payé égal ou heures payées en plus",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000047046000",
+  "citation": "Le travail de ces jours fériés donne lieu à un repos payé d'une durée égale au nombre d'heures travaillées ce jour-là ou au paiement au taux horaire de base des heures effectuées le jour férié en sus de la rémunération mensuelle."
+ },
+ {
+  "idcc": "1760",
+  "champ": "toFill: panier de nuit",
+  "valeur": "plus de 4 h : 1,5 x minimum garanti",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000047045994",
+  "citation": "En cas de travail de nuit, pour une durée de plus de 4 heures, le salarié a droit à une prime de panier égale à 1 fois et demi le minimum garanti."
+ },
+ {
+  "idcc": "1760",
+  "champ": "toFill: repos après les 5 premières HS",
+  "valeur": "repos au lieu du paiement",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000047045995",
+  "citation": "Les 5 premières heures supplémentaires sont soit compensées soit rémunérées avec majoration de 25 %. Les heures suivantes sont obligatoirement compensées par un repos selon les majorations légales."
+ },
+ {
+  "idcc": "1760",
+  "champ": "toFill: heures complémentaires",
+  "valeur": "jusqu'à 1/3 du contrat",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000047045974",
+  "citation": "dans la limite du 1/3 de la durée hebdomadaire ou mensuelle de travail prévue dans le contrat."
+ },
+ {
+  "idcc": "1760",
+  "champ": "toFill: dimanche, repos seulement avec accord",
+  "valeur": "repos à la place de la majoration avec accord du salarié",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000047045996",
+  "citation": "Son paiement sous forme de repos compensateur ne peut se faire sans l'accord du salarié."
+ },
+ {
+  "idcc": "3013",
+  "champ": "rules.publicHoliday (1er mai)",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "3013",
+  "champ": "rules.overtime.weeklyThresholdMinutes",
+  "valeur": "2100 (35 h)",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020376",
+  "citation": "La durée légale de travail effectif des salariés à temps complet est fixée à trente-cinq heures par semaine."
+ },
+ {
+  "idcc": "3013",
+  "champ": "rules.overtime.bands[0]",
+  "valeur": "25 %, 8 premières heures",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "une majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires."
+ },
+ {
+  "idcc": "3013",
+  "champ": "rules.overtime.bands[1]",
+  "valeur": "50 % au-delà",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "3013",
+  "champ": "rules.complementary.firstPercent",
+  "valeur": "10 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "le taux de majoration des heures complémentaires est de 10 % pour chacune des heures complémentaires accomplies dans la limite du dixième des heures prévues au contrat de travail"
+ },
+ {
+  "idcc": "3013",
+  "champ": "rules.complementary.beyondPercent",
+  "valeur": "25 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000027181021",
+  "citation": "chacune des heures complémentaires accomplies au-delà du dixième de la durée hebdomadaire ou mensuelle fixée au contrat de travail donnera lieu à une majoration de salaire de 25 %."
+ },
+ {
+  "idcc": "3013",
+  "champ": "choices: Férié travaillé, payé (+50 %)",
+  "valeur": "50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000027181034",
+  "citation": "les heures de travail effectuées au jour de fête légale donnent lieu à une majoration de salaire de 50 %."
+ },
+ {
+  "idcc": "3013",
+  "champ": "choices: Férié travaillé, 1er mai",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "3013",
+  "champ": "choices: Niveau 5",
+  "valeur": "12,87 €/h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054034040",
+  "citation": "Niveau 5 : 1952 (pour 151,67 heures en moyenne)"
+ },
+ {
+  "idcc": "3013",
+  "champ": "choices: Niveau 6",
+  "valeur": "13,43 €/h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054034040",
+  "citation": "Niveau 6 : 2037 (pour 151,67 heures en moyenne)"
+ },
+ {
+  "idcc": "3013",
+  "champ": "choices: Niveau 7",
+  "valeur": "14,56 €/h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054034040",
+  "citation": "Niveau 7 : 2209 (pour 151,67 heures en moyenne)"
+ },
+ {
+  "idcc": "3013",
+  "champ": "choices: Niveau 9",
+  "valeur": "17,37 €/h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054034040",
+  "citation": "Niveau 9 : 2635 (pour 151,67 heures en moyenne)"
+ },
+ {
+  "idcc": "3013",
+  "champ": "choices: Niveau 10",
+  "valeur": "20,93 €/h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054034040",
+  "citation": "Niveau 10 : 3175 (pour 151,67 heures en moyenne)"
+ },
+ {
+  "idcc": "3013",
+  "champ": "toFill: heures complémentaires",
+  "valeur": "jusqu'à 1/3 du contrat",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000027181021",
+  "citation": "ne peut être supérieur au tiers de la durée hebdomadaire ou mensuelle de travail prévue dans son contrat."
+ },
+ {
+  "idcc": "3013",
+  "champ": "toFill: niveaux 1 à 4 sous le SMIC",
+  "valeur": "1 834 à 1 876 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054034040 ; https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055143987",
+  "citation": "niveaux 1 : 1 834 ; 2 : 1 848 ; 3 : 1 862 ; 4 : 1 876 ; SMIC mensuel 1 897,35 €"
+ },
+ {
+  "idcc": "1631",
+  "champ": "rules.overtime seuil",
+  "valeur": "35 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005793273",
+  "citation": "à compter de la 36e heure"
+ },
+ {
+  "idcc": "1631",
+  "champ": "rules.overtime bande 1",
+  "valeur": "15 % sur 4 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005793273",
+  "citation": "Concernant les 4 premières heures supplémentaires : [...] à compter du 1er janvier 2005 : 15 %."
+ },
+ {
+  "idcc": "1631",
+  "champ": "rules.overtime bande 2",
+  "valeur": "25 % sur 4 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005793273",
+  "citation": "Concernant les 4 heures supplémentaires suivantes : 25 %."
+ },
+ {
+  "idcc": "1631",
+  "champ": "rules.overtime bande 3",
+  "valeur": "50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005793273",
+  "citation": "Et pour les suivantes : 50 %."
+ },
+ {
+  "idcc": "1631",
+  "champ": "toFill: contrat ≥ 7 h ménage/accueil",
+  "valeur": "20 % puis 30 %, limite un tiers",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000032092377",
+  "citation": "A. – Services concernés : exclusivement le service du ménage/propreté et le service de l'accueil/réception. [...] majorées de 20 % (au lieu de 10 %) [...] 30 % (au lieu de 25 %)"
+ },
+ {
+  "idcc": "1631",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai seul, 100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902616",
+  "citation": "une indemnité égale au montant de ce salaire"
+ },
+ {
+  "idcc": "1631",
+  "champ": "toFill: repos de nuit",
+  "valeur": "4 % par heure ; 21 h-6 h ou 22 h-7 h ; moitié payable",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005655105",
+  "citation": "repos compensateur de 4 % par heure de travail effectif de nuit [...] D'un commun accord entre les parties, cette contrepartie peut être donnée pour moitié [...] sous forme de salaire. / plage de 21 heures à 6 heures : [...] surveillants et gardiens de nuit, [...] ménage, d'entretien et technique ; plage de 22 heures à 7 heures : [...] animateurs, [...] restauration, au bar et à la discothèque, [."
+ },
+ {
+  "idcc": "1631",
+  "champ": "toFill: complément d'heures",
+  "valeur": "30 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000029361021",
+  "citation": "ouvrent droit, par exception et à titre de compensation, à une majoration de 30 % dès la première heure complémentaire effectuée."
+ },
+ {
+  "idcc": "1631",
+  "champ": "choices: minimum coefficient 140",
+  "valeur": "13,74 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054092148",
+  "citation": "|140 |2 084,12 | (base 151,67 heures) ; arrêté du 8 avril 2026"
+ },
+ {
+  "idcc": "1631",
+  "champ": "choices: minimum coefficient 150",
+  "valeur": "14,11 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054092148",
+  "citation": "|150 |2 140,42 | (base 151,67 heures) ; arrêté du 8 avril 2026"
+ },
+ {
+  "idcc": "1631",
+  "champ": "choices: minimum coefficient 160",
+  "valeur": "14,48 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054092148",
+  "citation": "|160 |2 196,72 | (base 151,67 heures) ; arrêté du 8 avril 2026"
+ },
+ {
+  "idcc": "1316",
+  "champ": "rules.overtime bande 1",
+  "valeur": "25 % sur 8 h, à partir de 35 h",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %. / avenant 37 : « sont rémunérées conformément aux règles fixées par le code du travail »"
+ },
+ {
+  "idcc": "1316",
+  "champ": "rules.overtime bande 2",
+  "valeur": "50 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %. / avenant 37 : « sont rémunérées conformément aux règles fixées par le code du travail »"
+ },
+ {
+  "idcc": "1316",
+  "champ": "rules.complementary.firstPercent",
+  "valeur": "10 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "10 % [...] dans la limite du dixième des heures prévues au contrat de travail et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "1316",
+  "champ": "rules.complementary.beyondPercent",
+  "valeur": "25 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "10 % [...] dans la limite du dixième des heures prévues au contrat de travail et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "1316",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai seul, 100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000049132788",
+  "citation": "Le 1er Mai, jour férié et chômé, est rémunéré à 200 % pour le personnel travaillant ce jour-là."
+ },
+ {
+  "idcc": "1316",
+  "champ": "toFill: jours fériés récupérés",
+  "valeur": "récupération en congés",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000049132788",
+  "citation": "Les salariés travaillant un jour férié autre que le 1er Mai [...] récupèrent ces jours fériés en congés"
+ },
+ {
+  "idcc": "1316",
+  "champ": "toFill: repos équivalent",
+  "valeur": "repos majorations comprises",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005862914",
+  "citation": "substitution du paiement des heures supplémentaires, compris les majorations, par l'octroi d'un repos équivalent."
+ },
+ {
+  "idcc": "1316",
+  "champ": "toFill: niveaux A à C au SMIC",
+  "valeur": "SMIC",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000053721452",
+  "citation": "Au 1er mai 2026 : A 1 823,10 € B 1 846,49 € C 1 878,61 € (SMIC mensuel 1 897,35 € au 1er décembre 2026)"
+ },
+ {
+  "idcc": "1316",
+  "champ": "choices: minimum niveau F",
+  "valeur": "17,42 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000053721452",
+  "citation": "Au 1er mai 2026 : F 2 642,59 € ; étendu par arrêté du 16 février 2026"
+ },
+ {
+  "idcc": "1316",
+  "champ": "choices: minimum niveau G",
+  "valeur": "21,72 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000053721452",
+  "citation": "Au 1er mai 2026 : G 3 294,50 € ; étendu par arrêté du 16 février 2026"
+ },
+ {
+  "idcc": "454",
+  "champ": "rules.overtime bande 1",
+  "valeur": "25 % sur 8 h, à partir de 35 h",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes [...] 50 %."
+ },
+ {
+  "idcc": "454",
+  "champ": "rules.overtime bande 2",
+  "valeur": "50 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes [...] 50 %."
+ },
+ {
+  "idcc": "454",
+  "champ": "rules.complementary.firstPercent",
+  "valeur": "10 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000044943280",
+  "citation": "À défaut d'accord d'entreprise plus favorable, les heures complémentaires font l'objet d'une majoration de 10 %. (limite « portée au 1/3 de la durée contractuelle »)"
+ },
+ {
+  "idcc": "454",
+  "champ": "rules.complementary.beyondPercent",
+  "valeur": "10 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000044943280",
+  "citation": "À défaut d'accord d'entreprise plus favorable, les heures complémentaires font l'objet d'une majoration de 10 %. (limite « portée au 1/3 de la durée contractuelle »)"
+ },
+ {
+  "idcc": "454",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai seul, 100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000044943286",
+  "citation": "S'agissant du 1er mai, les dispositions légales s'appliquent (art. L. 3133-6)"
+ },
+ {
+  "idcc": "454",
+  "champ": "choices: Nuit exceptionnelle",
+  "valeur": "100 %, 21 h-6 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000044943289",
+  "citation": "appelé à travailler exceptionnellement entre 21 heures et 6 heures bénéficiera d'une majoration de son salaire horaire de base de 100 %."
+ },
+ {
+  "idcc": "454",
+  "champ": "toFill: non cumul nuit / heures sup",
+  "valeur": "non cumulable",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000044943289",
+  "citation": "Cette majoration n'est pas cumulable avec les majorations pour heures supplémentaires."
+ },
+ {
+  "idcc": "454",
+  "champ": "toFill: jour férié après 3 mois",
+  "valeur": "repos payé ou paiement",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000044943286",
+  "citation": "Le personnel ayant au moins trois mois d'ancienneté [...] un jour de repos compensateur [...] Si le repos n'est pas pris, il donnera lieu à une indemnité compensatrice, correspondant au paiement des heures travaillées."
+ },
+ {
+  "idcc": "454",
+  "champ": "toFill: repos travailleur de nuit",
+  "valeur": "20 %, 21 h-6 h, en partie payable",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000044943288",
+  "citation": "un repos compensateur d'une durée égale à 20 % des heures de nuit effectuées. Une partie et une partie seulement de ce repos pourra être convertie en rémunération"
+ },
+ {
+  "idcc": "454",
+  "champ": "toFill: limite heures complémentaires",
+  "valeur": "un tiers",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000044943280",
+  "citation": "portée au 1/3 de la durée contractuelle de travail, sans toutefois pouvoir atteindre la durée légale"
+ },
+ {
+  "idcc": "454",
+  "champ": "toFill: complément d'heures",
+  "valeur": "taux normal",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000044943281",
+  "citation": "Les compléments d'heures [...] sont rémunérés au taux normal"
+ },
+ {
+  "idcc": "454",
+  "champ": "choices: minimum NR 205",
+  "valeur": "12,53 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000053576516",
+  "citation": "|205 |12,5309 | ; étendu par arrêté du 2 février 2026"
+ },
+ {
+  "idcc": "454",
+  "champ": "choices: minimum NR 250",
+  "valeur": "16,72 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000053576516",
+  "citation": "|250 |16,7243 | ; étendu par arrêté du 2 février 2026"
+ },
+ {
+  "idcc": "1909",
+  "champ": "rules.overtime bande 1",
+  "valeur": "30 % sur 8 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005821866",
+  "citation": "pour les 8 premières heures supplémentaires : majoration de 30 % ; au-delà : majoration de 50 %."
+ },
+ {
+  "idcc": "1909",
+  "champ": "rules.overtime bande 2",
+  "valeur": "50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005821866",
+  "citation": "pour les 8 premières heures supplémentaires : majoration de 30 % ; au-delà : majoration de 50 %."
+ },
+ {
+  "idcc": "1909",
+  "champ": "rules.complementary.firstPercent",
+  "valeur": "20 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000030889501",
+  "citation": "Les heures complémentaires accomplies dans la limite de 10 % donnent lieu à une majoration de salaire de 20 %."
+ },
+ {
+  "idcc": "1909",
+  "champ": "rules.complementary.beyondPercent",
+  "valeur": "30 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000030889501",
+  "citation": "Les heures complémentaires accomplies au-delà de 1/10 donnent lieu à une majoration de salaire de 30 %."
+ },
+ {
+  "idcc": "1909",
+  "champ": "rules.publicHoliday",
+  "valeur": "tous, 100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005821752",
+  "citation": "(le 1er janvier, [...] Noël) et le 1er Mai donnent droit à un repos compensateur de 100 % [...] et au paiement des heures de travail au taux horaire de 200 %"
+ },
+ {
+  "idcc": "1909",
+  "champ": "choices: Dimanche habituel",
+  "valeur": "50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005821752",
+  "citation": "plus de 8 dimanches par an : paiement [...] au taux de 150 % [...] et récupération des heures sur la base de 100 %"
+ },
+ {
+  "idcc": "1909",
+  "champ": "choices: Dimanche exceptionnel payé",
+  "valeur": "50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005821752",
+  "citation": "dans la limite de 8 dimanches par an : soit le paiement des heures au taux horaire de 150 % [...] soit [...] récupération [...] sur la base de 150 %"
+ },
+ {
+  "idcc": "1909",
+  "champ": "toFill: fériés et dimanche habituel",
+  "valeur": "1 h de repos par heure",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005821752",
+  "citation": "repos compensateur de 100 % (c'est-à-dire 1 heure récupérée pour 1 heure travaillée)"
+ },
+ {
+  "idcc": "1909",
+  "champ": "toFill: dimanche exceptionnel",
+  "valeur": "+50 % ou 1 h 30, 8 max, accord avant",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005821752",
+  "citation": "soit 3 heures récupérées pour 2 heures travaillées. Le choix [...] fera l'objet d'un accord entre les deux parties, préalablement"
+ },
+ {
+  "idcc": "1909",
+  "champ": "toFill: repos de nuit",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005821752",
+  "citation": "Elles donnent droit au salarié à un repos compensateur de 100 %"
+ },
+ {
+  "idcc": "1909",
+  "champ": "toFill: majoration ou repos ; limite un tiers",
+  "valeur": "au choix ; 1/3",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000030889501",
+  "citation": "majoration de salaire ou d'un repos compensateur au choix du salarié / dans la limite de 1/3 de la durée stipulée au contrat"
+ },
+ {
+  "idcc": "1909",
+  "champ": "choices: minimum niveau 1.2",
+  "valeur": "12,53 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054066676",
+  "citation": "Au 1er juillet 2026 : 1.2 1 900,65 € ; accord n° 48 étendu par arrêté du 8 avril 2026"
+ },
+ {
+  "idcc": "1909",
+  "champ": "choices: minimum niveau 2.1",
+  "valeur": "13,78 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054066676",
+  "citation": "Au 1er juillet 2026 : 2.1 2 090,72 € ; accord n° 48 étendu par arrêté du 8 avril 2026"
+ },
+ {
+  "idcc": "1909",
+  "champ": "choices: minimum niveau 2.2",
+  "valeur": "14,45 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054066676",
+  "citation": "Au 1er juillet 2026 : 2.2 2 192,08 € ; accord n° 48 étendu par arrêté du 8 avril 2026"
+ },
+ {
+  "idcc": "1909",
+  "champ": "choices: minimum niveau 2.3",
+  "valeur": "15,37 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054066676",
+  "citation": "Au 1er juillet 2026 : 2.3 2 331,46 € ; accord n° 48 étendu par arrêté du 8 avril 2026"
+ },
+ {
+  "idcc": "1909",
+  "champ": "choices: minimum niveau 2.4",
+  "valeur": "18,12 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054066676",
+  "citation": "Au 1er juillet 2026 : 2.4 2 748,34 € ; accord n° 48 étendu par arrêté du 8 avril 2026"
+ },
+ {
+  "idcc": "2257",
+  "champ": "rules.overtime bande 1",
+  "valeur": "25 % sur 8 h, à partir de 35 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005852398",
+  "citation": "Le régime des heures supplémentaires suit les dispositions légales en vigueur. [...] payées conformément à la loi, sous réserve des dispositions de l'article 33.6 ; art. 33.6 (KALIARTI000005852399, lu) : 35 h depuis 2005 et contingent de 180 h pour l'hôtellerie-restauration, aucun autre taux ; L3121-36 : 25 % pour les huit premières"
+ },
+ {
+  "idcc": "2257",
+  "champ": "rules.overtime bande 2",
+  "valeur": "50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005852398",
+  "citation": "Le régime des heures supplémentaires suit les dispositions légales en vigueur. [...] payées conformément à la loi, sous réserve des dispositions de l'article 33.6 ; art. 33.6 (KALIARTI000005852399, lu) : 35 h depuis 2005 et contingent de 180 h pour l'hôtellerie-restauration, aucun autre taux ; L3121-36 : 50 % au-delà"
+ },
+ {
+  "idcc": "2257",
+  "champ": "rules.complementary.firstPercent",
+  "valeur": "10 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "10 % pour chacune des heures complémentaires accomplies dans la limite du dixième"
+ },
+ {
+  "idcc": "2257",
+  "champ": "rules.complementary.beyondPercent",
+  "valeur": "25 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "2257",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai seul, 100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000047391964",
+  "citation": "Si le 1er Mai est un jour d'ouverture pour le casino, il est payé double, conformément à la loi"
+ },
+ {
+  "idcc": "2257",
+  "champ": "toFill: nuit",
+  "valeur": "+0,65 €/h, 21 h-6 h, depuis le 1er mai 2026",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054053194",
+  "citation": "à compter du 1er mai 2026, les heures de nuit entre 21 heures et 6 heures du matin seront majorées de 0,65 € dès la 1re heure de nuit"
+ },
+ {
+  "idcc": "2257",
+  "champ": "toFill: repos de nuit",
+  "valeur": "à partir de 270 h/an",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054053194",
+  "citation": "entre 270 à 600 heures de nuit dans l'année civile : 1 jour ; [...] plus de 601 heures [...] : 2 jours."
+ },
+ {
+  "idcc": "2257",
+  "champ": "toFill: jours fériés",
+  "valeur": "6 jours de repos par an, solidarité incluse, prorata",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000047391964",
+  "citation": "Il est accordé 6 jours de repos supplémentaires individuels incluant la journée de solidarité soit 5 jours, en plus du 1er mai."
+ },
+ {
+  "idcc": "2257",
+  "champ": "toFill: limite heures complémentaires",
+  "valeur": "10 %, jusqu'à 30 % avec accord ; pas de taux",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005852379",
+  "citation": "10 % de la durée contractuellement prévue, en l'absence d'accord d'entreprise différent [...] avec l'accord du salarié, sans pouvoir dépasser 30 %"
+ },
+ {
+  "idcc": "2257",
+  "champ": "toFill: grille jeux traditionnels",
+  "valeur": "avenant n° 25",
+  "url": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053685534",
+  "citation": "Sont rendues obligatoires [...] les stipulations de : l'avenant n° 25 du 7 janvier 2026 à l'accord collectif national du 23 décembre 1996 [...] ; l'avenant n° 40 du 7 janvier 2026"
+ },
+ {
+  "idcc": "2257",
+  "champ": "choices: minimum indice 130",
+  "valeur": "12,63 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054040478",
+  "citation": "indice 130 : 1 916 € mensuels (annexes 1 et 2) ; étendu par arrêté du 10 mars 2026"
+ },
+ {
+  "idcc": "2257",
+  "champ": "choices: minimum indice 140",
+  "valeur": "13,39 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054040478",
+  "citation": "indice 140 : 2 031 € mensuels (annexes 1 et 2) ; étendu par arrêté du 10 mars 2026"
+ },
+ {
+  "idcc": "2257",
+  "champ": "choices: minimum indice 175",
+  "valeur": "16,92 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054040478",
+  "citation": "indice 175 : 2 567 € mensuels (annexes 1 et 2) ; étendu par arrêté du 10 mars 2026"
+ },
+ {
+  "idcc": "1261",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai : +100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "1261",
+  "champ": "rules.overtime",
+  "valeur": "seuil 35 h ; 25 % sur 8 h puis 50 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "1261",
+  "champ": "toFill 1 : dimanche/férié",
+  "valeur": "repos de même durée majoré de 50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000028511420",
+  "citation": "il bénéficie en contrepartie de ce temps travaillé d'un repos compensateur de remplacement, d'une durée équivalente, majorée de 50 %."
+ },
+ {
+  "idcc": "1261",
+  "champ": "toFill 2 : temps partiel annualisé",
+  "valeur": "15 % sur toutes les heures complémentaires",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000028511420",
+  "citation": "Chacune des heures complémentaires accomplies au-delà de la durée [...] fixée au contrat de travail du salarié et calculée sur la période de référence, ouvre droit à une majoration de salaire de 15 %."
+ },
+ {
+  "idcc": "1261",
+  "champ": "toFill 2 : temps partiel non annualisé",
+  "valeur": "10 % puis 25 %, limite un tiers",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000005751333?idConteneur=KALICONT000005635384&origin=list",
+  "citation": "ne peut être supérieur au tiers de la durée prévue dans le contrat. [...] (loi : 10 % / 25 %)"
+ },
+ {
+  "idcc": "1261",
+  "champ": "toFill 3 : heures supplémentaires",
+  "valeur": "repos majoré, payées si impossible",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000028511420",
+  "citation": "Le paiement des heures supplémentaires est remplacé par un repos compensateur majoré [...] En cas d'impossibilité de cette formule, ces heures supplémentaires sont rémunérées selon les dispositions légales."
+ },
+ {
+  "idcc": "413",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai : +100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "413",
+  "champ": "rules.overtime",
+  "valeur": "seuil 35 h ; 25 % sur 8 h puis 50 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "413",
+  "champ": "rules.complementary",
+  "valeur": "10 % puis 25 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "10 % pour chacune des heures complémentaires accomplies dans la limite du dixième [...] et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "413",
+  "champ": "toFill 1 : dimanche/férié",
+  "valeur": "2 points par heure",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000005863194",
+  "citation": "Le taux de l'indemnité horaire attribuée pour le travail du dimanche et des jours fériés est fixé à 2 points CCNT par heure de travail effectif."
+ },
+ {
+  "idcc": "413",
+  "champ": "toFill 2 : travailleur de nuit",
+  "valeur": "repos de compensation (accord du 17 avril 2002), pas de majoration",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005655882",
+  "citation": "un repos de compensation de 2 jours par an est octroyé aux travailleurs de nuit [...] / Pour les établissements et services non visés au 5.1 [...] 7 % par heure de travail"
+ },
+ {
+  "idcc": "413",
+  "champ": "toFill 4 : temps partiel",
+  "valeur": "jusqu'à un tiers du contrat",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000018161412",
+  "citation": "le volume d'heures complémentaires est porté à 1/3 de la durée prévue au contrat."
+ },
+ {
+  "idcc": "29",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai : +100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "29",
+  "champ": "rules.overtime",
+  "valeur": "seuil 35 h ; 25 % sur 8 h puis 50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000028059602",
+  "citation": "majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "29",
+  "champ": "rules.complementary",
+  "valeur": "10 % puis 25 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "10 % pour chacune des heures complémentaires accomplies dans la limite du dixième [...] et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "29",
+  "champ": "choices: Férié sans repos possible : indemnité",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000028059602",
+  "citation": "Les salariés qui – en raison des nécessités du service – ne pourront bénéficier du repos compensateur percevront une indemnité compensatrice. [...] calculé au tarif des heures normales [...] sans pouvoir être inférieur à 1/5 de la durée hebdomadaire contractuelle de travail"
+ },
+ {
+  "idcc": "29",
+  "champ": "toFill 1 : dimanche/férié",
+  "valeur": "1,54 point par heure",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000028059602",
+  "citation": "le montant de l'indemnité est fixé à 1,54 point CCN51 par heure ou fraction d'heure."
+ },
+ {
+  "idcc": "29",
+  "champ": "toFill 2 : nuit",
+  "valeur": "1,03 point (≥5 h entre 21 h et 6 h) + 1,68 point si toute la nuit",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000028059602",
+  "citation": "entre 21 heures et 6 heures, et ce pendant 5 heures au moins, percevront une indemnité égale par nuit à la valeur de 1,03 point. [...] durant toute la durée de la nuit percevront, en outre, une indemnité égale par nuit à la valeur de 1,68 point."
+ },
+ {
+  "idcc": "29",
+  "champ": "toFill 3 : férié travaillé",
+  "valeur": "1 jour de repos, ou indemnité au tarif normal si impossible",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000028059602",
+  "citation": "bénéficieront – chaque fois que le service le permettra – de 1 jour de repos compensateur"
+ },
+ {
+  "idcc": "29",
+  "champ": "toFill 4 : quatorzaine",
+  "valeur": "25 % de la 71e à la 86e heure, puis 50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000028059602",
+  "citation": "25 % de la 71e heure à la 86e heure par 2 semaines consécutives ; – 50 % au-delà de la 86e heure par 2 semaines consécutives."
+ },
+ {
+  "idcc": "29",
+  "champ": "toFill 5 : temps partiel",
+  "valeur": "jusqu'à un tiers du contrat",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000018161412",
+  "citation": "le volume d'heures complémentaires est porté à 1/3 de la durée prévue au contrat."
+ },
+ {
+  "idcc": "1619",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai : +100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "1619",
+  "champ": "rules.overtime",
+  "valeur": "seuil 35 h ; 25 % sur 8 h puis 50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000005695623",
+  "citation": "majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %. Accord 2001 art. 3.2 : « + 25 % à partir de la 36e heure jusqu'à la 43e heure incluse ; + 50 % à partir de la 44e heure jusqu'à la 46e heure incluse. »"
+ },
+ {
+  "idcc": "1619",
+  "champ": "rules.complementary",
+  "valeur": "15 % puis 25 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000029148670",
+  "citation": "dans la limite de 1/10 [...] majoration de salaire de 15 % [...] entre la limite de 1/10 [...] et celle de 1/3 [...] majoration de salaire de 25 %"
+ },
+ {
+  "idcc": "1619",
+  "champ": "choices: Garde un dimanche",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000039102443",
+  "citation": "il est rémunéré sur la base de son taux horaire de base majoré de 100 % pour chaque heure de garde effectuée un dimanche ou un jour férié, excepté le 1er Mai."
+ },
+ {
+  "idcc": "1619",
+  "champ": "choices: Garde un jour férié",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000039102443",
+  "citation": "il est rémunéré sur la base de son taux horaire de base majoré de 100 % pour chaque heure de garde effectuée un dimanche ou un jour férié, excepté le 1er Mai. [1er mai] majoré de 100 % pour chaque heure de garde exécutée."
+ },
+ {
+  "idcc": "1619",
+  "champ": "choices: Aide dentaire",
+  "valeur": "12,56 €, en vigueur 1/1/2026, étendu",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054880716",
+  "citation": "3.1. Aide dentaire | 12,56 — Applicable au 1er janvier 2026. (arrêté d'extension du 15 juillet 2026, JORF 23 juillet)"
+ },
+ {
+  "idcc": "1619",
+  "champ": "choices: Prothésiste niveau 1",
+  "valeur": "12,94 €, en vigueur 1/1/2026, étendu",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054880716",
+  "citation": "3.3.1. Niveau 1 | 12,94 — Applicable au 1er janvier 2026. (arrêté d'extension du 15 juillet 2026, JORF 23 juillet)"
+ },
+ {
+  "idcc": "1619",
+  "champ": "choices: Secrétaire technique",
+  "valeur": "13,78 €, en vigueur 1/1/2026, étendu",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054880716",
+  "citation": "2.2. Secrétaire (ST) | 13,78 — Applicable au 1er janvier 2026. (arrêté d'extension du 15 juillet 2026, JORF 23 juillet)"
+ },
+ {
+  "idcc": "1619",
+  "champ": "choices: Assistant dentaire",
+  "valeur": "13,93 €, en vigueur 1/1/2026, étendu",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054880716",
+  "citation": "3.2. Assistant dentaire | 13,93 — Applicable au 1er janvier 2026. (arrêté d'extension du 15 juillet 2026, JORF 23 juillet)"
+ },
+ {
+  "idcc": "1619",
+  "champ": "choices: Prothésiste niveau 2",
+  "valeur": "16,34 €, en vigueur 1/1/2026, étendu",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054880716",
+  "citation": "3.3.2. Niveau 2 | 16,34 — Applicable au 1er janvier 2026. (arrêté d'extension du 15 juillet 2026, JORF 23 juillet)"
+ },
+ {
+  "idcc": "1619",
+  "champ": "choices: Prothésiste niveau 3",
+  "valeur": "20,21 €, en vigueur 1/1/2026, étendu",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054880716",
+  "citation": "3.3.3. Niveau 3 | 20,21 — Applicable au 1er janvier 2026. (arrêté d'extension du 15 juillet 2026, JORF 23 juillet)"
+ },
+ {
+  "idcc": "1619",
+  "champ": "toFill 3 : garde 1er mai",
+  "valeur": "+100 % et repos de même durée",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000039102443",
+  "citation": "majoré de 100 % pour chaque heure de garde exécutée. [...] s'ajoute un repos compensateur d'égale durée."
+ },
+ {
+  "idcc": "1619",
+  "champ": "toFill 5 : entretien et réceptionnistes",
+  "valeur": "SMIC",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054880716",
+  "citation": "Personnel d'entretien 12,02 ; Réceptionniste ou hôtesse d'accueil 12,02"
+ },
+ {
+  "idcc": "1516",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai : +100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "1516",
+  "champ": "rules.overtime",
+  "valeur": "seuil 35 h ; 25 % sur 8 h puis 50 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %. Art. 10 : « majorée selon les textes légaux en vigueur »."
+ },
+ {
+  "idcc": "1516",
+  "champ": "rules.complementary",
+  "valeur": "10 % puis 25 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "10 % pour chacune des heures complémentaires accomplies dans la limite du dixième [...] et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "1516",
+  "champ": "choices: Férié travaillé exceptionnellement, payé",
+  "valeur": "100 %, scope all",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000048183502",
+  "citation": "Le travail exceptionnel d'un jour férié entraîne soit une majoration de 100 % du salaire soit une journée de récupération."
+ },
+ {
+  "idcc": "1516",
+  "champ": "toFill 1 : accord temps partiel",
+  "valeur": "20 % puis 25 %, 5 ans, fini en décembre 2026",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000043348887",
+  "citation": "majorées au taux de 20 % [...] au taux de 25 % [...] conclu pour une durée de 5 ans. Il entre en vigueur à compter du jour suivant la date de parution au Journal officiel de son arrêté d'extension [...] Il cesse de produire tout effet à son terme."
+ },
+ {
+  "idcc": "1516",
+  "champ": "toFill 2 : sans accord d'entreprise",
+  "valeur": "limite 1/10",
+  "url": "https://www.legifrance.gouv.fr/codes/id/LEGISCTA000033004787",
+  "citation": "ne peut être supérieur au dixième de la durée hebdomadaire ou mensuelle de travail prévue dans son contrat (art. L3123-28, lu dans les résultats de recherche Légifrance)"
+ },
+ {
+  "idcc": "1516",
+  "champ": "toFill 4 : férié",
+  "valeur": "une journée de récupération peut remplacer les +100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000048183502",
+  "citation": "soit une majoration de 100 % du salaire soit une journée de récupération."
+ },
+ {
+  "idcc": "1516",
+  "champ": "toFill 5 : grille 2027",
+  "valeur": "nouvelle grille au 1er janvier 2027",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054936671",
+  "citation": "Il entre en vigueur à compter du 1er janvier 2027. (avenant du 17 avril 2026, étendu)"
+ },
+ {
+  "idcc": "2148",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai : +100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "2148",
+  "champ": "rules.overtime",
+  "valeur": "seuil 35 h ; 25 % sur 8 h puis 50 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "2148",
+  "champ": "rules.complementary",
+  "valeur": "10 % puis 25 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005845718",
+  "citation": "chacune des heures complémentaires effectuées au-delà du dixième de la durée précitée donne alors lieu à une majoration de salaire de 25 %."
+ },
+ {
+  "idcc": "2148",
+  "champ": "choices: Dimanche occasionnel",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005846543",
+  "citation": "Le travail occasionnel d'un dimanche donne lieu à une majoration de 100 % ou à une compensation en temps équivalente."
+ },
+ {
+  "idcc": "2148",
+  "champ": "choices: Nuit occasionnelle",
+  "valeur": "50 %, 22 h-6 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005678091",
+  "citation": "Les heures de travail occasionnelles entre 22 heures et 6 heures du matin, lorsqu'elles n'entrent pas dans l'horaire habituel, donnent lieu à une majoration de 50 % ou à une compensation en temps équivalente."
+ },
+ {
+  "idcc": "2148",
+  "champ": "choices: Travailleur de nuit",
+  "valeur": "15 %, 21 h-6 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005678091",
+  "citation": "Est considéré comme travail de nuit le travail effectué entre 21 heures et 6 heures [...] les heures réellement effectuées par un travailleur de nuit [...] ouvrent droit à une majoration du salaire horaire brut de base égale à 15 % dès la première heure de nuit."
+ },
+ {
+  "idcc": "2148",
+  "champ": "choices: Nuit régulière sans être travailleur de nuit",
+  "valeur": "15 %, 21 h-7 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005678091",
+  "citation": "de manière régulière ou récurrente ou intégrés dans un cycle mais qui ne peuvent être considérés comme travailleurs de nuit au sens de l'article 2, une majoration de 15 % s'applique aux heures effectuées entre 21 heures et 7 heures."
+ },
+ {
+  "idcc": "2148",
+  "champ": "choices: Férié travaillé, payé (hors 1er mai)",
+  "valeur": "50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005846531",
+  "citation": "Le travail d'un jour férié ordinaire donne lieu, au choix du salarié, à une majoration de 50 % ou à une compensation en temps d'une journée."
+ },
+ {
+  "idcc": "2148",
+  "champ": "toFill 1 : nuit d'un dimanche/férié",
+  "valeur": "110 % au lieu de 100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005678091",
+  "citation": "En cas de travail la nuit d'un dimanche ou la nuit d'un jour férié, la majoration est de 110 % au lieu de 100 %."
+ },
+ {
+  "idcc": "2148",
+  "champ": "toFill 2 : repos possible",
+  "valeur": "repos équivalent à la place",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005846543",
+  "citation": "majoration de 100 % ou à une compensation en temps équivalente. [...] majoration de 50 % ou à une compensation en temps équivalente."
+ },
+ {
+  "idcc": "2148",
+  "champ": "toFill 3 : dimanche habituel",
+  "valeur": "négocié en entreprise",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005846543",
+  "citation": "la compensation directe ou indirecte du travail régulier du dimanche et ou de la nuit relève de la négociation en entreprise."
+ },
+ {
+  "idcc": "2148",
+  "champ": "toFill 4 : temps partiel",
+  "valeur": "1/10, ou 1/3 avec accord",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005845718",
+  "citation": "ne peut excéder 10 % de la durée contractuellement prévue. Toutefois, à l'initiative de l'employeur et en accord avec le salarié [...] au tiers"
+ },
+ {
+  "idcc": "2120",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai : +100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "2120",
+  "champ": "rules.overtime",
+  "valeur": "seuil 35 h ; 25 % sur 8 h puis 50 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "2120",
+  "champ": "rules.complementary",
+  "valeur": "10 % puis 25 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "10 % pour chacune des heures complémentaires accomplies dans la limite du dixième [...] et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "2120",
+  "champ": "toFill 1 : férié travaillé",
+  "valeur": "+30 % ou repos (art. 68)",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005830771",
+  "citation": "rémunération - calculée sur le taux horaire retenu par l'entreprise pour le calcul des heures supplémentaires - [...] augmentées de 30 %, tout ou partie de cette indemnisation pouvant être transformé en temps de repos."
+ },
+ {
+  "idcc": "2120",
+  "champ": "toFill 3 : heures supplémentaires",
+  "valeur": "repos possible (art. 62)",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005830016",
+  "citation": "tout ou partie du paiement des heures supplémentaires peut être remplacé par un repos compensateur équivalent"
+ },
+ {
+  "idcc": "44",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai : +100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "44",
+  "champ": "rules.overtime",
+  "valeur": "seuil 35 h ; 25 % sur 8 h puis 50 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "44",
+  "champ": "rules.complementary",
+  "valeur": "10 % puis 25 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "10 % pour chacune des heures complémentaires accomplies dans la limite du dixième [...] et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "44",
+  "champ": "choices: Ouvrier ou employé, dimanche inhabituel",
+  "valeur": "40 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005846381",
+  "citation": "Lorsque l'horaire habituel ne comporte pas de travail le dimanche et les jours fériés légaux, les heures de travail effectuées ces jours-là, de jour ou de nuit, donnent lieu à une majoration qui ne pourra être inférieure à 40 %."
+ },
+ {
+  "idcc": "44",
+  "champ": "choices: Ouvrier ou employé, férié inhabituel",
+  "valeur": "40 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005846381",
+  "citation": "les heures de travail effectuées ces jours-là, de jour ou de nuit, donnent lieu à une majoration qui ne pourra être inférieure à 40 %."
+ },
+ {
+  "idcc": "44",
+  "champ": "toFill 1 : nuit habituelle",
+  "valeur": "prime 20 % de 1/174 de la valeur du point x coefficient, par heure",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005677851",
+  "citation": "prime correspondant au produit de la valeur du point mensuel affecté d'un facteur constant égal à 20 % de 1/174 par leur coefficient hiérarchique."
+ },
+ {
+  "idcc": "44",
+  "champ": "toFill 2 : travail posté",
+  "valeur": "primes dimanche et férié en points (art. 12)",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005677782",
+  "citation": "prime de dimanche [...] 100 % de 1/174, par leur coefficient hiérarchique [...] jour férié légal ne tombant pas un dimanche [...] 100 % de 1/174"
+ },
+ {
+  "idcc": "44",
+  "champ": "toFill 3 : férié ouvriers/employés",
+  "valeur": "1 jour de repos ou indemnité d'une journée",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005846379",
+  "citation": "auront droit, en plus de leur rémunération mensuelle, à un jour de repos compensateur ; si les nécessités du service ne permettent pas d'accorder ce repos compensateur, ils recevront une indemnité égale à la rémunération afférente audit jour férié"
+ },
+ {
+  "idcc": "1702",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai : +100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "1702",
+  "champ": "rules.overtime",
+  "valeur": "seuil 35 h ; 25 % sur 8 h puis 50 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %. Art. 3.8 : « payées conformément aux dispositions légales, réglementaires et conventionnelles »."
+ },
+ {
+  "idcc": "1702",
+  "champ": "rules.complementary",
+  "valeur": "10 % puis 25 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "10 % pour chacune des heures complémentaires accomplies dans la limite du dixième [...] et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "2149",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai, +100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "2149",
+  "champ": "rules.overtime",
+  "valeur": "35 h ; 25 % les 8 premières, 50 % ensuite",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "donnent lieu à une majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "2149",
+  "champ": "rules.complementary",
+  "valeur": "10 % puis 25 %, jusqu'à 1/3",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000039179337",
+  "citation": "En cas de dépassement des 10 %, le taux appliqué sera le taux légal de 25 %. / le taux de majoration des heures complémentaires est de 10 % pour chacune des heures complémentaires accomplies dans la limite du dixième des heures prévues au contrat de travail et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "2149",
+  "champ": "choices: Niveaux I à III nuit",
+  "valeur": "10 %, 21 h-6 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005872018",
+  "citation": "Une majoration de 10 % du taux horaire calculée sur la base du salaire minimum conventionnel s'applique pour les personnels des niveaux I à III aux heures [...] effectuées entre 21 et 6 heures à compter du 1er janvier 2006."
+ },
+ {
+  "idcc": "2149",
+  "champ": "choices: nuit exceptionnelle",
+  "valeur": "50 %, 21 h-4 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000043222638",
+  "citation": "Les heures de travail effectuées entre 21 heures et 4 heures, par des personnels des niveaux I à III, donnent lieu à une majoration du taux horaire sur la base du SMC de 50 % si le travail est effectué à titre exceptionnel."
+ },
+ {
+  "idcc": "2149",
+  "champ": "choices: dimanche service normal",
+  "valeur": "50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000043222769",
+  "citation": "Les heures de travail effectuées le dimanche par des personnels des niveaux I à III donnent lieu à une majoration du taux horaire sur la base du SMC : – de 100 %, lorsqu'elles sont effectuées à titre exceptionnel ; – de 50 %, lorsqu'elles sont effectuées dans le cadre du service normal par roulement ou non."
+ },
+ {
+  "idcc": "2149",
+  "champ": "choices: dimanche exceptionnel",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000043222769",
+  "citation": "Les heures de travail effectuées le dimanche par des personnels des niveaux I à III donnent lieu à une majoration du taux horaire sur la base du SMC : – de 100 %, lorsqu'elles sont effectuées à titre exceptionnel ; – de 50 %, lorsqu'elles sont effectuées dans le cadre du service normal par roulement ou non."
+ },
+ {
+  "idcc": "2149",
+  "champ": "choices: Férié payé en plus (dès 3 mois)",
+  "valeur": "100 %, 11 fériés",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000039179356",
+  "citation": "Après 3 mois d'ancienneté dans l'entreprise [...] Le personnel ayant travaillé tout ou partie de l'un de ces jours bénéficiera soit d'un repos payé, soit d'une indemnité correspondant au salaire équivalent. (1er mai sans condition d'ancienneté)"
+ },
+ {
+  "idcc": "2149",
+  "champ": "choices: minimumRate coef. 100",
+  "valeur": "12,61 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000055221720",
+  "citation": "Avenant n° 85 : « La valeur du point est fixée à 19,13 €. » ; art. 3.5 : SMC pour 151,67 heures = valeur du point × coefficient ; effet 1er juillet 2026, étendu par arrêté du 23/11/2026 : 1913.00 € pour 151,67 h (soit 12.6129 €/h)"
+ },
+ {
+  "idcc": "2149",
+  "champ": "choices: minimumRate coef. 110",
+  "valeur": "13,87 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000055221720",
+  "citation": "Avenant n° 85 : « La valeur du point est fixée à 19,13 €. » ; art. 3.5 : SMC pour 151,67 heures = valeur du point × coefficient ; effet 1er juillet 2026, étendu par arrêté du 23/11/2026 : 2104.30 € pour 151,67 h (soit 13.8742 €/h)"
+ },
+ {
+  "idcc": "2149",
+  "champ": "choices: minimumRate coef. 118",
+  "valeur": "14,88 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000055221720",
+  "citation": "Avenant n° 85 : « La valeur du point est fixée à 19,13 €. » ; art. 3.5 : SMC pour 151,67 heures = valeur du point × coefficient ; effet 1er juillet 2026, étendu par arrêté du 23/11/2026 : 2257.34 € pour 151,67 h (soit 14.8832 €/h)"
+ },
+ {
+  "idcc": "2149",
+  "champ": "toFill: base SMC nuit/dimanche",
+  "valeur": "niveaux I à III",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000043222769",
+  "citation": "majoration du taux horaire sur la base du SMC"
+ },
+ {
+  "idcc": "2149",
+  "champ": "toFill: repos travailleur de nuit",
+  "valeur": "2 % (21 h-6 h), 3 % après 55 ans",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005688163",
+  "citation": "repos compensateur équivalent à 2 % des heures effectuées entre 21 heures et 6 heures. [...] fixé à 3 % pour les salariés âgés de plus de 55 ans."
+ },
+ {
+  "idcc": "2149",
+  "champ": "toFill: férié après 3 mois",
+  "valeur": "repos payé ou salaire en plus",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000039179356",
+  "citation": "Après 3 mois d'ancienneté dans l'entreprise [...] Le personnel ayant travaillé tout ou partie de l'un de ces jours bénéficiera soit d'un repos payé, soit d'une indemnité correspondant au salaire équivalent."
+ },
+ {
+  "idcc": "2149",
+  "champ": "toFill: complémentaires 1/3",
+  "valeur": "1/3 (art. 2.9.1)",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000039179337",
+  "citation": "peut excéder 10 % de la durée du travail prévue au contrat, mais ne peut dépasser 1/3 de cette durée."
+ },
+ {
+  "idcc": "275",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai, +100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "275",
+  "champ": "rules.overtime",
+  "valeur": "35 h ; 25 % / 50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005872195",
+  "citation": "25 % du salaire horaire pour les 8 premières heures supplémentaires ; 50 % du salaire horaire pour les heures supplémentaires au-delà de la 8e"
+ },
+ {
+  "idcc": "275",
+  "champ": "rules.complementary",
+  "valeur": "10 % puis 25 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000026343731",
+  "citation": "Les heures complémentaires sont payées en plus de la rémunération mensualisée, conformément aux dispositions légales."
+ },
+ {
+  "idcc": "275",
+  "champ": "choices: nuit non-cadres",
+  "valeur": "50 %, 22 h-6 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005872197",
+  "citation": "Les heures de travail effectuées entre 22 heures et 6 heures sont majorées de 50 %. [...] calculées sur le même salaire de base que [les heures supplémentaires]."
+ },
+ {
+  "idcc": "275",
+  "champ": "choices: dimanche non-cadres",
+  "valeur": "25 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005872197",
+  "citation": "Les heures de travail effectuées le dimanche et prévues par l'horaire de travail bénéficient d'une majoration de 25 %."
+ },
+ {
+  "idcc": "275",
+  "champ": "choices: minimumRate coef. 200",
+  "valeur": "12,69 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000051909579",
+  "citation": "Avenant n° 100, grille au 1er novembre 2025, « En vigueur étendu » : 1925 € pour 151,67 h (soit 12.6920 €/h)"
+ },
+ {
+  "idcc": "275",
+  "champ": "choices: minimumRate coef. 235",
+  "valeur": "13,68 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000051909579",
+  "citation": "Avenant n° 100, grille au 1er novembre 2025, « En vigueur étendu » : 2075 € pour 151,67 h (soit 13.6810 €/h)"
+ },
+ {
+  "idcc": "275",
+  "champ": "toFill: dimanche/nuit pas les cadres",
+  "valeur": "non-cadres",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005872072",
+  "citation": "les appointements des cadres ont généralement un caractère forfaitaire [...] forfait global contractuel tenant compte [...] des heures de travail de nuit, de dimanche ou de jour férié"
+ },
+ {
+  "idcc": "275",
+  "champ": "toFill: férié travaillé",
+  "valeur": "comme le 1er mai ou 1 jour de congé",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005872025",
+  "citation": "Tout salarié bénéficie annuellement de 9 jours de fêtes légales autres que le 1er Mai [...] Le personnel qui [...] travaille un de ces jours de fêtes légales, est rémunéré dans les conditions prévues par la loi pour le 1er Mai, ou est crédité de 1 jour de congé supplémentaire, le choix s'effectuant par accord des parties. Ces dispositions ne sont pas applicables si l'intéressé bénéficie de compens"
+ },
+ {
+  "idcc": "275",
+  "champ": "toFill: repos travailleur de nuit",
+  "valeur": "1 à 4 jours/an",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000005872337",
+  "citation": "1 jour entre 270 et 339 heures [...] 4 jours au-delà de 1 400 heures"
+ },
+ {
+  "idcc": "275",
+  "champ": "toFill: complémentaires 1/10 ou 1/3",
+  "valeur": "1/10 salarié, 1/3 employeur",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000026343731",
+  "citation": "plafonnées à 1/3 de la durée du travail contractuelle pour les salariés étant entrés dans le temps partiel à l'initiative de l'employeur et à 1/10 [...] à leur initiative"
+ },
+ {
+  "idcc": "2372",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai, +100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "2372",
+  "champ": "rules.overtime",
+  "valeur": "35 h ; 25 % les 8 premières, 50 % ensuite",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "donnent lieu à une majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "2372",
+  "champ": "rules.night",
+  "valeur": "33 %, 21 h-6 h",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000049438879?idConteneur=KALICONT000005635128",
+  "citation": "sont considérées comme heures de nuit les heures travaillées entre 21 heures et 6 heures. Toute heure travaillée dans cette tranche horaire est majorée, selon la législation en vigueur, au taux de 33 %."
+ },
+ {
+  "idcc": "2372",
+  "champ": "choices: férié distributeur",
+  "valeur": "100 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000049438933",
+  "citation": "Les distributeurs travaillant un jour férié à la demande de l'entreprise bénéficient d'une rémunération majorée de 100 %."
+ },
+ {
+  "idcc": "2372",
+  "champ": "choices: minimumRate niveau 3.3",
+  "valeur": "16,79 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000049439446",
+  "citation": "Accord NAO du 7/09/2023, minima au 1er mai 2023, étendu (arrêté du 15/04/2024) : 2547.24 € pour 151,67 h (soit 16.7946 €/h)"
+ },
+ {
+  "idcc": "2372",
+  "champ": "toFill: non-distributeur férié",
+  "valeur": "1 jour de récupération",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000049438933",
+  "citation": "Chaque salarié non distributeur bénéficiera de la récupération de 1 journée par jour férié travaillé."
+ },
+ {
+  "idcc": "2372",
+  "champ": "toFill: temps modulé",
+  "valeur": "1 600 h par an",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000049438879?idConteneur=KALICONT000005635128",
+  "citation": "Sont considérées comme heures supplémentaires toutes les heures effectuées en plus, non compensées en fin de période annuelle, sur la base d'une durée annuelle de travail de 1 600 heures."
+ },
+ {
+  "idcc": "1043",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai, +100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "1043",
+  "champ": "rules.overtime",
+  "valeur": "35 h ; 25 % les 8 premières, 50 % ensuite",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+  "citation": "donnent lieu à une majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "1043",
+  "champ": "rules.complementary",
+  "valeur": "20 % / 20 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000029725662?idConteneur=KALICONT000005635953",
+  "citation": "Chacune des heures complémentaires accomplies au-delà de la durée [...] fixée au contrat de travail [...] ouvre droit à une majoration de salaire de 20 %."
+ },
+ {
+  "idcc": "1043",
+  "champ": "toFill: catégorie B UV",
+  "valeur": "25 % au-delà de 10 000 UV",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000034978514",
+  "citation": "La partie des UV excédant 10 000 doit être majorées de 25 %"
+ },
+ {
+  "idcc": "1043",
+  "champ": "toFill: complément d'heures",
+  "valeur": "15 %, 20 %, 25 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000029725662?idConteneur=KALICONT000005635953",
+  "citation": "rémunérées avec une majoration de 15 %. Lorsque le délai de prévenance [...] n'est pas respecté [...] 20 %. Les heures complémentaires [...] au-delà du nombre d'heures prévues par l'avenant donnent lieu à une majoration de 25 %."
+ },
+ {
+  "idcc": "1043",
+  "champ": "toFill: complémentaires 1/3",
+  "valeur": "1/3",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000029725662?idConteneur=KALICONT000005635953",
+  "citation": "ne peut être supérieur au tiers de la durée prévue dans le contrat de travail."
+ },
+ {
+  "idcc": "2002",
+  "champ": "rules.publicHoliday",
+  "valeur": "1er mai, +100 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020878",
+  "citation": "les salariés occupés le 1er mai ont droit, en plus du salaire correspondant au travail accompli, à une indemnité égale au montant de ce salaire."
+ },
+ {
+  "idcc": "2002",
+  "champ": "rules.overtime",
+  "valeur": "35 h ; 25 % / 50 %",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000051390486",
+  "citation": "majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %."
+ },
+ {
+  "idcc": "2002",
+  "champ": "rules.complementary",
+  "valeur": "10 % puis 25 %",
+  "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+  "citation": "le taux de majoration des heures complémentaires est de 10 % pour chacune des heures complémentaires accomplies dans la limite du dixième des heures prévues au contrat de travail et de 25 % pour chacune des heures accomplies entre le dixième et le tiers"
+ },
+ {
+  "idcc": "2002",
+  "champ": "choices: minimumRate coef. 3-2 blanchisserie",
+  "valeur": "12,61 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054303889",
+  "citation": "Avenant du 11/02/2026, base 35 heures au 1er janvier 2026, étendu (arrêté du 4/05/2026) : 1912.71 € pour 151,67 h (soit 12.6110 €/h)"
+ },
+ {
+  "idcc": "2002",
+  "champ": "choices: minimumRate coef. 4-1",
+  "valeur": "12,97 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054303889",
+  "citation": "Avenant du 11/02/2026, base 35 heures au 1er janvier 2026, étendu (arrêté du 4/05/2026) : 1967.22 € pour 151,67 h (soit 12.9704 €/h)"
+ },
+ {
+  "idcc": "2002",
+  "champ": "choices: minimumRate coef. 5-2 blanchisserie",
+  "valeur": "13,79 €",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054303889",
+  "citation": "Avenant du 11/02/2026, base 35 heures au 1er janvier 2026, étendu (arrêté du 4/05/2026) : 2092.24 € pour 151,67 h (soit 13.7947 €/h)"
+ },
+ {
+  "idcc": "2002",
+  "champ": "toFill: complémentaires 33 %",
+  "valeur": "33 %, avec accord",
+  "url": "https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000051390491",
+  "citation": "soit portée à 33 % de leur temps de travail contractuel la possibilité [...] de recourir aux heures complémentaires, sous la double réserve de l'accord des salariés concernés"
+ }
+]

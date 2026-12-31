@@ -1,0 +1,26 @@
+{
+  "source": "Ministère de l'Éducation nationale, https://www.education.gouv.fr/calendrier-scolaire (2026-2027) et arrêté du 21 juillet 2026, https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000054457294 (2027-2028). Consultés le 22/12/2026.",
+  "verificationNote": "Métropole hors Corse, zones A, B et C. Chaque plage va du premier au dernier jour sans cours (la veille de la reprise). Si tu as cours le samedi, le départ a lieu après les cours. Ton établissement peut avoir des jours en plus.",
+  "breaks": [
+    { "id": "2026-toussaint", "name": "Vacances de la Toussaint", "zone": "all", "startDay": "2026-10-17", "endDay": "2026-11-01" },
+    { "id": "2026-noel", "name": "Vacances de Noël", "zone": "all", "startDay": "2026-12-19", "endDay": "2027-01-03" },
+    { "id": "2027-hiver-a", "name": "Vacances d'hiver", "zone": "A", "startDay": "2027-02-13", "endDay": "2027-02-28" },
+    { "id": "2027-hiver-b", "name": "Vacances d'hiver", "zone": "B", "startDay": "2027-02-20", "endDay": "2027-03-07" },
+    { "id": "2027-hiver-c", "name": "Vacances d'hiver", "zone": "C", "startDay": "2027-02-06", "endDay": "2027-02-21" },
+    { "id": "2027-printemps-a", "name": "Vacances de printemps", "zone": "A", "startDay": "2027-04-10", "endDay": "2027-04-25" },
+    { "id": "2027-printemps-b", "name": "Vacances de printemps", "zone": "B", "startDay": "2027-04-17", "endDay": "2027-05-02" },
+    { "id": "2027-printemps-c", "name": "Vacances de printemps", "zone": "C", "startDay": "2027-04-03", "endDay": "2027-04-18" },
+    { "id": "2027-mai", "name": "Pas classe (pont de l'Ascension)", "zone": "all", "startDay": "2027-05-07", "endDay": "2027-05-07" },
+    { "id": "2027-ete", "name": "Vacances d'été", "zone": "all", "startDay": "2027-07-03", "endDay": "2027-09-01" },
+    { "id": "2027-toussaint", "name": "Vacances de la Toussaint", "zone": "all", "startDay": "2027-10-23", "endDay": "2027-11-07" },
+    { "id": "2027-noel", "name": "Vacances de Noël", "zone": "all", "startDay": "2027-12-18", "endDay": "2028-01-02" },
+    { "id": "2028-hiver-a", "name": "Vacances d'hiver", "zone": "A", "startDay": "2028-02-19", "endDay": "2028-03-05" },
+    { "id": "2028-hiver-b", "name": "Vacances d'hiver", "zone": "B", "startDay": "2028-02-05", "endDay": "2028-02-20" },
+    { "id": "2028-hiver-c", "name": "Vacances d'hiver", "zone": "C", "startDay": "2028-02-12", "endDay": "2028-02-27" },
+    { "id": "2028-printemps-a", "name": "Vacances de printemps", "zone": "A", "startDay": "2028-04-22", "endDay": "2028-05-08" },
+    { "id": "2028-printemps-b", "name": "Vacances de printemps", "zone": "B", "startDay": "2028-04-08", "endDay": "2028-04-23" },
+    { "id": "2028-printemps-c", "name": "Vacances de printemps", "zone": "C", "startDay": "2028-04-15", "endDay": "2028-05-01" },
+    { "id": "2028-mai", "name": "Pas classe (pont de l'Ascension)", "zone": "all", "startDay": "2028-05-26", "endDay": "2028-05-27" },
+    { "id": "2028-ete", "name": "Vacances d'été", "zone": "all", "startDay": "2028-07-04", "endDay": "2028-08-31", "note": "Fin pas encore publiée : supposée au 31 août." }
+  ]
+}
