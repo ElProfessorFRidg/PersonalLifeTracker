@@ -181,7 +181,7 @@ final class ScreenSnapshotTests: XCTestCase {
 
     /// Tous les dessins, puis des lieux de toutes sortes sur la carte.
     func test04Icones() {
-        let grid: [ShotResult] = shoot("04f-icones", height: 5200, themes: ShotTheme.twoThemes, navigation: false) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+        let grid: [ShotResult] = shoot("04f-icones", height: 2200, themes: ShotTheme.twoThemes, navigation: false) { (h: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(PlaceIconPicker(place: h.tafPlace))
         }
         let map: [ShotResult] = shoot("04g-lieux-carte", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
