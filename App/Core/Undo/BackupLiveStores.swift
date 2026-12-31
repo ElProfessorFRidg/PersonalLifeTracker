@@ -12,6 +12,7 @@ enum BackupLiveStores {
         for item in breaks where !BreakStore.shared.records.contains(item) { BreakStore.shared.restore(item) }
 
         SchoolTimetableStore.shared.reload()
+        PlaceIconStore.shared.reload()
         BreakSettingsStore.shared.reload()
         TravelSettingsStore.shared.reload()
 

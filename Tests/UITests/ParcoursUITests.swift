@@ -526,6 +526,33 @@ final class ParcoursUITests: XCTestCase {
         XCTAssertEqual(crawl("lieux", ["-plt.uitest.demo"]), [], "boutons sans effet")
     }
 
+    /// Choisir une autre icône pour un lieu, puis la voir sur sa fiche et dans la liste.
+    func testPlaceIconChoice() throws {
+        let app: XCUIApplication = try XCTUnwrap(openTab("Lieux", ["-plt.uitest.demo"]))
+        let place: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Épicerie Démo")).firstMatch
+        XCTAssertTrue(place.waitForExistence(timeout: 20) && reveal(place, in: app), "lieu introuvable")
+        picture(app, "icone-lieux")
+        place.tap()
+        Thread.sleep(forTimeInterval: 2)
+        picture(app, "icone-fiche")
+        let row: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Icône")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10) && reveal(row, in: app), "ligne Icône introuvable")
+        row.tap()
+        let search: XCUIElement = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "recherche introuvable")
+        picture(app, "icone-choix")
+        search.tap()
+        search.typeText("piz")
+        let pizza: XCUIElement = app.buttons["Pizzeria"].firstMatch
+        XCTAssertTrue(pizza.waitForExistence(timeout: 10), "dessin introuvable")
+        pizza.tap()
+        let changed: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Icône", "Pizzeria")).firstMatch
+        XCTAssertTrue(changed.waitForExistence(timeout: 10), "le choix n'est pas gardé")
+        app.swipeDown()
+        app.swipeDown()
+        picture(app, "icone-fiche-pizza")
+    }
+
     func testDeepLieux() {
         XCTAssertEqual(descend("Lieux"), [], "l'app se fige")
     }

@@ -416,6 +416,10 @@ struct ReglagesView: View {
                     PLTRow(symbol: "sparkles", title: "Quoi de neuf", value: freshNews > 0 ? "\(freshNews)" : nil, showsChevron: true)
                 }
                 .buttonStyle(.pltRow)
+                NavigationLink { LicencesView() } label: {
+                    PLTRow(symbol: "doc.text", title: "Licences des icônes", showsChevron: true)
+                }
+                .buttonStyle(.pltRow)
                 PLTRow(symbol: "lock.shield.fill",
                        title: "Sans compte ni serveur",
                        showsSeparator: false)

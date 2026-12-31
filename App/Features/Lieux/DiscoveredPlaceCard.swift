@@ -64,13 +64,15 @@ struct DiscoveredPlaceCard: View {
 
     private func locationSection(_ current: DiscoveredPlace) -> some View {
         let coordinate = CLLocationCoordinate2D(latitude: current.latitude, longitude: current.longitude)
+        let icon: PlaceIcon = PlaceIcons.icon(stop: current, guess: type)
 
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Map(initialPosition: .region(MKCoordinateRegion(
                 center: coordinate, latitudinalMeters: 350, longitudinalMeters: 350)),
                 interactionModes: []) {
-                Marker("Arrêt détecté", coordinate: coordinate)
-                    .tint(palette.accent)
+                Annotation("Arrêt détecté", coordinate: coordinate, anchor: .bottom) {
+                    PlacePin(icon, family: PlaceIcons.family(icon, type: type ?? .autre))
+                }
             }
             .frame(height: 220)
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))

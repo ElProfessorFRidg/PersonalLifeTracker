@@ -613,6 +613,7 @@ final class PlaceDiscovery: NSObject, CLLocationManagerDelegate {
             // Les passages déjà vus servent encore : nuits au domicile, présence au taf.
             for visit in observations(for: merged, now: now) { known.record(placeID: place.uid, visit: visit, now: now) }
             persistKnown()
+            PlaceIconStore.shared.remember(poi: merged.context?.poi, for: place.uid)
             if type == .taf && merged.context?.category == .courses { SchedulePlaceSessions.rememberShop(place.uid, defaults: defaults) }
             confirmedPlaceUID = place.uid
             kindStore.recordChoice(key: Self.lessonKey(candidate), latitude: merged.latitude,

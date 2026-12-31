@@ -50,6 +50,31 @@ final class PlacePassagesTests: XCTestCase {
         XCTAssertEqual(PlacePassages.last(visits: [visit(nov17(8, 0), nov17(9, 0))], noted: [old], now: now), PlacePassage(start: nov17(8, 0), end: nov17(9, 0)))
     }
 
+    // MARK: Tous les passages
+
+    /// Un arrêt vu par iOS sans une ligne au journal compte autant : la phrase et le compteur disent la même chose.
+    func testAVisitWithoutAnyJournalIsCounted() {
+        let all: [PlacePassage] = PlacePassages.all(visits: [visit(nov16(10, 5), nov16(11, 20))], now: now)
+        XCTAssertEqual(all, [PlacePassage(start: nov16(10, 5), end: nov16(11, 20))])
+        XCTAssertEqual(PlacePassages.countThisMonth(all, now: now, calendar: cal), 1)
+        XCTAssertEqual(PlacePassages.hours(all[0], calendar: cal), "10:05\u{00A0}à\u{00A0}11:20")
+        XCTAssertEqual(PlacePassages.hours(PlacePassage(start: nov16(10, 5), end: nil), calendar: cal), "10:05")
+    }
+
+    func testJournalAndVisitsAreCountedOnce() {
+        let all: [PlacePassage] = PlacePassages.all(visits: [visit(nov16(8, 0), nov16(9, 0)), visit(nov16(18, 5), nov17(7, 45))],
+                                                    noted: [nov16(8, 10), nov16(12, 0), nov16(18, 20), nov17(12, 10)], entries: [],
+                                                    exits: [nov16(9, 2), nov16(12, 30), nov17(7, 40)], now: now)
+        XCTAssertEqual(all, [PlacePassage(start: nov16(8, 0), end: nov16(9, 2)), PlacePassage(start: nov16(12, 0), end: nov16(12, 30)),
+                             PlacePassage(start: nov16(18, 5), end: nov17(7, 45)), PlacePassage(start: nov17(12, 10), end: nil)])
+    }
+
+    func testOnlyThisMonthIsCounted() {
+        let october: PlacePassage = PlacePassage(start: makeDate(cal, 2026, 10, 31, 23, 0), end: makeDate(cal, 2026, 11, 1, 1, 0))
+        XCTAssertEqual(PlacePassages.countThisMonth([october, PlacePassage(start: nov16(8, 0), end: nil)], now: now, calendar: cal), 1)
+        XCTAssertEqual(PlacePassages.countThisMonth([], now: now, calendar: cal), 0)
+    }
+
     // MARK: Phrase
 
     func testTextSaysDayAndHours() {

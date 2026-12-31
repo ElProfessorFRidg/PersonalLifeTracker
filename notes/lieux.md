@@ -26,6 +26,6 @@ STATUT : NON COMPILÉ, NON TESTÉ (pas de toolchain Swift ici, seule la CI compi
 ## Les 5 lignes les plus susceptibles d'échouer à la compilation
 1. LieuAjoutView : `MapCircle(center:radius:).foregroundStyle(...).stroke(..., lineWidth:)` (types de retour MapContent).
 2. LieuAjoutView : `.onMapCameraChange(frequency: .continuous) { mapContext in center = mapContext.region.center }`.
-3. LieuDetailView : `Map(position: $camera, interactionModes: []) { ... Marker(..., coordinate:).tint(...) }`.
+3. LieuDetailView : `Map(position: $camera, interactionModes: []) { ... Annotation(..., anchor: .bottom) { PlacePin(...) } }`.
 4. LieuDetailView : `init(place:)` avec `_nameDraft = State(initialValue:)` et `_camera = State(initialValue:)` en plus de `@Query`/`@Environment`.
 5. LocationOnce : `@MainActor final class ... NSObject` avec `override init()` et méthodes `nonisolated` du delegate.

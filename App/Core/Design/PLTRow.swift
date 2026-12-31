@@ -10,6 +10,9 @@ struct PLTRow: View {
     let symbol: String?
     /// Aperçu d'icône d'app (nom d'image) à la place du pictogramme.
     let appIcon: String?
+    /// Pictogramme d'un lieu, comme sur la carte.
+    let place: PlaceIcon?
+    let family: PlaceIconFamily
     let tone: PLTTone
     let title: String
     let subtitle: String?
@@ -22,6 +25,8 @@ struct PLTRow: View {
 
     init(symbol: String? = nil,
          appIcon: String? = nil,
+         place: PlaceIcon? = nil,
+         family: PlaceIconFamily = .autre,
          tone: PLTTone = .accent,
          title: String,
          subtitle: String? = nil,
@@ -32,6 +37,8 @@ struct PLTRow: View {
          action: (() -> Void)? = nil) {
         self.symbol = symbol
         self.appIcon = appIcon
+        self.place = place
+        self.family = family
         self.tone = tone
         self.title = DonneesText.kept(title)
         self.subtitle = subtitle.map { DonneesText.kept(DonneesText.label($0)) }
@@ -100,7 +107,7 @@ struct PLTRow: View {
                     }
                     .fixedSize()
                     .padding(.horizontal, Theme.Spacing.m)
-                    .padding(.leading, symbol == nil && appIcon == nil ? 0 : 36 + Theme.Spacing.s + Theme.Spacing.xs)
+                    .padding(.leading, symbol == nil && appIcon == nil && place == nil ? 0 : 36 + Theme.Spacing.s + Theme.Spacing.xs)
                     .padding(.trailing, Theme.Spacing.l + (showsChevron ? 20 : 0))
                     .hidden()
                     .frame(height: 0)
@@ -118,6 +125,8 @@ struct PLTRow: View {
         return HStack(spacing: Theme.Spacing.s + Theme.Spacing.xs) {
             if let appIcon = appIcon {
                 AppIconThumbnail(name: appIcon, side: 36)
+            } else if let place = place {
+                PlaceIconBadge(place, family: family)
             } else if isActivity {
                 rowSymbol(symbol ?? "circle.fill", ink: tone.color(palette), fill: tone.soft(palette))
             } else if let symbol = symbol {

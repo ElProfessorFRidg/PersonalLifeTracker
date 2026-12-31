@@ -13,7 +13,7 @@ struct PlaceProposalCard: View {
     var body: some View {
         PLTCard(raised: isFirst) {
             Button(action: onOpen) {
-                PlaceSpotMap(latitude: proposal.latitude, longitude: proposal.longitude, type: proposal.guess?.type)
+                PlaceSpotMap(latitude: proposal.latitude, longitude: proposal.longitude, type: proposal.guess?.type, stop: proposal.stop)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Vérifier sur la carte")

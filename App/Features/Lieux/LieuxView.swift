@@ -347,9 +347,7 @@ struct LieuxView: View {
         } label: {
             PLTCard(isNow: true, tone: place.type.tone) {
                 HStack(spacing: Theme.Spacing.m) {
-                    Image(systemName: place.type.symbolName)
-                        .font(.title3.weight(.semibold))
-                        .accessibilityHidden(true)
+                    PlaceIconBadge(place.icon, family: place.iconFamily, side: 44)
                     VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                         Text("Tu y es, depuis \(Formatting.clock(session.startDate, calendar: session.calendar))")
                             .font(.subheadline.monospacedDigit())

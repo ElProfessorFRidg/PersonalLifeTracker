@@ -27,7 +27,9 @@ struct LieuFusionView: View {
         PlanningFormSheet(title: "Fusionner des lieux", actionTitle: "Fusionner", isEnabled: plan != nil, action: { performMerge() }) {
             PLTListGroup {
                 ForEach(places) { place in
-                    PLTRow(symbol: selected.contains(place.uid) ? "checkmark.circle.fill" : place.type.symbolName,
+                    PLTRow(symbol: selected.contains(place.uid) ? "checkmark.circle.fill" : nil,
+                           place: selected.contains(place.uid) ? nil : place.icon,
+                           family: place.iconFamily,
                            tone: place.type.tone,
                            title: place.name,
                            subtitle: "\(place.type.title), \(DonneesText.plural(place.sessions.count, "session", "sessions"))",

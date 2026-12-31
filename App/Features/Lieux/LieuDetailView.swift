@@ -7,6 +7,7 @@ private enum LieuSheet: String, Identifiable {
     case rename
     case move
     case merge
+    case icon
 
     var id: String { return rawValue }
 }
@@ -111,7 +112,11 @@ struct LieuDetailView: View {
                     // Ce que tu viens voir d'abord, les réglages de la zone ensuite.
                     if isCounted { weeksCard }
                     if isCounted || !place.sessions.isEmpty { sessionsSection }
-                    if !isCounted { PlaceVisits(place: place) { LieuPassages(visits: loggedVisits($0)) } }
+                    if !isCounted {
+                        PlaceVisits(place: place) { (events: [DetectionEvent]) in
+                            LieuPassages(passages: PlacePassageReader.all(place, events: events, discovery: geofence?.discovery, now: Date()))
+                        }
+                    }
                     zoneCard
                     if place.type == .taf || place.type == .cours {
                         ToolGroup(spot: place.type == .taf ? .workPlace : .classPlace,
@@ -137,6 +142,7 @@ struct LieuDetailView: View {
             case .rename: LieuRenommerView(place: place)
             case .move: LieuDeplacerView(place: place)
             case .merge: LieuFusionView(preselected: [place.uid])
+            case .icon: PlaceIconPicker(place: place)
             }
         }
         .onChange(of: place.latitude) { recenter() }
@@ -159,10 +165,11 @@ struct LieuDetailView: View {
     private var zoneMap: some View {
         Map(position: $camera, interactionModes: []) {
             MapCircle(center: coordinate, radius: place.radius)
-                .foregroundStyle(place.type.tone.chart(palette).opacity(0.3))
-                .stroke(place.type.tone.chart(palette), lineWidth: 3)
-            Marker(place.name, systemImage: place.type.symbolName, coordinate: coordinate)
-                .tint(place.type.tone.color(palette))
+                .foregroundStyle(place.iconFamily.color.opacity(0.3))
+                .stroke(place.iconFamily.color, lineWidth: 3)
+            Annotation(place.name, coordinate: coordinate, anchor: .bottom) {
+                PlacePin(place.icon, family: place.iconFamily, side: 46)
+            }
         }
         // Le panneau recouvre le bas : la zone et la mention de Plans restent au-dessus.
         .safeAreaPadding(.bottom, Theme.Radius.sheet)
@@ -181,7 +188,7 @@ struct LieuDetailView: View {
         let now: Date = Date()
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             DOFlowLayout {
-                PLTChip(place.type.title, kind: place.type.defaultActivity.chipKind)
+                PLTChip(isCounted || place.type == .domicile ? place.type.title : place.icon.title, kind: place.type.defaultActivity.chipKind)
                 if let session = sortedSessions.first(where: { $0.isOngoing }) {
                     PLTChip("Tu y es depuis \(Formatting.clock(session.startDate, calendar: session.calendar))",
                             kind: session.activity.chipKind)
@@ -215,7 +222,8 @@ struct LieuDetailView: View {
             lastPassage(now: now)
         } else {
             PlaceVisits(place: place) { (events: [DetectionEvent]) in
-                let count: Int = thisMonth(loggedVisits(events), now: now)
+                let passages: [PlacePassage] = PlacePassageReader.all(place, events: events, discovery: geofence?.discovery, now: now)
+                let count: Int = PlacePassages.countThisMonth(passages, now: now, calendar: Calendar.current)
                 PLTHeroFigure("\(count)", suffix: (count > 1 ? "passages en " : "passage en ") + monthName)
                     .foregroundStyle(palette.textPrimary)
             }
@@ -266,25 +274,6 @@ struct LieuDetailView: View {
             // « Taf » et « Cours » disent déjà que les heures comptent.
             if !isCounted { DOMention(text: place.type.usageDescription(alsoWorksHere: place.alsoWorksHere)) }
         }
-    }
-
-    // MARK: Passages
-
-    private func loggedVisits(_ events: [DetectionEvent]) -> [DetectionEvent] {
-        let noted: [DetectionEvent] = events.filter {
-            if $0.kind == .visitNoted { return true }
-            // Older builds distinguished arrivals and later classifications by their journal text.
-            return $0.detail.hasPrefix("Visite notée") || $0.detail.hasPrefix("Lieu de courses : visite notée")
-        }
-        let kept: Set<Date> = Set(DetectionPlanning.visits(noted: noted.map { $0.date },
-                                                           entries: events.filter { $0.kind == .regionEntered }.map { $0.date },
-                                                           exits: events.filter { $0.kind == .regionExited }.map { $0.date }))
-        return noted.filter { kept.contains($0.date) }
-    }
-
-    private func thisMonth(_ visits: [DetectionEvent], now: Date) -> Int {
-        guard let month = Calendar.current.dateInterval(of: .month, for: now) else { return 0 }
-        return visits.filter { $0.date >= month.start && $0.date < month.end }.count
     }
 
     // MARK: Sessions
@@ -340,6 +329,7 @@ struct LieuDetailView: View {
     private var actionsGroup: some View {
         PLTListGroup {
             PLTRow(symbol: "pencil", tone: .neutral, title: "Renommer", showsChevron: true, action: { sheet = .rename })
+            PLTRow(place: place.icon, family: place.iconFamily, title: "Icône", value: place.icon.title, showsChevron: true, action: { sheet = .icon })
             PLTRow(symbol: "mappin.and.ellipse", tone: .neutral, title: "Déplacer", showsChevron: true, action: { sheet = .move })
             PLTRow(symbol: "arrow.triangle.merge", tone: .neutral, title: "Fusionner avec un autre lieu", showsChevron: true,
                    action: { sheet = .merge })
@@ -373,20 +363,19 @@ private struct PlaceVisits<Content: View>: View {
 }
 
 private struct LieuPassages: View {
-    let visits: [DetectionEvent]
+    /// Du plus ancien au plus récent.
+    let passages: [PlacePassage]
 
     var body: some View {
-        let recent: [DetectionEvent] = Array(visits.prefix(5))
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            PLTSectionHeader(title: "Derniers passages détectés")
-            if recent.isEmpty {
-                DOMention(text: "Aucun passage.")
-            } else {
+        let recent: [PlacePassage] = Array(passages.suffix(5).reversed())
+        if !recent.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                PLTSectionHeader(title: "Derniers passages")
                 PLTListGroup {
-                    ForEach(recent) { (visit: DetectionEvent) in
-                        PLTRow(title: PlaceFormat.dayLabel(visit.date, now: Date(), calendar: .current),
-                               value: Formatting.clock(visit.date, calendar: .current),
-                               showsSeparator: visit.id != recent.last?.id)
+                    ForEach(recent, id: \.start) { (passage: PlacePassage) in
+                        PLTRow(title: PlacePassages.day(passage.start, now: Date(), calendar: .current),
+                               value: PlacePassages.hours(passage, calendar: .current),
+                               showsSeparator: passage != recent.last)
                     }
                 }
             }

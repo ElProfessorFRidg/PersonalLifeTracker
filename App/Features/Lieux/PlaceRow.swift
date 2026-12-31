@@ -7,12 +7,21 @@ enum PlacePassageReader {
 
     /// `events` : journal de ce lieu.
     @MainActor
-    static func last(_ place: Place, events: [DetectionEvent], discovery: PlaceDiscovery?, now: Date) -> PlacePassage? {
+    static func all(_ place: Place, events: [DetectionEvent], discovery: PlaceDiscovery?, now: Date) -> [PlacePassage] {
         func dates(_ kind: DetectionEventKind) -> [Date] {
             return events.filter { (e: DetectionEvent) -> Bool in return e.kind == kind }.map { (e: DetectionEvent) -> Date in return e.date }
         }
-        return PlacePassages.last(visits: discovery?.visits(at: place) ?? place.snapshot.visits, noted: dates(.visitNoted),
-                                  entries: dates(.regionEntered), exits: dates(.regionExited), now: now)
+        // Les anciennes versions notaient la visite dans le texte du journal.
+        let older: [Date] = events.filter { (e: DetectionEvent) -> Bool in
+            return e.kind != .visitNoted && (e.detail.hasPrefix("Visite notée") || e.detail.hasPrefix("Lieu de courses : visite notée"))
+        }.map { (e: DetectionEvent) -> Date in return e.date }
+        return PlacePassages.all(visits: discovery?.visits(at: place) ?? place.snapshot.visits, noted: dates(.visitNoted) + older,
+                                 entries: dates(.regionEntered), exits: dates(.regionExited), now: now)
+    }
+
+    @MainActor
+    static func last(_ place: Place, events: [DetectionEvent], discovery: PlaceDiscovery?, now: Date) -> PlacePassage? {
+        return all(place, events: events, discovery: discovery, now: now).last
     }
 }
 
@@ -50,7 +59,7 @@ struct PlaceRow: View {
         NavigationLink {
             LieuDetailView(place: place)
         } label: {
-            PLTRow(symbol: place.type.symbolName, tone: place.type.tone, title: place.name,
+            PLTRow(place: place.icon, family: place.iconFamily, title: place.name,
                    subtitle: status,
                    value: monthSeconds > 0 ? Formatting.duration(seconds: monthSeconds) : nil,
                    showsChevron: true, showsSeparator: !isLast)

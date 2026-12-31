@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### 31 décembre
+- Lieux : 136 icônes, une par activité (équitation, piscine, gare, bus, bar, cinéma, boulangerie…), avec une couleur par famille. L'app choisit d'après le nom du lieu ou ce qu'en dit Plans, et « Icône » sur la fiche du lieu te laisse en prendre une autre. La même s'affiche dans tes listes.
+- Fiche d'un lieu : le nombre de passages du mois et la liste comptent tous les passages. Avant, elle pouvait afficher « 0 passage » juste au-dessus du dernier. Chaque passage montre son arrivée et son départ.
 - Quatre écrans de moins, rien de perdu, et leur ancien nom marche toujours dans la recherche :
   - Régularité réunit tes jours d'habitude et « Avant et maintenant ».
   - Le brief du matin se règle dans Notifications, avec le prochain tel qu'il arrivera. Le toucher ouvre ta journée.

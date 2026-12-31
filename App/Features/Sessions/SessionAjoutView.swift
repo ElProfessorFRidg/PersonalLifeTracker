@@ -245,8 +245,8 @@ private struct SessionAjoutForm: View {
             PLTSectionHeader(title: "Lieu")
             PLTListGroup {
                 ForEach(places) { (place: Place) in
-                    PLTRadioRow(symbol: place.type.symbolName,
-                                tone: place.type.tone,
+                    PLTRadioRow(place: place.icon,
+                                family: place.iconFamily,
                                 title: place.name,
                                 selected: selectedPlaceID == place.uid,
                                 action: {

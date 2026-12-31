@@ -108,12 +108,16 @@ struct LieuAjoutView: View {
             PLTSectionHeader(title: "Lieux repérés")
             PLTListGroup {
                 ForEach(detected) { (proposal: PlaceProposal) in
-                    PLTRow(symbol: proposal.guess?.type.symbolName ?? "mappin", tone: proposal.guess?.type.tone ?? .neutral,
+                    PLTRow(place: icon(proposal), family: PlaceIcons.family(icon(proposal), type: proposal.guess?.type ?? .autre),
                            title: proposal.title, subtitle: proposal.facts.first, showsChevron: true,
                            showsSeparator: proposal.id != detected.last?.id, action: { selectedStop = proposal.stop })
                 }
             }
         }
+    }
+
+    private func icon(_ proposal: PlaceProposal) -> PlaceIcon {
+        return PlaceIcons.icon(stop: proposal.stop, guess: proposal.guess?.type)
     }
 
     /// Le type demandé d'abord : « Ajouter un lieu de taf » montre le taf repéré en premier.
@@ -201,6 +205,8 @@ struct LieuAjoutView: View {
 struct PLTRadioRow: View {
     @Environment(\.palette) private var palette
     let symbol: String?
+    let place: PlaceIcon?
+    let family: PlaceIconFamily
     let tone: PLTTone
     let title: String
     let subtitle: String?
@@ -211,6 +217,8 @@ struct PLTRadioRow: View {
     let action: () -> Void
 
     init(symbol: String? = nil,
+         place: PlaceIcon? = nil,
+         family: PlaceIconFamily = .autre,
          tone: PLTTone = .accent,
          title: String,
          subtitle: String? = nil,
@@ -220,6 +228,8 @@ struct PLTRadioRow: View {
          accessibilityText: String? = nil,
          action: @escaping () -> Void) {
         self.symbol = symbol
+        self.place = place
+        self.family = family
         self.tone = tone
         self.title = title
         self.subtitle = subtitle
@@ -238,7 +248,9 @@ struct PLTRadioRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Theme.Spacing.m) {
-                if let symbol = symbol {
+                if let place = place {
+                    PlaceIconBadge(place, family: family)
+                } else if let symbol = symbol {
                     Image(systemName: symbol)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(tone.color(palette))

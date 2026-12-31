@@ -11,20 +11,59 @@ enum PlacePassages {
     /// iOS date une visite jusqu'à une heure à côté de l'entrée dans la zone : c'est le même passage.
     static let sameArrival: TimeInterval = 3600
 
+    /// Tous les passages, du plus ancien au plus récent : le compteur, la liste et la phrase « Dernier passage » lisent les mêmes.
     /// `visits` : sessions et visites terminées. `noted`, `entries`, `exits` : journal de la zone, seule trace d'un lieu sans session (domicile, courses).
+    static func all(visits: [PlaceVisitObservation], noted: [Date] = [], entries: [Date] = [], exits: [Date] = [], now: Date) -> [PlacePassage] {
+        let known: [PlaceVisitObservation] = visits.filter { (v: PlaceVisitObservation) -> Bool in return v.arrival <= now }
+            .sorted { (a: PlaceVisitObservation, b: PlaceVisitObservation) -> Bool in return a.arrival < b.arrival }
+        var result: [PlacePassage] = []
+        for v in known {
+            // iOS peut livrer un même arrêt en deux morceaux qui se recouvrent.
+            if let before = result.last, let end = before.end, v.arrival <= end {
+                result[result.count - 1] = PlacePassage(start: before.start, end: max(end, v.departure))
+            } else {
+                result.append(PlacePassage(start: v.arrival, end: v.departure))
+            }
+        }
+        let starts: [Date] = DetectionPlanning.visits(noted: noted, entries: entries, exits: exits).sorted()
+        let seen: [Date] = (noted + entries).sorted()
+        for (index, start) in starts.enumerated() {
+            let next: Date = index + 1 < starts.count ? starts[index + 1] : Date.distantFuture
+            let lastSeen: Date = seen.last(where: { (d: Date) -> Bool in return d >= start && d < next }) ?? start
+            let exit: Date? = exits.filter { (d: Date) -> Bool in return d > lastSeen && d < next }.min()
+            let same: Int? = result.lastIndex { (p: PlacePassage) -> Bool in
+                return start >= p.start.addingTimeInterval(-sameArrival) && start <= (p.end ?? p.start)
+            }
+            if let i = same, let departure = result[i].end {
+                // Même passage, vu deux fois. Une présence notée après le départ rouvre le passage.
+                let end: Date? = lastSeen > departure ? exit : max(departure, exit ?? departure)
+                result[i] = PlacePassage(start: min(start, result[i].start), end: end)
+            } else if same == nil {
+                // Une sortie vue après le passage suivant n'est pas la sienne.
+                let follower: Date? = result.first(where: { (p: PlacePassage) -> Bool in return p.start > start })?.start
+                let own: Date? = exit.flatMap { (d: Date) -> Date? in return d > (follower ?? Date.distantFuture) ? nil : d }
+                result.append(PlacePassage(start: start, end: own))
+                result.sort { (a: PlacePassage, b: PlacePassage) -> Bool in return a.start < b.start }
+            }
+        }
+        return result
+    }
+
     static func last(visits: [PlaceVisitObservation], noted: [Date] = [], entries: [Date] = [], exits: [Date] = [], now: Date) -> PlacePassage? {
-        let visit: PlaceVisitObservation? = visits.filter { (v: PlaceVisitObservation) -> Bool in return v.arrival <= now }
-            .max { (a: PlaceVisitObservation, b: PlaceVisitObservation) -> Bool in return a.arrival < b.arrival }
-        let known: PlacePassage? = visit.map { (v: PlaceVisitObservation) -> PlacePassage in return PlacePassage(start: v.arrival, end: v.departure) }
-        guard let start = DetectionPlanning.visits(noted: noted, entries: entries, exits: exits).max() else { return known }
-        let lastSeen: Date = (noted + entries).max() ?? start
-        let exit: Date? = exits.filter { (d: Date) -> Bool in return d > lastSeen }.min()
-        guard let v = visit else { return PlacePassage(start: start, end: exit) }
-        if start > v.departure { return PlacePassage(start: start, end: exit) }
-        if start < v.arrival.addingTimeInterval(-sameArrival) { return known }
-        // Même passage, vu deux fois. Une présence notée après le départ rouvre le passage.
-        let end: Date? = lastSeen > v.departure ? exit : max(v.departure, exit ?? v.departure)
-        return PlacePassage(start: min(start, v.arrival), end: end)
+        return all(visits: visits, noted: noted, entries: entries, exits: exits, now: now).last
+    }
+
+    /// Passages commencés pendant le mois de `now`.
+    static func countThisMonth(_ passages: [PlacePassage], now: Date, calendar: Calendar) -> Int {
+        guard let month = calendar.dateInterval(of: .month, for: now) else { return 0 }
+        return passages.filter { (p: PlacePassage) -> Bool in return p.start >= month.start && p.start < month.end }.count
+    }
+
+    /// « 10:05 à 11:20 », ou l'arrivée seule si le départ n'a pas été vu.
+    static func hours(_ passage: PlacePassage, calendar: Calendar) -> String {
+        let from: String = Formatting.clock(passage.start, calendar: calendar)
+        guard let end = passage.end else { return from }
+        return "\(from)\u{00A0}à\u{00A0}\(Formatting.clock(end, calendar: calendar))"
     }
 
     /// Présent, sans heure connue.

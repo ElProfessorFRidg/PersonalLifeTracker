@@ -11,6 +11,7 @@ struct PlaceMapItem: Identifiable {
     let latitude: Double
     let longitude: Double
     let radius: Double
+    let icon: PlaceIcon
 
     init(_ place: Place) {
         id = place.uid
@@ -19,7 +20,10 @@ struct PlaceMapItem: Identifiable {
         latitude = place.latitude
         longitude = place.longitude
         radius = place.radius
+        icon = place.icon
     }
+
+    var family: PlaceIconFamily { return PlaceIcons.family(icon, type: type) }
 
     var coordinate: CLLocationCoordinate2D {
         return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
@@ -32,29 +36,26 @@ struct PlaceMapItem: Identifiable {
 
 /// Carte commune de tous les lieux, chacun avec sa zone.
 struct PlacesOverviewMap: View {
-    @Environment(\.palette) private var palette
     @State private var camera: MapCameraPosition = .automatic
-    @State private var touched: UUID?
     let items: [PlaceMapItem]
     /// Une épingle touchée ouvre son lieu.
     let onOpen: (UUID) -> Void
 
     var body: some View {
         // Un doigt fait défiler la page, deux zooment.
-        Map(position: $camera, interactionModes: [.zoom], selection: $touched) {
+        Map(position: $camera, interactionModes: [.zoom]) {
             ForEach(items) { (item: PlaceMapItem) in
                 MapCircle(center: item.coordinate, radius: item.radius)
-                    .foregroundStyle(item.type.tone.chart(palette).opacity(0.25))
-                    .stroke(item.type.tone.chart(palette), lineWidth: 2)
-                Marker(item.name, systemImage: item.type.symbolName, coordinate: item.coordinate)
-                    .tint(item.type.tone.color(palette))
-                    .tag(item.id)
+                    .foregroundStyle(item.family.color.opacity(0.25))
+                    .stroke(item.family.color, lineWidth: 2)
             }
-        }
-        .onChange(of: touched) { (_: UUID?, uid: UUID?) in
-            guard let uid = uid else { return }
-            touched = nil
-            onOpen(uid)
+            // Après les zones : un repère n'est jamais caché sous celle du voisin.
+            ForEach(items) { (item: PlaceMapItem) in
+                Annotation(item.name, coordinate: item.coordinate, anchor: .bottom) {
+                    Button(action: { onOpen(item.id) }) { PlacePin(item.icon, family: item.family, side: 34) }
+                        .buttonStyle(.plain)
+                }
+            }
         }
         .frame(height: 220)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.group, style: .continuous))
@@ -65,18 +66,20 @@ struct PlacesOverviewMap: View {
 
 /// Un endroit en aperçu, sans geste : les rues et les commerces autour suffisent à le reconnaître.
 struct PlaceSpotMap: View {
-    @Environment(\.palette) private var palette
     let latitude: Double
     let longitude: Double
     var type: PlaceType? = nil
+    var stop: DiscoveredPlace? = nil
 
     var body: some View {
         let spot: CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
         let region: MKCoordinateRegion = MKCoordinateRegion(center: spot, latitudinalMeters: 260, longitudinalMeters: 260)
         let title: String = ""
+        let icon: PlaceIcon = PlaceIcons.icon(stop: stop, guess: type)
         return Map(position: .constant(MapCameraPosition.region(region)), interactionModes: []) {
-            Marker(title, systemImage: type?.symbolName ?? "mappin", coordinate: spot)
-                .tint(type?.tone.color(palette) ?? palette.accent)
+            Annotation(title, coordinate: spot, anchor: .bottom) {
+                PlacePin(icon, family: PlaceIcons.family(icon, type: type ?? .autre))
+            }
         }
         .frame(height: 140)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
@@ -168,8 +171,9 @@ struct PlacePositionEditor: View {
                     MapCircle(center: item.coordinate, radius: item.radius)
                         .foregroundStyle(palette.textSecondary.opacity(0.15))
                         .stroke(palette.textSecondary, lineWidth: 1)
-                    Marker(item.name, systemImage: item.type.symbolName, coordinate: item.coordinate)
-                        .tint(palette.textSecondary)
+                    Annotation(item.name, coordinate: item.coordinate, anchor: .bottom) {
+                        PlacePin(item.icon, family: item.family, side: 26)
+                    }
                 }
                 MapCircle(center: center, radius: radius)
                     .foregroundStyle(tone.chart(palette).opacity(0.25))
