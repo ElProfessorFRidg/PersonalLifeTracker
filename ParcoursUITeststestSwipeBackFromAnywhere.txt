@@ -1,0 +1,11 @@
+GESTES|retour|bord|revient
+GESTES|retour|bord-encore|revient
+GESTES|retour|ligne|revient
+GESTES|retour|ligne-vite|revient
+GESTES|retour|ligne-lent|revient
+GESTES|retour|ligne-encore|revient
+GESTES|retour|ligne-court|revient
+GESTES|retour|ligne-toujours|revient
+GESTES|retour|titre|revient
+GESTES|retour|bas|revient
+GESTES|retour|balayage|revient

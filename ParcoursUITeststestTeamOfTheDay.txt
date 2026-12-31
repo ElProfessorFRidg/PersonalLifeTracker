@@ -1,0 +1,2 @@
+EQUIPE|1|jour ouvert|Jour
+EQUIPE|2|jour ouvert|Jour

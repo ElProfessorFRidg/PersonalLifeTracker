@@ -1,0 +1,2 @@
+GESTES|ligne|lent|supprimée, annulable
+GESTES|ligne|vite|supprimée, annulable
