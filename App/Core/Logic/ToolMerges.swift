@@ -13,6 +13,7 @@ enum ToolMerges {
         "send_hours_reminder": "share_summary",
         "tamper_log": "proof_pack",
         "return_recap": "vacation_mode",
+        "vacation_prep": "vacation_mode",
         "travel_calibration": "travel_departure",
         "end_prediction": "end_of_day_countdown",
         "low_period_alert": "load_forecast",

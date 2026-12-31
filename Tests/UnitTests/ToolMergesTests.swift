@@ -103,6 +103,16 @@ final class ModuleStoreMergeTests: XCTestCase {
         XCTAssertFalse(ModuleStore(defaults: d).isActive("end_of_day_countdown"), "coupée ensuite, elle reste coupée")
     }
 
+    /// Ta liste de départ suit Mode vacances, et l'allumer ne met pas le suivi en pause.
+    func testThePackingListLivesInHolidayMode() {
+        XCTAssertEqual(ToolMerges.host(of: "vacation_prep"), "vacation_mode")
+        let d: UserDefaults = fresh("plt.test.merge.packing", enabled: ["vacation_prep"])
+        let store: ModuleStore = ModuleStore(defaults: d)
+        XCTAssertTrue(store.isActive("vacation_mode"))
+        XCTAssertTrue(store.isActive("vacation_prep"))
+        XCTAssertNil(VacationPauseStore(defaults: d).load())
+    }
+
     /// Une vieille pause oubliée ne coupe pas le suivi.
     func testAnOldHolidayPauseDoesNotComeBack() {
         let d: UserDefaults = fresh("plt.test.merge.pause", enabled: ["return_recap"])

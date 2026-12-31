@@ -298,7 +298,7 @@ enum QuoPrepRules {
     static let all: [QuoPrepStep] = [
         QuoPrepStep(id: "leave", title: "Poser tes congés", moduleID: "leave"),
         QuoPrepStep(id: "blocked", title: "Bloquer la période", moduleID: "blocked_periods"),
-        QuoPrepStep(id: "vacation", title: "Programmer le mode vacances", moduleID: "vacation_mode"),
+        QuoPrepStep(id: "vacation", title: "Mettre le suivi en pause", moduleID: "vacation_mode"),
         QuoPrepStep(id: "employer", title: "Prévenir ton employeur", moduleID: nil),
         QuoPrepStep(id: "planning", title: "Vérifier les semaines autour", moduleID: nil)
     ]

@@ -47,6 +47,7 @@ struct BLRegularityView<Top: View>: View {
             Text("Cours").tag(ActivityType.education)
         }
         .pickerStyle(.segmented)
+        .padding(.top, Theme.Spacing.s)
     }
 
     private var trend: some View {

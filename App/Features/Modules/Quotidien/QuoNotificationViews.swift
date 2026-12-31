@@ -101,7 +101,9 @@ struct SmartNotificationsView: View {
 }
 
 /// Module vacation_mode (section 73).
-struct VacationModeView: View {
+struct VacationPauseView<Top: View>: View {
+    /// Le choix de l'onglet, au-dessus du soleil.
+    private let top: Top
     @Environment(\.modelContext) private var context
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Environment(GeofenceService.self) private var geofence
@@ -112,6 +114,8 @@ struct VacationModeView: View {
     @State private var hasEnd: Bool = true
     @State private var isPrefilled: Bool = false
     @State private var showsLeave: Bool = false
+
+    init(@ViewBuilder top: () -> Top) { self.top = top() }
 
     private func stop() {
         guard let running = (try? context.fetch(FetchDescriptor<WorkSession>(predicate: #Predicate<WorkSession> { $0.endDate == nil })))?.first else { return }
@@ -131,6 +135,7 @@ struct VacationModeView: View {
 
     var body: some View {
         PLTHeroScreen(title: "Mode vacances") {
+            top
             HolidaySun(glasses: current == nil ? .off : (isScheduled ? .ready : .on))
             ToolHeadline(QuoVacationRules.stateText(current, now: Date(), calendar: Calendar.current))
         } content: {
@@ -225,12 +230,20 @@ enum VacationPauseActions {
 }
 
 /// Module vacation_prep (section 119).
-struct VacationPrepView: View {
+struct VacationPrepView<Top: View>: View {
+    /// L'étape « mettre en pause » est l'autre onglet.
+    private let onPause: () -> Void
+    private let top: Top
     @Environment(\.palette) private var palette
     @Environment(ModuleStore.self) private var modules
     @State private var data: QuoPrepData = QuoStores.prep.load(defaultValue: QuoPrepData())
     @State private var hasDate: Bool = QuoStores.prep.load(defaultValue: QuoPrepData()).departure != nil
     @State private var knownDeparture: Date?
+
+    init(onPause: @escaping () -> Void, @ViewBuilder top: () -> Top) {
+        self.onPause = onPause
+        self.top = top()
+    }
 
     private var active: Set<String> {
         return Set(ModuleRegistry.all.map { $0.id }.filter { modules.isActive($0) })
@@ -244,7 +257,8 @@ struct VacationPrepView: View {
     var body: some View {
         let steps: [QuoPrepStep] = QuoPrepRules.steps(active: active)
         let left: Int = QuoPrepRules.remaining(data, active: active)
-        return PLTHeroScreen(title: "Départ en vacances") {
+        return PLTHeroScreen(title: "Mode vacances") {
+            top
             TripSuitcase(steps: steps, done: data.done, onToggle: { (id: String) in toggle(id) })
             if left == 0 {
                 ToolHeadline("T'es prêt, bonnes vacances")
@@ -334,6 +348,8 @@ struct VacationPrepView: View {
                 PLTRow(title: step.title, showsChevron: true, showsSeparator: !isLast)
             }
             .buttonStyle(.pltRow)
+        } else if step.id == "vacation" {
+            PLTRow(title: step.title, showsChevron: true, showsSeparator: !isLast, action: onPause)
         } else {
             NavigationLink {
                 stepDestination(step)

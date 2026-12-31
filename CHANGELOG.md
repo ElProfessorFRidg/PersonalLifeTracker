@@ -3,10 +3,11 @@
 ## Unreleased
 
 ### 31 décembre
-- Trois écrans de moins, rien de perdu, et leur ancien nom marche toujours dans la recherche :
+- Quatre écrans de moins, rien de perdu, et leur ancien nom marche toujours dans la recherche :
   - Régularité réunit tes jours d'habitude et « Avant et maintenant ».
   - Le brief du matin se règle dans Notifications, avec le prochain tel qu'il arrivera. Le toucher ouvre ta journée.
   - Ton agenda perso est avec tes périodes bloquées. Tu peux arrêter de le compter sans retirer l'autorisation.
+  - Mode vacances a deux onglets : la pause, et ta liste avant de partir.
 - Journée du Planning : un taf resté sans session n'est demandé qu'une fois, « Échanger » n'apparaît que s'il y a du taf à échanger, et un jour vide ne le dit plus deux fois.
 - Repos et limites, Statistiques : un écran encore vide le dit en une ligne.
 - Une même fonction a la même icône partout.

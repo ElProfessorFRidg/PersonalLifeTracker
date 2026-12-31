@@ -20,7 +20,7 @@ enum ToolLinks {
         // Planning et congés
         "planning_diff": "notice_check", "pattern_detection": "plan_proposals", "load_forecast": "rest_alert",
         "blocked_periods": "availability_planner", "availability_planner": "meet_up",
-        "school_calendar": "leave", "vacation_prep": "vacation_mode", "vacation_mode": "leave",
+        "school_calendar": "leave", "vacation_mode": "leave",
         // Études
         "class_work_tradeoff": "shift_swaps", "homework": "study_slots", "study_slots": "focus", "flashcards": "exam_mode", "exam_mode": "bac_grade",
         "bac_grade": "grades", "parcoursup": "bac_grade",

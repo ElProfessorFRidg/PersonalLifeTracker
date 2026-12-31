@@ -27,5 +27,6 @@ struct HabitsView: View {
             ForEach(Page.allCases) { (one: Page) in Text(one.title).tag(one) }
         }
         .pickerStyle(.segmented)
+        .padding(.bottom, Theme.Spacing.s)
     }
 }

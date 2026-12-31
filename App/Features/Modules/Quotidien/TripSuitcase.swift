@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// La valise de « Départ en vacances » : chaque étape faite colle son autocollant. Toutes collées, l'avion passe.
+/// La valise de Mode vacances, « Ma liste » : chaque étape faite colle son autocollant. Toutes collées, l'avion passe.
 /// La liste dessous dit la même chose, ce dessin est donc muet pour VoiceOver.
 struct TripSuitcase: View {
     @Environment(\.palette) private var palette
