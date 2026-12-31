@@ -11,6 +11,7 @@
 - Repos et limites, Statistiques : un écran encore vide le dit en une ligne.
 - Une même fonction a la même icône partout.
 - Jusqu'à la paie : plus de prochaine paie annoncée à 0 €.
+- Vérifier ma fiche : toucher un mois tout en bas remonte sur sa fiche, prête à remplir. Avant, le dernier mois ne faisait rien.
 
 ### 30 décembre
 - Moins d'écrans qui se ressemblent : trente-sept fonctions rejoignent celle qui faisait presque la même chose. Une seule tuile, un seul interrupteur, et rien de perdu : chercher l'ancien nom ouvre le bon écran, au bon endroit.

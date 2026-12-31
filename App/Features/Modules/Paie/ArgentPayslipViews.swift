@@ -34,6 +34,7 @@ private struct ArgentPayslipBody: View {
     @State private var isReading: Bool = false
     /// Ce que la photo a donné, posé dans les champs du bon mois.
     @State private var read: PayslipReading? = nil
+    @FocusState private var isTypingHours: Bool
 
     init(ctx: ArgentContext, received: PayslipReading?, startOffset: Int) {
         self.ctx = ctx
@@ -55,11 +56,26 @@ private struct ArgentPayslipBody: View {
     private var key: String { return ctx.job.employerKey + "|" + ArgentPeriod.key(month, calendar: ctx.calendar) }
 
     var body: some View {
+        return ScrollViewReader { (proxy: ScrollViewProxy) in page(proxy) }
+    }
+
+    /// Un mois touché tout en bas : la page remonte sur sa fiche, curseur dans les heures si rien n'est saisi.
+    private func openMonth(_ back: Int, _ proxy: ScrollViewProxy) {
+        withAnimation(.smooth) {
+            offset = back
+            proxy.scrollTo("payslip_top", anchor: .top)
+        }
+        // `key` suit déjà le nouveau mois.
+        isTypingHours = data.slips[key]?.paidMinutes == nil
+    }
+
+    private func page(_ proxy: ScrollViewProxy) -> some View {
         let lines: [ArgentSlipLine] = checks
         let gaps: Int = lines.filter { $0.status != .match }.count
         let verdict: String = gaps == 0 ? "Tout correspond" : DonneesText.plural(gaps, "écart", "écarts")
-        FonctionPage(title: "Vérifier ma fiche", hero: {
+        return FonctionPage(title: "Vérifier ma fiche", hero: {
             ReponseHero(label: "Fiche contre estimation", value: lines.isEmpty ? "À comparer" : verdict)
+                .id("payslip_top")
             DOPeriodNav(title: DonneesText.capitalized(ArgentPeriod.monthTitle(month, calendar: ctx.calendar)),
                         previousLabel: "Fiche précédente", nextLabel: "Fiche suivante",
                         canGoBack: offset > -24, canGoForward: offset < 0) { (delta: Int) in
@@ -69,7 +85,7 @@ private struct ArgentPayslipBody: View {
             if !lines.isEmpty { SlipLinesView(lines: lines) }
             form
             draft
-            ArgentPaidHoursSection(ctx: ctx, data: data) { (back: Int) in withAnimation(.smooth) { offset = back } }
+            ArgentPaidHoursSection(ctx: ctx, data: data) { (back: Int) in openMonth(back, proxy) }
                 .id("pay_reconciliation")
             ArgentNote("Estimation, pas un conseil juridique. Ton entreprise peut avoir ses propres règles.")
         }, settings: {
@@ -100,7 +116,7 @@ private struct ArgentPayslipBody: View {
                     .buttonStyle(.pltSecondary)
                 }
             }
-            field(0)
+            field(0).focused($isTypingHours)
             field(5)
             field(6)
             DisclosureGroup("Plus de lignes", isExpanded: $showsMore) {
