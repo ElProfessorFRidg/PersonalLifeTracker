@@ -1,0 +1,9 @@
+ECRAN|now_card|7 boutons
+ECRAN|study_slots|42 boutons
+ECRAN|badge_reminder|6 boutons
+ECRAN|payslip_check|12 boutons
+DESACTIVE|payslip_check|Comparer
+ECRAN|plan_proposals|10 boutons
+ECRAN|privacy_shield|2 boutons
+ECRAN|calendar_constraints|4 boutons
+ECRAN|flashcards|4 boutons
