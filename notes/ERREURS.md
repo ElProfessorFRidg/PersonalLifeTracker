@@ -261,3 +261,7 @@ Jours en rangées et gens en colonnes : le lecteur mélangeait les colonnes sans
 Le run 52841915057 échoue sur AppFactsTests.testAvailableGroupModulesHaveAScreen (`end_prediction`, `low_period_alert`, `return_recap`,
 `travel_calibration`) : leurs écrans sont partis dans une autre fonction, leur identifiant était resté dans la liste du groupe. L'app ouvrait déjà
 le bon écran par `ToolMerges`. Correction : ils quittent la liste. Le contrôle local compare maintenant chaque liste avec ses routes avant l'envoi.
+
+## 2026-12-31 : le robot comptait encore l'ancienne liste
+`testEveryFeatureTurnsOnFromItsRow` voulait plus de 100 fonctions, il en reste 91 après les réunions. L'app allait bien, mais la suite du test
+(allumer depuis la ligne) n'a pas tourné. Quand une liste change de taille, chercher les seuils chiffrés dans `Tests/UITests` avant l'envoi.

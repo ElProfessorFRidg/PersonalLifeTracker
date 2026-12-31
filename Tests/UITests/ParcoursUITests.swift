@@ -653,7 +653,8 @@ final class ParcoursUITests: XCTestCase {
         var stuck: [String] = []
         // Par nom : l'ordre de l'arbre n'est pas celui de la requête, et chaque ligne contient un deuxième interrupteur sans nom.
         let names: [String] = controls(app, type: .switch).map { $0.label }.filter { !$0.isEmpty }
-        XCTAssertGreaterThan(Set(names).count, 100, "lignes de fonctions introuvables")
+        // La liste raccourcit quand deux fonctions se réunissent (88 le 31 décembre) : ici on veut seulement qu'elle soit bien là.
+        XCTAssertGreaterThan(Set(names).count, 60, "lignes de fonctions introuvables")
         let origin: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
         // Toucher le nom d'une fonction éteinte montre ce qu'elle fait, sans l'allumer.
         if let name = names.first(where: { (app.switches[$0].firstMatch.value as? String) == "0" }) {
