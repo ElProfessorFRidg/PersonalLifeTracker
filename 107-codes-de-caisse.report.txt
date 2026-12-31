@@ -1,0 +1,2 @@
+107-codes-de-caisse-light.png : 780x2600 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+107-codes-de-caisse-dark.png : 780x2600 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

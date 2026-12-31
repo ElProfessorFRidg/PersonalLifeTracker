@@ -1,0 +1,2 @@
+94b-permis-rempli-light.png : 780x5400 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+94b-permis-rempli-dark.png : 780x5400 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

@@ -1,0 +1,2 @@
+82-agenda-light.png : 780x1440 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+82-agenda-dark.png : 780x1440 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

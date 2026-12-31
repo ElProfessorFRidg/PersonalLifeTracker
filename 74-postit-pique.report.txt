@@ -1,0 +1,2 @@
+74-postit-pique-light.png : 780x2900 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+74-postit-pique-dark.png : 780x2900 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

@@ -1,0 +1,2 @@
+69-tasse-valise-light.png : 780x2560 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+69-tasse-valise-dark.png : 780x2560 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

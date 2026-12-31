@@ -1,0 +1,2 @@
+04g-lieux-carte-light.png : 780x3000 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+04g-lieux-carte-dark.png : 780x3000 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

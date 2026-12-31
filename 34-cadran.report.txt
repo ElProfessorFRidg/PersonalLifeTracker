@@ -1,0 +1,2 @@
+34-cadran-light.png : 780x3120 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+34-cadran-dark.png : 780x3120 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

@@ -1,0 +1,2 @@
+28b-recherche-frais-light.png : 780x1688 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+28b-recherche-frais-dark.png : 780x1688 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

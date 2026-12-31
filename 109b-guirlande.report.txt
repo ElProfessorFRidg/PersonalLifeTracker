@@ -1,0 +1,2 @@
+109b-guirlande-light.png : 780x800 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+109b-guirlande-dark.png : 780x800 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

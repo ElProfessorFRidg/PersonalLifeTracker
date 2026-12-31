@@ -1,0 +1,2 @@
+71-route-sac-light.png : 780x1800 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+71-route-sac-dark.png : 780x1800 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

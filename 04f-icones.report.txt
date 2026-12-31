@@ -1,0 +1,2 @@
+04f-icones-light.png : 780x4400 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+04f-icones-dark.png : 780x4400 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

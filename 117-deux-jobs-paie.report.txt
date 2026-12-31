@@ -1,0 +1,2 @@
+117-deux-jobs-paie-light.png : 780x2600 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+117-deux-jobs-paie-dark.png : 780x2600 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

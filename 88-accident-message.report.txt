@@ -1,0 +1,2 @@
+88-accident-message-light.png : 780x2000 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+88-accident-message-dark.png : 780x2000 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

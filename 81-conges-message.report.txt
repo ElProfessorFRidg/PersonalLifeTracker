@@ -1,0 +1,2 @@
+81-conges-message-light.png : 780x1704 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+81-conges-message-dark.png : 780x1704 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non

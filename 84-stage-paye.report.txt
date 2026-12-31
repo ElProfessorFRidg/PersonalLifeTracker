@@ -1,0 +1,2 @@
+84-stage-paye-light.png : 780x1800 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
+84-stage-paye-dark.png : 780x1800 px, image unie (vide) : non, part de jaune interdit : 0 %, rendu sans NavigationStack : non
