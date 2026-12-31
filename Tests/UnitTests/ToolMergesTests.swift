@@ -64,6 +64,16 @@ final class ToolMergesTests: XCTestCase {
         XCTAssertEqual(ToolHabits.decode("nfc|100").first?.id, "backup_signals")
     }
 
+    func testTheMorningBriefKeepsItsOwnSwitch() {
+        XCTAssertEqual(ToolMerges.host(of: "morning_brief"), "smart_notifications")
+        XCTAssertEqual(ToolMerges.switched("morning_brief"), "morning_brief")
+        // Notifications est toujours là : ça ne fait pas sonner le brief, ni lire l'agenda.
+        XCTAssertFalse(ToolMerges.settled(["core"]).contains("morning_brief"))
+        XCTAssertFalse(ToolMerges.settled(["core", "blocked_periods"]).contains("calendar_constraints"))
+        XCTAssertTrue(ToolMerges.settled(["core", "blocked_periods", "calendar_constraints"]).contains("calendar_constraints"))
+        XCTAssertTrue(ToolMerges.settled(["core", "regularity"]).contains("self_compare"))
+    }
+
     /// Une fonction éteinte ne compte plus deux fois, et couper la grande ne demande rien pour ses parties.
     func testCountsAndRequestsIgnoreParts() {
         XCTAssertFalse(ModuleCatalog.optionalModules().contains { ToolMerges.isPart($0.id) })

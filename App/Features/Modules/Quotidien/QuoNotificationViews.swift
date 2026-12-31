@@ -22,13 +22,13 @@ struct SmartNotificationsView: View {
     private static func types() -> [String] {
         let shown: Set<String> = NotificationPreferencesStore().load().mutedTypes
             .union(reminderModules.filter { ModuleFlag.isEnabled($0) })
-            .subtracting(["arrival", "departure", "focus", "vacation_mode"])
+            .subtracting(["arrival", "departure", "focus", "vacation_mode", "morning_brief", "weekend_preview"])
         return ["arrival", "departure"] + shown.sorted()
     }
 
     private static let reminderModules: Set<String> = [
         "age_rules", "appointments", "todos", "badge_reminder", "big_day", "breaks", "contract_hours", "departure_checklist", "driving_licence", "end_of_day_countdown", "holiday_outlook", "homework", "job_hunt",
-        "live_activity_widgets", "missing_hours", "morning_brief", "parcoursup", "pay_date", "pay_period", "planning_ocr", "recaps", "rest_alert", "send_hours_reminder", "shift_swaps",
+        "live_activity_widgets", "missing_hours", "parcoursup", "pay_date", "pay_period", "planning_ocr", "recaps", "rest_alert", "send_hours_reminder", "shift_swaps",
         "short_night", "subscriptions", "travel_departure", "vacation_prep"
     ]
 
@@ -42,7 +42,8 @@ struct SmartNotificationsView: View {
         } content: {
             NotificationAccessBanner(title: "Aucune notification ne part")
             quietCard
-            WeekendReminderCard(onTurnedOn: { preferences.setMuted("weekend_preview", false) }).id("weekend_preview")
+            BriefReminderCard(isMuted: !preferences.allows("morning_brief"), onTurnedOn: { preferences.setMuted("morning_brief", false) }).id("morning_brief")
+            WeekendReminderCard(isMuted: !preferences.allows("weekend_preview"), onTurnedOn: { preferences.setMuted("weekend_preview", false) }).id("weekend_preview")
             ForEach(NotificationGroups.make(knownTypes, title: { QuoNotificationTypes.title($0) })) { (group: NotificationGroups.Group) in themeCard(group) }
         }
         .onChange(of: preferences) { (_: NotificationPreferences, value: NotificationPreferences) in

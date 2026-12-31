@@ -38,7 +38,7 @@ struct YearPage<Top: View>: View {
             top
             DOPeriodNav(title: String(calendar.component(.year, from: year.start)), previousLabel: "Année précédente", nextLabel: "Année suivante",
                         canGoBack: hasPast, canGoForward: offset < 0, move: step)
-            ReponseHero(label: "Taf", value: Formatting.duration(minutes: r.workMinutes), note: note(r))
+            ReponseHero(label: "Taf", value: r.workMinutes == 0 ? "0 h" : Formatting.duration(minutes: r.workMinutes), note: note(r))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .pltPeriodSwipe(canGoBack: hasPast, canGoForward: offset < 0, move: step)
         }, content: {

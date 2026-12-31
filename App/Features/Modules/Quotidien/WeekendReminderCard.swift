@@ -3,6 +3,7 @@ import SwiftUI
 /// Rappel de la veille du week-end et de la semaine à venir. Les jours eux-mêmes se lisent dans le Planning.
 struct WeekendReminderCard: View {
     @Environment(ModuleStore.self) private var modules
+    let isMuted: Bool
     let onTurnedOn: () -> Void
     @Environment(\.palette) private var palette
     /// Indices des jours (1 lundi ... 7 dimanche) collés en une chaîne.
@@ -19,13 +20,15 @@ struct WeekendReminderCard: View {
         }
     }
 
+    private var isOn: Bool { return modules.isActive("weekend_preview") && !isMuted }
+
     private var selected: Set<Int> {
         return Set(daysRaw.compactMap { $0.wholeNumberValue })
     }
 
     private func settingsCard(_ facts: AppFacts) -> some View {
         PLTCard {
-            Toggle("Ce qui t'attend, la veille", isOn: Binding<Bool>(get: { modules.isActive("weekend_preview") }, set: { (on: Bool) in
+            Toggle("Ce qui t'attend, la veille", isOn: Binding<Bool>(get: { isOn }, set: { (on: Bool) in
                 modules.setEnabled("weekend_preview", on)
                 if on {
                     onTurnedOn()
@@ -35,7 +38,7 @@ struct WeekendReminderCard: View {
             }))
             .font(.headline)
             .frame(minHeight: 44)
-            if modules.isActive("weekend_preview") {
+            if isOn {
                 HStack(spacing: 0) {
                     ForEach(1...7, id: \.self) { index in
                         dayPill(index)

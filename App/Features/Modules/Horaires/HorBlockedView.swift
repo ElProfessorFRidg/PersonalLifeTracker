@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 /// Moments où tu ne travailles pas, et les créneaux prévus qui tombent dedans.
-struct HorBlockedView: View {
+struct HorBlockedView<Top: View>: View {
     @Environment(AppSettings.self) private var settings
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @Environment(\.palette) private var palette
@@ -24,10 +24,17 @@ struct HorBlockedView: View {
     private let opened: Date?
     @State private var hasOpened: Bool = false
 
-    init(day: Date? = nil) { opened = day }
+    private let top: Top
+
+    /// `top` : le choix de la page, au-dessus de la pancarte.
+    init(day: Date? = nil, @ViewBuilder top: () -> Top) {
+        opened = day
+        self.top = top()
+    }
 
     var body: some View {
         PLTHeroScreen(title: "Périodes bloquées") {
+            top
             DoorHanger(side: side)
             if current.isEmpty {
                 ToolHeadline("Rien de bloqué")

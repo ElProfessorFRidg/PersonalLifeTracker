@@ -27,7 +27,7 @@ enum QuotidienModules: ModuleGroup {
     @MainActor
     static func screen(for id: String) -> AnyView? {
         switch id {
-        case "morning_brief": return AnyView(MorningBriefView())
+        case "morning_brief": return AnyView(PlanningJourView(day: Calendar.current.startOfDay(for: Date())))
         case "smart_notifications": return AnyView(SmartNotificationsView())
         case "day_assistant": return AnyView(PlanningJourView(day: Date()))
         case "rough_day": return AnyView(RoughDayView())

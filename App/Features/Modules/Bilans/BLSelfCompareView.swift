@@ -1,6 +1,11 @@
 import SwiftUI
 
-struct BLSelfCompareView: View {
+struct BLSelfCompareView<Top: View>: View {
+    private let top: Top
+
+    /// `top` : le choix de la page, au-dessus du chiffre.
+    init(@ViewBuilder top: () -> Top) { self.top = top() }
+
     var body: some View {
         FactsReader { (facts: AppFacts) in
             page(facts)
@@ -15,7 +20,8 @@ struct BLSelfCompareView: View {
     private func page(_ facts: AppFacts) -> some View {
         let work: BLComparison? = comparison(facts, .work)
         let short: BLComparison? = work == nil ? BilansStats.lastTwoWeeks(facts: facts, activity: .work, now: Date(), calendar: Calendar.current) : nil
-        FonctionPage(title: "Avant et maintenant", hero: {
+        FonctionPage(title: "Régularité", hero: {
+            top
             if let short = short {
                 ReponseHero(label: "Taf, ta dernière semaine finie", value: percentText(short),
                             note: "\(Formatting.duration(minutes: short.current)), contre \(Formatting.duration(minutes: short.average)) celle d'avant")

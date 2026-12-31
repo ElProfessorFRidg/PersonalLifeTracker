@@ -121,7 +121,7 @@ private struct PlanningDayScreen: View {
         if day < today {
             ToolGroup(spot: .pastDay, screens: ["day_replay": { AnyView(BLReplayView(day: day)) }])
         } else if day > today {
-            ToolGroup(spot: .comingDay, names: ["blocked_periods": "Bloquer ce jour"], screens: ["blocked_periods": { AnyView(HorBlockedView(day: day)) }])
+            ToolGroup(spot: .comingDay, names: ["blocked_periods": "Bloquer ce jour"], screens: ["blocked_periods": { AnyView(BusyTimesView(day: day)) }])
         }
     }
 
@@ -139,7 +139,16 @@ private struct PlanningDayScreen: View {
                 arrow("chevron.right", label: "Jour suivant", by: 1)
             }
             figures
+            let marks: [String] = [SchoolCalendar.holidayName(day, calendar: calendar), isBlocked ? "Bloqué" : nil].compactMap { $0 }
+            if !marks.isEmpty { PLTHeroCaption(marks.joined(separator: ", ")) }
         }
+    }
+
+    /// Une période bloquée touche ce jour (section 114).
+    private var isBlocked: Bool {
+        let blocks: [HorBlock] = HorStores.activeBlocks(modules.isActive("blocked_periods"))
+        let start: Date = calendar.startOfDay(for: day)
+        return !HorBlockedRules.blocks(blocks, touching: start, end: PlanningSupport.nextDay(start), hardOnly: false, calendar: calendar).isEmpty
     }
 
     /// Fait contre prévu. Aujourd'hui, tant qu'il reste du prévu, l'écart n'a pas encore de sens.

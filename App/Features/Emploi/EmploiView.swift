@@ -74,23 +74,23 @@ struct EmploiView: View {
     private func links(_ values: [String: String]) -> some View {
         PLTListGroup {
             if modules.isActive("contract_hours") {
-                link(symbol: "clock", title: "Heures du contrat", value: values["contract_hours"], isLast: !modules.isActive("leave") && !modules.isActive("pay")) { ContratHeuresView() }
+                link("contract_hours", title: "Heures du contrat", value: values["contract_hours"], isLast: !modules.isActive("leave") && !modules.isActive("pay")) { ContratHeuresView() }
             }
             if modules.isActive("leave") {
-                link(symbol: "sun.max", title: "Congés", value: values["leave"], isLast: !modules.isActive("pay")) { CongesView() }
+                link("leave", title: "Congés", value: values["leave"], isLast: !modules.isActive("pay")) { CongesView() }
             }
             if modules.isActive("pay") {
-                link(symbol: "eurosign.circle", title: "Paie", value: values["pay"], isLast: true) { PaieView() }
+                link("pay", title: "Paie", value: values["pay"], isLast: true) { PaieView() }
             }
         }
     }
 
-    private func link<Destination: View>(symbol: String, title: String, value: String?, isLast: Bool,
+    private func link<Destination: View>(_ id: String, title: String, value: String?, isLast: Bool,
                                          @ViewBuilder destination: @escaping () -> Destination) -> some View {
         NavigationLink {
             destination()
         } label: {
-            PLTRow(symbol: symbol, title: title, value: value, showsChevron: true, showsSeparator: !isLast)
+            PLTRow(symbol: ModuleIcons.symbol(for: id), title: title, value: value, showsChevron: true, showsSeparator: !isLast)
         }
         .buttonStyle(.pltRow)
     }

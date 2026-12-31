@@ -59,7 +59,7 @@ enum ModuleRegistry {
     static let recommendedIDs: [String] = [
         "live_earnings", "true_hourly_rate", "simulator", "until_payday", "premium_planner", "payslip_check",
         "expenses", "leave", "shift_swaps", "planning_diff", "availability_planner", "study_slots",
-        "self_compare", "regularity", "share_summary", "day_replay"
+        "regularity", "share_summary", "day_replay"
     ]
 
     static func modules(step: Int) -> [ModuleDefinition] {

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### 31 décembre
+- Trois écrans de moins, rien de perdu, et leur ancien nom marche toujours dans la recherche :
+  - Régularité réunit tes jours d'habitude et « Avant et maintenant ».
+  - Le brief du matin se règle dans Notifications, avec le prochain tel qu'il arrivera. Le toucher ouvre ta journée.
+  - Ton agenda perso est avec tes périodes bloquées. Tu peux arrêter de le compter sans retirer l'autorisation.
+- Journée du Planning : un taf resté sans session n'est demandé qu'une fois, « Échanger » n'apparaît que s'il y a du taf à échanger, et un jour vide ne le dit plus deux fois.
+- Repos et limites, Statistiques : un écran encore vide le dit en une ligne.
+- Une même fonction a la même icône partout.
+- Jusqu'à la paie : plus de prochaine paie annoncée à 0 €.
+
 ### 30 décembre
 - Moins d'écrans qui se ressemblent : trente-sept fonctions rejoignent celle qui faisait presque la même chose. Une seule tuile, un seul interrupteur, et rien de perdu : chercher l'ancien nom ouvre le bon écran, au bon endroit.
   - Sessions est le seul endroit où confirmer tes heures : tout d'un coup, semaine par semaine ou mois par mois, avec les créneaux prévus qui n'ont pas de session. Revue de la semaine, Carte Maintenant et Heures manquantes y sont réunies, et leurs deux questions se coupent en bas de la liste à confirmer. L'Accueil garde sa question.

@@ -22,7 +22,7 @@ enum EchangesModules: ModuleGroup {
         case "plan_proposals": return AnyView(EchProposalView())
         case "availability_planner": return AnyView(EchAvailabilityView())
         case "last_minute_offer": return AnyView(EchOfferView())
-        case "calendar_constraints": return AnyView(EchCalendarView())
+        case "calendar_constraints": return AnyView(BusyTimesView(page: .agenda))
         case "meet_up": return AnyView(MeetUpView())
         default: return nil
         }

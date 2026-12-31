@@ -50,6 +50,11 @@ enum News {
 
     /// La plus récente d'abord. À compléter à chaque bêta : `scripts/check_progress.py` compare avec le CHANGELOG.
     static let editions: [NewsEdition] = [
+        NewsEdition(title: "31 décembre", items: [
+            NewsItem(id: "habits_one", title: "Régularité : tes jours, avant et maintenant", symbol: "waveform.path.ecg", moduleID: "regularity"),
+            NewsItem(id: "brief_notifications", title: "Le brief du matin se règle dans Notifications", symbol: "sunrise.fill", moduleID: "smart_notifications"),
+            NewsItem(id: "busy_one", title: "Ton agenda perso avec tes périodes bloquées", symbol: "nosign", moduleID: "blocked_periods")
+        ]),
         NewsEdition(title: "30 décembre", items: [
             NewsItem(id: "fewer_twins", title: "37 fonctions rangées dans une autre", symbol: "square.stack.3d.up.fill", moduleID: "folder_backup"),
             NewsItem(id: "one_sessions", title: "Un seul endroit pour confirmer tes heures : Sessions", symbol: "checklist", moduleID: "weekly_review"),

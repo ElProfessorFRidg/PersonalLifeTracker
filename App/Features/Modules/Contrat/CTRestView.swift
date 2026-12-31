@@ -47,8 +47,12 @@ struct CTRestView: View {
         let recent: [CTWorkSpan] = spans.filter { $0.start > now.addingTimeInterval(-14 * 86_400) }
         let short: [(restart: Date, minutes: Int)] = ContratWork.shortRests(recent, minimumMinutes: band.dailyRestMinutes, calendar: calendar)
         FonctionPage(title: "Repos et limites", hero: {
-            ReponseHero(label: "D'affilée, prévu compris", value: DonneesText.plural(streak, "jour", "jours"),
-                        note: "\(DonneesText.plural(inWeek, "jour travaillé", "jours travaillés")) cette semaine")
+            if spans.isEmpty {
+                ToolHeadline("Aucun taf noté")
+            } else {
+                ReponseHero(label: "D'affilée, prévu compris", value: DonneesText.plural(streak, "jour", "jours"),
+                            note: "\(DonneesText.plural(inWeek, "jour travaillé", "jours travaillés")) cette semaine")
+            }
         }, content: {
             if !days.isEmpty { PLTCard { RestChainView(weeks: ContratWork.chain(days, now: now, calendar: calendar)) } }
             streakAlert(inWeek: inWeek, streak: streak)
@@ -62,7 +66,7 @@ struct CTRestView: View {
                     CTNote(text: DonneesText.capitalized(DonneesText.dayTitle(rest.restart, calendar: calendar)))
                 }
             }
-            rests(short, isEmpty: spans.isEmpty)
+            rests(short)
             if spans.isEmpty { HorImportButton() }
             AgeLimitsSection(facts: facts).id("age_rules")
             sources
@@ -83,8 +87,7 @@ struct CTRestView: View {
     }
 
     @ViewBuilder
-    private func rests(_ short: [(restart: Date, minutes: Int)], isEmpty: Bool) -> some View {
-        if isEmpty { CTNote(text: "Aucune session ni créneau de taf.") }
+    private func rests(_ short: [(restart: Date, minutes: Int)]) -> some View {
         ForEach(short, id: \.restart) { item in
             PLTBanner(kind: .warning, title: "Repos court : \(Formatting.duration(minutes: item.minutes))",
                       message: "Reprise \(DonneesText.nearDay(item.restart, calendar: Calendar.current)). Repère : \(band.dailyRestMinutes / 60) h, des dérogations existent.")

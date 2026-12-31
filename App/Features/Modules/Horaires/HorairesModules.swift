@@ -15,7 +15,7 @@ enum HorairesModules: ModuleGroup {
     @MainActor
     static func screen(for id: String) -> AnyView? {
         switch id {
-        case "blocked_periods": return AnyView(HorBlockedView())
+        case "blocked_periods": return AnyView(BusyTimesView())
         case "pattern_detection": return AnyView(TypicalWeeksView())
         case "schedule_archive": return AnyView(HorArchiveView())
         case "schedule_rotation": return AnyView(TypicalWeeksView(page: .cycle))

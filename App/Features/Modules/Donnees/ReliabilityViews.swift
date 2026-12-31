@@ -176,9 +176,9 @@ struct ReliabilityCenterView: View {
             PLTSectionHeader(title: "Voir en détail")
             PLTListGroup {
                 link(DepannageView(session: nil), symbol: "wrench.and.screwdriver", title: "Une session a été ratée ?", detail: nil, isLast: false)
-                link(DataTrustView(), symbol: "checkmark.shield", title: "Score de tes données", detail: i.weekScore.map { "Cette semaine : \($0) %" } ?? "Rien cette semaine", isLast: false)
+                link(DataTrustView(), symbol: "checkmark.shield.fill", title: "Score de tes données", detail: i.weekScore.map { "Cette semaine : \($0) %" } ?? "Rien cette semaine", isLast: false)
                 link(DiagnosticView(), symbol: "stethoscope", title: "Diagnostic de la détection", detail: nil, isLast: false)
-                link(FolderBackupView(), symbol: "folder", title: "Sauvegarde", detail: FolderBackupService.isAutomatic ? backup : nil, isLast: true)
+                link(FolderBackupView(), symbol: "folder.fill", title: "Sauvegarde", detail: FolderBackupService.isAutomatic ? backup : nil, isLast: true)
             }
         }
     }

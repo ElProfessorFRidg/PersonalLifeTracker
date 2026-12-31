@@ -161,9 +161,9 @@ struct ReglagesView: View {
             .accessibilityLabel("Fonctions, \(counts.active) actives sur \(counts.total)")
             toolLink(symbol: "wand.and.stars", title: "Assistant de configuration") { SetupAssistantView() }
             if modules.isActive("employment") {
-                toolLink(symbol: "briefcase", title: "Emploi") { EmploiView() }
+                toolLink(symbol: "briefcase.fill", title: "Emploi") { EmploiView() }
             }
-            settingLink("reliability_center", symbol: "stethoscope", title: "Centre de fiabilité", isLast: true)
+            settingLink("reliability_center", symbol: "cross.case.fill", title: "Centre de fiabilité", isLast: true)
         }
     }
 

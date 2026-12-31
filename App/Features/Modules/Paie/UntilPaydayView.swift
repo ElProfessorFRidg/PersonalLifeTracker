@@ -241,7 +241,7 @@ private struct UntilPaydayBody: View {
                 NavigationLink {
                     PLTLazyScreen { SubscriptionsView() }
                 } label: {
-                    PLTRow(symbol: "repeat", title: "Mes abonnements", showsChevron: true, showsSeparator: false)
+                    PLTRow(symbol: "repeat.circle.fill", title: "Mes abonnements", showsChevron: true, showsSeparator: false)
                 }
                 .buttonStyle(.pltRow)
                 .simultaneousGesture(TapGesture().onEnded { turnOn(Subscriptions.moduleID) })

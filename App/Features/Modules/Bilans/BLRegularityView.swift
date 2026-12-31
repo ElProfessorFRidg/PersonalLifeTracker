@@ -1,8 +1,12 @@
 import SwiftUI
 
-struct BLRegularityView: View {
+struct BLRegularityView<Top: View>: View {
     @State private var weeks: Int = 4
     @State private var picked: ActivityType? = nil
+    private let top: Top
+
+    /// `top` : le choix de la page, au-dessus du chiffre.
+    init(@ViewBuilder top: () -> Top) { self.top = top() }
 
     var body: some View {
         FactsReader { (facts: AppFacts) in
@@ -14,17 +18,20 @@ struct BLRegularityView: View {
     private func page(_ facts: AppFacts) -> some View {
         // Que des cours de notés : c'est eux qu'on regarde.
         let hasWork: Bool = facts.sessions.contains { $0.activity == .work }
-        let activity: ActivityType = picked ?? (!hasWork && facts.sessions.contains { $0.activity == .education } ? .education : .work)
+        let hasClass: Bool = facts.sessions.contains { $0.activity == .education }
+        let activity: ActivityType = picked ?? (!hasWork && hasClass ? .education : .work)
         let r: BLRegularity = BilansStats.regularity(facts: facts, activity: activity, weeks: weeks, now: Date(), calendar: Calendar.current)
         let isReady: Bool = r.sample >= BilansStats.minimumSample
         FonctionPage(title: "Régularité", hero: {
+            top
             ReponseHero(label: isReady ? "Arrivée, par rapport au prévu" : "Sessions confirmées",
                         value: isReady ? arrivalText(r) : "\(r.sample) sur \(BilansStats.minimumSample)",
                         note: isReady ? "D'habitude, sur \(DonneesText.plural(r.plannedSample, "créneau", "créneaux"))" : nil)
             if !isReady { PLTSegmentBar(done: r.sample, total: BilansStats.minimumSample) }
-            pickers(activity)
+            if hasWork && hasClass { activityPicker(activity) }
         }, content: {
             if isReady {
+                trend
                 if r.medianArrivalDelta != nil { PLTCard { BLArrivalDots(deltas: r.arrivalDeltas, tone: activity.tone) } }
                 chart(r, tone: activity.tone)
                 weekdays(r)
@@ -34,13 +41,15 @@ struct BLRegularityView: View {
         })
     }
 
-    @ViewBuilder
-    private func pickers(_ activity: ActivityType) -> some View {
+    private func activityPicker(_ activity: ActivityType) -> some View {
         Picker("Activité", selection: Binding(get: { activity }, set: { picked = $0 })) {
             Text("Taf").tag(ActivityType.work)
             Text("Cours").tag(ActivityType.education)
         }
         .pickerStyle(.segmented)
+    }
+
+    private var trend: some View {
         Picker("Tendance", selection: $weeks) {
             Text("4 semaines").tag(4)
             Text("12 semaines").tag(12)

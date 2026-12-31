@@ -42,7 +42,7 @@ private struct EchLiveEvent: Identifiable {
     let isAllDay: Bool
 }
 
-struct EchCalendarView: View {
+struct EchCalendarView<Top: View>: View {
     @Environment(ModuleStore.self) private var modules
     @Environment(UndoCenter.self) private var undoCenter: UndoCenter?
     @State private var state: EchCalendarState = EchCalendarState()
@@ -52,10 +52,17 @@ struct EchCalendarView: View {
     @State private var refused: Bool = false
     @State private var blocks: [HorBlock] = []
     @Environment(\.scenePhase) private var scenePhase
+    private let top: Top
+
+    /// `top` : le choix de la page, au-dessus du titre.
+    init(@ViewBuilder top: () -> Top) { self.top = top() }
+
+    /// Lu par l'app : autorisé par l'iPhone et voulu ici.
+    private var isCounted: Bool { return modules.isActive("calendar_constraints") }
 
     var body: some View {
         Group {
-            if authorized {
+            if authorized && isCounted {
                 agenda.toolSettings("Calendriers") { calendarsCard }
             } else {
                 request
@@ -69,13 +76,20 @@ struct EchCalendarView: View {
     }
 
     private var request: some View {
-        PLTHeroScreen(title: "Agenda perso") {
+        PLTHeroScreen(title: "Périodes bloquées") {
+            top
             ToolHeadline(refused ? "Accès refusé" : "Agenda pas relié")
             PLTHeroCaption(refused ? "Il me faut l'accès complet au calendrier." : "Lecture seule : je garde les heures, jamais les titres.")
         } content: {
             EmptyView()
         } bar: {
-            if refused, let url = URL(string: "app-settings:") {
+            if authorized {
+                Button("Compter mon agenda") {
+                    modules.setEnabled("calendar_constraints", true)
+                    reload()
+                }
+                .buttonStyle(.pltPrimary)
+            } else if refused, let url = URL(string: "app-settings:") {
                 Link("Réglages de l'iPhone", destination: url).buttonStyle(.pltPrimary)
             } else {
                 Button("Autoriser la lecture du calendrier") { ask() }.buttonStyle(.pltPrimary)
@@ -87,7 +101,8 @@ struct EchCalendarView: View {
         FactsReader { (facts: AppFacts) in
             let items: [AgendaItem] = upcoming.map { item($0, facts: facts) }
             let clashes: Int = items.filter { $0.clash != nil }.count
-            PLTHeroScreen(title: "Agenda perso") {
+            PLTHeroScreen(title: "Périodes bloquées") {
+                top
                 if let next = upcoming.first {
                     PLTHeroCaption("Prochain rendez-vous")
                     PLTHeroFigure(next.isAllDay ? "Toute la journée" : Formatting.clock(next.start, calendar: Calendar.current))
@@ -119,6 +134,7 @@ struct EchCalendarView: View {
 
     private var calendarsCard: some View {
         PLTCard {
+            Toggle("Compter mon agenda", isOn: Binding(get: { isCounted }, set: { modules.setEnabled("calendar_constraints", $0) }))
             Toggle("Compter les journées entières", isOn: Binding(get: { state.includesAllDay }, set: { state.includesAllDay = $0; persist() }))
             ForEach(names) { item in
                 Text(item.title).font(.subheadline.weight(.semibold)).accessibilityHidden(true)
@@ -146,6 +162,7 @@ struct EchCalendarView: View {
         Task { @MainActor in
             let granted: Bool = (try? await EKEventStore().requestFullAccessToEvents()) ?? false
             refused = !granted
+            if granted { modules.setEnabled("calendar_constraints", true) }
             reload()
         }
     }

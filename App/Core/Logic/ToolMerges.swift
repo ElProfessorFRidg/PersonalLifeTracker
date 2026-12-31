@@ -41,7 +41,10 @@ enum ToolMerges {
         "weekend_preview": "smart_notifications",
         "day_assistant": "weekly_review",
         "search": "ask_assistant",
-        "voice_corrections": "ask_assistant"
+        "voice_corrections": "ask_assistant",
+        "morning_brief": "smart_notifications",
+        "self_compare": "regularity",
+        "calendar_constraints": "blocked_periods"
     ]
 
     /// Les noms d'avant, toujours compris par la recherche.
@@ -64,7 +67,7 @@ enum ToolMerges {
 
     /// Elles agissent toutes seules (une copie par jour, un rappel par mois, une question) : elles gardent leur choix, posé dans l'écran qui les contient.
     static let options: Set<String> = ["undo_safety", "send_hours_reminder", "tamper_log", "missing_hours", "now_card", "place_discovery", "place_calibration",
-                                       "holiday_outlook", "weekend_preview", "day_assistant"]
+                                       "holiday_outlook", "weekend_preview", "day_assistant", "morning_brief", "calendar_constraints"]
 
     /// Toujours là, sans interrupteur dans Fonctions : les réglages, où leur propre choix suffit, et la barre d'Outils, qui cherche et répond.
     static let settings: Set<String> = ["smart_notifications", "privacy_shield", "live_activity_widgets", "folder_backup", "reliability_center", "ask_assistant"]

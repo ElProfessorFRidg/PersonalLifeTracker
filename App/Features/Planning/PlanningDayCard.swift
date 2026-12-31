@@ -26,14 +26,11 @@ struct PlanningDayCard: View {
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppSettings.self) private var settings
-    @Environment(ModuleStore.self) private var modules
 
     let day: Date
     let data: PlanningWeekData
     let shifts: [PlannedShift]
     let sessions: [WorkSession]
-    /// Vrai au Planning : le titre ouvre le détail du jour.
-    var linksToDay: Bool = false
     let actions: PlanningDayActions
 
     private var calendar: Calendar { return PlanningSupport.calendar }
@@ -93,44 +90,41 @@ struct PlanningDayCard: View {
         return !sessions.contains(where: { $0.activity == .work && calendar.isDate($0.startDate, inSameDayAs: day) })
     }
 
-    /// Une période bloquée touche ce jour (section 114).
-    private var isBlocked: Bool {
-        let blocks: [HorBlock] = HorStores.activeBlocks(modules.isActive("blocked_periods"))
-        let start: Date = calendar.startOfDay(for: day)
-        return !HorBlockedRules.blocks(blocks, touching: start, end: PlanningSupport.nextDay(start), hardOnly: false, calendar: calendar).isEmpty
-    }
-
+    @ViewBuilder
     var body: some View {
         let list: [Item] = items
         let leaves: [LeaveFact] = data.leaves(on: day)
+        if !list.isEmpty || !leaves.isEmpty {
+            card(list, leaves: leaves)
+        } else if canPlan {
+            // Un jour vide le dit déjà en grand.
+            PLTListGroup {
+                Button(action: actions.leave) {
+                    PLTRow(symbol: ModuleIcons.symbol(for: "leave"), title: "Poser un congé", showsChevron: true, showsSeparator: false)
+                }
+                .buttonStyle(.pltRow)
+            }
+        }
+    }
+
+    private func card(_ list: [Item], leaves: [LeaveFact]) -> some View {
+        let hasWork: Bool = list.contains { (item: Item) -> Bool in
+            if case .shift(let shift, _) = item.source { return shift.activity == .work }
+            return false
+        }
         return PLTListGroup {
             header
             ForEach(leaves) { (leave: LeaveFact) in
                 leaveRow(leave)
             }
-            if list.isEmpty && leaves.isEmpty {
-                Text("Rien de prévu")
-                    .font(.body)
-                    .foregroundStyle(palette.textSecondary)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, Theme.Spacing.m)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
             ForEach(list) { (item: Item) in
                 row(item)
             }
-            if let total = totalText(list) {
-                Text(total)
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(palette.textSecondary)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, Theme.Spacing.s)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if canPlan {
+            if canPlan && (leaves.isEmpty || hasWork) {
                 DOFlowLayout {
                     if leaves.isEmpty { Button("Congé", action: actions.leave) }
-                    if let swap = actions.swap { Button("Échanger", action: swap) }
+                    // Rien à échanger un jour sans taf.
+                    if hasWork, let swap = actions.swap { Button("Échanger", action: swap) }
                 }
                 .buttonStyle(.pltText)
                 .padding(.horizontal, 20)
@@ -139,62 +133,17 @@ struct PlanningDayCard: View {
         }
     }
 
-    /// Une session sur plusieurs créneaux, ou l'inverse : l'écart se lit sur la journée.
-    private func totalText(_ list: [Item]) -> String? {
-        guard linksToDay, !data.sessions.contains(where: { $0.isRunning }) else { return nil }
-        let hasUnmatched: Bool = list.contains(where: { (item: Item) -> Bool in
-            if case .session(_, let match) = item.source { return match == nil }
-            return false
-        })
-        let planned: Int = data.plannedMinutes(on: day)
-        if !hasUnmatched || planned == 0 || data.plannedMinutes(on: day, from: data.now) > 0 { return nil }
-        let gap: String = PlanningSupport.differenceText(minutes: data.doneMinutes(on: day) - planned).lowercased()
-        return "\(DonneesText.glued(Formatting.duration(minutes: planned))) prévu ce jour-là, \(gap)"
-    }
-
     // MARK: Titre
 
-    @ViewBuilder
     private var header: some View {
-        let title: String = DonneesText.capitalized(DonneesText.dayTitle(day, calendar: calendar))
-        if linksToDay {
-            NavigationLink {
-                PlanningJourView(day: day)
-            } label: {
-                headerLabel(title, showsChevron: true)
-            }
-            .buttonStyle(.pltTap)
-            .accessibilityHint("Ouvre le détail du jour")
-        } else {
-            headerLabel("Créneaux", showsChevron: false)
-        }
-    }
-
-    private func headerLabel(_ title: String, showsChevron: Bool) -> some View {
-        HStack(spacing: Theme.Spacing.s) {
-            Text(title)
-                .font(.system(.title3, design: .rounded).weight(.bold))
-                .foregroundStyle(palette.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            if let holiday = SchoolCalendar.holidayName(day, calendar: calendar) {
-                PLTChip(holiday, kind: .neutral)
-            }
-            if isBlocked {
-                PLTChip("Bloqué", kind: .neutral)
-            }
-            Spacer(minLength: 0)
-            if showsChevron {
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(palette.textTertiary)
-                    .accessibilityHidden(true)
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, Theme.Spacing.m)
-        .padding(.bottom, Theme.Spacing.xs)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .contentShape(Rectangle())
+        Text("Créneaux")
+            .font(.system(.title3, design: .rounded).weight(.bold))
+            .foregroundStyle(palette.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.horizontal, 20)
+            .padding(.top, Theme.Spacing.m)
+            .padding(.bottom, Theme.Spacing.xs)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
     }
 
     // MARK: Lignes
