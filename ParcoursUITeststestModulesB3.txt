@@ -1,0 +1,14 @@
+ECRAN|weekly_review|22 boutons
+ECRAN|leave|6 boutons
+ECRAN|icloud|6 boutons
+ECRAN|rough_day|3 boutons
+ECRAN|exam_budget|8 boutons
+ECRAN|team_swaps|3 boutons
+ECRAN|constraint_counters|25 boutons
+DESACTIVE|constraint_counters|Année précédente
+DESACTIVE|constraint_counters|Année suivante
+INATTEIGNABLE|constraint_counters|Taf|(16.0, 424.6666666666667, 370.0, 52.0)
+ECRAN|job_hunt|2 boutons
+DESACTIVE|job_hunt|Ajouter la candidature
+ECRAN|debts|3 boutons
+DESACTIVE|debts|Ajouter
