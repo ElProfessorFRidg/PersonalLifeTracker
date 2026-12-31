@@ -1,0 +1,114 @@
+FICHE|Accueil|Réglages|Réglages
+LIGNE|Accueil|Réglages|Fonctions, 87 actives sur 87|Fonctions
+LIGNE|Accueil|Réglages|Assistant de configuration|Assistant de configuration
+LIGNE|Accueil|Réglages|Emploi|Emploi
+LIGNE|Accueil|Réglages|Centre de fiabilité|Centre de fiabilité
+LIGNE|Accueil|Réglages|Lesquelles et quand|Notifications
+LIGNE|Accueil|Réglages|Confidentialité et verrouillage|Confidentialité
+LIGNE|Accueil|Réglages|Widgets|Widgets
+LIGNE|Accueil|Réglages|Icône de l'app, D'origine|Icône de l'app
+LIGNE|Accueil|Réglages|Heures pleines ou exactes ?|Pleines ou exactes ?
+LIGNE|Accueil|Réglages|Sauvegarde et import|Sauvegarde
+LIGNE|Accueil|Réglages|Tout supprimer|Tout supprimer
+LIGNE|Accueil|Réglages|Quoi de neuf, 257|Quoi de neuf
+LIGNE|Accueil|Réglages|Licences des icônes|Licences
+FICHE|Accueil|Vendredi 1er janvier demain, 17:00 à 21:00, Épicerie Démo, 4 h, férié|Jour
+LIGNE|Accueil|Jour|17:00 à 21:00, Taf, Épicerie Démo, prévu, 4 h|Modifier le créneau
+LIGNE|Accueil|Jour|Congé|Poser un congé
+LIGNE|Accueil|Jour|Échanger|Échanges
+LIGNE|Accueil|Jour|Message au taf|Message au taf
+LIGNE|Accueil|Jour|Bloquer ce jour|Bloquer une période
+LIGNE|Accueil|Jour|Créneaux de révision|Créneaux de révision
+LIGNE|Accueil|Jour|Ajouter un créneau|Ajouter
+FICHE|Accueil|Tes heures de décembre, 52 h, prêtes à envoyer|Dossier justificatif
+LIGNE|Accueil|Dossier justificatif|Journal du contrat|Journal du contrat
+FICHE|Accueil|Ta visite médicale, c'est fait ?, Elle était à faire avant le mercredi 30 décembre|T'as droit à quoi ?
+FICHE|Accueil|Pose tes cours, 3 déjà suivis|Emploi du temps
+LIGNE|Accueil|Emploi du temps|Réglages|Réglages
+FICHE|Accueil|Jour de l'an au taf, Demain, 4 h|Primes à venir
+LIGNE|Accueil|Primes à venir|Réglages de Primes à venir|Réglages
+LIGNE|Accueil|Primes à venir|Voir ma convention|Épicerie Démo
+LIGNE|Accueil|Primes à venir|Simulateur|Simulateur
+FICHE|Accueil|Pose 2 jours, 8 de repos, Dès le jeudi 14 janvier|Congés
+LIGNE|Accueil|Congés|8 jours de repos pour 2 jours posés, 20 au 21 janv. 2027|Poser un congé
+LIGNE|Accueil|Congés|10 jours de repos pour 5 jours posés, 28 avr. au 4 mai 2027|Poser un congé
+LIGNE|Accueil|Congés|Demain, c'est férié, Jour de l'an|Vacances et fériés
+LIGNE|Accueil|Congés|Règles de calcul|Règles de calcul
+LIGNE|Accueil|Congés|Poser un congé|Poser un congé
+FICHE|Accueil|Semaine creuse en vue, Du 11 au 17 janvier : il manquerait 8 h|Charge à venir
+LIGNE|Accueil|Charge à venir|Réglages|Réglages
+LIGNE|Accueil|Charge à venir|Mercredi 6 janvier, La plus remplie, 4 h|Jour
+LIGNE|Accueil|Charge à venir|Vendredi 8 janvier, 4 h|Jour
+LIGNE|Accueil|Charge à venir|Samedi 9 janvier, 4 h|Jour
+LIGNE|Accueil|Charge à venir|Du 18 au 24 janvier, Pas encore de planning, Remplir|Importer un planning
+LIGNE|Accueil|Charge à venir|Du 1er au 7 février, Pas encore de planning, Remplir|Importer un planning
+LIGNE|Accueil|Charge à venir|Du 8 au 14 février, Pas encore de planning, Remplir|Importer un planning
+LIGNE|Accueil|Charge à venir|Repos et limites|Repos et limites
+FICHE|Accueil|Quoi de neuf, Tes lieux ont leur icône : piscine, gare, bar…|Quoi de neuf
+LIGNE|Accueil|Quoi de neuf|Régularité : tes jours, avant et maintenant, Nouveau|Régularité
+LIGNE|Accueil|Quoi de neuf|Le brief du matin se règle dans Notifications, Nouveau|Notifications
+LIGNE|Accueil|Quoi de neuf|Ton agenda perso avec tes périodes bloquées, Nouveau|Périodes bloquées
+LIGNE|Accueil|Quoi de neuf|Mode vacances : la pause et ta liste de départ, Nouveau|Mode vacances
+LIGNE|Accueil|Quoi de neuf|37 fonctions rangées dans une autre, Nouveau|Sauvegarde
+LIGNE|Accueil|Quoi de neuf|Un seul endroit pour confirmer tes heures : Sessions, Nouveau|Sessions
+LIGNE|Accueil|Quoi de neuf|Paie : ce qu'il te reste, clôture et virement, Nouveau|Paie
+LIGNE|Accueil|Quoi de neuf|Toute ton année dans Statistiques, Nouveau|Statistiques
+LIGNE|Accueil|Quoi de neuf|Un seul message de retard, déjà écrit, Nouveau|Message au taf
+LIGNE|Accueil|Quoi de neuf|Un seul endroit pour importer un planning, Nouveau|Importer un planning
+FICHE|Accueil|Jeudi 31 décembre, rien de prévu|Jour
+LIGNE|Accueil|Jour|Poser un congé|Poser un congé
+LIGNE|Accueil|Jour|Ajouter un créneau|Ajouter
+FICHE|Accueil|Vendredi 1er janvier, Jour de l'an, férié, 4 h de taf|Jour
+LIGNE|Accueil|Jour|17:00 à 21:00, Taf, Épicerie Démo, prévu, 4 h|Modifier le créneau
+LIGNE|Accueil|Jour|Congé|Poser un congé
+LIGNE|Accueil|Jour|Échanger|Échanges
+LIGNE|Accueil|Jour|Message au taf|Message au taf
+LIGNE|Accueil|Jour|Bloquer ce jour|Bloquer une période
+LIGNE|Accueil|Jour|Créneaux de révision|Créneaux de révision
+LIGNE|Accueil|Jour|Ajouter un créneau|Ajouter
+FICHE|Accueil|Samedi 2 janvier, 4 h de taf|Jour
+LIGNE|Accueil|Jour|17:00 à 21:00, Taf, Épicerie Démo, prévu, 4 h|Modifier le créneau
+LIGNE|Accueil|Jour|Congé|Poser un congé
+LIGNE|Accueil|Jour|Échanger|Échanges
+LIGNE|Accueil|Jour|Message au taf|Message au taf
+LIGNE|Accueil|Jour|Bloquer ce jour|Bloquer une période
+LIGNE|Accueil|Jour|Créneaux de révision|Créneaux de révision
+LIGNE|Accueil|Jour|Ajouter un créneau|Ajouter
+FICHE|Accueil|Dimanche 3 janvier, rien de prévu|Jour
+LIGNE|Accueil|Jour|Poser un congé|Poser un congé
+LIGNE|Accueil|Jour|Message au taf|Message au taf
+LIGNE|Accueil|Jour|Bloquer ce jour|Bloquer une période
+LIGNE|Accueil|Jour|Créneaux de révision|Créneaux de révision
+LIGNE|Accueil|Jour|Ajouter un créneau|Ajouter
+FICHE|Accueil|Mercredi 6 janvier, 4 h de taf|Jour
+LIGNE|Accueil|Jour|17:00 à 21:00, Taf, Épicerie Démo, prévu, 4 h|Modifier le créneau
+LIGNE|Accueil|Jour|Congé|Poser un congé
+LIGNE|Accueil|Jour|Échanger|Échanges
+LIGNE|Accueil|Jour|Message au taf|Message au taf
+LIGNE|Accueil|Jour|Bloquer ce jour|Bloquer une période
+LIGNE|Accueil|Jour|Créneaux de révision|Créneaux de révision
+LIGNE|Accueil|Jour|Ajouter un créneau|Ajouter
+FICHE|Accueil|Cette semaine, 4 h, / 12 h, 4 h faites, 8 h prévues, contrat de 12 h, Pile ton contrat, Semaine prochaine, 12 h, Pile ton contrat, Décembre, 52 h, ≈ 526 € net|Heures du contrat
+LIGNE|Accueil|Heures du contrat|Semaine 52, 21 au 27 déc., 12 h sur 12 h, Pile ton contrat|Sessions
+LIGNE|Accueil|Heures du contrat|Semaine 49, 30 nov. au 6 déc., 12 h sur 12 h, Pile ton contrat|Sessions
+LIGNE|Accueil|Heures du contrat|Semaine 48, 23 au 29 nov., 12 h sur 12 h, Pile ton contrat|Sessions
+LIGNE|Accueil|Heures du contrat|Écarts avec le contrat, À renseigner|Écarts avec le contrat
+LIGNE|Accueil|Heures du contrat|Alerte de quota, Désactivée|Alerte de quota
+FICHE|Accueil|Demain, 17:00 à 21:00, Épicerie Démo, férié|Jour
+LIGNE|Accueil|Jour|17:00 à 21:00, Taf, Épicerie Démo, prévu, 4 h|Modifier le créneau
+LIGNE|Accueil|Jour|Congé|Poser un congé
+LIGNE|Accueil|Jour|Échanger|Échanges
+LIGNE|Accueil|Jour|Message au taf|Message au taf
+LIGNE|Accueil|Jour|Bloquer ce jour|Bloquer une période
+LIGNE|Accueil|Jour|Créneaux de révision|Créneaux de révision
+LIGNE|Accueil|Jour|Ajouter un créneau|Ajouter
+FICHE|Accueil|Toutes tes sessions|Sessions
+LIGNE|Accueil|Sessions|Ajouter une session|Session passée
+LIGNE|Accueil|Sessions|Taf, Épicerie Démo, 16:57 à 21:04, 4 h|Session
+LIGNE|Accueil|Sessions|Cours, Campus Démo, 08:58 à 12:03, 3 h|Session
+FICHE|Accueil|Chiffre du jour, 76 h, de taf en 2026, sur 19 jours|Statistiques
+LIGNE|Accueil|Statistiques|Paie|Paie
+LIGNE|Accueil|Statistiques|Journée la plus longue, Mercredi 18 novembre, 4 h|Jour
+LIGNE|Accueil|Statistiques|Régler|Dimanches, fériés, nuits
+LIGNE|Accueil|Statistiques|Trophées|Trophées
+LIGNE|Accueil|Statistiques|Régularité|Régularité

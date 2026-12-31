@@ -1,0 +1,25 @@
+FICHE|Planning|Importer un planning|Importer un planning
+LIGNE|Planning|Importer un planning|Calendrier de l'iPhone|Calendrier de l'iPhone
+FICHE|Planning|Fait, Lun. 28, 08:58 à 12:03, Campus Démo, 3 h|Session
+LIGNE|Planning|Session|Arrivée, 09:00, détectée 08:58|Heure d'arrivée
+LIGNE|Planning|Session|Départ, 12:00, détecté 12:03|Heure de départ
+LIGNE|Planning|Session|Ajouter à la main|Ajouter une pause
+LIGNE|Planning|Session|Ajouter une note du jour|Nouvelle note
+LIGNE|Planning|Session|Dupliquer|Session passée
+FICHE|Planning|Fait, Mar. 29, 08:58 à 12:03, Campus Démo, 3 h|Session
+LIGNE|Planning|Session|Arrivée, 09:00, détectée 08:58|Heure d'arrivée
+LIGNE|Planning|Session|Départ, 12:00, détecté 12:03|Heure de départ
+LIGNE|Planning|Session|Ajouter à la main|Ajouter une pause
+LIGNE|Planning|Session|Ajouter une note du jour|Nouvelle note
+LIGNE|Planning|Session|Dupliquer|Session passée
+FICHE|Planning|Fait, Mer. 30, 17:00 à 21:00, Arrivée 16:57, départ 21:04, 4 h|Session
+LIGNE|Planning|Session|Arrivée, 17:00, détectée 16:57|Heure d'arrivée
+LIGNE|Planning|Session|Départ, 21:00, détecté 21:04|Heure de départ
+LIGNE|Planning|Session|Ajouter à la main|Ajouter une pause
+LIGNE|Planning|Session|Ajouter une note du jour|Nouvelle note
+LIGNE|Planning|Session|Rejouer ma journée|Rejouer ma journée
+LIGNE|Planning|Session|Pourboires|Pourboires
+LIGNE|Planning|Session|Temps annexes|Temps annexes
+LIGNE|Planning|Session|Imprimer le ticket|Ticket
+LIGNE|Planning|Session|Dupliquer|Session passée
+FICHE|Planning|Sur 6 semaines, Pile ton contrat|Heures du contrat
