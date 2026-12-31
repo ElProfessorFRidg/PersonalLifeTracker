@@ -1,0 +1,11 @@
+ECRAN|place_discovery|7 boutons
+ECRAN|data_trust|7 boutons
+ECRAN|travel_cost|16 boutons
+DESACTIVE|travel_cost|Enregistrer
+ECRAN|voice_corrections|7 boutons
+DESACTIVE|voice_corrections|Demander
+ECRAN|availability_planner|36 boutons
+ECRAN|self_compare|3 boutons
+ECRAN|break_in|7 boutons
+ECRAN|reliability_center|7 boutons
+ECRAN|work_messages|11 boutons
