@@ -14,6 +14,16 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "0.2.396",
+          "buildVersion": "396",
+          "marketingVersion": "0.2.396-beta",
+          "date": "2026-12-31T01:28:17Z",
+          "downloadURL": "https://github.com/ElProfessorFRidg/PersonalLifeTracker/releases/download/v0.2.396-beta/PersonalLifeTracker-0.2.396-beta.ipa",
+          "size": 17258329,
+          "minOSVersion": "17.0",
+          "localizedDescription": "- Trois écrans de moins, rien de perdu, et leur ancien nom marche toujours dans la recherche :\n  - Régularité réunit tes jours d'habitude et « Avant et maintenant ».\n  - Le brief du matin se règle dans Notifications, avec le prochain tel qu'il arrivera. Le toucher ouvre ta journée.\n  - Ton agenda perso est avec tes périodes bloquées. Tu peux arrêter de le compter sans retirer l'autorisation.\n- Journée du Planning : un taf resté sans session n'est demandé qu'une fois, « Échanger » n'apparaît que s'il y a du taf à échanger, et un jour vide ne le dit plus deux fois.\n- Repos et limites, Statistiques : un écran encore vide le dit en une ligne.\n- Une même fonction a la même icône partout.\n- Jusqu'à la paie : plus de prochaine paie annoncée à 0 €."
+        },
+        {
           "version": "0.2.395",
           "buildVersion": "395",
           "marketingVersion": "0.2.395-beta",
