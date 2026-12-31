@@ -1,0 +1,13 @@
+ECRAN|pay|23 boutons
+DESACTIVE|pay|Mois suivant
+ECRAN|place_calibration|7 boutons
+ECRAN|savings|7 boutons
+ECRAN|share_summary|12 boutons
+DESACTIVE|share_summary|Période suivante
+DEMANDE IOS|share_summary|Autoriser les notifications|“Life Tracker” Would Like to Send You Notifications
+ECRAN|experience_log|19 boutons
+DESACTIVE|experience_log|Envoyer mon CV
+ECRAN|class_work_tradeoff|3 boutons
+ECRAN|age_rules|4 boutons
+ECRAN|trophees|27 boutons
+ECRAN|driving_licence|15 boutons

@@ -1,0 +1,12 @@
+ECRAN|school_calendar|13 boutons
+ECRAN|battery_recovery|9 boutons
+DEMANDE IOS|battery_recovery|Autoriser la localisation|Allow “Life Tracker” to use your location?
+ECRAN|send_hours_reminder|12 boutons
+DESACTIVE|send_hours_reminder|Période suivante
+ECRAN|proof_pack|7 boutons
+ECRAN|planning_diff|1 boutons
+ECRAN|weekend_preview|12 boutons
+ECRAN|last_minute_offer|4 boutons
+ECRAN|price_tag|8 boutons
+ECRAN|appointments|6 boutons
+DESACTIVE|appointments|Ajouter le rendez-vous
