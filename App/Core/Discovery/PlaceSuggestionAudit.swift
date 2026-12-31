@@ -115,7 +115,7 @@ enum PlaceSuggestionAudit {
             let names: String = cluster.map { (p: PlaceSnapshot) -> String in return "« \(p.name) »" }.joined(separator: " et ")
             problems.append(PlaceAuditProblem(
                 id: "dup-places-" + ids(clusterIDs),
-                message: "\(names) : même type, \(span(cluster)) m d'écart.",
+                message: "\(names) : même type, \(span(cluster))\u{00A0}m\u{00A0}d'écart.",
                 fixTitle: "Fusionner",
                 fix: .mergePlaces(ids: clusterIDs),
                 priority: 0))

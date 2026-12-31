@@ -164,10 +164,14 @@ final class ScreenSnapshotTests: XCTestCase {
 
     /// Un centre équestre où tu es passé sans session : son cheval sur la carte, et le passage compté.
     func test04LieuActivite() {
+        // Le jeu d'exemple sert aux deux thèmes : le lieu n'est posé qu'une fois.
+        var known: Place?
         let results: [ShotResult] = shoot("04e-lieu-activite", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
+            if let known = known { return AnyView(LieuDetailView(place: known)) }
             let place: Place = Place(name: "Centre équestre du Canal", type: .sport, latitude: 48.8885, longitude: 2.3695, radius: 80, address: "4 rue des Lilas")
             guard let context = h.tafPlace.modelContext else { return AnyView(EmptyView()) }
             context.insert(place)
+            known = place
             let now: Date = Date()
             for days in [2, 9] {
                 context.insert(DetectionEvent(kind: .visitNoted, date: self.moment(now, daysAgo: days, 10, 5), placeUID: place.uid))
@@ -184,12 +188,14 @@ final class ScreenSnapshotTests: XCTestCase {
         let grid: [ShotResult] = shoot("04f-icones", height: 2200, themes: ShotTheme.twoThemes, navigation: false) { (h: ScreenSnapshotSeedHandles) -> AnyView in
             return AnyView(PlaceIconPicker(place: h.tafPlace))
         }
+        var added: Bool = false
         let map: [ShotResult] = shoot("04g-lieux-carte", height: 1500, themes: ShotTheme.twoThemes, navigation: true) { (h: ScreenSnapshotSeedHandles) -> AnyView in
             let around: [(String, PlaceType, Double, Double)] = [("Centre équestre", .sport, 0.004, -0.004), ("Gare du Nord", .autre, -0.003, -0.006),
                                                                  ("Bar des Amis", .sortie, 0.002, 0.005), ("Piscine", .sport, -0.004, 0.003)]
-            for (name, type, north, east) in around {
+            for (name, type, north, east) in around where !added {
                 h.tafPlace.modelContext?.insert(Place(name: name, type: type, latitude: 48.8885 + north, longitude: 2.3695 + east, radius: 60))
             }
+            added = true
             return AnyView(LieuxView())
         }
         XCTAssertEqual(grid.count + map.count, 4)
