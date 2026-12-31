@@ -35,7 +35,8 @@ jobs:
           - { part: modules-d, tests: "testModulesB5 testModulesC1 testModulesC2" }
           - { part: modules-e, tests: "testModulesC3 testModulesC4 testModulesC5" }
           - { part: profond, tests: "testDeepLieux testDeepStats" }
-          - { part: profond-b, tests: "testDeepAccueil testDeepPlanning" }
+          - { part: profond-b, tests: "testDeepAccueil" }
+          - { part: profond-c, tests: "testDeepPlanning" }
           - { part: recap, tests: "testRecapPlaysToTheJar testRecapCanBeSeenAgain" }
     steps:
       - name: Check out repository
